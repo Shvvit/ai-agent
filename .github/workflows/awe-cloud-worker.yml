@@ -1,6 +1,8 @@
 name: AWE Cloud Worker
 
 on:
+  push:
+    branches: [master, "feature/**"]
   # Scheduled runs start from the default branch after this workflow is merged.
   schedule:
     - cron: "*/15 * * * *"
