@@ -68,11 +68,21 @@ jobs:
               return max(low, min(high, value))
           tasks = bounded("AWE_MAX_TASKS", 20, 1, 100)
           runtime = bounded("AWE_MAX_RUNTIME", 2400, 60, 2700)
-          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
-              env.write(f"AWE_TASKS={tasks}\\n")
-              env.write(f"AWE_RUNTIME={runtime}\\n")
+          print(f"{tasks} {runtime}")
           PY
-          python -m awe.cli --db .awe/state.sqlite3 --workspace . run --watch --max-tasks "$AWE_TASKS" --max-runtime "$AWE_RUNTIME" --idle-timeout 60
+          LIMITS="$(python - <<'PY'
+          import os
+          def bounded(name, default, low, high):
+              try:
+                  value = int(os.environ.get(name, default))
+              except (TypeError, ValueError):
+                  value = default
+              return max(low, min(high, value))
+          print(bounded("AWE_MAX_TASKS", 20, 1, 100), bounded("AWE_MAX_RUNTIME", 2400, 60, 2700))
+          PY
+          )"
+          read -r TASKS RUNTIME <<< "$LIMITS"
+          python -m awe.cli --db .awe/state.sqlite3 --workspace . run --watch --max-tasks "$TASKS" --max-runtime "$RUNTIME" --idle-timeout 60
 
       - name: Export handoff
         if: always()
