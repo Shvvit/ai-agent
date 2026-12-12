@@ -146,6 +146,8 @@ class Store:
                 (exit_code, output[-12000:], task_id),
             )
             self.checkpoint(db, task_id, "succeeded", f"exit_code={exit_code}")
+            db.execute("UPDATE engine_state SET value='' WHERE key='last_failure_hash'")
+            db.execute("UPDATE engine_state SET value='0' WHERE key='same_failure_streak'")
 
     def fail(self, task: dict[str, Any], error: str, exit_code: int | None = None) -> None:
         import hashlib
