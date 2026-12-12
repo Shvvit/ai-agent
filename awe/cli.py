@@ -4,6 +4,7 @@ import argparse
 import json
 from pathlib import Path
 
+from awe.handoff import build_handoff, render_prompt
 from awe.store import Store
 from awe.worker import Worker
 
@@ -15,26 +16,27 @@ def main() -> int:
     sub = parser.add_subparsers(dest="action", required=True)
 
     add = sub.add_parser("add", help="Dodaj zadanie")
-    add.add_argument("--project", required=True, help="Katalog projektu względem workspace")
+    add.add_argument("--project", required=True)
     add.add_argument("--title", required=True)
-    add.add_argument("--command", required=True,
-                     help='Argumenty polecenia jako JSON, np. ["python","-m","pytest","-q"]')
+    add.add_argument("--command", required=True, help="Polecenie jako tablica JSON")
     add.add_argument("--attempts", type=int, default=3)
     add.add_argument("--timeout", type=int, default=600)
 
     sub.add_parser("list", help="Pokaż zadania")
     run = sub.add_parser("run", help="Wykonaj ograniczoną liczbę zadań")
     run.add_argument("--max-tasks", type=int, default=10)
-    resume = sub.add_parser("resume", help="Wznów po ręcznym sprawdzeniu")
-    pause = sub.add_parser("pause", help="Zatrzymaj wykonywanie")
+    sub.add_parser("resume", help="Wznów po ręcznym sprawdzeniu")
+    sub.add_parser("pause", help="Zatrzymaj wykonywanie")
+    handoff = sub.add_parser("handoff", help="Zapisz stan i instrukcję dla następnej sesji")
+    handoff.add_argument("--output", default="HANDOFF.json")
+    handoff.add_argument("--prompt-output", default="NEXT_SESSION.txt")
 
     args = parser.parse_args()
     store = Store(args.db)
 
     if args.action == "add":
         command = json.loads(args.command)
-        task_id = store.add_task(args.project, args.title, command,
-                                 args.attempts, args.timeout)
+        task_id = store.add_task(args.project, args.title, command, args.attempts, args.timeout)
         print(f"Dodano zadanie #{task_id}")
     elif args.action == "list":
         for task in store.list_tasks():
@@ -49,6 +51,13 @@ def main() -> int:
     elif args.action == "resume":
         store.set_paused(False)
         print("Silnik wznowiony.")
+    elif args.action == "handoff":
+        path = build_handoff(store, args.output, args.workspace)
+        prompt_path = Path(args.prompt_output)
+        prompt_path.parent.mkdir(parents=True, exist_ok=True)
+        prompt_path.write_text(render_prompt(path), encoding="utf-8")
+        print(f"Stan zapisany: {path}")
+        print(f"Instrukcja następnej sesji: {prompt_path}")
     return 0
 
 
