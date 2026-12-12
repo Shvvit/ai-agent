@@ -18,7 +18,7 @@ def test_add_and_claim_persists_task(tmp_path):
     assert store.list_tasks()[0]["status"] == "running"
 
 
-def test_worker_executes_allowed_command(tmp_path):
+def test_worker_executes_allowed_command(tmp_path, capsys):
     (tmp_path / "project").mkdir()
     store = Store(tmp_path / "state.db")
     store.add_task("project", "python version", ["python", "--version"])
@@ -26,6 +26,7 @@ def test_worker_executes_allowed_command(tmp_path):
     task = store.list_tasks()[0]
     assert task["status"] == "succeeded"
     assert task["exit_code"] == 0
+    assert "Start zadania" in capsys.readouterr().out
 
 
 def test_unknown_program_is_retried_only_to_limit(tmp_path):
