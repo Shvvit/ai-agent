@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+import time
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
@@ -70,4 +71,28 @@ class Worker:
         processed = 0
         while processed < max_tasks and self.run_one():
             processed += 1
+        return processed
+
+    def serve(self, max_runtime: int = 3600, idle_timeout: int = 300,
+              poll_interval: float = 5.0, max_tasks: int = 100) -> int:
+        """Poll a durable queue, but always stop at explicit runtime/idle limits."""
+        if not 1 <= max_runtime <= 43200:
+            raise ValueError("max_runtime musi być w zakresie 1..43200 sekund")
+        if not 1 <= idle_timeout <= 3600:
+            raise ValueError("idle_timeout musi być w zakresie 1..3600 sekund")
+        if not 0.1 <= poll_interval <= 60:
+            raise ValueError("poll_interval musi być w zakresie 0.1..60 sekund")
+        if not 1 <= max_tasks <= 10000:
+            raise ValueError("max_tasks musi być w zakresie 1..10000")
+        started = time.monotonic()
+        last_work = started
+        processed = 0
+        while time.monotonic() - started < max_runtime and processed < max_tasks:
+            if self.run_one():
+                processed += 1
+                last_work = time.monotonic()
+                continue
+            if time.monotonic() - last_work >= idle_timeout:
+                break
+            time.sleep(poll_interval)
         return processed
