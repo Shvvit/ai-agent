@@ -41,6 +41,7 @@ class Worker:
         if task is None:
             return False
         command = json.loads(task["command_json"])
+        print(f"[AWE] Start zadania #{task['id']}: {task['title']}", flush=True)
         try:
             cwd = self._validate(task, command)
             env = {
@@ -53,16 +54,20 @@ class Worker:
                 capture_output=True, text=True,
                 timeout=task["timeout_seconds"], check=False,
             )
-            output = (result.stdout or "") + (("\n" + result.stderr) if result.stderr else "")
+            output = (result.stdout or "") + (("\\n" + result.stderr) if result.stderr else "")
             if result.returncode == 0:
                 self.store.finish(task["id"], 0, output)
+                print(f"[AWE] Zadanie #{task['id']} zakończone poprawnie.", flush=True)
             else:
                 self.store.fail(task, output or f"Command exited with {result.returncode}",
                                 result.returncode)
+                print(f"[AWE] Zadanie #{task['id']} zakończone błędem (kod {result.returncode}).", flush=True)
         except subprocess.TimeoutExpired as exc:
             self.store.fail(task, f"Timeout po {task['timeout_seconds']} sekundach: {exc}")
+            print(f"[AWE] Zadanie #{task['id']} przekroczyło limit czasu.", flush=True)
         except Exception as exc:
             self.store.fail(task, f"{type(exc).__name__}: {exc}")
+            print(f"[AWE] Błąd zadania #{task['id']}: {type(exc).__name__}: {exc}", flush=True)
         return True
 
     def run(self, max_tasks: int = 10) -> int:
@@ -87,6 +92,7 @@ class Worker:
         started = time.monotonic()
         last_work = started
         processed = 0
+        print(f"[AWE] Tryb ograniczony: max_runtime={max_runtime}s, idle_timeout={idle_timeout}s.", flush=True)
         while time.monotonic() - started < max_runtime and processed < max_tasks:
             if self.run_one():
                 processed += 1
@@ -95,4 +101,28 @@ class Worker:
             if time.monotonic() - last_work >= idle_timeout:
                 break
             time.sleep(poll_interval)
+        print(f"[AWE] Koniec trybu ograniczonego. Wykonane zadania: {processed}.", flush=True)
         return processed
+
+    def serve_forever(self, poll_interval: float = 5.0,
+                      heartbeat_interval: float = 60.0) -> None:
+        """Run continuously until the host sends a stop signal."""
+        if not 0.1 <= poll_interval <= 60:
+            raise ValueError("poll_interval musi być w zakresie 0.1..60 sekund")
+        if not 5 <= heartbeat_interval <= 3600:
+            raise ValueError("heartbeat_interval musi być w zakresie 5..3600 sekund")
+        print(f"[AWE] Worker {self.worker_id} działa w trybie ciągłym.", flush=True)
+        last_heartbeat = time.monotonic()
+        processed = 0
+        try:
+            while True:
+                if self.run_one():
+                    processed += 1
+                    continue
+                now = time.monotonic()
+                if now - last_heartbeat >= heartbeat_interval:
+                    print(f"[AWE] Nadal działa. Łącznie wykonane zadania: {processed}.", flush=True)
+                    last_heartbeat = now
+                time.sleep(poll_interval)
+        except KeyboardInterrupt:
+            print(f"[AWE] Zatrzymano. Wykonane zadania: {processed}.", flush=True)
