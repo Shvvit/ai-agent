@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -14,13 +15,17 @@ class Store:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self._init_db()
 
-    def connect(self) -> sqlite3.Connection:
+    @contextmanager
+    def connect(self):
         db = sqlite3.connect(self.path, timeout=30, isolation_level=None)
         db.row_factory = sqlite3.Row
         db.execute("PRAGMA journal_mode=WAL")
         db.execute("PRAGMA foreign_keys=ON")
         db.execute("PRAGMA busy_timeout=30000")
-        return db
+        try:
+            yield db
+        finally:
+            db.close()
 
     def _init_db(self) -> None:
         with self.connect() as db:
@@ -172,6 +177,14 @@ class Store:
         with self.connect() as db:
             db.execute("UPDATE engine_state SET value=? WHERE key='paused'",
                        ("true" if paused else "false",))
+            if not paused:
+                # Explicit operator resume: retry circuit-breaker-blocked tasks from attempt 0.
+                rows = db.execute("SELECT id FROM tasks WHERE status='blocked'").fetchall()
+                db.execute("UPDATE tasks SET status='queued', attempts=0, error=NULL, "
+                           "exit_code=NULL, updated_at=CURRENT_TIMESTAMP WHERE status='blocked'")
+                for row in rows:
+                    self.checkpoint(db, row['id'], 'manually_resumed',
+                                    'Operator cleared circuit breaker after reviewing the failure')
 
     def list_tasks(self) -> list[dict[str, Any]]:
         with self.connect() as db:
