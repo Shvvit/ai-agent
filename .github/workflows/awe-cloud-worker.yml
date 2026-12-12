@@ -1,20 +1,28 @@
 name: AWE Cloud Worker
 
 on:
-  # Scheduled workflows run from the repository's default branch.
+  # Scheduled runs start from the default branch after this workflow is merged.
   schedule:
     - cron: "*/15 * * * *"
   workflow_dispatch:
     inputs:
-      max_tasks:
-        description: "Maximum queued tasks in this run"
+      task_title:
+        description: "Optional task title to add to the cloud queue"
         required: false
-        default: "20"
+        type: string
+      task_command:
+        description: 'Optional JSON argv, e.g. ["python","-m","pytest","-q"]'
+        required: false
+        type: string
+      max_tasks:
+        description: "Maximum queued tasks in this run (1-20)"
+        required: false
+        default: "10"
         type: string
       max_runtime:
-        description: "Maximum worker runtime in seconds (hard-capped below)"
+        description: "Maximum worker runtime in seconds (60-2700)"
         required: false
-        default: "2400"
+        default: "1200"
         type: string
 
 permissions:
@@ -48,28 +56,36 @@ jobs:
           restore-keys: |
             awe-state-${{ github.repository }}-
 
-      - name: Install AWE
+      - name: Install AWE and test tools
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -e .
+          python -m pip install -e ".[dev]"
+
+      - name: Add optional task to queue
+        if: ${{ inputs.task_title != '' && inputs.task_command != '' }}
+        env:
+          AWE_TASK_TITLE: ${{ inputs.task_title }}
+          AWE_TASK_COMMAND: ${{ inputs.task_command }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from awe.store import Store
+
+          command = json.loads(os.environ["AWE_TASK_COMMAND"])
+          if not isinstance(command, list) or not command or not all(isinstance(x, str) for x in command):
+              raise SystemExit("task_command must be a non-empty JSON array of strings")
+          store = Store(".awe/state.sqlite3")
+          task_id = store.add_task(".", os.environ["AWE_TASK_TITLE"], command,
+                                   max_attempts=3, timeout_seconds=600)
+          print(f"Queued task #{task_id}")
+          PY
 
       - name: Run bounded worker
         env:
-          AWE_MAX_TASKS: ${{ inputs.max_tasks || '20' }}
-          AWE_MAX_RUNTIME: ${{ inputs.max_runtime || '2400' }}
+          AWE_MAX_TASKS: ${{ inputs.max_tasks || '10' }}
+          AWE_MAX_RUNTIME: ${{ inputs.max_runtime || '1200' }}
         run: |
-          python - <<'PY'
-          import os
-          def bounded(name, default, low, high):
-              try:
-                  value = int(os.environ.get(name, default))
-              except (TypeError, ValueError):
-                  value = default
-              return max(low, min(high, value))
-          tasks = bounded("AWE_MAX_TASKS", 20, 1, 100)
-          runtime = bounded("AWE_MAX_RUNTIME", 2400, 60, 2700)
-          print(f"{tasks} {runtime}")
-          PY
           LIMITS="$(python - <<'PY'
           import os
           def bounded(name, default, low, high):
@@ -78,7 +94,8 @@ jobs:
               except (TypeError, ValueError):
                   value = default
               return max(low, min(high, value))
-          print(bounded("AWE_MAX_TASKS", 20, 1, 100), bounded("AWE_MAX_RUNTIME", 2400, 60, 2700))
+          print(bounded("AWE_MAX_TASKS", 10, 1, 20),
+                bounded("AWE_MAX_RUNTIME", 1200, 60, 2700))
           PY
           )"
           read -r TASKS RUNTIME <<< "$LIMITS"
@@ -98,14 +115,11 @@ jobs:
           path: .awe
           key: awe-state-${{ github.repository }}-${{ github.run_id }}
 
-      - name: Upload state and logs
+      - name: Upload state and handoff
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: awe-cloud-state-${{ github.run_id }}
-          path: |
-            .awe/
-            HANDOFF.json
-            NEXT_SESSION.txt
+          path: .awe/
           if-no-files-found: ignore
           retention-days: 30
