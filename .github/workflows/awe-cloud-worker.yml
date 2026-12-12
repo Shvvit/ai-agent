@@ -1,0 +1,101 @@
+name: AWE Cloud Worker
+
+on:
+  # Scheduled workflows run from the repository's default branch.
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+    inputs:
+      max_tasks:
+        description: "Maximum queued tasks in this run"
+        required: false
+        default: "20"
+        type: string
+      max_runtime:
+        description: "Maximum worker runtime in seconds (hard-capped below)"
+        required: false
+        default: "2400"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: awe-cloud-worker
+  cancel-in-progress: false
+
+jobs:
+  worker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - name: Check out worker code
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Restore durable queue cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .awe
+          key: awe-state-${{ github.repository }}-${{ github.run_id }}
+          restore-keys: |
+            awe-state-${{ github.repository }}-
+
+      - name: Install AWE
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e .
+
+      - name: Run bounded worker
+        env:
+          AWE_MAX_TASKS: ${{ inputs.max_tasks || '20' }}
+          AWE_MAX_RUNTIME: ${{ inputs.max_runtime || '2400' }}
+        run: |
+          python - <<'PY'
+          import os
+          def bounded(name, default, low, high):
+              try:
+                  value = int(os.environ.get(name, default))
+              except (TypeError, ValueError):
+                  value = default
+              return max(low, min(high, value))
+          tasks = bounded("AWE_MAX_TASKS", 20, 1, 100)
+          runtime = bounded("AWE_MAX_RUNTIME", 2400, 60, 2700)
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
+              env.write(f"AWE_TASKS={tasks}\\n")
+              env.write(f"AWE_RUNTIME={runtime}\\n")
+          PY
+          python -m awe.cli --db .awe/state.sqlite3 --workspace . run --watch --max-tasks "$AWE_TASKS" --max-runtime "$AWE_RUNTIME" --idle-timeout 60
+
+      - name: Export handoff
+        if: always()
+        run: |
+          if [ -f .awe/state.sqlite3 ]; then
+            python -m awe.cli --db .awe/state.sqlite3 --workspace . handoff --output .awe/HANDOFF.json --prompt-output .awe/NEXT_SESSION.txt || true
+          fi
+
+      - name: Save durable queue cache
+        if: always() && hashFiles('.awe/state.sqlite3') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: .awe
+          key: awe-state-${{ github.repository }}-${{ github.run_id }}
+
+      - name: Upload state and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: awe-cloud-state-${{ github.run_id }}
+          path: |
+            .awe/
+            HANDOFF.json
+            NEXT_SESSION.txt
+          if-no-files-found: ignore
+          retention-days: 30
