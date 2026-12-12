@@ -25,6 +25,9 @@ def main() -> int:
     sub.add_parser("list", help="Pokaż zadania")
     run = sub.add_parser("run", help="Wykonaj ograniczoną liczbę zadań")
     run.add_argument("--max-tasks", type=int, default=10)
+    run.add_argument("--watch", action="store_true", help="Pracuj do wyczerpania kolejki lub limitu czasu")
+    run.add_argument("--max-runtime", type=int, default=3600)
+    run.add_argument("--idle-timeout", type=int, default=300)
     sub.add_parser("resume", help="Wznów po ręcznym sprawdzeniu")
     sub.add_parser("pause", help="Zatrzymaj wykonywanie")
     handoff = sub.add_parser("handoff", help="Zapisz stan i instrukcję dla następnej sesji")
@@ -44,7 +47,8 @@ def main() -> int:
                   f"({task['attempts']}/{task['max_attempts']})")
     elif args.action == "run":
         worker = Worker(store, Path(args.workspace))
-        print(f"Wykonano zadań: {worker.run(args.max_tasks)}")
+        count = worker.serve(args.max_runtime, args.idle_timeout, max_tasks=args.max_tasks) if args.watch else worker.run(args.max_tasks)
+        print(f"Wykonano zadań: {count}")
     elif args.action == "pause":
         store.set_paused(True)
         print("Silnik zatrzymany.")
