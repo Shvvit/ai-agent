@@ -17,10 +17,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = [
-    "pytest>=8.0",
-    "pytest-asyncio>=0.23",
-]
+dev = ["pytest>=8.0", "pytest-asyncio>=0.23"]
 
 [project.scripts]
 astra = "apps.cli.main:main"
@@ -30,25 +27,8 @@ include-package-data = true
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = [
-    "agents*",
-    "api*",
-    "apps*",
-    "config*",
-    "core*",
-    "memory*",
-    "models*",
-    "sandbox*",
-    "security*",
-    "storage*",
-    "tools*",
-]
-exclude = [
-    "tests*",
-    "data*",
-    "docs*",
-    "scripts*",
-]
+include = ["agents*", "api*", "apps*", "automation*", "business*", "config*", "core*", "memory*", "models*", "sandbox*", "security*", "storage*", "tools*"]
+exclude = ["tests*", "data*", "docs*", "scripts*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

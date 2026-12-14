@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-import os
+import shutil
 import subprocess
 import sys
 from dataclasses import dataclass
@@ -18,38 +18,65 @@ class CommandResult:
 
 
 class ManagedExecutor:
-    """Runs only a Python file inside workspace, after a one-shot approval."""
+    """Runs approved Python files in a Linux bubblewrap/prlimit sandbox; unsupported hosts fail closed."""
 
-    def __init__(
-        self, workspace: str | Path = "workspace", *,
-        approval_check: Callable[[str, str], bool] | None = None,
-        timeout_seconds: int = 30, output_limit: int = 16_384,
-    ) -> None:
+    def __init__(self, workspace: str | Path = "workspace", *,
+                 approval_check: Callable[[str, str], bool] | None = None,
+                 timeout_seconds: int = 30, output_limit: int = 16_384) -> None:
         if not 1 <= timeout_seconds <= 300:
-            raise ValueError("timeout_seconds musi mieścić się w zakresie 1–300.")
+            raise ValueError("timeout_seconds poza zakresem.")
         if not 256 <= output_limit <= 1_000_000:
-            raise ValueError("output_limit poza dozwolonym zakresem.")
+            raise ValueError("output_limit poza zakresem.")
         self.workspace = Path(workspace).expanduser().resolve()
         self.workspace.mkdir(parents=True, exist_ok=True)
         self.approval_check = approval_check
         self.timeout_seconds = timeout_seconds
         self.output_limit = output_limit
 
+    def _sandbox_command(self, bwrap: str, script: Path) -> list[str]:
+        command = [bwrap, "--die-with-parent", "--new-session", "--unshare-all"]
+        for path in ("/usr", "/usr/local", "/bin", "/lib", "/lib64"):
+            if Path(path).exists():
+                command += ["--ro-bind", path, path]
+        for path in ("/etc/ld.so.cache", "/etc/localtime", "/etc/ssl/certs"):
+            if Path(path).exists():
+                command += ["--ro-bind", path, path]
+        command += [
+            "--proc", "/proc", "--dev", "/dev",
+            "--tmpfs", "/tmp", "--tmpfs", "/home", "--tmpfs", "/root",
+            "--bind", str(self.workspace), "/workspace",
+            "--chdir", "/workspace",
+            "--setenv", "HOME", "/tmp",
+            "--setenv", "PATH", "/usr/local/bin:/usr/bin:/bin",
+            "--setenv", "PYTHONIOENCODING", "utf-8",
+            "--", sys.executable, "-I", f"/workspace/{script.relative_to(self.workspace).as_posix()}",
+        ]
+        return command
+
     def run_python(self, relative_path: str, approval_token: str) -> CommandResult:
         script = resolve_workspace_path(self.workspace, relative_path)
         if script.suffix.lower() != ".py" or not script.is_file():
-            raise ValueError("Do uruchomienia wymagany jest istniejący plik .py.")
+            raise ValueError("Wymagany jest istniejący plik .py.")
         action = f"python:{script.relative_to(self.workspace).as_posix()}"
         if self.approval_check is None or not self.approval_check(approval_token, action):
-            raise PermissionError("Brak ważnej, jednorazowej zgody na uruchomienie.")
-        env = {"PATH": os.environ.get("PATH", ""), "PYTHONIOENCODING": "utf-8"}
+            raise PermissionError("Brak ważnej jednorazowej zgody.")
+        if not sys.platform.startswith("linux"):
+            raise RuntimeError("Izolowany executor jest obecnie dostępny wyłącznie na Linux z bubblewrap/prlimit; brak niezabezpieczonego fallbacku.")
+        bwrap, prlimit = shutil.which("bwrap"), shutil.which("prlimit")
+        if bwrap is None or prlimit is None:
+            raise RuntimeError("Wymagane są bubblewrap i prlimit; uruchomienie kodu zablokowane.")
+        command = [
+            prlimit, "--as=536870912", "--cpu=30", "--nproc=32",
+            "--nofile=64", "--fsize=16777216", "--",
+            *self._sandbox_command(bwrap, script),
+        ]
         try:
             completed = subprocess.run(
-                [sys.executable, "-I", str(script)],
-                cwd=self.workspace, env=env, stdin=subprocess.DEVNULL,
-                stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                text=True, encoding="utf-8", errors="replace",
-                timeout=self.timeout_seconds, check=False,
+                command, cwd=self.workspace,
+                env={"PATH": "/usr/local/bin:/usr/bin:/bin", "PYTHONIOENCODING": "utf-8"},
+                stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT, text=True, encoding="utf-8",
+                errors="replace", timeout=self.timeout_seconds, check=False,
             )
             return CommandResult(completed.returncode, completed.stdout[-self.output_limit:])
         except subprocess.TimeoutExpired as exc:

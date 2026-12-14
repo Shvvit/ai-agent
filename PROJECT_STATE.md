@@ -2,63 +2,47 @@
 
 Updated: 2026-12-15
 
-## Repository and operating rules
+## Repository rules
 
 - Repository: `Shvvit/ai-agent`
-- Working branch: `work/pc-first-no-model` (single branch for all stages)
-- Base branch: `master`; no merge or production deployment is authorized.
-- Stage 1 is one complete, indivisible stage. Its scope is not split into sub-stages or accepted incrementally.
+- Single working branch: `work/pc-first-no-model`
+- Never modify or merge into `master` without separate approval.
+- Stage 1 is one indivisible scope: implementation first, then one final integrated test cycle and one report. No sub-stages.
 - PC-first/local-first; zero local inference and zero Ollama.
-- Model API calls remain disabled until model configuration, credentials, usage accounting and a hard budget stop are implemented and explicitly activated.
-- Personal API budget target: 30 PLN/month, hard stop, no auto top-up. Other users can configure their own limit.
-- No spending, purchases, publishing, outreach, financial transactions or external transfer of private data without separate approval.
+- API models remain disabled by default. No spending, publishing, outreach, production deployment or financial transactions without separate approval.
+- Target personal API budget: 30 PLN/month; users may configure their own limit.
 
-## Stage 1 — complete integrated scope
+## Stage 1 requested scope
 
-Core runtime; remote model/API integration with usage controls; managed computer access; projects, memory, tasks and automations; product/service creation workflows; business, finance and server-fund tracking.
+A complete model connector with a hard budget; computer management and system isolation; persistent automation scheduler; product creation/delivery; customer/lead acquisition workflow; integrated modules; security, failure and performance testing.
 
-Stage 1 is not complete until the integrated capabilities, security controls, documentation and tests are complete. A passing subset of tests is not acceptance of the stage.
+## Implemented in the working branch
 
-## Implemented
+- Offline-first CLI, task engine, SQLite task persistence, atomic task claiming and startup recovery.
+- SQLite project metadata and project-scoped text memory.
+- Informational append-only finance ledger.
+- One-use action-bound approvals.
+- Remote OpenAI-compatible HTTPS client, integrated as the default agent model only when `AI_ENABLED=true`.
+- Persistent monthly pre-request budget reservations, provider usage reconciliation, conservative charging on unknown outcomes, and local hard-stop before requests.
+- Persistent polling scheduler, bounded due-job execution and recorded handler errors.
+- Local CRM lead pipeline; no email, messaging, scraping or outbound contact.
+- Product workflow with scoped/building/QA/ready/delivered states, generated static-site artifact, QA evidence requirement and explicit delivery approval.
+- Linux managed Python execution requires one-use approval, bubblewrap namespaces, network isolation, read-only OS mounts, writable workspace only, prlimit CPU/address-space/process/file/output bounds and timeout. No plain subprocess fallback.
+- CLI commands for budget, schedules, leads and products.
+- Documentation and tests for the new functionality.
 
-- Offline-first CLI and package metadata; default model raises a clear not-configured error and makes no network calls.
-- HTTPS-only remote-provider configuration scaffolding.
-- CPU, memory and disk diagnostics; rotating logs with common API-key redaction.
-- Workspace path validation against absolute paths, traversal, null bytes and symlink traversal.
-- SQLite task lifecycle persistence and AgentEngine integration.
-- Atomic oldest-first task claiming, attempt tracking and recovery of interrupted running tasks.
-- AgentEngine now invokes interrupted-task recovery during initialization.
-- SQLite project metadata and project-scoped explicit text memory with indexed project/time lookup and delete.
-- Append-only finance ledger using integer minor currency units, currency-separated summaries and validation. It records entries only and cannot execute transfers.
-- One-use, short-lived, action-bound in-memory approvals.
-- Deny-by-default managed Python runner requiring an approval token, workspace confinement, isolated Python mode, timeout, minimal environment and bounded output.
-- Architecture and security documentation.
-- CI workflow matrix updated for Python 3.12/3.13 on Linux and Windows; pytest asyncio fixture scope made explicit.
+## Important limits — Stage 1 is NOT complete
 
-## Latest implementation commit
+- The local budget is a pre-request guard based on manually configured token prices and USD/PLN rate. It cannot guarantee the provider's final invoice if prices, tokenizer estimates, exchange rates or provider reporting differ. No provider-side account spending cap is configured. A provider-reported overrun is recorded truthfully and blocks later requests; it cannot reverse a charge already made.
+- The model connector is disabled by default and has not been tested with a live paid provider. No credentials were added.
+- OS sandbox execution is Linux-only and fails closed unless both bubblewrap and prlimit are installed. Windows desktop isolation is not implemented.
+- Full GUI control, browser automation, device control, cross-platform sandboxing and OS-level policy management are not implemented.
+- The scheduler is polling-based and runs while the Astra CLI process is active; it is not a Windows service or background daemon.
+- The product builder currently generates a safe static HTML landing page, not arbitrary full-stack applications. QA is recorded but not yet an automated cross-browser or accessibility test suite.
+- CRM is a local lead tracker. It does not discover prospects, scrape personal data, send offers, or contact customers.
+- No production API server, multi-user authentication/authorization, automatic backup/restore, or production deployment is enabled.
+- Full integration, adversarial security, fault-injection, Windows PC and performance benchmarks remain to be verified.
 
-- `95f27fd3bbcebab536b37abb1b10d2f38303cd99`
-- Added project memory, finance ledger, approval manager and managed Python executor; added corresponding tests.
-- Wired task recovery into AgentEngine startup.
-- The latest known CI run #202 (Python 3.12 and 3.13, 30 tests each) completed successfully against the PR merge ref created before this implementation commit. It is not evidence for the latest branch head.
-- A fresh CI run on the latest branch head is required after the workflow/documentation update.
+## Verification
 
-## Known limitations — Stage 1 remains open
-
-- No remote model connector with robust pre-request budget reservation, provider usage reconciliation, monthly reset and hard-stop tests is integrated. API remains disabled.
-- Managed Python execution is not an OS/container security boundary and must not run untrusted code. OS-level sandboxing and resource isolation remain required before autonomous execution of arbitrary code.
-- No GUI automation or unrestricted desktop control is implemented.
-- Project memory is plain SQLite text search, not semantic retrieval; this is intentional until an API embedding service is approved.
-- No complete automation scheduler, mission orchestration, product delivery pipeline, client acquisition workflow or costed product-quality verification is implemented.
-- Finance ledger is informational only; no bank integrations, invoicing, payments or automatic server-fund transfers.
-- No production API server, multi-user authentication/authorization, backup/restore verification or Windows desktop end-to-end test has been completed.
-
-## Verification still required
-
-- Fresh full CI for latest branch head on Python 3.12 and 3.13 on Linux and Windows.
-- Fault-injection, concurrency, security, path/symlink race, permission, timeout and output-limit tests.
-- End-to-end tests across CLI, engine, task recovery, projects/memory and finance.
-- Windows PC installation/runtime checks and resource/performance measurements.
-- Complete documentation, backup/restore and recovery validation.
-
-Do not mark Stage 1 complete until the entire integrated scope is implemented and the final full test matrix passes. Keep `master` unchanged.
+A new CI run must be triggered against the commit containing this scope. Earlier CI success for previous commits is not evidence for the current head. Stage 1 remains open until the latest full matrix passes and all stated limitations in the requested scope are resolved or explicitly accepted by the user.

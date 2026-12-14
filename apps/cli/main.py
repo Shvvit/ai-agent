@@ -8,101 +8,105 @@ from config.model_config import ModelConfig
 from core.engine import AgentEngine
 from core.health import collect_health
 from core.logging_config import configure_logging
+from automation.scheduler import PersistentScheduler
+from business.pipeline import BusinessPipeline
+from models.budget import BudgetLedger
 
 
 def _print_status() -> None:
     config = ModelConfig.from_env()
-    key_present = bool(
-        os.getenv("OPENROUTER_API_KEY", "").strip()
-        or os.getenv("AI_API_KEY", "").strip()
-    )
+    key_present = bool(os.getenv("OPENROUTER_API_KEY", "").strip() or os.getenv("AI_API_KEY", "").strip())
     print("\nAstra AI — status")
-    print("Tryb: offline / bez aktywnego modelu")
-    print(f"Provider docelowy: {config.provider}")
-    print(f"Model: {config.model or 'nie wybrano'}")
+    print(f"Tryb modelu: {'zdalny' if os.getenv('AI_ENABLED','false').lower() in {'1','true','yes'} else 'offline'}")
+    print(f"Provider: {config.provider} | model: {config.model or 'nie wybrano'}")
     print(f"Klucz API: {'ustawiony' if key_present else 'brak'}")
     print(f"Workspace: {Path('workspace').resolve()}")
-    print("Wywołania API: wyłączone — konektor modelu nie jest jeszcze aktywny.")
 
 
 def main() -> None:
-    """Uruchamia offline-first terminal Astra AI."""
     print("=" * 48)
-    print("ASTRA AI — tryb przygotowania bez modelu")
-    print("Komendy: /help, /status, /health, /tasks, /clear, /exit")
-    print("Tryb offline nie wysyła żądań do zewnętrznych API.")
+    print("ASTRA AI — lokalny agent")
+    print("Komendy: /help, /status, /health, /tasks, /budget, /jobs, /leads, /products, /schedule, /exit")
     print("=" * 48)
-
     logger = configure_logging()
-    logger.info("Astra CLI uruchomione w trybie offline")
     engine = AgentEngine()
+    scheduler = PersistentScheduler()
+    business = BusinessPipeline()
+    budget = BudgetLedger(monthly_limit_pln=os.getenv("AI_MONTHLY_BUDGET_PLN", "30"))
+    handlers = {"agent_task": lambda payload: engine.run(payload["task"])}
     while True:
         try:
+            scheduler.run_due(handlers, limit=5)
             task = input("\nTy > ").strip()
         except (EOFError, KeyboardInterrupt):
-            logger.info("Astra CLI zamknięte")
             print("\nZamykanie Astra AI.")
             break
-
         if not task:
             continue
         command = task.lower()
-
         if command in {"/exit", "/quit"}:
-            print("Zamykanie Astra AI.")
             break
-        if command == "/help":
-            print(
-                "\nDostępne komendy:\n"
-                "  /help   — wyświetla pomoc\n"
-                "  /status — pokazuje stan systemu i konfiguracji modelu\n"
-                "  /health — pokazuje lokalne użycie zasobów\n"
-                "  /tasks  — pokazuje ostatnie zapisane zadania\n"
-                "  /clear  — czyści historię rozmowy\n"
-                "  /exit   — kończy działanie\n"
-                "\nZadania wymagające rozumowania modelu będą dostępne po "
-                "świadomym skonfigurowaniu płatnego API."
-            )
-            continue
-        if command == "/status":
+        elif command == "/help":
+            print("/status /health /tasks /budget /jobs /leads /products")
+            print("/schedule <minuty> <zadanie> | /lead-add <firma> | <potrzeba>")
+            print("/product-new <nazwa> | <opis> | /product-build <id> | <nagłówek> | <treść>")
+            print("/clear /exit")
+        elif command == "/status":
             _print_status()
-            continue
-        if command == "/health":
-            health = collect_health()
-            print(
-                f"CPU: {health.cpu_percent:.1f}% | "
-                f"RAM: {health.memory_percent:.1f}% "
-                f"({health.memory_available_bytes // (1024 ** 2)} MiB wolne) | "
-                f"Dysk: {health.disk_percent:.1f}% "
-                f"({health.disk_free_bytes // (1024 ** 3)} GiB wolne)"
-            )
-            continue
-        if command == "/tasks":
-            tasks = engine.task_store.list_tasks(limit=10)
-            if not tasks:
-                print("Brak zapisanych zadań.")
-            else:
-                for item in tasks:
-                    print(f"{item.created_at} | {item.status.upper()} | {item.title}")
-            continue
-        if command == "/clear":
+        elif command == "/health":
+            h = collect_health()
+            print(f"CPU {h.cpu_percent:.1f}% | RAM {h.memory_percent:.1f}% | dysk {h.disk_percent:.1f}%")
+        elif command == "/tasks":
+            for item in engine.task_store.list_tasks(limit=10):
+                print(f"{item.status.upper()} | {item.title}")
+        elif command == "/budget":
+            print(budget.status())
+        elif command == "/jobs":
+            for job in scheduler.list():
+                print(f"{job['id']} | {job['name']} | {job['next_run']} | enabled={bool(job['enabled'])} | {job['last_error'] or ''}")
+        elif command == "/leads":
+            for lead in business.list_leads():
+                print(f"{lead['id']} | {lead['company']} | {lead['status']} | {lead['need']}")
+        elif command == "/products":
+            for product in business.list_products():
+                print(f"{product['id']} | {product['status']} | {product['title']} | {product['artifact_path'] or '-'}")
+        elif command.startswith("/schedule "):
+            try:
+                _, minutes, description = task.split(maxsplit=2)
+                job_id = scheduler.add("agent_task", int(minutes) * 60, {"task": description})
+                print(f"Zapisano harmonogram: {job_id}")
+            except (ValueError, TypeError) as exc:
+                print(f"Błędna składnia: {exc}")
+        elif command.startswith("/lead-add "):
+            try:
+                company, need = (part.strip() for part in task[len("/lead-add "):].split("|", 1))
+                print(f"Zapisano leada: {business.add_lead(company, need)}")
+            except ValueError as exc:
+                print(f"Błędne dane: {exc}")
+        elif command.startswith("/product-new "):
+            try:
+                title, description = (part.strip() for part in task[len("/product-new "):].split("|", 1))
+                print(f"Utworzono produkt: {business.create_product(title, description)}")
+            except ValueError as exc:
+                print(f"Błędne dane: {exc}")
+        elif command.startswith("/product-build "):
+            try:
+                product_id, headline, body = (part.strip() for part in task[len("/product-build "):].split("|", 2))
+                print(f"Utworzono artefakt: {business.build_static_site(product_id, headline=headline, body=body)}")
+            except (ValueError, KeyError) as exc:
+                print(f"Nie można zbudować produktu: {exc}")
+        elif command == "/clear":
             engine.agent.history.clear()
-            print("Historia rozmowy została wyczyszczona.")
-            continue
-
-        try:
-            print("\nAstra > Pracuję nad zadaniem...")
-            result = engine.run(task)
-            print(f"\nPlan:\n{result.plan}")
-            print(f"\nOdpowiedź:\n{result.answer}")
-            print(f"\nWeryfikacja: {result.verification}")
-            print("Status: " + ("SUKCES" if result.success else "NIEPOTWIERDZONE"))
-        except ModelNotConfiguredError as exc:
-            logger.info("Zadanie niedostępne: brak skonfigurowanego modelu")
-            print(f"\n{exc}")
-        except Exception as exc:
-            logger.exception("Błąd wykonania polecenia")
-            print(f"\nBłąd: {type(exc).__name__}: {exc}")
+            print("Wyczyszczono historię rozmowy.")
+        else:
+            try:
+                result = engine.run(task)
+                print(f"Plan:\n{result.plan}\nOdpowiedź:\n{result.answer}\nWeryfikacja: {result.verification}")
+            except ModelNotConfiguredError as exc:
+                print(exc)
+            except Exception as exc:
+                logger.exception("Błąd wykonania")
+                print(f"Błąd: {type(exc).__name__}: {exc}")
 
 
 if __name__ == "__main__":

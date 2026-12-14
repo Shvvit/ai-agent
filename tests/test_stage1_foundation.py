@@ -59,7 +59,10 @@ def test_approval_is_single_use_action_bound_and_expires(tmp_path):
     assert not manager.consume(approval.token, "python:hello.py")
 
 
-def test_managed_executor_denies_without_approval_and_runs_approved_script(tmp_path):
+def test_managed_executor_denies_without_approval_and_fails_closed_without_sandbox(tmp_path, monkeypatch):
+    import sys
+    import tools.managed_executor as managed_module
+
     workspace = tmp_path / "workspace"
     workspace.mkdir()
     (workspace / "hello.py").write_text("print('safe output')", encoding="utf-8")
@@ -70,9 +73,13 @@ def test_managed_executor_denies_without_approval_and_runs_approved_script(tmp_p
         executor.run_python("hello.py", "invalid")
 
     approval = manager.issue("python:hello.py")
-    result = executor.run_python("hello.py", approval.token)
-    assert result.return_code == 0
-    assert "safe output" in result.output
+    monkeypatch.setattr(managed_module.shutil, "which", lambda _: None)
+    if sys.platform.startswith("linux"):
+        with pytest.raises(RuntimeError, match="bubblewrap"):
+            executor.run_python("hello.py", approval.token)
+    else:
+        with pytest.raises(RuntimeError, match="wyłącznie na Linux"):
+            executor.run_python("hello.py", approval.token)
 
 
 def test_managed_executor_rejects_path_escape(tmp_path):

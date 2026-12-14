@@ -1,10 +1,14 @@
-# Security model
+# Security model and limitations
 
-- Offline by default: model API calls are disabled unless separately configured.
-- Never commit API keys, access tokens, passwords or private user data.
-- Workspace paths reject absolute paths, traversal, null bytes and symlink traversal.
-- Managed Python execution is disabled unless a valid one-use approval token is supplied; execution has a timeout, bounded output, isolated Python mode and a minimal environment.
-- This executor is not a hardened sandbox. Do not execute untrusted code; use an OS/container sandbox before enabling untrusted workloads.
-- Approval tokens are process-local, short-lived and single-use.
-- SQLite uses parameterized SQL and bounded lock waits.
-- Financial records are informational only; no payment or transfer operations exist.
+- Offline by default. The model API requires explicit `AI_ENABLED=true`, a key, model ID, token prices and exchange rate.
+- API credentials are read from environment variables and are never written to SQLite.
+- HTTPS only; redirects are disabled.
+- The budget reserves estimated worst-case prompt/output cost before request. It is only as reliable as configured provider prices, token bounds and FX rate. Configure provider-side spending limits separately; Astra does not control provider billing settings.
+- Unknown request outcomes are charged at the full reservation. Provider usage above reservation is recorded as reported, even if it exceeds the local budget; subsequent requests are blocked.
+- Filesystem access is restricted to the workspace; paths reject traversal, absolute paths and symlink traversal.
+- Python execution requires an action-bound one-use approval.
+- Linux sandbox: bubblewrap namespaces, isolated network, read-only system mounts, tmpfs home/tmp, writable workspace, prlimit resource bounds and timeout.
+- On Windows/macOS or without bubblewrap/prlimit, execution fails closed. No insecure fallback is allowed.
+- Sandbox code must still be treated as untrusted; OS/kernel vulnerabilities are outside Astra's guarantees.
+- CRM does not send communications or scrape personal information. Delivery/publishing is not automatic and requires explicit approval.
+- Financial ledger is informational only; it cannot move money.

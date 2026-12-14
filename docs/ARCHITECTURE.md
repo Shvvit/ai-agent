@@ -1,23 +1,27 @@
-# Astra AI architecture — Stage 1
+# Astra AI architecture
 
-## Runtime boundaries
+## Runtime
+- Local Python CLI and SQLite persistence.
+- AgentEngine records task lifecycle and recovers interrupted work at startup.
+- BaseAgent selects the offline model by default. RemoteModelClient is selected only when `AI_ENABLED=true`.
+- No local inference, model weights, Ollama or vector database.
 
-- The CLI and core runtime run locally on the user's PC.
-- The default model adapter is intentionally unconfigured and makes no network requests.
-- A remote model adapter may only be activated explicitly, with a model ID, API key and a hard budget policy.
-- SQLite stores task state, project metadata, project-scoped notes and a bookkeeping ledger.
-- File access is restricted to the configured workspace. Managed Python execution is deny-by-default and requires a one-use approval.
-- The finance ledger records user-entered income/expenses only; it does not connect to banks or execute transactions.
+## Model and budget path
+- HTTPS OpenAI-compatible chat-completions client; redirects disabled.
+- A SQLite monthly ledger reserves the maximum estimated cost before sending.
+- Prices per million input/output tokens and USD/PLN rate must be configured explicitly.
+- Provider usage is reconciled after successful responses; uncertain outcomes consume the full reservation.
+- Provider-reported overages are recorded truthfully and block future requests. The local ledger cannot cap a provider invoice when external prices or usage differ from configured estimates.
 
-## Resource policy
+## Local modules
+- TaskStore: task state, atomic claiming and crash recovery.
+- WorkspaceStore: project metadata and explicit project-scoped text memory.
+- FinanceStore: informational ledger only.
+- PersistentScheduler: polling scheduler called by the CLI loop.
+- BusinessPipeline: local CRM and product lifecycle; static landing-page generation is currently supported.
 
-- Standard-library SQLite; WAL mode and bounded busy waits.
-- No local inference, model weights, vector database, background daemon or automatic network polling.
-- Project memory uses indexed SQLite text matching, avoiding embedding inference and GPU/RAM overhead.
-- Worker recovery is performed at runtime initialization.
-
-## Current limitations
-
-- Managed execution is not an OS-level container. It reduces capabilities and requires approval, but is not a security boundary against hostile Python code.
-- No GUI automation, browser automation, API server, multi-user authentication or production deployment is included in this foundation.
-- The model connector and enforceable provider billing reconciliation require additional implementation and tests before paid use.
+## Computer execution
+- Workspace file operations are confined by path validation.
+- Arbitrary Python execution is denied unless one-use approval is consumed.
+- Linux execution uses bubblewrap namespaces/network isolation and prlimit resource limits.
+- Unsupported hosts and missing sandbox dependencies fail closed; this is not cross-platform full desktop automation.

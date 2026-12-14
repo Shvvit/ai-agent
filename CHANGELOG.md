@@ -1,14 +1,16 @@
 # Changelog
 
-## Unreleased
+## Unreleased — integrated Stage 1 expansion
 
-- Added project-scoped SQLite memory and project metadata.
-- Added append-only finance ledger using integer minor currency units.
-- Added short-lived, one-use action-bound approvals.
-- Added deny-by-default managed Python execution with workspace confinement, timeout and bounded output.
-- Wired interrupted task recovery into AgentEngine startup.
-- Added tests for project memory, finance validation, approvals and managed execution.
-- Documented architecture and security limitations.
-- Expanded CI coverage to Windows and Linux with Python 3.12 and 3.13.
-- Kept remote model use disabled; no credentials, paid API calls or financial actions were activated.
-- Set the pytest-asyncio fixture loop scope explicitly to eliminate the deprecation warning.
+- Added remote OpenAI-compatible model client with opt-in activation.
+- Added persistent monthly budget reservations and provider usage accounting.
+- Added persistent polling automation scheduler.
+- Added local CRM lead tracking and product lifecycle.
+- Added static landing-page artifact generation with HTML escaping and safe CTA URL validation.
+- Added explicit approval before marking a product delivered.
+- Replaced unrestricted Python subprocess execution with fail-closed Linux bubblewrap/prlimit sandbox execution.
+- Integrated model selection, budget, scheduler and business workflows into the CLI.
+- Added budget concurrency/restart tests, scheduler failure tests, business workflow tests and sandbox policy tests.
+- Expanded package discovery to include automation and business modules.
+- Documented budget guarantees and cross-platform/security limitations.
+- No API credentials, paid requests, external outreach, financial transactions or production deployments were activated.
