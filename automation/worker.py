@@ -1,0 +1,89 @@
+from __future__ import annotations
+
+import argparse
+import logging
+import signal
+import threading
+import time
+from collections.abc import Callable
+from typing import Any
+
+from automation.scheduler import PersistentScheduler
+from core.engine import AgentEngine
+
+
+class SchedulerWorker:
+    """Long-running cross-platform worker for persistent scheduled jobs."""
+
+    def __init__(
+        self,
+        scheduler: PersistentScheduler | None = None,
+        *,
+        engine: AgentEngine | None = None,
+        poll_seconds: float = 2.0,
+        batch_size: int = 10,
+        logger: logging.Logger | None = None,
+    ) -> None:
+        if not 0.2 <= poll_seconds <= 60:
+            raise ValueError("poll_seconds musi wynosić 0.2–60.")
+        if not 1 <= batch_size <= 100:
+            raise ValueError("batch_size musi wynosić 1–100.")
+        self.scheduler = scheduler or PersistentScheduler()
+        self.engine = engine or AgentEngine()
+        self.poll_seconds = poll_seconds
+        self.batch_size = batch_size
+        self.logger = logger or logging.getLogger("astra.worker")
+        self.handlers: dict[str, Callable[[dict[str, Any]], None]] = {
+            "agent_task": self._run_agent_task,
+        }
+
+    def _run_agent_task(self, payload: dict[str, Any]) -> None:
+        task = payload.get("task")
+        if not isinstance(task, str) or not task.strip() or len(task) > 20_000:
+            raise ValueError("Zaplanowane zadanie ma nieprawidłową treść.")
+        result = self.engine.run(task)
+        if not getattr(result, "success", True):
+            raise RuntimeError("Agent nie potwierdził poprawnego wykonania zadania.")
+
+    def run_once(self) -> int:
+        return self.scheduler.run_due(self.handlers, limit=self.batch_size)
+
+    def run_forever(self, stop_event: threading.Event) -> None:
+        self.logger.info("Astra scheduler worker started; poll interval %.1fs", self.poll_seconds)
+        while not stop_event.is_set():
+            try:
+                self.run_once()
+            except Exception:
+                self.logger.exception("Scheduler polling failed; worker will retry")
+            stop_event.wait(self.poll_seconds)
+        self.logger.info("Astra scheduler worker stopped")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Astra AI persistent scheduler worker")
+    parser.add_argument("--poll-seconds", type=float, default=2.0)
+    parser.add_argument("--batch-size", type=int, default=10)
+    args = parser.parse_args()
+
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+    )
+    stop_event = threading.Event()
+
+    def request_stop(signum: int, frame: object) -> None:
+        stop_event.set()
+
+    signal.signal(signal.SIGINT, request_stop)
+    if hasattr(signal, "SIGTERM"):
+        signal.signal(signal.SIGTERM, request_stop)
+
+    worker = SchedulerWorker(poll_seconds=args.poll_seconds, batch_size=args.batch_size)
+    try:
+        worker.run_forever(stop_event)
+    except KeyboardInterrupt:
+        stop_event.set()
+
+
+if __name__ == "__main__":
+    main()
