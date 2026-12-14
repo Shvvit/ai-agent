@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import sqlite3
+from contextlib import closing
 
 import pytest
 
@@ -8,9 +9,10 @@ from storage.backup import BackupError, create_backup, restore_backup
 
 
 def _database(path, value):
-    with sqlite3.connect(path) as db:
+    with closing(sqlite3.connect(path)) as db:
         db.execute("CREATE TABLE sample(value TEXT)")
         db.execute("INSERT INTO sample VALUES (?)", (value,))
+        db.commit()
 
 
 def test_backup_is_consistent_and_restorable(tmp_path):
@@ -21,7 +23,7 @@ def test_backup_is_consistent_and_restorable(tmp_path):
     assert create_backup(original, backup) == backup
     _database(restored, "placeholder")
     restore_backup(backup, restored)
-    with sqlite3.connect(restored) as db:
+    with closing(sqlite3.connect(restored)) as db:
         assert db.execute("SELECT value FROM sample").fetchone()[0] == "before"
 
 
