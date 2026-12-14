@@ -6,6 +6,8 @@
 - Made budget reservation atomic across multiple processes and reconciled provider usage.
 - Added persistent SQLite scheduler with cross-process leases, expired-lease crash recovery and bounded exponential retry backoff.
 - Added standalone cross-platform `astra-worker` process with graceful shutdown; scheduled jobs no longer depend on the interactive CLI loop.
+- Removed unsafe host-process execution from Python validation: generated scripts are syntax-parsed only. Actual execution now requires a typed CLI confirmation, one-use approval and Linux sandbox; unsupported hosts fail closed.
+- Added regression tests proving syntax validation does not execute generated code.
 - Added local CRM lead tracking and product lifecycle.
 - Added static landing-page artifact generation with HTML escaping and safe CTA validation.
 - Added explicit approval before marking a product delivered.
