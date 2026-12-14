@@ -35,6 +35,7 @@ class ProposalManager:
         db = sqlite3.connect(self.database, timeout=10, isolation_level=None)
         db.row_factory = sqlite3.Row
         db.execute("PRAGMA busy_timeout=10000")
+        db.execute("PRAGMA foreign_keys=ON")
         db.execute("BEGIN IMMEDIATE")
         try:
             yield db
@@ -58,8 +59,10 @@ class ProposalManager:
     ) -> tuple[str, str]:
         if not all(isinstance(v, str) and v.strip() for v in (title, scope, deliverables)):
             raise ValueError("Tytuł, zakres i rezultaty oferty są wymagane.")
-        if isinstance(price_minor, bool) or not isinstance(price_minor, int) or price_minor < 0:
-            raise ValueError("Cena musi być nieujemną liczbą całkowitą w najmniejszych jednostkach waluty.")
+        if len(title) > 200 or len(scope) > 10_000 or len(deliverables) > 10_000:
+            raise ValueError("Dane oferty przekraczają dozwolony rozmiar.")
+        if isinstance(price_minor, bool) or not isinstance(price_minor, int) or not 0 <= price_minor <= 10**12:
+            raise ValueError("Cena musi mieścić się w zakresie 0–10^12 najmniejszych jednostek waluty.")
         if not isinstance(currency, str) or len(currency) != 3 or not currency.isalpha():
             raise ValueError("Waluta musi być trzyznakowym kodem, np. PLN.")
         if isinstance(valid_days, bool) or not isinstance(valid_days, int) or not 1 <= valid_days <= 90:
