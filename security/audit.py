@@ -106,9 +106,8 @@ class AuditLog:
                 """SELECT sequence,created_at,actor,action,details_json,previous_hash,event_hash
                    FROM audit_events ORDER BY sequence"""
             ).fetchall()
-        # AUTOINCREMENT retains the highest sequence even if the tail row is
-        # deleted. Compare it with the visible chain to detect tail truncation.
-        with self._lock, self._connection() as db:
+            # Read the AUTOINCREMENT watermark in the same transaction so a
+            # concurrent append cannot produce a false tamper alarm.
             sequence_row = db.execute(
                 "SELECT seq FROM sqlite_sequence WHERE name='audit_events'"
             ).fetchone()
