@@ -7,68 +7,74 @@ Updated: 2026-12-14
 - Repository: `Shvvit/ai-agent`
 - Base branch: `master`
 - Working branch: `work/pc-first-no-model`
-- Main branch has not been modified.
-- Work is being performed through commits on the dedicated feature branch.
+- `master` has not been modified or merged.
+- Active development remains on the single working branch.
 
-## Product direction
+## Product direction and constraints
 
-Build Astra AI on the user's PC first. The first operating collaboration is the user and ChatGPT; do not add extra AI models/agents or paid services at the start. The system should eventually help produce legitimate paid services and products. Only after real income is earned and costs are covered should additional models/specialists and a dedicated server be considered.
-
-## Non-negotiable constraints
-
-- No local inference, Ollama, or downloaded model weights.
-- Current phase has no configured AI model and must make zero model API calls.
-- Initial remote model is planned through OpenRouter; the exact model ID and availability must be verified before activation.
-- Personal API budget target: 30 PLN/month, with a hard stop and no automatic top-ups.
+- PC-first and local-first wherever practical.
+- No local inference, Ollama, downloaded model weights, or extra AI models/agents at this stage.
+- The no-model mode must make zero model API calls.
+- A remote provider is planned, initially OpenRouter, but must remain inactive until model ID, credentials, usage accounting and a hard budget stop are configured and explicitly approved.
+- Personal API budget target: 30 PLN/month, with a hard stop and no automatic top-ups. Other users must be able to set their own limits.
 - No spending, subscriptions, purchases, customer outreach, publishing, external data transfer or financial actions without explicit approval.
-- Keep local tools and data on the PC, with workspace boundaries and explicit permissions.
-- Never claim a test or feature is complete without recorded evidence.
-- Draft review checkpoint: [PR #3](https://github.com/Shvvit/ai-agent/pull/3), intentionally not mergeable/merged.
+- Local tools must be permission-controlled and confined to the configured workspace.
+- Never claim completion without recorded test evidence.
+- Draft checkpoint: [PR #3](https://github.com/Shvvit/ai-agent/pull/3), intentionally not merged.
 
-## Stage 1 scope
+## Stage 1 — single integrated scope
 
-1.1 Core runtime and offline foundation.
-1.2 Chat and remote API model integration with usage controls.
-1.3 Managed computer access.
-1.4 Projects, memory, tasks and automations.
-1.5 Product and service creation workflows.
-1.6 Business & Finance and server fund.
+1. Core runtime and offline foundation.
+2. Chat and remote API model integration with usage controls.
+3. Managed computer access.
+4. Projects, memory, tasks and automations.
+5. Product and service creation workflows.
+6. Business, finance and server-fund tracking.
 
-The six sub-stages form one overall Stage 1. Stage 1 is not complete until integration and final tests pass.
+Stage 1 is one complete stage, not six independently accepted stages. It is not complete until all capabilities are implemented, integrated, documented and tested.
 
-## Verified changes present on this branch
+## Implemented on the working branch
 
-- Created branch `work/pc-first-no-model` from `master`; main branch remains untouched.
-- Removed the Ollama package dependency and all previously identified Ollama-specific model usage.
-- Changed package metadata to Astra AI and added the `astra` CLI entry point.
-- Added validated configuration for a future HTTPS remote API provider.
-- Added an explicit unconfigured/offline model. It raises a clear error and performs no network request.
+- Removed the Ollama package dependency and local inference path.
+- Added Astra package metadata and the `astra` CLI entry point.
+- Added validated HTTPS remote-provider configuration, while keeping the default model explicitly unconfigured/offline.
 - Added CLI commands: `/help`, `/status`, `/health`, `/tasks`, `/clear`, `/exit`.
-- Added local resource diagnostics (CPU, memory and disk) and rotating logs with common API-key redaction.
-- Added shared cross-platform path validation for Windows and POSIX syntax; file access and Python test execution now use the same guard.
-- Added explicit tests for Windows absolute paths, null-byte paths and Windows-style traversal.
-- Added a SQLite task store with persistent task records, lifecycle states, transition validation, timestamps and attempt counts.
-- Integrated task persistence into `AgentEngine`; model-unavailable failures are recorded instead of silently lost.
-- Added tests for offline configuration and task persistence/lifecycle.
-- Added a GitHub Actions workflow for Python 3.12 and 3.13.
-- Updated README and added `.env.example` without secrets.
+- Added local CPU, memory and disk diagnostics and rotating logs with common API-secret redaction.
+- Added shared Windows/POSIX workspace path validation for file access and Python test execution.
+- Added regression coverage for absolute paths, null bytes and Windows-style traversal.
+- Added persistent SQLite task records, lifecycle transitions, timestamps and attempt counts.
+- Integrated task persistence into `AgentEngine`; model-unavailable failures are recorded.
+- Added atomic oldest-first task claiming and startup recovery of tasks left in `running` state after a process interruption.
+- Added concurrency and recovery tests for the task store.
+- Added GitHub Actions tests for Python 3.12 and 3.13.
+- Updated README and added a secret-free `.env.example`.
+
+## Latest change
+
+- Commit: `5ce4c25d93f9e7e2e08e3595858af437ed8695b8`
+- Added `TaskStore.claim_next()` with a transaction-protected conditional update, oldest-first ordering and attempt counting.
+- Added `TaskStore.recover_interrupted_tasks()` to requeue work left running after an interrupted process.
+- Added tests for queue ordering, recovery and concurrent worker claiming.
+- Isolated local test run for the new queue/recovery tests: 3 passed.
+- The latest recorded GitHub Actions success (run #196) checked the PR merge ref before the new commit was incorporated; it is not evidence that commit `5ce4c25` passed CI. A fresh CI result for the latest branch head remains required.
 
 ## Verification status
 
-- GitHub compare confirms the working branch is ahead of `master` and has no commits behind it.
-- GitHub Actions run #186 executed on Python 3.12 and 3.13. Both jobs installed dependencies successfully, then reported the same existing cross-platform path traversal failure: a Windows-style `..\\outside.txt` path was not blocked on Linux.
-- That defect was corrected in `tools/path_security.py`, and `FileManager` plus `TestRunner` now share the cross-platform validator. Additional regression tests were added.
-- A new CI run against the corrected head has not yet been obtained. Therefore the corrected test suite is **not yet verified as passing**.
-- Python installation and runtime have not been tested on the user's PC.
-- No remote API connector exists or is active yet; no model API calls have been made.
+- Previous GitHub Actions run #195: Python 3.12 and 3.13 passed 27 tests each on the earlier branch head.
+- New queue/recovery tests passed in an isolated local pytest run: 3 passed.
+- No full test suite has yet been confirmed against the latest branch head.
+- The latest branch head has not yet been verified by a fresh CI run.
+- Windows/PC runtime, performance, security and compatibility checks have not been completed.
+- No model API connector is active; no model API calls have been made.
 
-## Remaining Stage 1 work
+## Remaining work before Stage 1 can be accepted
 
-1.1 Finish Core: structured configuration, durable queue recovery, atomic worker claiming, safe shutdown and re-run CI against the latest branch head.
-1.2 Implement remote API chat, model selection, usage accounting and hard budget enforcement only after explicit funding/configuration.
-1.3 Build managed PC access with permissions, sandboxing and approvals.
-1.4 Build projects, memory, automations and mission recovery.
-1.5 Build repeatable website/app/automation delivery workflows with test reports and cost estimates.
-1.6 Build transparent revenue, expense, profitability and server-fund tracking.
+- Complete Core runtime recovery, lifecycle, graceful shutdown, structured configuration and full regression/security coverage.
+- Implement the remote API connector, model selection, request/response validation, usage accounting and enforceable hard budget limits, remaining disabled until explicit activation approval.
+- Implement managed computer access with explicit permissions, sandboxing, approvals and audit records.
+- Implement project-scoped memory, task/automation scheduling and restart-safe mission recovery.
+- Implement verifiable website/app/automation delivery workflows with test reports and cost estimates.
+- Implement transparent income/expense/profit/server-fund ledgers without executing financial transactions.
+- Complete integrated tests, security tests, fault-injection tests, compatibility checks, resource/performance checks, documentation and fresh CI on the latest head.
 
-Do not mark Stage 1 complete until all six sub-stages are integrated and the final test suite passes.
+Do not mark Stage 1 complete until every item above is addressed or explicitly documented as an intentionally deferred, non-blocking capability, and the final integrated test suite passes.
