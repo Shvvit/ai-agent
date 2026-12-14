@@ -27,6 +27,6 @@ python -m pytest
 python -m apps.cli.main
 ```
 
-The current CLI supports `/help`, `/status`, `/tasks`, `/clear` and `/exit`. Tasks requiring an AI model are intentionally unavailable until the remote connector is implemented and configured.
+The current CLI supports `/help`, `/status`, `/health`, `/tasks`, `/clear` and `/exit`. Tasks requiring an AI model are intentionally unavailable until the remote connector is implemented and configured.
 
 See [PROJECT_STATE.md](PROJECT_STATE.md) for verified progress and the next work items.
