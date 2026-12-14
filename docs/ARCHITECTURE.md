@@ -17,18 +17,21 @@
 - TaskStore: task state, atomic claiming and crash recovery.
 - WorkspaceStore: project metadata and explicit project-scoped text memory.
 - FinanceStore: informational ledger only.
-- PersistentScheduler: polling scheduler called by the CLI loop.
+- PersistentScheduler: SQLite jobs, cross-process leases, expired-lease recovery and bounded retry backoff.
+- SchedulerWorker: standalone cross-platform `astra-worker` process; uses registered handler names only.
 - BusinessPipeline: local CRM and product lifecycle; static landing-page generation is currently supported.
 - AuditLog: append-only SQLite events linked by SHA-256 hashes, with common secret-field redaction and a chain verifier.
 - SQLite backup utility: online consistent snapshots, integrity validation and atomic restore.
 
 ## Computer execution
 - Workspace file operations are confined by path validation.
-- Arbitrary Python execution is denied unless one-use approval is consumed.
+- Agent-generated Python is syntax-checked only; it is never run automatically.
+- The CLI's `/run-python <file.py>` command requires the user to type `RUN`, consumes a one-use action-bound approval, and then invokes the managed executor.
 - Linux execution uses bubblewrap namespaces/network isolation and prlimit resource limits.
 - Unsupported hosts and missing sandbox dependencies fail closed; this is not cross-platform full desktop automation.
 
 ## Operational safety
-- Backups are explicit CLI operations (`/backup`); restore is a maintenance operation and requires stopping Astra first.
+- Backups are explicit CLI operations (`/backup`); restore is a maintenance operation and requires stopping Astra and the worker first.
 - Audit integrity can be checked with `/audit`.
 - Audit hash chains are tamper-evident, not tamper-proof against an administrator with full database access.
+- Scheduled job delivery is at-least-once. Handler side effects must be idempotent.
