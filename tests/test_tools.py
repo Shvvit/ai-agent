@@ -53,3 +53,24 @@ def test_tool_executor_writes_file(tmp_path):
     result = executor.execute("write_file", {"path": "created.txt", "content": "OK"})
     assert "Zapisano plik" in result
     assert files.read_file("created.txt") == "OK"
+
+
+
+@pytest.mark.parametrize("path", [r"C:\\Windows\\system.ini", r"\\\\server\\share\\secret.txt"])
+def test_windows_absolute_paths_are_blocked(tmp_path, path):
+    files = FileManager(tmp_path / "workspace")
+    with pytest.raises(PermissionError):
+        files.read_file(path)
+
+
+def test_null_byte_path_is_rejected(tmp_path):
+    files = FileManager(tmp_path / "workspace")
+    with pytest.raises(ValueError):
+        files.read_file("bad\\x00name.txt")
+
+
+def test_test_runner_blocks_windows_style_traversal(tmp_path):
+    files = FileManager(tmp_path / "workspace")
+    runner = TestRunner(workspace=files.workspace)
+    with pytest.raises(PermissionError):
+        runner.run_python(r"..\\outside.py")
