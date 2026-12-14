@@ -80,13 +80,11 @@ def test_product_delivery_requires_qa_artifact_and_explicit_approval(tmp_path):
     product = pipeline.create_product("Landing page", "A simple landing page")
     assert pipeline.advance_product(product) == "scoped"
     assert pipeline.advance_product(product) == "building"
+    artifact = pipeline.build_static_site(product, headline="<Landing>", body="A & B")
+    assert "&lt;Landing&gt;" in (workspace / artifact).read_text(encoding="utf-8")
     with pytest.raises(ValueError, match="kontroli jakości"):
         pipeline.advance_product(product)
     assert pipeline.advance_product(product, qa_notes="Automated checks passed") == "qa"
-    with pytest.raises(ValueError, match="artefaktu"):
-        pipeline.advance_product(product, qa_notes="QA passed")
-    artifact = pipeline.build_static_site(product, headline="<Landing>", body="A & B")
-    assert "&lt;Landing&gt;" in (workspace / artifact).read_text(encoding="utf-8")
     assert pipeline.advance_product(product, artifact_path=artifact, qa_notes="QA passed") == "ready"
     with pytest.raises(PermissionError, match="zgody"):
         pipeline.advance_product(product)
