@@ -10,6 +10,7 @@ from core.health import collect_health
 from core.logging_config import configure_logging
 from automation.scheduler import PersistentScheduler
 from business.pipeline import BusinessPipeline
+from business.proposals import ProposalManager
 from models.budget import BudgetLedger
 from security.audit import AuditLog
 from security.approval import ApprovalManager
@@ -38,6 +39,7 @@ def main() -> None:
     engine = AgentEngine()
     scheduler = PersistentScheduler()
     business = BusinessPipeline()
+    proposals = ProposalManager()
     budget = BudgetLedger(monthly_limit_pln=os.getenv("AI_MONTHLY_BUDGET_PLN", "30"))
     audit = AuditLog()
     approvals = ApprovalManager()
@@ -60,6 +62,8 @@ def main() -> None:
             print("/schedule <minuty> <zadanie> | /lead-add <firma> | <potrzeba>")
             print("/product-new <nazwa> | <opis> | /product-build <id> | <nagłówek> | <treść>")
             print("/run-python <plik.py> — wykonanie wyłącznie po potwierdzeniu, w sandboxie Linux")
+            print("/proposal-new <lead_id> | <tytuł> | <zakres> | <rezultaty> | <cena_grosze> | <waluta>")
+            print("/proposals")
             print("/clear /exit")
         elif command == "/status":
             _print_status()
@@ -86,6 +90,22 @@ def main() -> None:
         elif command == "/products":
             for product in business.list_products():
                 print(f"{product['id']} | {product['status']} | {product['title']} | {product['artifact_path'] or '-'}")
+        elif command == "/proposals":
+            for proposal in proposals.list():
+                print(f"{proposal['id']} | {proposal['status']} | {proposal['title']} | {proposal['price_minor']} {proposal['currency']} | {proposal['artifact_path']}")
+        elif command.startswith("/proposal-new "):
+            try:
+                parts = [part.strip() for part in task[len("/proposal-new "):].split("|")]
+                if len(parts) != 6:
+                    raise ValueError("Wymagane jest 6 pól oddzielonych znakiem |.")
+                proposal_id, artifact = proposals.create(
+                    parts[0], title=parts[1], scope=parts[2], deliverables=parts[3],
+                    price_minor=int(parts[4]), currency=parts[5],
+                )
+                print(f"Utworzono wersję roboczą oferty {proposal_id}: {Path('workspace') / artifact}")
+                print("Oferta nie została wysłana. Przed wysłaniem sprawdź zakres, cenę i warunki.")
+            except (ValueError, KeyError) as exc:
+                print(f"Nie można utworzyć oferty: {exc}")
         elif command.startswith("/schedule "):
             try:
                 _, minutes, description = task.split(maxsplit=2)
