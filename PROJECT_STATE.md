@@ -35,26 +35,34 @@ Build Astra AI on the user's PC first. The first operating collaboration is the 
 
 The six sub-stages form one overall Stage 1. Stage 1 is not complete until integration and final tests pass.
 
-## Verified work on this branch
+## Verified changes present on this branch
 
-- Created branch `work/pc-first-no-model` from `master`.
-- Removed the Ollama package dependency from `pyproject.toml`.
+- Created branch `work/pc-first-no-model` from `master`; main branch remains untouched.
+- Removed the Ollama package dependency and all previously identified Ollama-specific model usage.
 - Changed package metadata to Astra AI and added the `astra` CLI entry point.
-- Replaced Ollama-specific configuration with validation for a future HTTPS remote API provider.
-- Replaced the default Ollama model with an explicit unconfigured/offline model that raises a clear error and performs no network request.
-- Added offline CLI commands: `/help`, `/status`, `/clear`, `/exit`.
-- Updated README with PC-first setup and no-model rules.
+- Added validated configuration for a future HTTPS remote API provider.
+- Added an explicit unconfigured/offline model. It raises a clear error and performs no network request.
+- Added CLI commands: `/help`, `/status`, `/tasks`, `/clear`, `/exit`.
+- Added a SQLite task store with persistent task records, lifecycle states, transition validation, timestamps and attempt counts.
+- Integrated task persistence into `AgentEngine`; model-unavailable failures are recorded instead of silently lost.
+- Added tests for offline configuration and task persistence/lifecycle.
+- Added a GitHub Actions workflow for Python 3.12 and 3.13.
+- Updated README and added `.env.example` without secrets.
 
-## Not yet verified
+## Verification status
 
-- Python test suite has not yet been executed against this GitHub branch.
-- Runtime installation has not been tested on the user's PC.
-- No remote API connector exists or is active yet.
-- Core background service, persistent task queue, database, permissions, GUI, finance and product workflows remain to be implemented.
+- GitHub compare confirms the working branch is ahead of `master` and has no commits behind it.
+- The GitHub Actions workflow file is present, but no workflow run was returned for the branch commits. Therefore the test suite is **not yet verified as passing**.
+- Python installation and runtime have not been tested on the user's PC.
+- No remote API connector exists or is active yet; no model API calls have been made.
 
-## Next tasks
+## Remaining Stage 1 work
 
-1. Add automated tests for the no-model state and configuration validation.
-2. Run the repository test suite in GitHub Actions and inspect its logs.
-3. Continue Stage 1.1: durable local state, structured settings, logging, health/status and task lifecycle.
-4. Implement the remote API connector only when the user explicitly chooses to fund and configure it.
+1.1 Finish Core: structured configuration, logging, health checks, durable queue recovery and safe shutdown.
+1.2 Implement remote API chat, model selection, usage accounting and hard budget enforcement only after explicit funding/configuration.
+1.3 Build managed PC access with permissions, sandboxing and approvals.
+1.4 Build projects, memory, automations and mission recovery.
+1.5 Build repeatable website/app/automation delivery workflows with test reports and cost estimates.
+1.6 Build transparent revenue, expense, profitability and server-fund tracking.
+
+Do not mark Stage 1 complete until all six sub-stages are integrated and the final test suite passes.
