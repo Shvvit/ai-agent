@@ -1,0 +1,68 @@
+# Installation and first run
+
+## Requirements
+- Python 3.12 or 3.13.
+- Windows 10/11, Linux or macOS for the local CLI. Managed arbitrary Python execution is currently Linux-only.
+- Git and a terminal.
+
+## Install
+```bash
+git clone https://github.com/Shvvit/ai-agent.git
+cd ai-agent
+git switch work/pc-first-no-model
+python -m venv .venv
+```
+
+Activate the environment:
+
+Windows PowerShell:
+```powershell
+.\.venv\Scripts\Activate.ps1
+```
+
+Linux/macOS:
+```bash
+source .venv/bin/activate
+```
+
+Install and run tests:
+```bash
+python -m pip install --upgrade pip
+python -m pip install -e ".[dev]"
+python -m pytest -q
+```
+
+Start the CLI:
+```bash
+as​tra
+```
+If the console script is unavailable, use `python -m apps.cli.main`.
+
+## Safe defaults
+- The model API is disabled unless `AI_ENABLED=true` is explicitly configured.
+- Do not set API credentials or enable models until a provider-side spending cap is configured and token prices/exchange rate are checked.
+- The local budget ledger is a pre-request estimate, not a guaranteed provider invoice cap.
+- Keep the SQLite database and workspace on a disk with appropriate OS account permissions.
+- Linux managed Python execution requires `bubblewrap` and `prlimit`; on other hosts it intentionally fails closed.
+- Do not run Astra as an administrator/root account for normal use.
+
+## Local operations
+- `/status` — runtime/model status.
+- `/health` — basic CPU/RAM/disk metrics.
+- `/budget` — local monthly model reservation ledger.
+- `/audit` — verify the local audit hash chain.
+- `/backup` — create an integrity-checked SQLite backup under `backups/`.
+- `/jobs`, `/leads`, `/products` — inspect local workflow data.
+
+## Restore
+Stop every Astra process first. Use the Python utility from the project root:
+
+```python
+from storage.backup import restore_backup
+restore_backup("backups/astra-backup.db", "data/astra.db")
+```
+
+Restore atomically replaces the target database after validating the backup. Keep an additional copy of the current database before restoring. Do not restore while SQLite is open in another process.
+
+## Known limitations
+This is a development build. It does not provide production hosting, full desktop/browser automation, Windows/macOS process sandboxing, automated prospect discovery/outreach, arbitrary full-stack product generation or provider-side spending enforcement. See [SECURITY.md](SECURITY.md) and [PROJECT_STATE.md](../PROJECT_STATE.md).
