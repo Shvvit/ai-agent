@@ -22,6 +22,7 @@ Complete remote model connector with spending guard; managed computer access and
 - Remote OpenAI-compatible HTTPS client with function calling for workspace file tools. It is selected only when `AI_ENABLED=true`.
 - Persistent monthly pre-request budget reservations, provider usage reconciliation, conservative charging on unknown outcomes, and atomic cross-instance reservations.
 - Persistent SQLite scheduler with transactional cross-process leases, expired-lease crash recovery, bounded exponential retry backoff and schema migration for existing databases. Added standalone cross-platform `astra-worker` process with graceful signal shutdown; scheduled tasks continue independently of the interactive CLI while the worker is running.
+- Python validation no longer executes generated scripts: it performs bounded syntax parsing only. Actual Python execution requires explicit typed CLI confirmation and a one-use approval, then Linux bubblewrap/prlimit sandbox; unsupported hosts fail closed.
 - Local CRM lead tracker; no scraping or outbound communication.
 - Product lifecycle with scoped/building/QA/ready/delivered states, generated static HTML landing page, safe HTML escaping, safe CTA validation, workspace artifact checks, QA evidence and explicit delivery approval.
 - Linux managed Python execution requires one-use approval, bubblewrap namespaces, network isolation, read-only OS mounts, writable workspace, prlimit CPU/address-space/process/file bounds and timeout. No plain subprocess fallback.
@@ -42,7 +43,7 @@ Complete remote model connector with spending guard; managed computer access and
 ## Important limits — Stage 1 is NOT complete
 - Local API budget is a pre-request guard based on manually configured token prices and USD/PLN rate. It cannot guarantee the provider's final invoice if prices, tokenizer estimates, exchange rates or provider reporting differ. No provider-side account spending cap is configured. A provider-reported overrun is recorded truthfully and blocks later requests; it cannot reverse a charge already made.
 - The model connector is disabled by default and has not been tested with a live paid provider. No credentials were added.
-- OS sandbox execution is Linux-only and fails closed unless both bubblewrap and prlimit are installed. Windows/macOS desktop isolation is not implemented.
+- OS sandbox execution is Linux-only and fails closed unless both bubblewrap and prlimit are installed. Windows/macOS desktop isolation is not implemented. Python syntax checks do not constitute runtime tests; explicit execution is unavailable on unsupported hosts.
 - Full GUI control, browser automation, device control, cross-platform sandboxing and OS-level policy management are not implemented.
 - Scheduler is polling-based. The standalone `astra-worker` runs independently of the interactive CLI on Windows/Linux/macOS while its process is alive. Automatic OS service registration is not performed. Delivery is at-least-once, so handlers with external side effects must be idempotent.
 - Product builder currently generates static HTML landing pages, not arbitrary full-stack applications. QA evidence is recorded, but there is no automated cross-browser/accessibility test suite or production publisher.
