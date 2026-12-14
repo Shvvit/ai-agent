@@ -3,6 +3,7 @@ from __future__ import annotations
 import shutil
 import subprocess
 import sys
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
@@ -71,17 +72,20 @@ class ManagedExecutor:
             "--nofile=64", "--fsize=16777216", "--",
             *self._sandbox_command(bwrap, script),
         ]
-        try:
-            completed = subprocess.run(
-                command, cwd=self.workspace,
-                env={"PATH": "/usr/local/bin:/usr/bin:/bin", "PYTHONIOENCODING": "utf-8"},
-                stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                stderr=subprocess.STDOUT, text=True, encoding="utf-8",
-                errors="replace", timeout=self.timeout_seconds, check=False,
-            )
-            return CommandResult(completed.returncode, completed.stdout[-self.output_limit:])
-        except subprocess.TimeoutExpired as exc:
-            output = exc.stdout or ""
-            if isinstance(output, bytes):
-                output = output.decode("utf-8", errors="replace")
-            return CommandResult(-1, str(output)[-self.output_limit:], timed_out=True)
+        def read_limited(stream) -> str:
+            stream.flush()
+            size = stream.tell()
+            stream.seek(max(0, size - self.output_limit))
+            return stream.read().decode("utf-8", errors="replace")
+
+        with tempfile.TemporaryFile(mode="w+b") as output_stream:
+            try:
+                completed = subprocess.run(
+                    command, cwd=self.workspace,
+                    env={"PATH": "/usr/local/bin:/usr/bin:/bin", "PYTHONIOENCODING": "utf-8"},
+                    stdin=subprocess.DEVNULL, stdout=output_stream,
+                    stderr=subprocess.STDOUT, timeout=self.timeout_seconds, check=False,
+                )
+                return CommandResult(completed.returncode, read_limited(output_stream))
+            except subprocess.TimeoutExpired:
+                return CommandResult(-1, read_limited(output_stream), timed_out=True)
