@@ -4,7 +4,8 @@
 
 - Added remote OpenAI-compatible model client with opt-in activation, function calling and local budget reservations.
 - Made budget reservation atomic across multiple processes and reconciled provider usage.
-- Added persistent polling scheduler with transactional due-job claiming.
+- Added persistent SQLite scheduler with cross-process leases, expired-lease crash recovery and bounded exponential retry backoff.
+- Added standalone cross-platform `astra-worker` process with graceful shutdown; scheduled jobs no longer depend on the interactive CLI loop.
 - Added local CRM lead tracking and product lifecycle.
 - Added static landing-page artifact generation with HTML escaping and safe CTA validation.
 - Added explicit approval before marking a product delivered.
