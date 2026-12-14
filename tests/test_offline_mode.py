@@ -42,3 +42,20 @@ def test_model_config_rejects_invalid_output_token_limit(monkeypatch):
 
     with pytest.raises(ValueError, match="1–32768"):
         ModelConfig.from_env()
+
+
+
+def test_engine_persists_failed_task_when_no_model_is_configured(tmp_path):
+    from core.engine import AgentEngine
+    from storage.task_store import TaskStore
+
+    store = TaskStore(tmp_path / "astra.db")
+    engine = AgentEngine(task_store=store)
+
+    with pytest.raises(ModelNotConfiguredError):
+        engine.run("Zaplanuj prostą stronę internetową")
+
+    tasks = store.list_tasks(limit=10)
+    assert len(tasks) == 1
+    assert tasks[0].status == "failed"
+    assert "ModelNotConfiguredError" in (tasks[0].error or "")
