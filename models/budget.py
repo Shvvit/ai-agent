@@ -44,8 +44,9 @@ class BudgetLedger:
 
     @contextmanager
     def _connection(self):
-        db = sqlite3.connect(self.path, timeout=10, isolation_level="IMMEDIATE")
+        db = sqlite3.connect(self.path, timeout=10, isolation_level=None)
         db.execute("PRAGMA busy_timeout=10000")
+        db.execute("BEGIN IMMEDIATE")
         try:
             yield db
             db.commit()
@@ -79,7 +80,6 @@ class BudgetLedger:
             amount = int(row[0]) if actual_cost_pln is None else _micro(actual_cost_pln)
             if amount < 0:
                 raise ValueError("Koszt nie może być ujemny.")
-            # Keep provider-reported cost truthful, even if a bad price estimate exposes an overrun.
             db.execute("UPDATE model_budget SET amount_micro_pln=?,state='settled' WHERE id=?",
                        (amount, reservation_id))
 

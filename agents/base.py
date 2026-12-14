@@ -23,7 +23,7 @@ class UnconfiguredModel:
     def generate(self, messages: list[dict[str, str]]) -> str:
         del messages
         raise ModelNotConfiguredError(
-            "Model AI nie jest skonfigurowany. Astra działa offline; nie wykonano wywołania API."
+            "Model AI nie jest jeszcze skonfigurowany. Astra działa offline; nie wykonano wywołania API."
         )
 
 
