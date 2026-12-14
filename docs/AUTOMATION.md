@@ -1,5 +1,25 @@
 # Automation
 
-Scheduled jobs are stored in SQLite and polled by the CLI loop. The process must remain running for jobs to execute. The scheduler has bounded batches, minimum 60-second intervals and records handler errors. It does not execute arbitrary serialized code: jobs reference registered handler names. Current CLI handler: `agent_task`.
+## Persistent scheduler
 
-This is not a service/daemon and does not guarantee execution while the computer or CLI is off.
+Jobs are stored in SQLite and reference registered handler names; serialized job data cannot provide executable code. The CLI can inspect and create agent-task jobs with `/jobs` and `/schedule`.
+
+The scheduler uses transactional cross-process leases. A worker crash leaves a lease that expires, after which another worker can retry the job. Failed handlers use bounded exponential retry backoff. Successful jobs are rescheduled using their configured interval. This is **at-least-once** delivery: if a process crashes after performing an external side effect but before recording completion, the task can run again. Handlers that perform side effects must be idempotent.
+
+## Run as a separate worker
+
+Install Astra in a virtual environment, then start the standalone worker:
+
+```bash
+astra-worker
+```
+
+Optional tuning:
+
+```bash
+astra-worker --poll-seconds 2 --batch-size 10
+```
+
+The worker is cross-platform Python code, handles SIGINT/SIGTERM where supported, and shares the same SQLite database as the CLI. Keep the worker process running. For automatic startup, register it with the operating system's service manager (for example, systemd on Linux or Task Scheduler on Windows); Astra does not silently install or register a persistent service.
+
+The worker only knows explicitly registered handlers. The current built-in handler is `agent_task`; adding other automation types requires a reviewed handler implementation. Model requests remain disabled unless separately configured.
