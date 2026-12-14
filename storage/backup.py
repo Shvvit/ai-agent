@@ -3,6 +3,7 @@ from __future__ import annotations
 import os
 import sqlite3
 import tempfile
+from contextlib import closing
 from pathlib import Path
 
 
@@ -12,7 +13,7 @@ class BackupError(RuntimeError):
 
 def _integrity_check(path: Path) -> None:
     try:
-        with sqlite3.connect(f"file:{path.as_posix()}?mode=ro", uri=True, timeout=10) as db:
+        with closing(sqlite3.connect(f"file:{path.as_posix()}?mode=ro", uri=True, timeout=10)) as db:
             result = db.execute("PRAGMA integrity_check").fetchone()
     except sqlite3.Error as exc:
         raise BackupError(f"Nie można zweryfikować bazy: {exc}") from exc
@@ -31,8 +32,8 @@ def create_backup(database: str | Path, destination: str | Path) -> Path:
     os.close(fd)
     temporary = Path(temporary_name)
     try:
-        with sqlite3.connect(f"file:{source.as_posix()}?mode=ro", uri=True, timeout=10) as src:
-            with sqlite3.connect(temporary, timeout=10) as dst:
+        with closing(sqlite3.connect(f"file:{source.as_posix()}?mode=ro", uri=True, timeout=10)) as src:
+            with closing(sqlite3.connect(temporary, timeout=10)) as dst:
                 src.backup(dst)
                 check = dst.execute("PRAGMA integrity_check").fetchone()
                 if not check or check[0] != "ok":
