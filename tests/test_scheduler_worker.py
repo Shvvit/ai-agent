@@ -64,7 +64,8 @@ def test_scheduler_migrates_existing_database_schema(tmp_path):
             last_error TEXT
         )""")
     scheduler = PersistentScheduler(database)
-    columns = {row["name"] for row in sqlite3.connect(database).execute("PRAGMA table_info(scheduled_jobs)")}
+    with sqlite3.connect(database) as db:
+        columns = {row[1] for row in db.execute("PRAGMA table_info(scheduled_jobs)")}
     assert {"lease_until", "attempts", "last_started"} <= columns
     assert scheduler.list() == []
 
