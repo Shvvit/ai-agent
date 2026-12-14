@@ -1,21 +1,31 @@
 # Astra AI
 
-Astra AI is being developed as a **PC-first, offline-capable foundation**. Local tools, project files, workspace management and diagnostics run on the user's computer. AI inference is intentionally disabled until a remote API model is explicitly configured and its budget is approved.
+Astra AI is a PC-first, local-first agent foundation. Local task state, projects, memory, business tracking and workspace files are stored locally. Model inference is remote-only and remains **disabled by default**.
 
 ## Current development branch
 
 `work/pc-first-no-model`
 
-## Current operating rules
+## Current capabilities
 
-- No local model inference and no Ollama dependency.
-- No API requests in the current no-model phase.
-- No API key is required to install or inspect the offline foundation.
-- The future model connector will use a remote API (initially planned: OpenRouter), with explicit model ID, cost limits and a hard budget stop.
-- Local file and command tools must remain permission-controlled and confined to the configured workspace.
-- No publishing, customer outreach, purchases, subscriptions or financial transactions without explicit user approval.
+- Offline CLI, task persistence and crash recovery.
+- Project-scoped local text memory.
+- Remote OpenAI-compatible model connector with file-tool calling, enabled only by explicit configuration.
+- Persistent local monthly budget guard and usage accounting.
+- Polling automation scheduler.
+- Local CRM and static landing-page product workflow.
+- Workspace path protection and Linux bubblewrap/prlimit sandbox execution.
 
-## Development
+## Safety and limitations
+
+- No local inference, no Ollama.
+- No API request unless `AI_ENABLED=true` and all model, credential and pricing settings are provided.
+- The local budget is not a provider-side billing cap; configure an independent provider spending limit.
+- Sandboxed Python execution is currently Linux-only and fails closed without bubblewrap/prlimit.
+- No full GUI/browser automation, automated lead outreach, production publishing or production deployment.
+- No purchases, subscriptions, financial transactions or outbound offers without separate approval.
+
+## Install and test
 
 Requires Python 3.12 or 3.13.
 
@@ -27,6 +37,6 @@ python -m pytest
 python -m apps.cli.main
 ```
 
-The current CLI supports `/help`, `/status`, `/health`, `/tasks`, `/clear` and `/exit`. Tasks requiring an AI model are intentionally unavailable until the remote connector is implemented and configured.
+CLI commands include `/help`, `/status`, `/health`, `/tasks`, `/budget`, `/jobs`, `/leads`, `/products`, `/schedule`, `/lead-add`, `/product-new` and `/product-build`.
 
-See [PROJECT_STATE.md](PROJECT_STATE.md) for verified progress and the next work items.
+See [PROJECT_STATE.md](PROJECT_STATE.md), [docs/SECURITY.md](docs/SECURITY.md) and [docs/MODELS.md](docs/MODELS.md).
