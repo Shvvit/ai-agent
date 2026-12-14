@@ -76,7 +76,8 @@ class AgentEngine:
         plan = Planner(self.agent).create_plan(task)
         answer = self.agent.run(
             "Wykonaj zadanie za pomocą dostępnych narzędzi. "
-            "Jeśli tworzysz kod, zapisz go w workspace i przetestuj. "
+            "Jeśli tworzysz kod, zapisz go w workspace i sprawdź składnię bez uruchamiania. "
+            "Nie uruchamiaj kodu bez jawnej zgody i izolowanego executora. "
             "Nie twierdź, że coś działa, dopóki tego nie sprawdzisz.\n\n"
             f"ZADANIE:\n{task}\n\nPLAN:\n{plan}"
         )
@@ -112,8 +113,7 @@ class AgentEngine:
                         answer,
                         True,
                         (
-                            "Program uruchomił się poprawnie. Wynik: "
-                            f"{result.output or '(brak wyjścia)'}"
+                            result.output
                         ),
                         attempts=attempt,
                     )
