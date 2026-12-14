@@ -6,6 +6,8 @@ from pathlib import Path
 from agents.base import ModelNotConfiguredError
 from config.model_config import ModelConfig
 from core.engine import AgentEngine
+from core.health import collect_health
+from core.logging_config import configure_logging
 
 
 def _print_status() -> None:
@@ -27,10 +29,12 @@ def main() -> None:
     """Uruchamia offline-first terminal Astra AI."""
     print("=" * 48)
     print("ASTRA AI — tryb przygotowania bez modelu")
-    print("Komendy: /help, /status, /tasks, /clear, /exit")
+    print("Komendy: /help, /status, /health, /tasks, /clear, /exit")
     print("Tryb offline nie wysyła żądań do zewnętrznych API.")
     print("=" * 48)
 
+    logger = configure_logging()
+    logger.info("Astra CLI uruchomione w trybie offline")
     engine = AgentEngine()
     while True:
         try:
@@ -51,6 +55,7 @@ def main() -> None:
                 "\nDostępne komendy:\n"
                 "  /help   — wyświetla pomoc\n"
                 "  /status — pokazuje stan systemu i konfiguracji modelu\n"
+                "  /health — pokazuje lokalne użycie zasobów\n"
                 "  /tasks  — pokazuje ostatnie zapisane zadania\n"
                 "  /clear  — czyści historię rozmowy\n"
                 "  /exit   — kończy działanie\n"
@@ -60,6 +65,16 @@ def main() -> None:
             continue
         if command == "/status":
             _print_status()
+            continue
+        if command == "/health":
+            health = collect_health()
+            print(
+                f"CPU: {health.cpu_percent:.1f}% | "
+                f"RAM: {health.memory_percent:.1f}% "
+                f"({health.memory_available_bytes // (1024 ** 2)} MiB wolne) | "
+                f"Dysk: {health.disk_percent:.1f}% "
+                f"({health.disk_free_bytes // (1024 ** 3)} GiB wolne)"
+            )
             continue
         if command == "/tasks":
             tasks = engine.task_store.list_tasks(limit=10)
