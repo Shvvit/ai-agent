@@ -85,7 +85,7 @@ class PersistentScheduler:
     def set_enabled(self, job_id: str, enabled: bool) -> None:
         with self._lock, self._connection() as db:
             cur = db.execute(
-                "UPDATE scheduled_jobs SET enabled=?,lease_until=NULL WHERE id=?",
+                "UPDATE scheduled_jobs SET enabled=? WHERE id=?",
                 (int(bool(enabled)), job_id),
             )
             if cur.rowcount != 1:
@@ -126,7 +126,7 @@ class PersistentScheduler:
                 handler(payload)
                 completed += 1
             except Exception as exc:
-                error = f"{type(exc).__name__}: {exc}"[:1000]
+                error = f"{type(exc).__name__}: handler failed; details omitted for credential safety"
                 retry_delay = min(3600, 30 * (2 ** min(attempt - 1, 7)))
                 next_run = (_now() + timedelta(seconds=retry_delay)).isoformat()
                 with self._lock, self._connection() as db:
