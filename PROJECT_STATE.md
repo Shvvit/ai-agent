@@ -44,7 +44,7 @@ Stage 1 is one complete stage, not six independently accepted stages. It is not 
 - Added regression coverage for absolute paths, null bytes and Windows-style traversal.
 - Added persistent SQLite task records, lifecycle transitions, timestamps and attempt counts.
 - Integrated task persistence into `AgentEngine`; model-unavailable failures are recorded.
-- Added atomic oldest-first task claiming and startup recovery of tasks left in `running` state after a process interruption.
+- Added atomic oldest-first task claiming and a recovery method for tasks left in `running` state after a process interruption; wiring recovery into application startup is still pending.
 - Added concurrency and recovery tests for the task store.
 - Added GitHub Actions tests for Python 3.12 and 3.13.
 - Updated README and added a secret-free `.env.example`.
@@ -53,7 +53,7 @@ Stage 1 is one complete stage, not six independently accepted stages. It is not 
 
 - Commit: `5ce4c25d93f9e7e2e08e3595858af437ed8695b8`
 - Added `TaskStore.claim_next()` with a transaction-protected conditional update, oldest-first ordering and attempt counting.
-- Added `TaskStore.recover_interrupted_tasks()` to requeue work left running after an interrupted process.
+- Added `TaskStore.recover_interrupted_tasks()` to requeue work left running after an interrupted process; automatic invocation during startup remains to be wired.
 - Added tests for queue ordering, recovery and concurrent worker claiming.
 - Isolated local test run for the new queue/recovery tests: 3 passed.
 - The latest recorded GitHub Actions success (run #196) checked the PR merge ref before the new commit was incorporated; it is not evidence that commit `5ce4c25` passed CI. A fresh CI result for the latest branch head remains required.
