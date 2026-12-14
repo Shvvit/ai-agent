@@ -49,7 +49,8 @@ class ManagedExecutor:
             "--setenv", "HOME", "/tmp",
             "--setenv", "PATH", "/usr/local/bin:/usr/bin:/bin",
             "--setenv", "PYTHONIOENCODING", "utf-8",
-            "--", sys.executable, "-I", f"/workspace/{script.relative_to(self.workspace).as_posix()}",
+            "--", str(Path(getattr(sys, "_base_executable", sys.executable)).resolve()),
+            "-I", f"/workspace/{script.relative_to(self.workspace).as_posix()}",
         ]
         return command
 
