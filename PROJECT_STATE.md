@@ -3,7 +3,6 @@
 Updated: 2026-12-15
 
 ## Repository rules
-
 - Repository: `Shvvit/ai-agent`
 - Single working branch: `work/pc-first-no-model`
 - `master` is unchanged; do not merge without separate user approval.
@@ -13,11 +12,9 @@ Updated: 2026-12-15
 - Personal API budget target: 30 PLN/month; users may configure their own limit.
 
 ## Stage 1 requested scope
-
 Complete remote model connector with spending guard; managed computer access and system isolation; persistent automation; product creation/delivery; customer acquisition; integrated modules; security, failure and performance verification.
 
 ## Implemented in current code head
-
 - Offline-first CLI, task engine, SQLite task persistence, atomic task claiming and startup crash recovery.
 - Local project metadata and project-scoped text memory.
 - Informational append-only finance ledger.
@@ -28,21 +25,21 @@ Complete remote model connector with spending guard; managed computer access and
 - Local CRM lead tracker; no scraping or outbound communication.
 - Product lifecycle with scoped/building/QA/ready/delivered states, generated static HTML landing page, safe HTML escaping, safe CTA validation, workspace artifact checks, QA evidence and explicit delivery approval.
 - Linux managed Python execution requires one-use approval, bubblewrap namespaces, network isolation, read-only OS mounts, writable workspace, prlimit CPU/address-space/process/file bounds and timeout. No plain subprocess fallback.
-- CLI integration for model status, budget, schedules, leads and products.
+- Hash-chained SQLite audit log with common credential-field redaction and task lifecycle events.
+- SQLite online backup utility with integrity checks and atomic restore; CLI exposes `/backup` and `/audit`.
 - Documentation and regression tests.
 
-## Latest CI evidence
-
+## Latest verified baseline before current changes
 - Code head tested: `65f9a8c6345a84108a8b285bbd6c0d66f625ca88`
 - GitHub Actions run #217: success.
 - Ubuntu + Python 3.12: 54 passed.
 - Ubuntu + Python 3.13: 54 passed.
 - Windows + Python 3.12: 53 passed, 1 skipped.
 - Windows + Python 3.13: 53 passed, 1 skipped.
-- The skipped test is the Linux-only bubblewrap command policy test. This CI does not validate live provider calls, Windows sandboxing, desktop automation or production behavior.
+- Docs-only run #219 also passed on all four matrix jobs.
+- Audit/backup additions and their tests are newer than these runs and must pass fresh CI before they can be considered verified.
 
 ## Important limits — Stage 1 is NOT complete
-
 - Local API budget is a pre-request guard based on manually configured token prices and USD/PLN rate. It cannot guarantee the provider's final invoice if prices, tokenizer estimates, exchange rates or provider reporting differ. No provider-side account spending cap is configured. A provider-reported overrun is recorded truthfully and blocks later requests; it cannot reverse a charge already made.
 - The model connector is disabled by default and has not been tested with a live paid provider. No credentials were added.
 - OS sandbox execution is Linux-only and fails closed unless both bubblewrap and prlimit are installed. Windows/macOS desktop isolation is not implemented.
@@ -50,7 +47,8 @@ Complete remote model connector with spending guard; managed computer access and
 - Scheduler is polling-based and runs while the Astra CLI process is active; it is not a Windows service or background daemon.
 - Product builder currently generates static HTML landing pages, not arbitrary full-stack applications. QA evidence is recorded, but there is no automated cross-browser/accessibility test suite or production publisher.
 - CRM is a local lead tracker. It does not discover prospects, scrape personal data, send offers or contact customers.
-- No production API server, multi-user authentication/authorization, automatic backup/restore or production deployment is enabled.
+- No production API server, multi-user authentication/authorization or production deployment is enabled.
+- Backups and audit logs are implemented but need operational restore drills and off-device backup configuration.
 - Adversarial security, fault-injection, full end-to-end integration, Windows PC runtime and quantitative performance/resource benchmarks remain to be verified.
 
 Do not mark Stage 1 complete until the full requested scope is implemented and these limitations are resolved or explicitly accepted by the user. Do not start Stage 2 automatically.
