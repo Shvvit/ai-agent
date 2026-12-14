@@ -18,6 +18,8 @@ class TestResult:
 class TestRunner:
     """Uruchamia testy Pythona wyłącznie w katalogu workspace."""
 
+    __test__ = False
+
     def __init__(self, workspace: str | Path = "workspace", timeout: int = 30) -> None:
         self.workspace = Path(workspace).resolve()
         self.timeout = timeout
