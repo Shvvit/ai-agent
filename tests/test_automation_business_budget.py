@@ -164,3 +164,21 @@ def test_agent_executes_only_registered_file_tool_calls(tmp_path):
     agent = BaseAgent(model=FakeToolModel(), tools=tools)
     assert agent.run("Zapisz plik") == "Plik został zapisany."
     assert files.read_file("deliverable.txt") == "Astra output"
+
+
+def test_two_scheduler_instances_cannot_run_same_due_job_twice(tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+
+    database = tmp_path / "shared-scheduler.db"
+    first = PersistentScheduler(database)
+    second = PersistentScheduler(database)
+    first.add("shared", 60, run_immediately=True)
+    observed = []
+
+    def run(scheduler):
+        return scheduler.run_due({"shared": lambda _: observed.append("ran")})
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        counts = list(pool.map(run, [first, second]))
+    assert sum(counts) == 1
+    assert observed == ["ran"]
