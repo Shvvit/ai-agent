@@ -32,6 +32,8 @@ class ApprovalManager:
         return item
 
     def consume(self, token: str, action: str) -> bool:
+        if not isinstance(token, str) or not isinstance(action, str):
+            return False
         with self._lock:
             item = self._items.pop(token, None)
         return bool(item and item.expires_at >= time.monotonic() and secrets.compare_digest(item.action, action))
