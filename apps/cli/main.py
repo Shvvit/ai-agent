@@ -12,6 +12,9 @@ from automation.scheduler import PersistentScheduler
 from business.pipeline import BusinessPipeline
 from models.budget import BudgetLedger
 from security.audit import AuditLog
+from security.approval import ApprovalManager
+from tools.managed_executor import ManagedExecutor
+from tools.path_security import resolve_workspace_path
 from storage.backup import create_backup
 from datetime import datetime, timezone
 
@@ -37,6 +40,8 @@ def main() -> None:
     business = BusinessPipeline()
     budget = BudgetLedger(monthly_limit_pln=os.getenv("AI_MONTHLY_BUDGET_PLN", "30"))
     audit = AuditLog()
+    approvals = ApprovalManager()
+    managed_executor = ManagedExecutor("workspace", approval_check=approvals.consume)
     handlers = {"agent_task": lambda payload: engine.run(payload["task"])}
     while True:
         try:
@@ -54,6 +59,7 @@ def main() -> None:
             print("/status /health /tasks /budget /audit /backup /jobs /leads /products")
             print("/schedule <minuty> <zadanie> | /lead-add <firma> | <potrzeba>")
             print("/product-new <nazwa> | <opis> | /product-build <id> | <nagłówek> | <treść>")
+            print("/run-python <plik.py> — wykonanie wyłącznie po potwierdzeniu, w sandboxie Linux")
             print("/clear /exit")
         elif command == "/status":
             _print_status()
@@ -105,6 +111,25 @@ def main() -> None:
                 print(f"Utworzono artefakt: {business.build_static_site(product_id, headline=headline, body=body)}")
             except (ValueError, KeyError) as exc:
                 print(f"Nie można zbudować produktu: {exc}")
+        elif command.startswith("/run-python "):
+            relative = task[len("/run-python "):].strip()
+            try:
+                resolved = resolve_workspace_path("workspace", relative)
+                normalized = resolved.relative_to(Path("workspace").resolve()).as_posix()
+                confirmation = input(
+                    f"UWAGA: uruchomisz {normalized} w izolowanym sandboxie. "
+                    "To wykona kod z workspace. Wpisz dokładnie RUN, aby potwierdzić: "
+                )
+                if confirmation != "RUN":
+                    print("Anulowano. Kod nie został uruchomiony.")
+                    continue
+                approval = approvals.issue(f"python:{normalized}")
+                audit.append("python.execution_approved", details={"path": normalized})
+                result = managed_executor.run_python(relative, approval.token)
+                print(f"Kod wyjścia: {result.return_code} | timeout: {result.timed_out}\\n{result.output}")
+            except Exception as exc:
+                logger.exception("Nie udało się bezpiecznie uruchomić kodu")
+                print(f"Uruchomienie zablokowane: {type(exc).__name__}: {exc}")
         elif command == "/clear":
             engine.agent.history.clear()
             print("Wyczyszczono historię rozmowy.")
