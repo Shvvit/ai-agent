@@ -1,0 +1,41 @@
+from __future__ import annotations
+
+import sqlite3
+
+import pytest
+
+from storage.backup import BackupError, create_backup, restore_backup
+
+
+def _database(path, value):
+    with sqlite3.connect(path) as db:
+        db.execute("CREATE TABLE sample(value TEXT)")
+        db.execute("INSERT INTO sample VALUES (?)", (value,))
+
+
+def test_backup_is_consistent_and_restorable(tmp_path):
+    original = tmp_path / "astra.db"
+    backup = tmp_path / "backup.db"
+    restored = tmp_path / "restored.db"
+    _database(original, "before")
+    assert create_backup(original, backup) == backup
+    _database(restored, "placeholder")
+    restore_backup(backup, restored)
+    with sqlite3.connect(restored) as db:
+        assert db.execute("SELECT value FROM sample").fetchone()[0] == "before"
+
+
+def test_backup_rejects_same_source_and_target(tmp_path):
+    database = tmp_path / "astra.db"
+    _database(database, "data")
+    with pytest.raises(ValueError):
+        create_backup(database, database)
+    with pytest.raises(ValueError):
+        restore_backup(database, database)
+
+
+def test_restore_rejects_corrupt_backup(tmp_path):
+    backup = tmp_path / "bad.db"
+    backup.write_bytes(b"not sqlite")
+    with pytest.raises(BackupError):
+        restore_backup(backup, tmp_path / "target.db")
