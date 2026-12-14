@@ -28,7 +28,10 @@ def test_audit_log_redacts_secrets(tmp_path):
 def test_audit_log_detects_tampering(tmp_path):
     audit = AuditLog(tmp_path / "audit.db")
     audit.append("permission.granted", details={"scope": "workspace"})
+    # Simulate a local administrator who can alter the DB file and remove
+    # the accidental-mutation guard. The hash chain must still detect edits.
     with sqlite3.connect(audit.path) as db:
+        db.execute("DROP TRIGGER audit_events_no_update")
         db.execute("UPDATE audit_events SET action='permission.escalated' WHERE sequence=1")
     valid, checked, reason = audit.verify()
     assert not valid and checked == 0 and reason is not None
@@ -38,3 +41,16 @@ def test_audit_log_rejects_non_json_numbers(tmp_path):
     audit = AuditLog(tmp_path / "audit.db")
     with pytest.raises(ValueError):
         audit.append("bad.event", details={"value": float("nan")})
+
+
+def test_audit_log_detects_deletion_of_final_event(tmp_path):
+    audit = AuditLog(tmp_path / "audit.db")
+    audit.append("task.started", details={"task_id": "one"})
+    audit.append("task.completed", details={"task_id": "one"})
+    with sqlite3.connect(audit.path) as db:
+        db.execute("DROP TRIGGER audit_events_no_delete")
+        db.execute("DELETE FROM audit_events WHERE sequence=2")
+    valid, checked, reason = audit.verify()
+    assert not valid
+    assert checked == 1
+    assert "usunięcie" in reason.lower()
