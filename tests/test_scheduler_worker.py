@@ -51,7 +51,8 @@ def test_scheduler_failure_uses_retry_backoff_and_releases_lease(tmp_path):
     assert row["id"] == job_id
     assert row["lease_until"] is None
     assert row["attempts"] == 1
-    assert "transient" in row["last_error"]
+    assert "RuntimeError" in row["last_error"]
+    assert "transient" not in row["last_error"]
     assert datetime.fromisoformat(row["next_run"]) > datetime.now(timezone.utc)
 
 
@@ -112,3 +113,19 @@ def test_worker_stops_cleanly_when_stop_requested(tmp_path):
     stop = Event()
     stop.set()
     worker.run_forever(stop)
+
+
+def test_disabling_job_does_not_release_active_worker_lease(tmp_path):
+    database = tmp_path / "jobs.db"
+    scheduler = PersistentScheduler(database, lease_seconds=60)
+    job_id = scheduler.add("task", 60, run_immediately=True)
+    with sqlite3.connect(database) as db:
+        db.execute(
+            "UPDATE scheduled_jobs SET lease_until=? WHERE id=?",
+            ((datetime.now(timezone.utc) + timedelta(seconds=60)).isoformat(), job_id),
+        )
+    scheduler.set_enabled(job_id, False)
+    row = scheduler.list()[0]
+    assert row["enabled"] == 0
+    assert row["lease_until"] is not None
+    assert scheduler.run_due({"task": lambda _: pytest.fail("disabled job was claimed")}) == 0
