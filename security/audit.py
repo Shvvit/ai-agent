@@ -15,7 +15,7 @@ _SENSITIVE_KEYS = {"authorization", "api_key", "token", "password", "secret", "c
 
 def _safe(value: Any, *, key: str = "") -> Any:
     lowered = key.lower()
-    if lowered in _SENSITIVE_KEYS or any(part in lowered for part in ("password", "secret", "api_key", "access_token")):
+    if lowered in _SENSITIVE_KEYS or any(part in lowered for part in ("password", "secret", "api_key", "token", "authorization", "credential")):
         return "[REDACTED]"
     if value is None or isinstance(value, (str, int, float, bool)):
         return value
