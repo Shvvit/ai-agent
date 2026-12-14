@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import os
 from decimal import Decimal
 from typing import Any
@@ -39,7 +40,11 @@ class RemoteModelClient:
             raise ModelDisabledError("Wymagane są jawne ceny tokenów i kurs AI_USD_PLN_RATE.")
         if not messages or any(not isinstance(m.get("content", ""), str) for m in messages if m.get("role") != "tool"):
             raise ValueError("Wiadomości modelu mają nieprawidłowy format.")
-        input_bytes = sum(len(str(m.get("content", "")).encode("utf-8")) + 16 for m in messages)
+        # Count the complete serialized request, including tool schemas and message metadata.
+        # UTF-8 bytes are a conservative upper bound for ordinary tokenizer input units.
+        request_material = json.dumps({"messages": messages, "tools": tools or []},
+                                      ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+        input_bytes = len(request_material.encode("utf-8")) + 256
         # Reserve for the maximum completion and conservative prompt-size estimate.
         reserve = (Decimal(input_bytes) * self.input_price +
                    Decimal(self.config.max_output_tokens) * self.output_price) / Decimal(1_000_000) * self.usd_pln
