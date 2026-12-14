@@ -21,6 +21,7 @@ dev = ["pytest>=8.0", "pytest-asyncio>=0.23"]
 
 [project.scripts]
 astra = "apps.cli.main:main"
+astra-worker = "automation.worker:main"
 
 [tool.setuptools]
 include-package-data = true
