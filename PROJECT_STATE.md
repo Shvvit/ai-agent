@@ -23,7 +23,7 @@ Complete remote model connector with spending guard; managed computer access and
 - Persistent monthly pre-request budget reservations, provider usage reconciliation, conservative charging on unknown outcomes, and atomic cross-instance reservations.
 - Persistent SQLite scheduler with transactional cross-process leases, expired-lease crash recovery, bounded exponential retry backoff and schema migration for existing databases. Added standalone cross-platform `astra-worker` process with graceful signal shutdown; scheduled tasks continue independently of the interactive CLI while the worker is running.
 - Python validation no longer executes generated scripts: it performs bounded syntax parsing only. Actual Python execution requires explicit typed CLI confirmation and a one-use approval, then Linux bubblewrap/prlimit sandbox; unsupported hosts fail closed.
-- Local CRM lead tracker; no scraping or outbound communication.
+- Local CRM lead tracker and proposal-draft generator linked to leads; drafts include scope, deliverables, price, currency and expiry. No scraping or outbound communication; proposals are never sent automatically.
 - Product lifecycle with scoped/building/QA/ready/delivered states, generated static HTML landing page, safe HTML escaping, safe CTA validation, workspace artifact checks, QA evidence and explicit delivery approval.
 - Linux managed Python execution requires one-use approval, bubblewrap namespaces, network isolation, read-only OS mounts, writable workspace, prlimit CPU/address-space/process/file bounds and timeout. No plain subprocess fallback.
 - Hash-chained SQLite audit log with common credential-field redaction and task lifecycle events.
@@ -47,7 +47,7 @@ Complete remote model connector with spending guard; managed computer access and
 - Full GUI control, browser automation, device control, cross-platform sandboxing and OS-level policy management are not implemented.
 - Scheduler is polling-based. The standalone `astra-worker` runs independently of the interactive CLI on Windows/Linux/macOS while its process is alive. Automatic OS service registration is not performed. Delivery is at-least-once, so handlers with external side effects must be idempotent.
 - Product builder currently generates static HTML landing pages, not arbitrary full-stack applications. QA evidence is recorded, but there is no automated cross-browser/accessibility test suite or production publisher.
-- CRM is a local lead tracker. It does not discover prospects, scrape personal data, send offers or contact customers.
+- CRM stores manually entered leads and generates reviewable proposal drafts. It does not discover prospects, scrape personal data, send offers or contact customers.
 - No production API server, multi-user authentication/authorization or production deployment is enabled.
 - Backups and audit logs are implemented but need operational restore drills and off-device backup configuration.
 - Adversarial security, fault-injection, full end-to-end integration, Windows PC runtime and quantitative performance/resource benchmarks remain to be verified.
