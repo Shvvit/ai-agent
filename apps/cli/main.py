@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 from agents.base import ModelNotConfiguredError
@@ -10,15 +11,16 @@ from core.engine import AgentEngine
 def _print_status() -> None:
     config = ModelConfig.from_env()
     key_present = bool(
-        __import__("os").getenv("OPENROUTER_API_KEY", "").strip()
-        or __import__("os").getenv("AI_API_KEY", "").strip()
+        os.getenv("OPENROUTER_API_KEY", "").strip()
+        or os.getenv("AI_API_KEY", "").strip()
     )
     print("\nAstra AI — status")
-    print(f"Tryb: {'API skonfigurowane' if key_present and config.model else 'offline / bez modelu'}")
-    print(f"Provider: {config.provider}")
+    print("Tryb: offline / bez aktywnego modelu")
+    print(f"Provider docelowy: {config.provider}")
     print(f"Model: {config.model or 'nie wybrano'}")
+    print(f"Klucz API: {'ustawiony' if key_present else 'brak'}")
     print(f"Workspace: {Path('workspace').resolve()}")
-    print("Wywołania API: wyłączone, dopóki model i klucz nie zostaną skonfigurowane.")
+    print("Wywołania API: wyłączone — konektor modelu nie jest jeszcze aktywny.")
 
 
 def main() -> None:
