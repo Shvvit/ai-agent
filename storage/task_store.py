@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from contextlib import contextmanager
 import sqlite3
 import threading
 import uuid
@@ -52,17 +53,25 @@ class TaskStore:
         self._lock = threading.RLock()
         self._initialize()
 
-    def _connect(self) -> sqlite3.Connection:
+    @contextmanager
+    def _connection(self):
         connection = sqlite3.connect(
             self.database_path, timeout=10, isolation_level="IMMEDIATE"
         )
         connection.row_factory = sqlite3.Row
         connection.execute("PRAGMA foreign_keys = ON")
         connection.execute("PRAGMA busy_timeout = 10000")
-        return connection
+        try:
+            yield connection
+            connection.commit()
+        except Exception:
+            connection.rollback()
+            raise
+        finally:
+            connection.close()
 
     def _initialize(self) -> None:
-        with self._lock, self._connect() as connection:
+        with self._lock, self._connection() as connection:
             connection.execute("PRAGMA journal_mode = WAL")
             connection.execute(
                 """
@@ -118,7 +127,7 @@ class TaskStore:
         identifier = task_id or str(uuid.uuid4())
         now = _utc_now()
         payload_json = json.dumps(payload or {}, ensure_ascii=False)
-        with self._lock, self._connect() as connection:
+        with self._lock, self._connection() as connection:
             connection.execute(
                 """
                 INSERT INTO tasks (
@@ -132,7 +141,7 @@ class TaskStore:
         return record
 
     def get_task(self, task_id: str) -> TaskRecord | None:
-        with self._lock, self._connect() as connection:
+        with self._lock, self._connection() as connection:
             row = connection.execute(
                 "SELECT * FROM tasks WHERE id = ?", (task_id,)
             ).fetchone()
@@ -152,7 +161,7 @@ class TaskStore:
             parameters = (status,)
         query += " ORDER BY created_at DESC LIMIT ?"
         parameters += (limit,)
-        with self._lock, self._connect() as connection:
+        with self._lock, self._connection() as connection:
             rows = connection.execute(query, parameters).fetchall()
         return [record for row in rows if (record := self._decode(row)) is not None]
 
@@ -168,7 +177,7 @@ class TaskStore:
             raise ValueError(f"Nieznany status zadania: {new_status}")
         if result is not None and not isinstance(result, dict):
             raise TypeError("result musi być obiektem słownika.")
-        with self._lock, self._connect() as connection:
+        with self._lock, self._connection() as connection:
             row = connection.execute(
                 "SELECT status, attempts FROM tasks WHERE id = ?", (task_id,)
             ).fetchone()
