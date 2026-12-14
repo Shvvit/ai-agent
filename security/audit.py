@@ -49,6 +49,19 @@ class AuditLog:
                     event_hash TEXT NOT NULL UNIQUE
                 )"""
             )
+            # Guard against accidental mutation through ordinary SQL connections.
+            # This is tamper-evident hardening, not protection from a local DB owner
+            # who can drop triggers or rewrite the database file.
+            db.execute(
+                """CREATE TRIGGER IF NOT EXISTS audit_events_no_update
+                   BEFORE UPDATE ON audit_events
+                   BEGIN SELECT RAISE(ABORT, 'audit log is append-only'); END"""
+            )
+            db.execute(
+                """CREATE TRIGGER IF NOT EXISTS audit_events_no_delete
+                   BEFORE DELETE ON audit_events
+                   BEGIN SELECT RAISE(ABORT, 'audit log is append-only'); END"""
+            )
 
     @contextmanager
     def _connection(self):
@@ -93,6 +106,17 @@ class AuditLog:
                 """SELECT sequence,created_at,actor,action,details_json,previous_hash,event_hash
                    FROM audit_events ORDER BY sequence"""
             ).fetchall()
+        # AUTOINCREMENT retains the highest sequence even if the tail row is
+        # deleted. Compare it with the visible chain to detect tail truncation.
+        with self._lock, self._connection() as db:
+            sequence_row = db.execute(
+                "SELECT seq FROM sqlite_sequence WHERE name='audit_events'"
+            ).fetchone()
+        recorded_high_watermark = int(sequence_row[0]) if sequence_row else 0
+        visible_high_watermark = int(rows[-1][0]) if rows else 0
+        if recorded_high_watermark != visible_high_watermark:
+            return False, len(rows), "Wykryto usunięcie końcowych zdarzeń audytu."
+
         previous = _GENESIS
         expected_sequence = 1
         for row in rows:
