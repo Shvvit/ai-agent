@@ -2,7 +2,7 @@
 
 ## Requirements
 - Python 3.12 or 3.13.
-- Windows 10/11, Linux or macOS for the local CLI. Managed arbitrary Python execution is currently Linux-only.
+- Windows 10/11, Linux or macOS for the local CLI and scheduler worker. Managed arbitrary Python execution is currently Linux-only.
 - Git and a terminal.
 
 ## Install
@@ -32,11 +32,17 @@ python -m pip install -e ".[dev]"
 python -m pytest -q
 ```
 
-Start the CLI:
+Start the interactive CLI:
 ```bash
 astra
 ```
 If the console script is unavailable, use `python -m apps.cli.main`.
+
+Start the independent automation worker in a second terminal:
+```bash
+astra-worker
+```
+The worker polls the shared SQLite job database and continues while its process is running. It exits cleanly on Ctrl+C. For automatic startup after reboot, configure your OS service manager manually; Astra does not register services or require administrator privileges.
 
 ## Safe defaults
 - The model API is disabled unless `AI_ENABLED=true` is explicitly configured.
@@ -53,9 +59,10 @@ If the console script is unavailable, use `python -m apps.cli.main`.
 - `/audit` — verify the local audit hash chain.
 - `/backup` — create an integrity-checked SQLite backup under `backups/`.
 - `/jobs`, `/leads`, `/products` — inspect local workflow data.
+- `/schedule <minutes> <task>` — create a recurring agent task.
 
 ## Restore
-Stop every Astra process first. Use the Python utility from the project root:
+Stop every Astra and worker process first. Use the Python utility from the project root:
 
 ```python
 from storage.backup import restore_backup
