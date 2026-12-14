@@ -27,7 +27,7 @@ def main() -> None:
     """Uruchamia offline-first terminal Astra AI."""
     print("=" * 48)
     print("ASTRA AI — tryb przygotowania bez modelu")
-    print("Komendy: /help, /status, /clear, /exit")
+    print("Komendy: /help, /status, /tasks, /clear, /exit")
     print("Tryb offline nie wysyła żądań do zewnętrznych API.")
     print("=" * 48)
 
@@ -51,6 +51,7 @@ def main() -> None:
                 "\nDostępne komendy:\n"
                 "  /help   — wyświetla pomoc\n"
                 "  /status — pokazuje stan systemu i konfiguracji modelu\n"
+                "  /tasks  — pokazuje ostatnie zapisane zadania\n"
                 "  /clear  — czyści historię rozmowy\n"
                 "  /exit   — kończy działanie\n"
                 "\nZadania wymagające rozumowania modelu będą dostępne po "
@@ -59,6 +60,14 @@ def main() -> None:
             continue
         if command == "/status":
             _print_status()
+            continue
+        if command == "/tasks":
+            tasks = engine.task_store.list_tasks(limit=10)
+            if not tasks:
+                print("Brak zapisanych zadań.")
+            else:
+                for item in tasks:
+                    print(f"{item.created_at} | {item.status.upper()} | {item.title}")
             continue
         if command == "/clear":
             engine.agent.history.clear()
