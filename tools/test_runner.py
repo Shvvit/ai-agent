@@ -5,6 +5,8 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+from tools.path_security import resolve_workspace_path
+
 
 @dataclass
 class TestResult:
@@ -22,9 +24,7 @@ class TestRunner:
         self.workspace.mkdir(parents=True, exist_ok=True)
 
     def run_python(self, relative_path: str) -> TestResult:
-        script = (self.workspace / relative_path).resolve()
-        if not script.is_relative_to(self.workspace):
-            raise PermissionError("Nie wolno uruchamiać plików spoza workspace.")
+        script = resolve_workspace_path(self.workspace, relative_path)
         if not script.is_file() or script.suffix != ".py":
             raise ValueError("Podaj istniejący plik .py w workspace.")
         try:
