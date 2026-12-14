@@ -28,6 +28,10 @@ class AgentEngine:
     max_repair_attempts: int = 3
     task_store: TaskStore = field(default_factory=TaskStore)
 
+    def __post_init__(self) -> None:
+        # Recover interrupted work before accepting new requests after a restart.
+        self.task_store.recover_interrupted_tasks()
+
     def run(self, task: str) -> TaskResult:
         task = task.strip()
         if not task:
