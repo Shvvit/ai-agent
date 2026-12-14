@@ -34,7 +34,7 @@ python -m pytest -q
 
 Start the CLI:
 ```bash
-as​tra
+astra
 ```
 If the console script is unavailable, use `python -m apps.cli.main`.
 
