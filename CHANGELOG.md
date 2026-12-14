@@ -10,7 +10,9 @@
 - Added explicit approval before marking a product delivered.
 - Added fail-closed Linux bubblewrap/prlimit execution; unsupported hosts have no insecure fallback.
 - Integrated model selection, budget, scheduler, leads and products into the CLI.
+- Added hash-chained local audit events, common credential-field redaction and task lifecycle audit entries.
+- Added SQLite online backup, integrity validation, atomic restore utility, and `/audit` and `/backup` CLI commands.
+- Added tests for audit tampering/redaction and backup/restore integrity.
 - Added tests for budget concurrency/restart, tool calling, scheduler concurrency/failure, product workflow and sandbox policy.
-- Documented current functionality and explicit platform/billing limitations.
-- Latest code CI run #217 passed across Linux/Windows and Python 3.12/3.13.
+- Latest pre-audit CI run #219 passed on Linux/Windows and Python 3.12/3.13; new commits are awaiting CI verification.
 - No API credentials, paid requests, external outreach, financial transactions or production deployments were activated.
