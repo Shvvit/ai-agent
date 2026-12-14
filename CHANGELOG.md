@@ -2,7 +2,12 @@
 
 ## Unreleased
 
-- Added atomic oldest-first task claiming to the SQLite task store.
-- Added recovery that requeues tasks left in the running state after an interrupted process.
-- Added tests for queue ordering, restart recovery, attempt counting and concurrent worker claims.
-- Kept the default model in offline/unconfigured mode; no API credentials or paid services were activated.
+- Added project-scoped SQLite memory and project metadata.
+- Added append-only finance ledger using integer minor currency units.
+- Added short-lived, one-use action-bound approvals.
+- Added deny-by-default managed Python execution with workspace confinement, timeout and bounded output.
+- Wired interrupted task recovery into AgentEngine startup.
+- Added tests for project memory, finance validation, approvals and managed execution.
+- Documented architecture and security limitations.
+- Expanded CI coverage to Windows and Linux with Python 3.12 and 3.13.
+- Kept remote model use disabled; no credentials, paid API calls or financial actions were activated.

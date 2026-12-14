@@ -1,80 +1,64 @@
 # Astra AI — Project State
 
-Updated: 2026-12-14
+Updated: 2026-12-15
 
-## Repository and branch
+## Repository and operating rules
 
 - Repository: `Shvvit/ai-agent`
-- Base branch: `master`
-- Working branch: `work/pc-first-no-model`
-- `master` has not been modified or merged.
-- Active development remains on the single working branch.
+- Working branch: `work/pc-first-no-model` (single branch for all stages)
+- Base branch: `master`; no merge or production deployment is authorized.
+- Stage 1 is one complete, indivisible stage. Its scope is not split into sub-stages or accepted incrementally.
+- PC-first/local-first; zero local inference and zero Ollama.
+- Model API calls remain disabled until model configuration, credentials, usage accounting and a hard budget stop are implemented and explicitly activated.
+- Personal API budget target: 30 PLN/month, hard stop, no auto top-up. Other users can configure their own limit.
+- No spending, purchases, publishing, outreach, financial transactions or external transfer of private data without separate approval.
 
-## Product direction and constraints
+## Stage 1 — complete integrated scope
 
-- PC-first and local-first wherever practical.
-- No local inference, Ollama, downloaded model weights, or extra AI models/agents at this stage.
-- The no-model mode must make zero model API calls.
-- A remote provider is planned, initially OpenRouter, but must remain inactive until model ID, credentials, usage accounting and a hard budget stop are configured and explicitly approved.
-- Personal API budget target: 30 PLN/month, with a hard stop and no automatic top-ups. Other users must be able to set their own limits.
-- No spending, subscriptions, purchases, customer outreach, publishing, external data transfer or financial actions without explicit approval.
-- Local tools must be permission-controlled and confined to the configured workspace.
-- Never claim completion without recorded test evidence.
-- Draft checkpoint: [PR #3](https://github.com/Shvvit/ai-agent/pull/3), intentionally not merged.
+Core runtime; remote model/API integration with usage controls; managed computer access; projects, memory, tasks and automations; product/service creation workflows; business, finance and server-fund tracking.
 
-## Stage 1 — single integrated scope
+Stage 1 is not complete until the integrated capabilities, security controls, documentation and tests are complete. A passing subset of tests is not acceptance of the stage.
 
-1. Core runtime and offline foundation.
-2. Chat and remote API model integration with usage controls.
-3. Managed computer access.
-4. Projects, memory, tasks and automations.
-5. Product and service creation workflows.
-6. Business, finance and server-fund tracking.
+## Implemented
 
-Stage 1 is one complete stage, not six independently accepted stages. It is not complete until all capabilities are implemented, integrated, documented and tested.
+- Offline-first CLI and package metadata; default model raises a clear not-configured error and makes no network calls.
+- HTTPS-only remote-provider configuration scaffolding.
+- CPU, memory and disk diagnostics; rotating logs with common API-key redaction.
+- Workspace path validation against absolute paths, traversal, null bytes and symlink traversal.
+- SQLite task lifecycle persistence and AgentEngine integration.
+- Atomic oldest-first task claiming, attempt tracking and recovery of interrupted running tasks.
+- AgentEngine now invokes interrupted-task recovery during initialization.
+- SQLite project metadata and project-scoped explicit text memory with indexed project/time lookup and delete.
+- Append-only finance ledger using integer minor currency units, currency-separated summaries and validation. It records entries only and cannot execute transfers.
+- One-use, short-lived, action-bound in-memory approvals.
+- Deny-by-default managed Python runner requiring an approval token, workspace confinement, isolated Python mode, timeout, minimal environment and bounded output.
+- Architecture and security documentation.
+- CI workflow matrix updated for Python 3.12/3.13 on Linux and Windows; pytest asyncio fixture scope made explicit.
 
-## Implemented on the working branch
+## Latest implementation commit
 
-- Removed the Ollama package dependency and local inference path.
-- Added Astra package metadata and the `astra` CLI entry point.
-- Added validated HTTPS remote-provider configuration, while keeping the default model explicitly unconfigured/offline.
-- Added CLI commands: `/help`, `/status`, `/health`, `/tasks`, `/clear`, `/exit`.
-- Added local CPU, memory and disk diagnostics and rotating logs with common API-secret redaction.
-- Added shared Windows/POSIX workspace path validation for file access and Python test execution.
-- Added regression coverage for absolute paths, null bytes and Windows-style traversal.
-- Added persistent SQLite task records, lifecycle transitions, timestamps and attempt counts.
-- Integrated task persistence into `AgentEngine`; model-unavailable failures are recorded.
-- Added atomic oldest-first task claiming and a recovery method for tasks left in `running` state after a process interruption; wiring recovery into application startup is still pending.
-- Added concurrency and recovery tests for the task store.
-- Added GitHub Actions tests for Python 3.12 and 3.13.
-- Updated README and added a secret-free `.env.example`.
+- `95f27fd3bbcebab536b37abb1b10d2f38303cd99`
+- Added project memory, finance ledger, approval manager and managed Python executor; added corresponding tests.
+- Wired task recovery into AgentEngine startup.
+- The latest known CI run #202 (Python 3.12 and 3.13, 30 tests each) completed successfully against the PR merge ref created before this implementation commit. It is not evidence for the latest branch head.
+- A fresh CI run on the latest branch head is required after the workflow/documentation update.
 
-## Latest change
+## Known limitations — Stage 1 remains open
 
-- Commit: `5ce4c25d93f9e7e2e08e3595858af437ed8695b8`
-- Added `TaskStore.claim_next()` with a transaction-protected conditional update, oldest-first ordering and attempt counting.
-- Added `TaskStore.recover_interrupted_tasks()` to requeue work left running after an interrupted process; automatic invocation during startup remains to be wired.
-- Added tests for queue ordering, recovery and concurrent worker claiming.
-- Isolated local test run for the new queue/recovery tests: 3 passed.
-- The latest recorded GitHub Actions success (run #196) checked the PR merge ref before the new commit was incorporated; it is not evidence that commit `5ce4c25` passed CI. A fresh CI result for the latest branch head remains required.
+- No remote model connector with robust pre-request budget reservation, provider usage reconciliation, monthly reset and hard-stop tests is integrated. API remains disabled.
+- Managed Python execution is not an OS/container security boundary and must not run untrusted code. OS-level sandboxing and resource isolation remain required before autonomous execution of arbitrary code.
+- No GUI automation or unrestricted desktop control is implemented.
+- Project memory is plain SQLite text search, not semantic retrieval; this is intentional until an API embedding service is approved.
+- No complete automation scheduler, mission orchestration, product delivery pipeline, client acquisition workflow or costed product-quality verification is implemented.
+- Finance ledger is informational only; no bank integrations, invoicing, payments or automatic server-fund transfers.
+- No production API server, multi-user authentication/authorization, backup/restore verification or Windows desktop end-to-end test has been completed.
 
-## Verification status
+## Verification still required
 
-- Previous GitHub Actions run #195: Python 3.12 and 3.13 passed 27 tests each on the earlier branch head.
-- New queue/recovery tests passed in an isolated local pytest run: 3 passed.
-- No full test suite has yet been confirmed against the latest branch head.
-- The latest branch head has not yet been verified by a fresh CI run.
-- Windows/PC runtime, performance, security and compatibility checks have not been completed.
-- No model API connector is active; no model API calls have been made.
+- Fresh full CI for latest branch head on Python 3.12 and 3.13 on Linux and Windows.
+- Fault-injection, concurrency, security, path/symlink race, permission, timeout and output-limit tests.
+- End-to-end tests across CLI, engine, task recovery, projects/memory and finance.
+- Windows PC installation/runtime checks and resource/performance measurements.
+- Complete documentation, backup/restore and recovery validation.
 
-## Remaining work before Stage 1 can be accepted
-
-- Complete Core runtime recovery, lifecycle, graceful shutdown, structured configuration and full regression/security coverage.
-- Implement the remote API connector, model selection, request/response validation, usage accounting and enforceable hard budget limits, remaining disabled until explicit activation approval.
-- Implement managed computer access with explicit permissions, sandboxing, approvals and audit records.
-- Implement project-scoped memory, task/automation scheduling and restart-safe mission recovery.
-- Implement verifiable website/app/automation delivery workflows with test reports and cost estimates.
-- Implement transparent income/expense/profit/server-fund ledgers without executing financial transactions.
-- Complete integrated tests, security tests, fault-injection tests, compatibility checks, resource/performance checks, documentation and fresh CI on the latest head.
-
-Do not mark Stage 1 complete until every item above is addressed or explicitly documented as an intentionally deferred, non-blocking capability, and the final integrated test suite passes.
+Do not mark Stage 1 complete until the entire integrated scope is implemented and the final full test matrix passes. Keep `master` unchanged.
