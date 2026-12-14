@@ -11,6 +11,9 @@ from core.logging_config import configure_logging
 from automation.scheduler import PersistentScheduler
 from business.pipeline import BusinessPipeline
 from models.budget import BudgetLedger
+from security.audit import AuditLog
+from storage.backup import create_backup
+from datetime import datetime, timezone
 
 
 def _print_status() -> None:
@@ -26,13 +29,14 @@ def _print_status() -> None:
 def main() -> None:
     print("=" * 48)
     print("ASTRA AI — lokalny agent")
-    print("Komendy: /help, /status, /health, /tasks, /budget, /jobs, /leads, /products, /schedule, /exit")
+    print("Komendy: /help, /status, /health, /tasks, /budget, /audit, /backup, /jobs, /leads, /products, /schedule, /exit")
     print("=" * 48)
     logger = configure_logging()
     engine = AgentEngine()
     scheduler = PersistentScheduler()
     business = BusinessPipeline()
     budget = BudgetLedger(monthly_limit_pln=os.getenv("AI_MONTHLY_BUDGET_PLN", "30"))
+    audit = AuditLog()
     handlers = {"agent_task": lambda payload: engine.run(payload["task"])}
     while True:
         try:
@@ -47,7 +51,7 @@ def main() -> None:
         if command in {"/exit", "/quit"}:
             break
         elif command == "/help":
-            print("/status /health /tasks /budget /jobs /leads /products")
+            print("/status /health /tasks /budget /audit /backup /jobs /leads /products")
             print("/schedule <minuty> <zadanie> | /lead-add <firma> | <potrzeba>")
             print("/product-new <nazwa> | <opis> | /product-build <id> | <nagłówek> | <treść>")
             print("/clear /exit")
@@ -61,6 +65,12 @@ def main() -> None:
                 print(f"{item.status.upper()} | {item.title}")
         elif command == "/budget":
             print(budget.status())
+        elif command == "/audit":
+            print(audit.verify())
+        elif command == "/backup":
+            stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+            target = create_backup("data/astra.db", Path("backups") / f"astra-{stamp}.db")
+            print(f"Utworzono i zweryfikowano kopię: {target}")
         elif command == "/jobs":
             for job in scheduler.list():
                 print(f"{job['id']} | {job['name']} | {job['next_run']} | enabled={bool(job['enabled'])} | {job['last_error'] or ''}")
