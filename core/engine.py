@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from agents.base import BaseAgent
 from agents.planner import Planner
 from core.verifier import Verifier
+from storage.task_store import TaskStore
 
 
 @dataclass
@@ -20,17 +21,45 @@ class TaskResult:
 
 @dataclass
 class AgentEngine:
-    """Planuje zadania, uruchamia agenta i weryfikuje wybrane rezultaty."""
+    """Planuje zadania, zapisuje ich stan i weryfikuje rezultaty."""
 
     agent: BaseAgent = field(default_factory=BaseAgent)
     verifier: Verifier = field(default_factory=Verifier)
     max_repair_attempts: int = 3
+    task_store: TaskStore = field(default_factory=TaskStore)
 
     def run(self, task: str) -> TaskResult:
         task = task.strip()
         if not task:
             raise ValueError("Zadanie nie może być puste.")
 
+        record = self.task_store.create_task(task)
+        self.task_store.transition(record.id, "running")
+        try:
+            result = self._execute(task)
+        except Exception as exc:
+            self.task_store.transition(
+                record.id,
+                "failed",
+                error=f"{type(exc).__name__}: {exc}",
+            )
+            raise
+
+        self.task_store.transition(
+            record.id,
+            "succeeded" if result.success else "failed",
+            result={
+                "plan": result.plan,
+                "answer": result.answer,
+                "verification": result.verification,
+                "success": result.success,
+                "attempts": result.attempts,
+            },
+            error=None if result.success else result.verification,
+        )
+        return result
+
+    def _execute(self, task: str) -> TaskResult:
         plan = Planner(self.agent).create_plan(task)
         answer = self.agent.run(
             "Wykonaj zadanie za pomocą dostępnych narzędzi. "
@@ -42,8 +71,14 @@ class AgentEngine:
         relative_path = self._requested_file_path(task)
         if relative_path is None:
             return TaskResult(
-                task=task, plan=plan, answer=answer, success=False,
-                verification="Nie określono pliku, którego istnienie można automatycznie sprawdzić.",
+                task=task,
+                plan=plan,
+                answer=answer,
+                success=False,
+                verification=(
+                    "Nie określono pliku, którego istnienie można "
+                    "automatycznie sprawdzić."
+                ),
             )
 
         file_result = self.verifier.file_exists(relative_path)
@@ -59,19 +94,30 @@ class AgentEngine:
                 last_output = result.output
                 if result.success:
                     return TaskResult(
-                        task, plan, answer, True,
-                        f"Program uruchomił się poprawnie. Wynik: {result.output or '(brak wyjścia)'}",
+                        task,
+                        plan,
+                        answer,
+                        True,
+                        (
+                            "Program uruchomił się poprawnie. Wynik: "
+                            f"{result.output or '(brak wyjścia)'}"
+                        ),
                         attempts=attempt,
                     )
                 if attempt == self.max_repair_attempts:
                     break
                 current_code = file_manager.read_file(relative_path)
                 answer = self.agent.run(
-                    "Popraw błąd w pliku Python. Zapisz poprawiony kod w tym samym pliku, a potem pozwól ponownie go przetestować.\n\n"
-                    f"PLIK: {relative_path}\nKOD:\n{current_code}\n\nWYNIK BŁĘDU:\n{last_output}"
+                    "Popraw błąd w pliku Python. Zapisz poprawiony kod "
+                    "w tym samym pliku, a potem pozwól ponownie go przetestować.\n\n"
+                    f"PLIK: {relative_path}\nKOD:\n{current_code}"
+                    f"\n\nWYNIK BŁĘDU:\n{last_output}"
                 )
             return TaskResult(
-                task, plan, answer, False,
+                task,
+                plan,
+                answer,
+                False,
                 f"Program nadal nie przechodzi testu:\n{last_output}",
                 attempts=self.max_repair_attempts,
             )
@@ -82,7 +128,8 @@ class AgentEngine:
     def _requested_file_path(task: str) -> str | None:
         match = re.search(
             r"(?:utwórz|stwórz|zapisz)\s+plik\s+"
-            r"([A-Za-z0-9_.-]+(?:[/\\][A-Za-z0-9_.-]+)*)",
-            task, flags=re.IGNORECASE,
+            r"([A-Za-z0-9_.-]+(?:[/\\\\][A-Za-z0-9_.-]+)*)",
+            task,
+            flags=re.IGNORECASE,
         )
         return match.group(1) if match else None
