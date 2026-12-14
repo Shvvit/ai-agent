@@ -22,4 +22,4 @@ def test_approval_rejects_malformed_inputs():
     issued = approvals.issue("backup")
     assert not approvals.consume(None, "backup")
     assert not approvals.consume(issued.token, None)
-    assert not approvals.consume(issued.token, "backup") is False
+    assert approvals.consume(issued.token, "backup")
