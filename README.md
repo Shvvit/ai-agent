@@ -16,6 +16,7 @@ Astra AI is a PC-first, local-first agent foundation. Local task state, projects
 - Standalone cross-platform `astra-worker` process for scheduled tasks.
 - Local CRM and static landing-page product workflow.
 - Workspace path protection and Linux bubblewrap/prlimit sandbox execution.
+- Python syntax validation without execution; explicit `/run-python` confirmation for sandboxed execution.
 - Hash-chained audit log and verified SQLite backup/restore utilities.
 
 ## Safety and limitations
@@ -46,6 +47,6 @@ Run the automation worker in a second terminal:
 astra-worker
 ```
 
-CLI commands include `/help`, `/status`, `/health`, `/tasks`, `/budget`, `/audit`, `/backup`, `/jobs`, `/leads`, `/products`, `/schedule`, `/lead-add`, `/product-new` and `/product-build`.
+CLI commands include `/help`, `/status`, `/health`, `/tasks`, `/budget`, `/audit`, `/backup`, `/jobs`, `/leads`, `/products`, `/schedule`, `/lead-add`, `/product-new`, `/product-build` and `/run-python`.
 
 See [PROJECT_STATE.md](PROJECT_STATE.md), [docs/AUTOMATION.md](docs/AUTOMATION.md), [docs/SECURITY.md](docs/SECURITY.md) and [docs/MODELS.md](docs/MODELS.md).
