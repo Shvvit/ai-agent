@@ -23,6 +23,7 @@ Build Astra AI on the user's PC first. The first operating collaboration is the 
 - No spending, subscriptions, purchases, customer outreach, publishing, external data transfer or financial actions without explicit approval.
 - Keep local tools and data on the PC, with workspace boundaries and explicit permissions.
 - Never claim a test or feature is complete without recorded evidence.
+- Draft review checkpoint: [PR #3](https://github.com/Shvvit/ai-agent/pull/3), intentionally not mergeable/merged.
 
 ## Stage 1 scope
 
@@ -42,7 +43,10 @@ The six sub-stages form one overall Stage 1. Stage 1 is not complete until integ
 - Changed package metadata to Astra AI and added the `astra` CLI entry point.
 - Added validated configuration for a future HTTPS remote API provider.
 - Added an explicit unconfigured/offline model. It raises a clear error and performs no network request.
-- Added CLI commands: `/help`, `/status`, `/tasks`, `/clear`, `/exit`.
+- Added CLI commands: `/help`, `/status`, `/health`, `/tasks`, `/clear`, `/exit`.
+- Added local resource diagnostics (CPU, memory and disk) and rotating logs with common API-key redaction.
+- Added shared cross-platform path validation for Windows and POSIX syntax; file access and Python test execution now use the same guard.
+- Added explicit tests for Windows absolute paths, null-byte paths and Windows-style traversal.
 - Added a SQLite task store with persistent task records, lifecycle states, transition validation, timestamps and attempt counts.
 - Integrated task persistence into `AgentEngine`; model-unavailable failures are recorded instead of silently lost.
 - Added tests for offline configuration and task persistence/lifecycle.
@@ -52,13 +56,15 @@ The six sub-stages form one overall Stage 1. Stage 1 is not complete until integ
 ## Verification status
 
 - GitHub compare confirms the working branch is ahead of `master` and has no commits behind it.
-- The GitHub Actions workflow file is present, but no workflow run was returned for the branch commits. Therefore the test suite is **not yet verified as passing**.
+- GitHub Actions run #186 executed on Python 3.12 and 3.13. Both jobs installed dependencies successfully, then reported the same existing cross-platform path traversal failure: a Windows-style `..\\outside.txt` path was not blocked on Linux.
+- That defect was corrected in `tools/path_security.py`, and `FileManager` plus `TestRunner` now share the cross-platform validator. Additional regression tests were added.
+- A new CI run against the corrected head has not yet been obtained. Therefore the corrected test suite is **not yet verified as passing**.
 - Python installation and runtime have not been tested on the user's PC.
 - No remote API connector exists or is active yet; no model API calls have been made.
 
 ## Remaining Stage 1 work
 
-1.1 Finish Core: structured configuration, logging, health checks, durable queue recovery and safe shutdown.
+1.1 Finish Core: structured configuration, durable queue recovery, atomic worker claiming, safe shutdown and re-run CI against the latest branch head.
 1.2 Implement remote API chat, model selection, usage accounting and hard budget enforcement only after explicit funding/configuration.
 1.3 Build managed PC access with permissions, sandboxing and approvals.
 1.4 Build projects, memory, automations and mission recovery.
