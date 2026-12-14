@@ -45,7 +45,7 @@ class InvalidTaskTransition(ValueError):
 
 
 class TaskStore:
-    """SQLite-backed task state store with restart persistence."""
+    """SQLite task store with restart recovery and atomic worker claiming."""
 
     def __init__(self, database_path: str | Path = "data/astra.db") -> None:
         self.database_path = Path(database_path).expanduser().resolve()
@@ -73,6 +73,7 @@ class TaskStore:
     def _initialize(self) -> None:
         with self._lock, self._connection() as connection:
             connection.execute("PRAGMA journal_mode = WAL")
+            connection.execute("PRAGMA synchronous = NORMAL")
             connection.execute(
                 """
                 CREATE TABLE IF NOT EXISTS tasks (
@@ -159,7 +160,7 @@ class TaskStore:
         if status is not None:
             query += " WHERE status = ?"
             parameters = (status,)
-        query += " ORDER BY created_at DESC LIMIT ?"
+        query += " ORDER BY created_at ASC, id ASC LIMIT ?"
         parameters += (limit,)
         with self._lock, self._connection() as connection:
             rows = connection.execute(query, parameters).fetchall()
@@ -208,3 +209,47 @@ class TaskStore:
         record = self.get_task(task_id)
         assert record is not None
         return record
+
+    def claim_next(self) -> TaskRecord | None:
+        """Atomically claim the oldest queued task for exactly one worker."""
+        with self._lock, self._connection() as connection:
+            row = connection.execute(
+                """
+                SELECT id FROM tasks
+                WHERE status = 'queued'
+                ORDER BY created_at ASC, id ASC
+                LIMIT 1
+                """
+            ).fetchone()
+            if row is None:
+                return None
+            task_id = row["id"]
+            cursor = connection.execute(
+                """
+                UPDATE tasks
+                SET status = 'running', updated_at = ?, attempts = attempts + 1,
+                    error = NULL
+                WHERE id = ? AND status = 'queued'
+                """,
+                (_utc_now(), task_id),
+            )
+            if cursor.rowcount != 1:
+                return None
+            claimed = connection.execute(
+                "SELECT * FROM tasks WHERE id = ?", (task_id,)
+            ).fetchone()
+        return self._decode(claimed)
+
+    def recover_interrupted_tasks(self) -> int:
+        """Requeue tasks left running by a process crash; safe to call at startup."""
+        with self._lock, self._connection() as connection:
+            cursor = connection.execute(
+                """
+                UPDATE tasks
+                SET status = 'queued', updated_at = ?,
+                    error = 'Recovered after interrupted process shutdown'
+                WHERE status = 'running'
+                """,
+                (_utc_now(),),
+            )
+            return cursor.rowcount
