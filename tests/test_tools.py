@@ -99,3 +99,19 @@ def test_python_validation_reports_syntax_error_without_execution(tmp_path):
     result = runner.run_python("broken.py")
     assert not result.success
     assert "Błąd składni" in result.output
+
+
+
+def test_file_manager_enforces_size_limit_and_preserves_existing_file(tmp_path):
+    files = FileManager(tmp_path / "workspace", max_file_bytes=8)
+    files.write_file("bounded.txt", "safe")
+    with pytest.raises(ValueError, match="przekracza limit"):
+        files.write_file("bounded.txt", "this is too large")
+    assert files.read_file("bounded.txt") == "safe"
+
+
+def test_file_manager_rejects_oversized_existing_file(tmp_path):
+    files = FileManager(tmp_path / "workspace", max_file_bytes=8)
+    (files.workspace / "large.txt").write_bytes(b"x" * 9)
+    with pytest.raises(ValueError, match="przekracza limit"):
+        files.read_file("large.txt")
