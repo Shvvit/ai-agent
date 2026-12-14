@@ -7,6 +7,7 @@ from agents.base import BaseAgent
 from agents.planner import Planner
 from core.verifier import Verifier
 from storage.task_store import TaskStore
+from security.audit import AuditLog
 
 
 @dataclass
@@ -27,6 +28,7 @@ class AgentEngine:
     verifier: Verifier = field(default_factory=Verifier)
     max_repair_attempts: int = 3
     task_store: TaskStore = field(default_factory=TaskStore)
+    audit: AuditLog = field(default_factory=AuditLog)
 
     def __post_init__(self) -> None:
         # Recover interrupted work before accepting new requests after a restart.
@@ -38,6 +40,7 @@ class AgentEngine:
             raise ValueError("Zadanie nie może być puste.")
 
         record = self.task_store.create_task(task)
+        self.audit.append("task.started", details={"task_id": record.id})
         self.task_store.transition(record.id, "running")
         try:
             result = self._execute(task)
@@ -47,6 +50,10 @@ class AgentEngine:
                 "failed",
                 error=f"{type(exc).__name__}: {exc}",
             )
+            try:
+                self.audit.append("task.failed", details={"task_id": record.id, "error_type": type(exc).__name__})
+            except Exception:
+                pass
             raise
 
         self.task_store.transition(
@@ -61,6 +68,8 @@ class AgentEngine:
             },
             error=None if result.success else result.verification,
         )
+        self.audit.append("task.completed" if result.success else "task.verification_failed",
+                          details={"task_id": record.id, "attempts": result.attempts})
         return result
 
     def _execute(self, task: str) -> TaskResult:
