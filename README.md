@@ -12,9 +12,11 @@ Astra AI is a PC-first, local-first agent foundation. Local task state, projects
 - Project-scoped local text memory.
 - Remote OpenAI-compatible model connector with file-tool calling, enabled only by explicit configuration.
 - Persistent local monthly budget guard and usage accounting.
-- Polling automation scheduler.
+- SQLite automation scheduler with cross-process leases, crash recovery and retry backoff.
+- Standalone cross-platform `astra-worker` process for scheduled tasks.
 - Local CRM and static landing-page product workflow.
 - Workspace path protection and Linux bubblewrap/prlimit sandbox execution.
+- Hash-chained audit log and verified SQLite backup/restore utilities.
 
 ## Safety and limitations
 
@@ -23,6 +25,7 @@ Astra AI is a PC-first, local-first agent foundation. Local task state, projects
 - The local budget is not a provider-side billing cap; configure an independent provider spending limit.
 - Sandboxed Python execution is currently Linux-only and fails closed without bubblewrap/prlimit.
 - No full GUI/browser automation, automated lead outreach, production publishing or production deployment.
+- Scheduled job delivery is at-least-once; handlers with external side effects must be idempotent.
 - No purchases, subscriptions, financial transactions or outbound offers without separate approval.
 
 ## Install and test
@@ -34,9 +37,15 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -e ".[dev]"
 python -m pytest
-python -m apps.cli.main
+astra
 ```
 
-CLI commands include `/help`, `/status`, `/health`, `/tasks`, `/budget`, `/jobs`, `/leads`, `/products`, `/schedule`, `/lead-add`, `/product-new` and `/product-build`.
+Run the automation worker in a second terminal:
 
-See [PROJECT_STATE.md](PROJECT_STATE.md), [docs/SECURITY.md](docs/SECURITY.md) and [docs/MODELS.md](docs/MODELS.md).
+```powershell
+astra-worker
+```
+
+CLI commands include `/help`, `/status`, `/health`, `/tasks`, `/budget`, `/audit`, `/backup`, `/jobs`, `/leads`, `/products`, `/schedule`, `/lead-add`, `/product-new` and `/product-build`.
+
+See [PROJECT_STATE.md](PROJECT_STATE.md), [docs/AUTOMATION.md](docs/AUTOMATION.md), [docs/SECURITY.md](docs/SECURITY.md) and [docs/MODELS.md](docs/MODELS.md).
