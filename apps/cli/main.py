@@ -40,6 +40,7 @@ def main() -> None:
         try:
             task = input("\nTy > ").strip()
         except (EOFError, KeyboardInterrupt):
+            logger.info("Astra CLI zamknięte")
             print("\nZamykanie Astra AI.")
             break
 
@@ -97,8 +98,10 @@ def main() -> None:
             print(f"\nWeryfikacja: {result.verification}")
             print("Status: " + ("SUKCES" if result.success else "NIEPOTWIERDZONE"))
         except ModelNotConfiguredError as exc:
+            logger.info("Zadanie niedostępne: brak skonfigurowanego modelu")
             print(f"\n{exc}")
         except Exception as exc:
+            logger.exception("Błąd wykonania polecenia")
             print(f"\nBłąd: {type(exc).__name__}: {exc}")
 
 
