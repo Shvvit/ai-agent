@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from tools.path_security import resolve_workspace_path
+
 
 class FileManager:
     """Obsługuje pliki wyłącznie wewnątrz katalogu workspace."""
@@ -11,24 +13,7 @@ class FileManager:
         self.workspace.mkdir(parents=True, exist_ok=True)
 
     def _safe_path(self, relative_path: str) -> Path:
-        if not isinstance(relative_path, str) or not relative_path.strip():
-            raise ValueError("Ścieżka musi być niepustym tekstem.")
-        candidate = Path(relative_path)
-        if candidate.is_absolute():
-            raise PermissionError("Wymagana jest ścieżka względna.")
-        path = (self.workspace / candidate).resolve()
-        if not path.is_relative_to(self.workspace):
-            raise PermissionError("Dostęp poza workspace jest zabroniony.")
-        current = self.workspace
-        for part in candidate.parts:
-            if part in ("", "."):
-                continue
-            if part == "..":
-                raise PermissionError("Segment '..' jest zabroniony.")
-            current = current / part
-            if current.is_symlink():
-                raise PermissionError("Dostęp przez dowiązania symboliczne jest zabroniony.")
-        return path
+        return resolve_workspace_path(self.workspace, relative_path)
 
     def write_file(self, relative_path: str, content: str) -> str:
         if not isinstance(content, str):
