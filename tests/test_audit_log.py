@@ -15,11 +15,12 @@ def test_audit_log_appends_and_verifies(tmp_path):
 
 def test_audit_log_redacts_secrets(tmp_path):
     audit = AuditLog(tmp_path / "audit.db")
-    audit.append("model.request", details={"api_key": "do-not-store", "nested": {"password": "hidden"}})
+    audit.append("model.request", details={"api_key": "do-not-store", "refresh_token": "refresh-secret", "nested": {"password": "hidden"}})
     with sqlite3.connect(audit.path) as db:
         raw = db.execute("SELECT details_json FROM audit_events").fetchone()[0]
     assert "do-not-store" not in raw
     assert "hidden" not in raw
+    assert "refresh-secret" not in raw
     assert "[REDACTED]" in raw
     assert audit.verify()[0]
 
