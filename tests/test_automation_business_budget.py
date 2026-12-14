@@ -127,3 +127,40 @@ def test_linux_sandbox_command_disables_network_and_limits_writable_mounts(tmp_p
     assert "/workspace" in command
     assert "--tmpfs" in command
     assert "--share-net" not in command
+
+
+def test_agent_executes_only_registered_file_tool_calls(tmp_path):
+    import json
+    from agents.base import BaseAgent
+    from tools.file_manager import FileManager
+    from tools.test_runner import TestRunner
+    from tools.tool_executor import ToolExecutor
+
+    class FakeToolModel:
+        def __init__(self):
+            self.calls = 0
+
+        def generate(self, messages):
+            raise AssertionError("Tool-capable path should be used")
+
+        def generate_with_tools(self, messages, tools):
+            names = {item["function"]["name"] for item in tools}
+            assert names == {"read_file", "write_file"}
+            self.calls += 1
+            if self.calls == 1:
+                return {"content": None, "tool_calls": [{
+                    "id": "call-1",
+                    "function": {"name": "write_file", "arguments": json.dumps({
+                        "path": "deliverable.txt", "content": "Astra output"
+                    })}
+                }]}
+            assert messages[-1]["role"] == "tool"
+            assert messages[-1]["content"].endswith("deliverable.txt")
+            return {"content": "Plik został zapisany.", "tool_calls": []}
+
+    workspace = tmp_path / "workspace"
+    files = FileManager(workspace)
+    tools = ToolExecutor(file_manager=files, test_runner=TestRunner(workspace))
+    agent = BaseAgent(model=FakeToolModel(), tools=tools)
+    assert agent.run("Zapisz plik") == "Plik został zapisany."
+    assert files.read_file("deliverable.txt") == "Astra output"

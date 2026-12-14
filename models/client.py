@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import os
 from decimal import Decimal
+from typing import Any
 
 import httpx
 
@@ -29,46 +30,58 @@ class RemoteModelClient:
         if self.enabled and (not self.usd_pln.is_finite() or self.usd_pln <= 0):
             raise ValueError("AI_USD_PLN_RATE musi być dodatni przy aktywnym API.")
 
-    def generate(self, messages: list[dict[str, str]]) -> str:
+    def _request(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]] | None) -> dict[str, Any]:
         if not self.enabled:
             raise ModelDisabledError("Zdalny model jest wyłączony (AI_ENABLED=false).")
         if not self.api_key or not self.config.model:
             raise ModelDisabledError("Brakuje klucza API lub identyfikatora modelu.")
         if self.input_price <= 0 or self.output_price <= 0 or self.usd_pln <= 0:
             raise ModelDisabledError("Wymagane są jawne ceny tokenów i kurs AI_USD_PLN_RATE.")
-        if not messages or any(not isinstance(m.get("content"), str) for m in messages):
+        if not messages or any(not isinstance(m.get("content", ""), str) for m in messages if m.get("role") != "tool"):
             raise ValueError("Wiadomości modelu mają nieprawidłowy format.")
-        # UTF-8 bytes + per-message overhead is a deliberately conservative prompt estimate.
-        input_tokens = sum(len(m["content"].encode("utf-8")) + 16 for m in messages)
-        reserve = (Decimal(input_tokens) * self.input_price +
+        input_bytes = sum(len(str(m.get("content", "")).encode("utf-8")) + 16 for m in messages)
+        # Reserve for the maximum completion and conservative prompt-size estimate.
+        reserve = (Decimal(input_bytes) * self.input_price +
                    Decimal(self.config.max_output_tokens) * self.output_price) / Decimal(1_000_000) * self.usd_pln
         reservation = self.ledger.reserve(reserve)
         headers = {"Authorization": f"Bearer {self.api_key}", "Content-Type": "application/json"}
         if self.config.provider == "openrouter":
             headers["HTTP-Referer"] = "https://localhost/astra"
             headers["X-Title"] = "Astra AI"
-        payload = {"model": self.config.model, "messages": messages,
-                   "temperature": self.config.temperature, "max_tokens": self.config.max_output_tokens}
+        payload: dict[str, Any] = {
+            "model": self.config.model, "messages": messages,
+            "temperature": self.config.temperature, "max_tokens": self.config.max_output_tokens,
+        }
+        if tools:
+            payload["tools"] = tools
+            payload["tool_choice"] = "auto"
         try:
             with httpx.Client(timeout=httpx.Timeout(45.0, connect=10.0), follow_redirects=False) as client:
                 response = client.post(self.config.base_url + "/chat/completions", headers=headers, json=payload)
                 response.raise_for_status()
                 data = response.json()
             choices = data.get("choices")
-            if not isinstance(choices, list) or not choices:
-                raise RuntimeError("Provider zwrócił pustą odpowiedź.")
-            content = choices[0].get("message", {}).get("content")
-            if not isinstance(content, str):
-                raise RuntimeError("Provider zwrócił odpowiedź bez tekstu.")
+            if not isinstance(choices, list) or not choices or not isinstance(choices[0].get("message"), dict):
+                raise RuntimeError("Provider zwrócił nieprawidłową odpowiedź.")
+            message = choices[0]["message"]
             usage = data.get("usage") or {}
-            prompt = int(usage.get("prompt_tokens", input_tokens))
+            prompt = int(usage.get("prompt_tokens", input_bytes))
             completion = int(usage.get("completion_tokens", self.config.max_output_tokens))
             if prompt < 0 or completion < 0 or completion > self.config.max_output_tokens:
                 raise RuntimeError("Provider zwrócił nieprawidłowe dane usage.")
             actual = (Decimal(prompt) * self.input_price + Decimal(completion) * self.output_price) / Decimal(1_000_000) * self.usd_pln
             self.ledger.settle(reservation, actual)
-            return content
+            return message
         except Exception:
-            # Unknown provider-side outcome is conservatively charged at the full reservation.
             self.ledger.settle(reservation)
             raise
+
+    def generate(self, messages: list[dict[str, str]]) -> str:
+        message = self._request(messages, None)
+        content = message.get("content")
+        if not isinstance(content, str):
+            raise RuntimeError("Provider nie zwrócił tekstowej odpowiedzi.")
+        return content
+
+    def generate_with_tools(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> dict[str, Any]:
+        return self._request(messages, tools)

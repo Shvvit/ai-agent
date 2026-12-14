@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+import json
 import os
 from dataclasses import dataclass, field
-from typing import Protocol
+from typing import Any, Protocol
 
 from config.model_config import ModelConfig
 from tools.tool_executor import ToolExecutor
@@ -42,20 +43,69 @@ class BaseAgent:
         "Nie twierdź, że wykonałeś działanie, którego nie wykonano i nie "
         "zweryfikowano. Nie obchodź ograniczeń bezpieczeństwa."
     )
-    history: list[dict[str, str]] = field(default_factory=list)
+    history: list[dict[str, Any]] = field(default_factory=list)
     tools: ToolExecutor = field(default_factory=ToolExecutor)
     max_tool_calls: int = 5
+
+    @staticmethod
+    def _tool_definitions() -> list[dict[str, Any]]:
+        return [
+            {"type": "function", "function": {
+                "name": "write_file", "description": "Zapisuje tekstowy plik wewnątrz workspace.",
+                "parameters": {"type": "object", "properties": {
+                    "path": {"type": "string"}, "content": {"type": "string"}},
+                    "required": ["path", "content"], "additionalProperties": False}}},
+            {"type": "function", "function": {
+                "name": "read_file", "description": "Odczytuje tekstowy plik z workspace.",
+                "parameters": {"type": "object", "properties": {"path": {"type": "string"}},
+                    "required": ["path"], "additionalProperties": False}}},
+        ]
 
     def run(self, task: str) -> str:
         task = task.strip()
         if not task:
             raise ValueError("Zadanie nie może być puste.")
-        messages = [
+        messages: list[dict[str, Any]] = [
             {"role": "system", "content": self.system_prompt},
             *self.history,
             {"role": "user", "content": task},
         ]
-        answer = self.model.generate(messages)
+        tool_method = getattr(self.model, "generate_with_tools", None)
+        if not callable(tool_method):
+            answer = self.model.generate(messages)
+        else:
+            calls_used = 0
+            for _ in range(self.max_tool_calls + 1):
+                response = tool_method(messages, self._tool_definitions())
+                calls = response.get("tool_calls") or []
+                if not calls:
+                    answer = response.get("content") or ""
+                    if not isinstance(answer, str):
+                        raise RuntimeError("Model zwrócił nieprawidłową treść.")
+                    break
+                messages.append({"role": "assistant", "content": response.get("content") or "", "tool_calls": calls})
+                for call in calls:
+                    calls_used += 1
+                    if calls_used > self.max_tool_calls:
+                        answer = "Zatrzymano zadanie po osiągnięciu limitu wywołań narzędzi."
+                        break
+                    try:
+                        function = call["function"]
+                        name = function["name"]
+                        arguments = function.get("arguments", {})
+                        if isinstance(arguments, str):
+                            arguments = json.loads(arguments)
+                        if not isinstance(arguments, dict):
+                            raise ValueError("Argumenty narzędzia muszą być obiektem JSON.")
+                        result = self.tools.execute(name, arguments)
+                    except Exception as exc:
+                        result = f"Błąd narzędzia: {type(exc).__name__}: {exc}"
+                    messages.append({"role": "tool", "tool_call_id": call.get("id", ""), "content": str(result)})
+                else:
+                    continue
+                break
+            else:
+                answer = "Zatrzymano zadanie po osiągnięciu limitu wywołań narzędzi."
         self.history.extend([
             {"role": "user", "content": task},
             {"role": "assistant", "content": answer},
