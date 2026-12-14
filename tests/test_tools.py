@@ -74,3 +74,28 @@ def test_test_runner_blocks_windows_style_traversal(tmp_path):
     runner = TestRunner(workspace=files.workspace)
     with pytest.raises(PermissionError):
         runner.run_python(r"..\outside.py")
+
+
+
+def test_python_validation_never_executes_workspace_code(tmp_path):
+    files = FileManager(tmp_path / "workspace")
+    runner = TestRunner(workspace=files.workspace)
+    marker = tmp_path / "should-not-exist.txt"
+    files.write_file(
+        "payload.py",
+        "from pathlib import Path\\n"
+        f"Path({str(marker)!r}).write_text('executed')\\n"
+    )
+    result = runner.run_python("payload.py")
+    assert result.success
+    assert "nie został uruchomiony" in result.output
+    assert not marker.exists()
+
+
+def test_python_validation_reports_syntax_error_without_execution(tmp_path):
+    files = FileManager(tmp_path / "workspace")
+    runner = TestRunner(workspace=files.workspace)
+    files.write_file("broken.py", "def unfinished(:\\n    pass\\n")
+    result = runner.run_python("broken.py")
+    assert not result.success
+    assert "Błąd składni" in result.output
