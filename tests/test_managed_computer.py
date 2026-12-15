@@ -140,3 +140,29 @@ def test_process_termination_revalidates_pid_after_approval(monkeypatch):
     with pytest.raises(RuntimeError, match="zmienił się podczas potwierdzania"):
         computer.terminate_process(2222, 1234.5, "ok")
     assert not process.terminated
+
+
+def test_get_process_allows_lookup_outside_top_process_list(monkeypatch):
+    process = FakeProcess(pid=9876)
+    process.memory_percent = lambda: 1.25
+    monkeypatch.setattr("tools.managed_computer.psutil.Process", lambda pid: process)
+    computer = ManagedComputer(approval_check=lambda token, action: True)
+    info = computer.get_process(9876)
+    assert info.pid == 9876
+    assert info.name == "editor.exe"
+    assert info.memory_percent == 1.25
+
+
+def test_get_process_rejects_other_users(monkeypatch):
+    monkeypatch.setattr("tools.managed_computer.getpass.getuser", lambda: "current-user")
+    process = FakeProcess(username="another-user")
+    monkeypatch.setattr("tools.managed_computer.psutil.Process", lambda pid: process)
+    computer = ManagedComputer(approval_check=lambda token, action: True)
+    with pytest.raises(PermissionError, match="bieżącego użytkownika"):
+        computer.get_process(9876)
+
+
+def test_get_process_rejects_invalid_pid():
+    computer = ManagedComputer(approval_check=lambda token, action: True)
+    with pytest.raises(ValueError):
+        computer.get_process(True)
