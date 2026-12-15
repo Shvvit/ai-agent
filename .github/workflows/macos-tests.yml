@@ -41,6 +41,8 @@ jobs:
         run: |
           bash -n scripts/install.sh
           bash -n scripts/uninstall.sh
+      - name: Validate storefront JavaScript syntax
+        run: node --check apps/web/app.js
       - name: Run test suite
         run: python -m pytest -q
       - name: Build and smoke-test installable packages
