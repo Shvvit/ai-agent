@@ -34,7 +34,7 @@ Complete remote model connector with spending guard; managed computer access and
 - Deterministic offline integration test covers worker → task engine → workspace → CRM/proposal → product lifecycle → audit → backup/restore.
 
 ## Latest verification
-- GitHub Actions run #421 completed successfully at code head `18527e9c37a179d72cac2184d0fda2ee82f60ce5`.
+- GitHub Actions run #425 completed successfully at branch head `a5f0949d60d58b3440afc2896936432ad5d5d284`.
 - Ubuntu Python 3.12: 119 passed.
 - Ubuntu Python 3.13: 119 passed.
 - Windows Python 3.12: 118 passed, 1 skipped (Linux-only sandbox test).
@@ -42,7 +42,7 @@ Complete remote model connector with spending guard; managed computer access and
 - macOS Python 3.12: 118 passed, 1 skipped (Linux-only sandbox test).
 - macOS Python 3.13: 118 passed, 1 skipped (Linux-only sandbox test).
 - All six jobs succeeded. Bytecode compilation succeeded and dependency audit reported no known vulnerabilities in all six environments.
-- This verifies the code-side changes at the stated commit; it does not verify execution on the user's own PC or the unavailable cross-platform desktop sandbox.
+- This verifies the code and documentation at the stated commit; it does not verify execution on the user's own PC or the unavailable cross-platform desktop sandbox.
 
 ## Important limits — Stage 1 is NOT complete
 - Local API budget is a pre-request guard based on configured prices, estimated prompt size and USD/PLN rate. It is not a provider-side spending cap. No provider-side cap is configured. No live paid provider call has been made.
