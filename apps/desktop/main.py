@@ -146,7 +146,7 @@ class AstraDesktop:
         ttk.Button(lead_actions, text="Zadania leada", command=self.manage_lead_tasks).pack(side="left", padx=(8, 0))
         ttk.Button(lead_actions, text="Importuj CSV", command=self.import_leads_csv).pack(side="left", padx=(8, 0))
         ttk.Button(lead_actions, text="Historia leada", command=self.show_lead_history).pack(side="left", padx=(8, 0))
-        ttk.Button(lead_actions, text="Zadania / terminy", command=self.show_lead_tasks).pack(side="left", padx=(8, 0))
+        ttk.Button(lead_actions, text="Zadania / terminy", command=self.manage_lead_tasks).pack(side="left", padx=(8, 0))
         ttk.Button(lead_actions, text="Przygotuj szkic kontaktu", command=self.create_outreach_draft).pack(side="left", padx=(8, 0))
         ttk.Button(lead_actions, text="Przygotuj ofertę", command=self.create_proposal).pack(side="left", padx=(8, 0))
 
@@ -480,7 +480,7 @@ class AstraDesktop:
         except Exception as exc:
             messagebox.showerror("Astra AI", f"Nie udało się dodać leada: {type(exc).__name__}: {exc}")
 
-    def show_lead_tasks(self) -> None:
+    def manage_lead_tasks(self) -> None:
         selected = self.lead_list.selection()
         if not selected:
             messagebox.showinfo("Zadania CRM", "Najpierw wybierz lead.")
