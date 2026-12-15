@@ -101,6 +101,12 @@ def test_lead_tasks_reject_invalid_dates_statuses_and_unknown_leads(tmp_path):
         pipeline.add_lead_task(lead_id, "Zadanie\x00")
     with pytest.raises(ValueError):
         pipeline.list_lead_tasks(lead_id, status=["open"])
+    with pytest.raises(ValueError):
+        pipeline.add_lead_task("not-a-uuid", "Zadanie")
+    with pytest.raises(ValueError):
+        pipeline.update_lead_task("not-a-uuid", "done")
+    with pytest.raises(ValueError):
+        pipeline.list_lead_tasks("not-a-uuid")
     with pytest.raises(KeyError):
         pipeline.add_lead_task("missing", "Zadanie")
     with pytest.raises(ValueError):
