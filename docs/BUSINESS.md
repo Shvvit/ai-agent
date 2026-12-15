@@ -25,3 +25,7 @@ After a product reaches `ready` (or `delivered`), `/product-package <id>` create
 
 ## CRM activity history
 Every lead has a local, persistent activity timeline. Lead creation, status/note changes, storefront-order conversion, proposal drafts and outreach drafts are recorded with UTC timestamps. The desktop CRM exposes the timeline for the selected lead. Event summaries are bounded, the event type is validated, and foreign keys keep events tied to an existing lead. Recording an outreach draft does not send it.
+
+
+## CRM tasks and deadlines
+Each lead can have local tasks with a title, optional description and optional ISO 8601 deadline. Deadlines must include a timezone and are normalized to UTC. Tasks support `open`, `done` and `cancelled` states; creating or updating a task records a lead activity event. The desktop CRM lets the operator add a task and mark it complete. No reminders are sent externally.
