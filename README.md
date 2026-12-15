@@ -15,7 +15,7 @@ Astra AI is a PC-first, local-first agent foundation. Local task state, projects
 - SQLite automation scheduler with cross-process leases, crash recovery and retry backoff.
 - Standalone cross-platform `astra-worker` process for scheduled tasks.
 - Local CRM, static landing-page product workflow and linked proposal-draft generation (manual review/send only).
-- Workspace path protection and Linux bubblewrap/prlimit sandbox execution.
+- Workspace path protection, bounded 2 MB atomic file I/O and Linux bubblewrap/prlimit sandbox execution.
 - Python syntax validation without execution; explicit `/run-python` confirmation for sandboxed execution.
 - Hash-chained audit log and verified SQLite backup/restore utilities.
 
