@@ -4,7 +4,7 @@
 
 A release is published only from an explicitly created version tag (v*) after the release workflow passes all six CI combinations: Ubuntu, Windows and macOS with Python 3.12 and 3.13. The workflow compiles the package, runs pytest, audits installed dependencies, builds a wheel and source distribution, creates SHA-256 checksums, and attaches the artifacts to a GitHub Release.
 
-The release workflow does not run on ordinary branch pushes. Creating a version tag is an explicit release action. Do not tag or publish a release while Stage 1 is incomplete or while the branch's required tests are queued or failing.
+The release workflow does not run on ordinary branch pushes. The regular CI matrix separately builds wheel and source packages, installs the wheel in a fresh virtual environment on each OS/Python combination, starts both installed entry points, and verifies package uninstallation. Creating a version tag is an explicit release action. Do not tag or publish a release while Stage 1 is incomplete or while the branch's required tests are queued or failing.
 
 ## Install on Windows
 

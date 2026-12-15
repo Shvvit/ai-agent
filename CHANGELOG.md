@@ -51,3 +51,5 @@
 - Wired configured CPU, memory, process, file, descriptor, wall-time and output limits into the Linux sandbox executor rather than leaving resource-limit settings as declarations only.
 - Installers now clean up newly created virtual environments after failed installation attempts; CI parses both Windows install and uninstall scripts.
 - Release workflow requires an existing stable semantic version tag before publishing.
+
+- Added cross-platform package smoke testing: build wheel/sdist, install into a fresh virtual environment, launch installed CLI/worker entry points and verify package uninstall.
