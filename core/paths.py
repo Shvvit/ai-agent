@@ -14,12 +14,16 @@ def get_data_dir() -> Path:
             raise ValueError("ASTRA_DATA_DIR musi być ścieżką absolutną.")
         path = configured.resolve()
     elif os.name == "nt":
-        base = Path(os.environ.get("LOCALAPPDATA") or (Path.home() / "AppData" / "Local"))
+        base = Path(os.environ.get("LOCALAPPDATA") or (Path.home() / "AppData" / "Local")).expanduser()
+        if not base.is_absolute():
+            raise ValueError("LOCALAPPDATA musi być ścieżką absolutną.")
         path = base / "AstraAI" / "data"
     elif sys.platform == "darwin":
         path = Path.home() / "Library" / "Application Support" / "AstraAI" / "data"
     else:
-        base = Path(os.environ.get("XDG_DATA_HOME") or (Path.home() / ".local" / "share"))
+        base = Path(os.environ.get("XDG_DATA_HOME") or (Path.home() / ".local" / "share")).expanduser()
+        if not base.is_absolute():
+            raise ValueError("XDG_DATA_HOME musi być ścieżką absolutną.")
         path = base / "astra-ai"
     path.mkdir(parents=True, exist_ok=True)
     if os.name == "posix":

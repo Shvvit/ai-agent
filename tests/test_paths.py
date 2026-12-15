@@ -45,3 +45,11 @@ def test_relative_environment_paths_are_rejected(tmp_path, monkeypatch):
     monkeypatch.setenv("ASTRA_ORDER_DB", "relative-orders.db")
     with pytest.raises(ValueError):
         get_order_db_path()
+
+
+
+def test_relative_xdg_data_home_is_rejected(tmp_path, monkeypatch):
+    monkeypatch.delenv("ASTRA_DATA_DIR", raising=False)
+    monkeypatch.setenv("XDG_DATA_HOME", "relative-xdg")
+    with pytest.raises(ValueError):
+        get_data_dir()
