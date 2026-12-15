@@ -38,7 +38,7 @@ def _print_status() -> None:
 def main() -> None:
     print("=" * 48)
     print("ASTRA AI — lokalny agent")
-    print("Komendy: /help, /status, /health, /tasks, /budget, /audit, /backup, /jobs, /leads, /lead-history, /products, /product-advance, /product-package, /lead-update, /schedule, /schedule-csv-report, /processes, /process-stop, /exit")
+    print("Komendy: /help, /status, /health, /tasks, /budget, /audit, /backup, /jobs, /leads, /lead-history, /lead-tasks, /lead-task-add, /lead-task-update, /products, /product-advance, /product-package, /lead-update, /schedule, /schedule-csv-report, /processes, /process-stop, /exit")
     print("=" * 48)
     logger = configure_logging()
     data_dir = get_data_dir()
@@ -71,6 +71,8 @@ def main() -> None:
             print("/product-advance <id> | <notatki_QA> — zmiana stanu; dostarczenie wymaga potwierdzenia DELIVER")
             print("/product-package <id> — przygotuj ZIP z zatwierdzonym produktem i instrukcją przekazania")
             print("/lead-update <id> | <status> | <notatki>")
+            print("/lead-tasks <lead_id> | /lead-task-add <lead_id> | <tytuł> | <termin ISO 8601 lub pusty> | <opis>")
+            print("/lead-task-update <task_id> | <open, done lub cancelled>")
             print("/schedule <minuty> <zadanie> | /schedule-csv-report <minuty> <plik.csv> <raport.md> [kolumna_grupowania] | /lead-add <firma> | <potrzeba>")
             print("/product-new <nazwa> | <opis> | /product-build <id> | <nagłówek> | <treść>")
             print("/run-python <plik.py> — wykonanie wyłącznie po potwierdzeniu, w sandboxie Linux")
@@ -166,6 +168,31 @@ def main() -> None:
                 print(f"Produkt {product_id}: {status}")
             except (ValueError, KeyError, TypeError, PermissionError) as exc:
                 print(f"Nie można zmienić stanu produktu: {type(exc).__name__}: {exc}")
+        elif command.startswith("/lead-tasks "):
+            try:
+                lead_id = task[len("/lead-tasks "):].strip()
+                for item in business.list_lead_tasks(lead_id, limit=200):
+                    print(f"{item['id']} | {item['status']} | {item['due_at'] or 'bez terminu'} | {item['title']} | {item['description']}")
+            except (ValueError, KeyError) as exc:
+                print(f"Nie można odczytać zadań CRM: {type(exc).__name__}: {exc}")
+        elif command.startswith("/lead-task-add "):
+            try:
+                parts = [part.strip() for part in task[len("/lead-task-add "):].split("|", 3)]
+                if len(parts) != 4:
+                    raise ValueError("Wymagane: lead_id | tytuł | termin ISO 8601 lub pusty | opis.")
+                task_id = business.add_lead_task(parts[0], parts[1], parts[3], parts[2] or None)
+                print(f"Utworzono zadanie CRM: {task_id}")
+            except (ValueError, KeyError, TypeError) as exc:
+                print(f"Nie można utworzyć zadania CRM: {type(exc).__name__}: {exc}")
+        elif command.startswith("/lead-task-update "):
+            try:
+                parts = [part.strip() for part in task[len("/lead-task-update "):].split("|", 1)]
+                if len(parts) != 2:
+                    raise ValueError("Wymagane: task_id | open, done lub cancelled.")
+                business.update_lead_task(parts[0], parts[1])
+                print(f"Zaktualizowano zadanie CRM: {parts[0]}")
+            except (ValueError, KeyError, TypeError) as exc:
+                print(f"Nie można zaktualizować zadania CRM: {type(exc).__name__}: {exc}")
         elif command.startswith("/lead-history "):
             try:
                 lead_id = task[len("/lead-history "):].strip()
