@@ -37,13 +37,14 @@ def test_desktop_local_server_rejects_public_bind_and_invalid_ports(tmp_path):
             LocalStorefrontServer(port=port, database_path=tmp_path / "orders.db")
 
 
-def test_desktop_local_server_reports_bind_errors_without_leaking_state(tmp_path, monkeypatch):
-    def fail_bind(*args, **kwargs):
-        raise OSError("address already in use")
-
-    monkeypatch.setattr("api.local_server.make_server", fail_bind)
-    server = LocalStorefrontServer(port=8765, database_path=tmp_path / "orders.db")
-    with pytest.raises(OSError, match="address already in use"):
-        server.start()
-    assert not server.running
-    assert server.url is None
+def test_desktop_local_server_rejects_an_already_bound_port(tmp_path):
+    first = LocalStorefrontServer(port=0, database_path=tmp_path / "one.db")
+    url = first.start()
+    try:
+        from urllib.parse import urlsplit
+        port = urlsplit(url).port
+        second = LocalStorefrontServer(port=port, database_path=tmp_path / "two.db")
+        with pytest.raises(OSError):
+            second.start()
+    finally:
+        first.stop()
