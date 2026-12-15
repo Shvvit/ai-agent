@@ -157,3 +157,6 @@ Complete remote model connector with spending guard; managed computer access and
 
 
 - Stage 2 update: the customer configurator now asks category-specific questions (website pages/features, app users/workflow, automation tools/trigger) and captures a simple/standard/advanced complexity level. The API validates the service-specific schema and persists the answers with the order; desktop conversion includes these details in the CRM lead.
+
+
+- Stage 2 update: introduced a shared server-side pricing module. Estimates are based on service variant and complexity, returned to the storefront after submission and stored with each order in minor currency units. They are explicitly non-binding and do not trigger payments.

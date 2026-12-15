@@ -11,7 +11,7 @@ W `apps/web/` znajduje się responsywny, statyczny prototyp:
 - odrębne pytania i warianty zależne od kategorii (podstrony/funkcje dla stron, użytkownicy/przepływ dla aplikacji, używane narzędzia/wyzwalacz dla automatyzacji);
 - cztery style podglądu: nowoczesny, elegancki, odważny i przyjazny;
 - lokalny podgląd pliku PNG/JPEG/WebP do 5 MiB; plik nie opuszcza przeglądarki;
-- orientacyjne widełki cenowe zależne od usługi, wariantu i złożoności (prosty, standardowy, zaawansowany);
+- orientacyjne widełki cenowe zależne od usługi, wariantu i złożoności (prosty, standardowy, zaawansowany); serwer ponownie wylicza i zapisuje przedział, aby nie ufać wyłącznie kalkulacji w przeglądarce;
 - walidacja podstawowych pól kontaktowych;
 - układ mobilny, semantyczne sekcje i ograniczenie animacji dla `prefers-reduced-motion`.
 

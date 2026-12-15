@@ -55,10 +55,11 @@ def test_valid_order_is_persisted_and_returns_reference(app, tmp_path):
     response, body = request(app, valid_payload())
     assert response["status"] == "201 Created"
     assert body["status"] == "received"
+    assert body["estimate"] == {"min_pln": 200, "max_pln": 400, "currency": "PLN"}
     import sqlite3
     with sqlite3.connect(tmp_path / "orders.db") as db:
-        row = db.execute("SELECT name,email,service,detail,style,status FROM order_requests").fetchone()
-    assert row == ("Jan Kowalski", "jan@example.com", "website", "landing", "modern", "new")
+        row = db.execute("SELECT name,email,service,detail,style,status,estimate_min_minor,estimate_max_minor FROM order_requests").fetchone()
+    assert row == ("Jan Kowalski", "jan@example.com", "website", "landing", "modern", "new", 20000, 40000)
     recent = app.store.list_recent()
     assert len(recent) == 1
     assert recent[0]["name"] == "Jan Kowalski"
@@ -181,3 +182,14 @@ def test_requirements_reject_control_characters():
     payload = valid_payload(requirements={"pages": "Start\\x00", "features": ""})
     with pytest.raises(ValueError):
         validate_order(payload)
+
+
+
+@pytest.mark.parametrize(("complexity", "expected"), [
+    ("simple", {"min_pln": 160, "max_pln": 320, "currency": "PLN"}),
+    ("advanced", {"min_pln": 300, "max_pln": 600, "currency": "PLN"}),
+])
+def test_order_response_returns_complexity_adjusted_server_estimate(app, complexity, expected):
+    response, body = request(app, valid_payload(complexity=complexity))
+    assert response["status"] == "201 Created"
+    assert body["estimate"] == expected

@@ -86,3 +86,5 @@
 - Expanded static website generation with four safe visual themes, optional service cards, responsive semantic layout and escaped customer content.
 
 - Expanded order configuration with service-specific requirements and complexity-based estimate bands, including server-side validation and CRM transfer.
+
+- Added a shared server-side pricing calculator with complexity multipliers; quote ranges are returned to customers and persisted with incoming requests.
