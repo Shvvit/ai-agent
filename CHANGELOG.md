@@ -2,6 +2,8 @@
 
 ## Unreleased — integrated Stage 1 development
 
+- Split macOS compatibility checks into an independent workflow after run #579 showed Ubuntu/Windows completing while both macOS jobs remained queued for over an hour. The primary CI gate now runs Ubuntu/Windows without being held by macOS runner allocation; macOS retains the full Python 3.12/3.13 compile, pytest, package smoke and dependency audit checks in a separate workflow. This isolates queue delays but does not guarantee macOS runner availability.
+
 - Added CI concurrency control for the shared working branch: one matrix run remains active while GitHub retains only the newest pending run. In-progress matrices are not cancelled, all six OS/Python combinations remain enabled, and redundant queued runs no longer accumulate indefinitely.
 
 - Added a local customer handover ZIP for QA-approved products. The package includes the HTML artifact, handover instructions and a JSON integrity/QA manifest; it rechecks the QA fingerprint, applies size bounds, writes atomically and never uploads or publishes the package.
