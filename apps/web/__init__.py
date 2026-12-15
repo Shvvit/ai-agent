@@ -1,1 +1,1 @@
-"""Static storefront assets served by the Astra local web application."""\n
+"""Static storefront assets served by the Astra local web application."""
