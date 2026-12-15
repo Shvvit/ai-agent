@@ -51,7 +51,7 @@ jobs:
         run: |
           $tokens = $null
           $errors = $null
-          foreach ($script in @("scripts/install.ps1", "scripts/uninstall.ps1")) {
+          foreach ($script in @("scripts/install.ps1", "scripts/uninstall.ps1", "scripts/install-windows.ps1", "scripts/uninstall-windows.ps1")) {
             $tokens = $null
             $errors = $null
             [System.Management.Automation.Language.Parser]::ParseFile(
