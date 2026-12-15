@@ -41,13 +41,14 @@ class StorefrontTests(unittest.TestCase):
         self.assertIn("data-style=bold", self.css)
         self.assertIn("data-style=friendly", self.css)
 
-    def test_reference_image_is_local_preview_only(self):
+    def test_reference_image_upload_is_limited_and_private(self):
         self.assertIn('accept="image/png,image/jpeg,image/webp"', self.html)
         self.assertIn("URL.createObjectURL(file)", self.js)
         self.assertIn("URL.revokeObjectURL(imageUrl)", self.js)
         self.assertIn("file.size > 5 * 1024 * 1024", self.js)
-        self.assertIn("nie zostanie dołączone do zapytania", self.html)
-        self.assertIn("Zdjęcie jest tylko lokalnym podglądem", self.html)
+        self.assertIn("PNG, JPG lub WebP do 5 MB", self.html)
+        self.assertIn("prywatnego katalogu lokalnego", self.html)
+        self.assertIn("nie będzie publicznie dostępny", self.html)
 
     def test_form_submits_quote_request_and_optional_reference_without_payments(self):
         self.assertIn('fetch("/api/orders"', self.js)
