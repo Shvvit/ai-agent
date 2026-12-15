@@ -41,15 +41,15 @@ Maximum request body: 16 KiB. Maximum five requests per client address in a 15-m
 
 ## Privacy and production blockers
 
-The API stores name, email, selected service/style and optional project description. Do not expose it publicly until a clear privacy notice, lawful processing basis, retention/deletion policy, access-controlled admin interface, TLS reverse proxy, durable abuse protection, backup policy, monitoring and security review are in place.
+The API stores name, email, selected service/style, project description, service-specific requirements, complexity and a server-calculated estimate. Do not expose it publicly until a clear privacy notice, lawful processing basis, retention/deletion policy, access-controlled admin interface, TLS reverse proxy, durable abuse protection, backup policy, monitoring and security review are in place.
 
-Reference images are only previewed in the browser and are not sent to the server. No card data or payment data is collected. Production payments remain out of scope until the owner has a compliant legal/payment arrangement.
+An optional reference image can be uploaded after order creation using `POST /api/orders/{uuid}/reference` with the raw image body and its `image/png`, `image/jpeg` or `image/webp` content type. Maximum size is 5 MiB. The server checks file signatures (and PNG dimensions), generates a random filename, stores it under `data/order_uploads/` with restrictive local permissions and records SHA-256 metadata. Files are outside the static web root and there is no public read endpoint. This is not antivirus scanning; do not expose the development server publicly. No card data or payment data is collected. Production payments remain out of scope until the owner has a compliant legal/payment arrangement.
 
 ## Security model and known limits
 
 - No CORS headers are emitted; browser requests are intended to be same-origin.
 - When an Origin header is present, scheme and authority must match the request host.
-- The API has no public read route and no administrative route.
+- The API has no public read route for orders or attachments and no administrative route.
 - The development WSGI server is single-process and loopback-bound by default.
 - SQLite data is stored locally at the configured path; operators must protect the file and backups.
 - The process-local rate limiter resets on restart and can be bypassed across multiple processes. It must be replaced or supplemented before a public multi-instance launch.

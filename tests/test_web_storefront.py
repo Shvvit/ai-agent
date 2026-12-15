@@ -49,10 +49,12 @@ class StorefrontTests(unittest.TestCase):
         self.assertIn("nie zostanie dołączone do zapytania", self.html)
         self.assertIn("Zdjęcie jest tylko lokalnym podglądem", self.html)
 
-    def test_form_submits_quote_request_without_payments_or_uploads(self):
+    def test_form_submits_quote_request_and_optional_reference_without_payments(self):
         self.assertIn('fetch("/api/orders"', self.js)
         self.assertIn('credentials: "same-origin"', self.js)
         self.assertIn("reference-image", self.html)
+        self.assertIn('"/api/orders/" + result.id + "/reference"', self.js)
+        self.assertIn('headers: {"Content-Type": referenceFile.type}', self.js)
         self.assertNotIn("checkout", self.html.lower())
         self.assertIn("Płatności zostaną dodane dopiero", self.html)
         self.assertNotIn("fonts.googleapis.com", self.css)

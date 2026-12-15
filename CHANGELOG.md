@@ -97,3 +97,5 @@
 - Added Stage 2 scope and acceptance criteria, including explicit local-only limitations and customer-acquisition workflow.
 
 - Added private reference-image upload for quote requests, strict size/type checks, generated storage paths, SHA-256 metadata and desktop order details.
+
+- Updated storefront and API documentation for private reference-image upload and corrected outdated preview-only notes.

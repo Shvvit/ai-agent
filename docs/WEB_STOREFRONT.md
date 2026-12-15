@@ -6,26 +6,26 @@ Publiczna witryna Astry ma prezentować usługi cyfrowe i prowadzić klienta prz
 
 ## Obecna implementacja
 
-W `apps/web/` znajduje się responsywny, statyczny prototyp:
+W `apps/web/` znajduje się responsywny, lokalny storefront obsługiwany przez wspólny serwer WSGI:
 - katalog: strona internetowa, aplikacja webowa, automatyzacja;
 - odrębne pytania i warianty zależne od kategorii (podstrony/funkcje dla stron, użytkownicy/przepływ dla aplikacji, używane narzędzia/wyzwalacz dla automatyzacji);
 - cztery style podglądu: nowoczesny, elegancki, odważny i przyjazny;
-- lokalny podgląd pliku PNG/JPEG/WebP do 5 MiB; plik nie opuszcza przeglądarki;
+- podgląd pliku PNG/JPEG/WebP do 5 MiB i wysłanie go do prywatnego katalogu lokalnego API; plik nie jest publicznie serwowany;
 - orientacyjne widełki cenowe zależne od usługi, wariantu i złożoności (prosty, standardowy, zaawansowany); serwer ponownie wylicza i zapisuje przedział, aby nie ufać wyłącznie kalkulacji w przeglądarce;
 - walidacja podstawowych pól kontaktowych;
 - układ mobilny, semantyczne sekcje i ograniczenie animacji dla `prefers-reduced-motion`.
 
 ## Granice prototypu
 
-- Formularz wysyła wyłącznie dane tekstowe zapytania do lokalnego endpointu same-origin, który zapisuje je w SQLite. W publicznej wersji potrzebny będzie niezależny, zabezpieczony backend. Formularz nie przyjmuje płatności.
+- Formularz wysyła dane tekstowe do lokalnego endpointu same-origin i opcjonalnie osobny plik referencyjny. Zapytania trafiają do SQLite, a obrazy do prywatnego katalogu poza statycznym web root. Formularz nie przyjmuje płatności.
 - Ceny są przykładowymi widełkami, nie ofertą handlową ani gwarantowaną wyceną.
-- Zdjęcie jest wyłącznie lokalnym podglądem; nie jest przesyłane.
+- Plik referencyjny jest sprawdzany pod kątem typu, sygnatury i limitu rozmiaru; nie ma publicznego endpointu odczytu ani skanowania antywirusowego.
 - Nie ma jeszcze kont klientów, publicznego panelu administracyjnego, powiadomień ani integracji płatniczych.
-- Zewnętrzny font Google jest opcjonalnym zasobem wizualnym; systemowy font pozostaje fallbackiem.
+- Frontend nie wymaga zewnętrznych fontów, skryptów ani trackerów; używa fontów systemowych.
 
 ## Docelowa architektura 24/7
 
-- Statyczny frontend może być hostowany na niedrogim hostingu CDN.
+- Statyczny frontend może być hostowany na hostingu CDN, ale obecna implementacja jest lokalna.
 - API i kolejka zadań muszą działać na niezależnym serwerze, nie na komputerze użytkownika.
 - Dane klientów i pliki muszą być przechowywane po stronie serwera z kontrolą dostępu, limitami, retencją i kopią zapasową.
 - Zamówienia wymagają walidacji serwerowej, ochrony przed spamem, ograniczeń rozmiaru uploadu, skanowania plików, bezpiecznego uwierzytelniania panelu i audytu.

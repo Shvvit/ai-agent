@@ -176,3 +176,5 @@ Complete remote model connector with spending guard; managed computer access and
 - See `docs/STAGE2_ACCEPTANCE.md` for the acceptance checklist and explicit non-goals.
 
 - Stage 2 update: quote requests can include one optional PNG/JPEG/WebP reference image (maximum 5 MiB). The API checks the declared MIME against file signatures, bounds PNG dimensions, writes a generated filename atomically with restrictive local permissions, stores SHA-256 metadata, and exposes no public file-read route. The desktop details view shows attachment metadata and local path.
+
+- Stage 2 update: corrected the earlier Stage 2 note about reference images; they are now uploaded to private local storage, not merely previewed in the browser. The public read path remains disabled and no antivirus scanning is claimed.
