@@ -164,3 +164,18 @@ def test_private_directory_restore_enforces_limits(tmp_path):
         stream.writestr("large.bin", b"x" * 32)
     with pytest.raises(BackupError, match="zbyt duży"):
         restore_directory_backup(archive, tmp_path / "uploads", max_file_bytes=16)
+
+def test_private_directory_restore_rejects_symlink_entries(tmp_path):
+    import stat
+    import zipfile
+    from storage.backup import restore_directory_backup
+
+    archive = tmp_path / "symlink.zip"
+    entry = zipfile.ZipInfo("link")
+    entry.create_system = 3
+    entry.external_attr = (stat.S_IFLNK | 0o777) << 16
+    with zipfile.ZipFile(archive, "w") as stream:
+        stream.writestr(entry, "../../outside")
+    with pytest.raises(BackupError):
+        restore_directory_backup(archive, tmp_path / "uploads")
+    assert not (tmp_path / "outside").exists()
