@@ -48,7 +48,7 @@ class StorefrontTests(unittest.TestCase):
         self.assertIn('credentials: "same-origin"', self.js)
         self.assertIn("reference-image", self.html)
         self.assertNotIn("checkout", self.html.lower())
-        self.assertIn("nie przyjmuje płatności", self.html)
+        self.assertIn("Płatności zostaną dodane dopiero", self.html)
 
     def test_form_has_basic_client_validation(self):
         self.assertIn('type="email"', self.html)

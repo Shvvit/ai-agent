@@ -22,7 +22,7 @@ Serve the storefront from the same origin and route `/api/*` to this API. A plai
 Environment:
 - `ASTRA_API_HOST`: defaults to `127.0.0.1`; do not expose it publicly without a hardened deployment.
 - `ASTRA_API_PORT`: defaults to `8765`.
-- `ASTRA_ORDER_DB`: defaults to `data/orders.db`.
+- `ASTRA_ORDER_DB`: defaults to `data/orders.db`; use the same value for the desktop app so both surfaces read the same local order database.
 
 ## Request
 

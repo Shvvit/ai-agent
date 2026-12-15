@@ -24,7 +24,7 @@ class AstraDesktop:
         self.root.minsize(760, 520)
         self.engine = AgentEngine()
         self.business = BusinessPipeline()
-        self.order_store = OrderStore("data/orders.db")
+        self.order_store = OrderStore(os.environ.get("ASTRA_ORDER_DB", "data/orders.db"))
         self.results: queue.Queue[tuple[str, Any]] = queue.Queue(maxsize=20)
         self.busy = False
         self._configure_theme()
