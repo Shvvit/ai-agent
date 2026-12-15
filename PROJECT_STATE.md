@@ -30,6 +30,9 @@ Complete remote model connector with spending guard; managed computer access and
 - SQLite online backup utility with integrity checks and atomic restore; CLI exposes `/backup` and `/audit`.
 - Deterministic end-to-end offline integration test covering scheduler worker → agent engine → workspace file → CRM/proposal → product lifecycle → audit log → SQLite backup/restore.
 
+## Product quality gate added (pending CI verification)
+- Static HTML artifacts now receive deterministic automated checks before a product can enter `ready`: size/UTF-8 bounds, HTML5 doctype, required document landmarks, non-empty title/heading, viewport metadata, links, and rejection of scripts/embedded active content/inline event handlers/unsafe link destinations. Manual QA notes alone cannot bypass this gate.
+
 ## Latest verified test run
 - Code head tested: `50f87b99b2d055b183b588b8d304b18dd3ad568a` (GitHub Actions run #349).
 - Ubuntu + Python 3.12: 92 passed.
