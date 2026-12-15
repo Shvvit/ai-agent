@@ -16,7 +16,7 @@ from business.outreach import OutreachManager
 from business.proposals import ProposalManager
 from automation.scheduler import PersistentScheduler
 from core.engine import AgentEngine
-from core.paths import get_data_dir, get_workspace_dir
+from core.paths import get_data_dir, get_workspace_dir, get_order_db_path
 from core.health import collect_health
 from tools.path_security import resolve_workspace_path
 from storage.task_store import TaskStore
@@ -40,7 +40,7 @@ class AstraDesktop:
         self.outreach = OutreachManager(database, workspace=self.workspace_dir)
         self.proposals = ProposalManager(database, workspace=self.workspace_dir)
         self.scheduler = PersistentScheduler(database)
-        self.order_store = OrderStore(os.environ.get("ASTRA_ORDER_DB", str(self.data_dir / "orders.db")))
+        self.order_store = OrderStore(get_order_db_path())
         self.results: queue.Queue[tuple[str, Any]] = queue.Queue(maxsize=20)
         self.busy = False
         self._configure_theme()

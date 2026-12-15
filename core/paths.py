@@ -44,3 +44,9 @@ def get_db_path(name: str) -> Path:
     if not isinstance(name, str) or not name or Path(name).name != name or name in {".", ".."}:
         raise ValueError("Nazwa bazy musi być pojedynczą nazwą pliku.")
     return get_data_dir() / name
+
+
+def get_order_db_path() -> Path:
+    """Return the shared order database path used by desktop and local web server."""
+    override = os.environ.get("ASTRA_ORDER_DB", "").strip()
+    return Path(override).expanduser().resolve() if override else get_db_path("orders.db")

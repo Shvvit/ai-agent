@@ -6,7 +6,7 @@ from wsgiref.simple_server import make_server
 
 from api.order_intake import OrderIntakeApp, OrderStore
 from api.web_app import AstraWebApp
-from core.paths import get_data_dir
+from core.paths import get_order_db_path
 
 
 def main() -> None:
@@ -19,7 +19,7 @@ def main() -> None:
     if not 1 <= port <= 65535:
         raise SystemExit("ASTRA_API_PORT musi należeć do zakresu 1–65535.")
 
-    db_path = Path(os.environ.get("ASTRA_ORDER_DB", str(get_data_dir() / "orders.db"))).expanduser().resolve()
+    db_path = get_order_db_path()
     api_app = OrderIntakeApp(OrderStore(db_path))
     app = AstraWebApp(api_app)
     print(f"Astra Web + API nasłuchuje na http://{host}:{port} (Ctrl+C kończy pracę)")
