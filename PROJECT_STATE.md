@@ -121,3 +121,13 @@ Complete remote model connector with spending guard; managed computer access and
 - Added `scripts/uninstall-windows.ps1`: explicit `REMOVE` confirmation, limited to the current user's Programs directory; removes venv and created shortcuts while preserving other files/data.
 - Added `docs/DESKTOP_WINDOWS.md` and README instructions. Python 3.14 is intentionally rejected because project metadata requires Python >=3.12,<3.14.
 - CI PowerShell parser now includes both new Windows scripts. This change is not verified until the resulting CI run passes. No executable installer binary has been built or published. User-PC installation and visual acceptance remain outstanding.
+
+
+## Astra Web storefront prototype — 2026-12-15
+- Added a responsive static storefront in `apps/web/` with service cards for websites, web applications and automations.
+- Added category-specific configurator questions, four selectable visual styles with live sample preview, a local-only inspiration image preview (PNG/JPEG/WebP, maximum 5 MiB), and indicative price ranges by selected service variant.
+- Added basic client-side contact-field validation and responsive/reduced-motion styling.
+- The current form is deliberately a demo: it does not transmit or persist customer data, upload images, create orders, or accept payments. No backend, customer accounts, admin panel, hosting provider or production deployment has been configured.
+- Added `docs/WEB_STOREFRONT.md` and `tests/test_web_storefront.py` describing and checking the prototype boundaries.
+- Cloud 24/7 requirement remains an architecture target: production needs a separately hosted API/worker, protected database and file storage. The user's PC must be a desktop client only, not the public server. No hosting/domain purchase or deployment was made.
+- Verification is pending CI for the storefront commit. No browser visual/accessibility testing or production security testing has been performed.
