@@ -169,6 +169,8 @@ def restore_directory_backup(
 
     source = Path(backup).expanduser().resolve(strict=True)
     requested_target = Path(directory).expanduser()
+    if requested_target.name in {"", ".", ".."}:
+        raise ValueError("Cel przywracania musi wskazywać konkretny katalog.")
     requested_target.parent.mkdir(parents=True, exist_ok=True)
     target = requested_target.parent.resolve() / requested_target.name
     if target.is_symlink() or (target.exists() and not target.is_dir()):
@@ -189,12 +191,12 @@ def restore_directory_backup(
                 raise BackupError("Archiwum przekracza limit liczby plików.")
             seen = set()
             total = 0
+            actual_total = 0
             for info in infos:
                 name = info.filename
-                parts = Path(name).parts
+                parts = PurePosixPath(name).parts
                 mode = (info.external_attr >> 16) & 0xFFFF
-                if (not name or name.startswith(("/", "\\\\")) or "\\\\" in name
-                    or ":" in name or ".." in parts or info.is_dir()
+                if (not _safe_archive_name(name) or info.is_dir()
                     or stat.S_ISLNK(mode) or stat.S_IFMT(mode) not in (0, stat.S_IFREG)):
                     raise BackupError("Archiwum zawiera niedozwoloną ścieżkę lub typ pliku.")
                 if name in seen:
@@ -211,6 +213,9 @@ def restore_directory_backup(
                 with archive.open(info, "r") as reader, output.open("xb") as writer:
                     while chunk := reader.read(64 * 1024):
                         written += len(chunk)
+                        actual_total += len(chunk)
+                        if actual_total > max_total_bytes:
+                            raise BackupError("Rozpakowane archiwum przekracza limit całkowitego rozmiaru.")
                         if written > max_file_bytes or written > info.file_size:
                             raise BackupError("Rozpakowany plik przekracza zadeklarowany rozmiar.")
                         writer.write(chunk)
