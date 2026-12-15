@@ -61,6 +61,8 @@ jobs:
             ) | Out-Null
             if ($errors.Count -gt 0) { $errors | ForEach-Object { Write-Error $_ }; exit 1 }
           }
+      - name: Validate storefront JavaScript syntax
+        run: node --check apps/web/app.js
       - name: Run test suite
         run: python -m pytest -q
       - name: Build and smoke-test installable packages
