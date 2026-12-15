@@ -108,3 +108,17 @@ def test_model_client_accepts_tool_call_assistant_messages(monkeypatch, tmp_path
         {"role": "assistant", "content": "", "tool_calls": [{"id": "call-1"}]},
         {"role": "tool", "tool_call_id": "call-1", "content": "done"},
     ])
+
+
+def test_model_client_rejects_unhashable_roles_and_invalid_tool_call_shapes():
+    import pytest
+    from models.client import RemoteModelClient
+
+    for message in (
+        {"role": [], "content": "bad"},
+        {"role": "user", "content": "bad", "tool_calls": []},
+        {"role": "assistant", "content": None, "tool_calls": "not-a-list"},
+        {"role": "assistant", "content": None, "tool_calls": [{}] * 33},
+    ):
+        with pytest.raises(ValueError):
+            RemoteModelClient._validate_messages([message])
