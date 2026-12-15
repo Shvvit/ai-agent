@@ -123,3 +123,17 @@ def test_process_manager_converts_os_access_denied(monkeypatch):
     computer = ManagedComputer(approval_check=lambda token, action: True)
     with pytest.raises(PermissionError, match="System odmówił"):
         computer.terminate_process(2222, 1234.5, "ok")
+
+
+def test_process_termination_revalidates_pid_after_approval(monkeypatch):
+    process = FakeProcess()
+    monkeypatch.setattr("tools.managed_computer.psutil.Process", lambda pid: process)
+
+    def approval(token, action):
+        process._created = 9999.0
+        return True
+
+    computer = ManagedComputer(approval_check=approval)
+    with pytest.raises(RuntimeError, match="zmienił się podczas potwierdzania"):
+        computer.terminate_process(2222, 1234.5, "ok")
+    assert not process.terminated
