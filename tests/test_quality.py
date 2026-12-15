@@ -45,5 +45,29 @@ def test_static_html_quality_rejects_oversized_and_invalid_utf8(tmp_path):
     page = tmp_path / "index.html"
     page.write_bytes(b"x" * (2 * 1024 * 1024 + 1))
     assert inspect_static_html(page)["passed"] is False
-    page.write_bytes(b"\\xff")
+    page.write_bytes(bytes([255]))
     assert inspect_static_html(page)["passed"] is False
+
+
+def test_product_cannot_become_ready_with_manual_notes_only(tmp_path):
+    from business.pipeline import BusinessPipeline
+    import pytest
+
+    workspace = tmp_path / "workspace"
+    pipeline = BusinessPipeline(tmp_path / "business.db", workspace=workspace)
+    product = pipeline.create_product("Unsafe page", "Test")
+    pipeline.advance_product(product)
+    pipeline.advance_product(product)
+    artifact = workspace / "unsafe.html"
+    artifact.parent.mkdir(parents=True, exist_ok=True)
+    artifact.write_text(
+        '<!doctype html><html><head><title>x</title>'
+        '<meta name="viewport" content="width=device-width"></head>'
+        '<body><main><h1>x</h1><script>alert(1)</script>'
+        '<a href="javascript:alert(1)">bad</a></main></body></html>',
+        encoding="utf-8",
+    )
+    pipeline.advance_product(product, qa_notes="Manual review says OK")
+    with pytest.raises(ValueError, match="Automatyczna kontrola jakości"):
+        pipeline.advance_product(product, artifact_path="unsafe.html", qa_notes="Looks good")
+    assert pipeline.list_products()[0]["status"] == "qa"
