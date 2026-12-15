@@ -53,8 +53,12 @@ class BusinessPipeline:
             db.close()
 
     def create_product(self, title: str, description: str) -> str:
+        if not isinstance(title, str) or not isinstance(description, str):
+            raise TypeError("Tytuł i opis produktu muszą być tekstem.")
         if not title.strip() or not description.strip():
             raise ValueError("Tytuł i opis produktu są wymagane.")
+        if len(title) > 200 or len(description) > 10_000:
+            raise ValueError("Dane produktu przekraczają dozwolony rozmiar.")
         identifier = str(uuid.uuid4())
         with self._lock, self._connection() as db:
             db.execute("INSERT INTO products VALUES (?,?,?,'idea',NULL,'',?)",
@@ -71,9 +75,23 @@ class BusinessPipeline:
                           cta_label: str = "Contact", cta_url: str = "#contact") -> str:
         if not all(isinstance(value, str) and value.strip() for value in (headline, body, cta_label, cta_url)):
             raise ValueError("Treść strony i CTA nie mogą być puste.")
-        parsed = urlparse(cta_url)
-        if parsed.scheme not in {"", "https"} or (parsed.scheme == "" and not cta_url.startswith("#")):
-            raise ValueError("CTA może wskazywać wyłącznie HTTPS lub kotwicę strony.")
+        if any(ord(character) < 32 for character in cta_url) or len(cta_url) > 2048:
+            raise ValueError("Adres CTA zawiera niedozwolone znaki lub jest zbyt długi.")
+        try:
+            parsed = urlparse(cta_url)
+            safe_https = (
+                parsed.scheme == "https"
+                and bool(parsed.hostname)
+                and parsed.username is None
+                and parsed.password is None
+            )
+            safe_anchor = parsed.scheme == "" and not parsed.netloc and cta_url.startswith("#")
+        except ValueError as exc:
+            raise ValueError("Nieprawidłowy adres CTA.") from exc
+        if not (safe_https or safe_anchor):
+            raise ValueError("CTA może wskazywać wyłącznie poprawny adres HTTPS lub kotwicę strony.")
+        if len(headline) > 200 or len(body) > 10_000 or len(cta_label) > 80:
+            raise ValueError("Treść strony przekracza dozwolony rozmiar.")
         with self._lock, self._connection() as db:
             row = db.execute("SELECT status FROM products WHERE id=?", (product_id,)).fetchone()
             if row is None:
@@ -122,8 +140,18 @@ class BusinessPipeline:
 
     def add_lead(self, company: str, need: str, contact: str | None = None,
                  estimated_value_minor: int = 0) -> str:
-        if not company.strip() or not need.strip() or estimated_value_minor < 0:
-            raise ValueError("Nieprawidłowe dane leada.")
+        if not isinstance(company, str) or not isinstance(need, str):
+            raise TypeError("Firma i potrzeba leada muszą być tekstem.")
+        if contact is not None and not isinstance(contact, str):
+            raise TypeError("Kontakt leada musi być tekstem lub None.")
+        if not company.strip() or not need.strip():
+            raise ValueError("Firma i potrzeba leada są wymagane.")
+        if len(company) > 200 or len(need) > 10_000 or (contact is not None and len(contact) > 500):
+            raise ValueError("Dane leada przekraczają dozwolony rozmiar.")
+        if isinstance(estimated_value_minor, bool) or not isinstance(estimated_value_minor, int):
+            raise TypeError("Szacowana wartość musi być liczbą całkowitą w najmniejszych jednostkach waluty.")
+        if not 0 <= estimated_value_minor <= 10**12:
+            raise ValueError("Szacowana wartość musi mieścić się w zakresie 0–10^12.")
         identifier = str(uuid.uuid4())
         with self._lock, self._connection() as db:
             db.execute("INSERT INTO leads VALUES (?,?,?,?,'new',?,'',?)",
@@ -134,6 +162,8 @@ class BusinessPipeline:
     def update_lead(self, lead_id: str, status: str, notes: str = "") -> None:
         if status not in _LEAD_STATES:
             raise ValueError("Nieznany status leada.")
+        if not isinstance(notes, str):
+            raise TypeError("Notatki leada muszą być tekstem.")
         with self._lock, self._connection() as db:
             cur = db.execute("UPDATE leads SET status=?,notes=?,updated_at=? WHERE id=?",
                              (status, notes[:4000], datetime.now(timezone.utc).isoformat(), lead_id))
