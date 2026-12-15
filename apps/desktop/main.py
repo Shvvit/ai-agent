@@ -143,6 +143,7 @@ class AstraDesktop:
         lead_actions.pack(fill="x", pady=(10, 0))
         ttk.Button(lead_actions, text="Dodaj lead", command=self.add_lead).pack(side="left")
         ttk.Button(lead_actions, text="Status / notatka", command=self.update_selected_lead).pack(side="left", padx=(8, 0))
+        ttk.Button(lead_actions, text="Zadania leada", command=self.manage_lead_tasks).pack(side="left", padx=(8, 0))
         ttk.Button(lead_actions, text="Importuj CSV", command=self.import_leads_csv).pack(side="left", padx=(8, 0))
         ttk.Button(lead_actions, text="Historia leada", command=self.show_lead_history).pack(side="left", padx=(8, 0))
         ttk.Button(lead_actions, text="Zadania / terminy", command=self.show_lead_tasks).pack(side="left", padx=(8, 0))
@@ -584,6 +585,66 @@ class AstraDesktop:
             messagebox.showinfo("CRM", "Zapisano status i notatkę. Zmiana jest widoczna w historii leada.")
         except Exception as exc:
             messagebox.showerror("CRM", f"Nie udało się zaktualizować leada: {type(exc).__name__}: {exc}")
+
+    def manage_lead_tasks(self) -> None:
+        selected = self.lead_list.selection()
+        if not selected:
+            messagebox.showinfo("Zadania CRM", "Najpierw wybierz lead.")
+            return
+        lead = next((item for item in self.business.list_leads() if item["id"] == selected[0]), None)
+        if lead is None:
+            messagebox.showerror("Zadania CRM", "Nie znaleziono leada. Odśwież listę.")
+            return
+        window = tk.Toplevel(self.root)
+        window.title(f"Zadania — {lead['company']}")
+        window.geometry("900x500")
+        view = ttk.Treeview(window, columns=("status", "title", "due", "description"), show="headings")
+        for key, label, width in (("status", "Status", 100), ("title", "Zadanie", 230), ("due", "Termin UTC", 190), ("description", "Opis", 340)):
+            view.heading(key, text=label)
+            view.column(key, width=width, stretch=(key == "description"))
+        view.pack(fill="both", expand=True, padx=10, pady=10)
+        def refresh_tasks() -> None:
+            for item in view.get_children():
+                view.delete(item)
+            for task in self.business.list_lead_tasks(selected[0], limit=200):
+                view.insert("", "end", iid=task["id"], values=(
+                    task["status"], task["title"], task.get("due_at") or "—", task["description"],
+                ))
+        def add_task() -> None:
+            title = simpledialog.askstring("Nowe zadanie", "Tytuł zadania:", parent=window)
+            if title is None:
+                return
+            description = simpledialog.askstring("Nowe zadanie", "Opis (opcjonalnie):", parent=window)
+            if description is None:
+                return
+            due_at = simpledialog.askstring(
+                "Termin zadania", "ISO 8601 z offsetem, np. 2027-01-10T12:00:00+01:00 (puste = bez terminu):",
+                parent=window,
+            )
+            if due_at is None:
+                return
+            try:
+                self.business.add_lead_task(selected[0], title, description, due_at or None)
+                refresh_tasks()
+            except Exception as exc:
+                messagebox.showerror("Zadania CRM", f"Nie udało się dodać zadania: {type(exc).__name__}: {exc}", parent=window)
+        def update_task(status: str) -> None:
+            task_ids = view.selection()
+            if not task_ids:
+                messagebox.showinfo("Zadania CRM", "Najpierw wybierz zadanie.", parent=window)
+                return
+            try:
+                self.business.update_lead_task(task_ids[0], status)
+                refresh_tasks()
+            except Exception as exc:
+                messagebox.showerror("Zadania CRM", f"Nie udało się zmienić zadania: {type(exc).__name__}: {exc}", parent=window)
+        actions = ttk.Frame(window)
+        actions.pack(fill="x", padx=10, pady=(0, 10))
+        ttk.Button(actions, text="Dodaj zadanie", command=add_task).pack(side="left")
+        ttk.Button(actions, text="Zakończ", command=lambda: update_task("done")).pack(side="left", padx=(8, 0))
+        ttk.Button(actions, text="Anuluj", command=lambda: update_task("cancelled")).pack(side="left", padx=(8, 0))
+        ttk.Button(actions, text="Wznów", command=lambda: update_task("open")).pack(side="left", padx=(8, 0))
+        refresh_tasks()
 
     def create_outreach_draft(self) -> None:
         selected = self.lead_list.selection()
