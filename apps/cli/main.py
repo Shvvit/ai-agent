@@ -21,7 +21,7 @@ from tools.managed_computer import ManagedComputer
 from tools.path_security import resolve_workspace_path
 from tools.file_manager import FileManager
 from tools.tool_executor import ToolExecutor
-from storage.backup import create_backup
+from storage.backup import create_backup, create_directory_backup
 from datetime import datetime, timezone
 
 
@@ -120,7 +120,10 @@ def main() -> None:
             if order_db.exists():
                 order_target = create_backup(order_db, data_dir / "backups" / f"orders-{stamp}.db")
                 print(f"Utworzono i zweryfikowano kopię zapytań: {order_target}")
-                print("Uwaga: pliki referencyjne z order_uploads wymagają osobnej kopii katalogu.")
+                upload_dir = order_db.parent / "order_uploads"
+                if upload_dir.is_dir():
+                    upload_target = create_directory_backup(upload_dir, data_dir / "backups" / f"order-uploads-{stamp}.zip")
+                    print(f"Utworzono i zweryfikowano kopię plików referencyjnych: {upload_target}")
         elif command == "/jobs":
             for job in scheduler.list():
                 print(f"{job['id']} | {job['name']} | {job['next_run']} | enabled={bool(job['enabled'])} | {job['last_error'] or ''}")
