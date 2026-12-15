@@ -59,7 +59,7 @@ def test_delivery_package_rejects_missing_product(tmp_path):
     workspace.mkdir()
     business = BusinessPipeline(tmp_path / "astra.db", workspace=workspace)
     with pytest.raises(KeyError):
-        business.create_delivery_package("missing")
+        business.create_delivery_package("00000000-0000-0000-0000-000000000001")
 
 
 def test_delivery_package_rejects_invalid_identifier(tmp_path):
@@ -68,3 +68,13 @@ def test_delivery_package_rejects_invalid_identifier(tmp_path):
     business = BusinessPipeline(tmp_path / "astra.db", workspace=workspace)
     with pytest.raises(ValueError):
         business.create_delivery_package("../escape")
+
+def test_delivery_package_rechecks_static_qa_even_if_digest_was_rewritten(tmp_path):
+    business, workspace, product_id, artifact = _ready_product(tmp_path)
+    malicious = b"<!doctype html><html lang='pl'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width'><title>x</title></head><body><main><h1>x</h1><a href='#x'>x</a><script>bad()</script></main></body></html>"
+    (workspace / artifact).write_bytes(malicious)
+    import sqlite3
+    with sqlite3.connect(tmp_path / "astra.db") as db:
+        db.execute("UPDATE products SET artifact_sha256=? WHERE id=?", (hashlib.sha256(malicious).hexdigest(), product_id))
+    with pytest.raises(ValueError, match="kontroli QA"):
+        business.create_delivery_package(product_id)

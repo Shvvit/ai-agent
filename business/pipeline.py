@@ -205,8 +205,13 @@ class BusinessPipeline:
 
     def create_delivery_package(self, product_id: str) -> str:
         """Create a bounded, reproducible handover ZIP for a QA-approved product."""
-        if not isinstance(product_id, str) or not product_id or len(product_id) > 64:
+        if not isinstance(product_id, str) or len(product_id) != 36:
             raise ValueError("Nieprawidłowy identyfikator produktu.")
+        try:
+            if str(uuid.UUID(product_id)) != product_id:
+                raise ValueError("Identyfikator produktu musi być kanonicznym UUID.")
+        except (ValueError, AttributeError) as exc:
+            raise ValueError("Nieprawidłowy identyfikator produktu.") from exc
         with self._lock, self._connection() as db:
             row = db.execute("SELECT * FROM products WHERE id=?", (product_id,)).fetchone()
         if row is None:
@@ -268,7 +273,8 @@ class BusinessPipeline:
                 archive.writestr("manifest.json", json.dumps(manifest, ensure_ascii=False, sort_keys=True, indent=2) + "\n")
             if temporary.stat().st_size > 4 * 1024 * 1024:
                 raise ValueError("Wygenerowana paczka przekracza limit 4 MiB.")
-            with temporary.open("rb") as stream:
+            with temporary.open("r+b") as stream:
+                stream.flush()
                 os.fsync(stream.fileno())
             os.replace(temporary, package)
         except Exception:

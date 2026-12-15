@@ -122,6 +122,7 @@ def main() -> None:
             try:
                 product_id = task[len("/product-package "):].strip()
                 artifact = business.create_delivery_package(product_id)
+                audit.append("business.product_package_created", details={"product_id": product_id, "artifact": artifact})
                 print(f"Utworzono paczkę przekazania: {Path('workspace') / artifact}")
                 print("Paczka jest lokalna; nie została wysłana ani opublikowana.")
             except (ValueError, KeyError, TypeError, PermissionError, FileNotFoundError, RuntimeError) as exc:
