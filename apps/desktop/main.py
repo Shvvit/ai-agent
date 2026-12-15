@@ -6,11 +6,13 @@ from decimal import Decimal, InvalidOperation
 import queue
 import threading
 import tkinter as tk
+import webbrowser
 from tkinter import messagebox, simpledialog, ttk
 from typing import Any
 
 from agents.base import BaseAgent, ModelNotConfiguredError
 from api.order_intake import OrderStore
+from api.local_server import LocalStorefrontServer
 from business.pipeline import BusinessPipeline
 from business.outreach import OutreachManager
 from business.proposals import ProposalManager
@@ -45,6 +47,7 @@ class AstraDesktop:
         self.scheduler = PersistentScheduler(database)
         self.order_store = OrderStore(get_order_db_path())
         self.project_store = ProjectStore(database, workspace=self.workspace_dir)
+        self.storefront_server = LocalStorefrontServer(database_path=get_order_db_path())
         self.results: queue.Queue[tuple[str, Any]] = queue.Queue(maxsize=20)
         self.busy = False
         self._configure_theme()
@@ -172,6 +175,15 @@ class AstraDesktop:
         ttk.Label(system, text="Lokalne przechowywanie danych:").pack(anchor="w", pady=(16, 4))
         self.storage_settings = ttk.Label(system, text="", justify="left")
         self.storage_settings.pack(anchor="w")
+        ttk.Label(system, text="Lokalny sklep (dostępny tylko na tym komputerze):").pack(anchor="w", pady=(16, 4))
+        self.storefront_status = ttk.Label(system, text="Zatrzymany")
+        self.storefront_status.pack(anchor="w")
+        storefront_actions = ttk.Frame(system)
+        storefront_actions.pack(anchor="w", pady=(6, 0))
+        ttk.Button(storefront_actions, text="Uruchom sklep", command=self.start_storefront).pack(side="left")
+        ttk.Button(storefront_actions, text="Otwórz w przeglądarce", command=self.open_storefront).pack(side="left", padx=(8, 0))
+        ttk.Button(storefront_actions, text="Zatrzymaj sklep", command=self.stop_storefront).pack(side="left", padx=(8, 0))
+        ttk.Label(system, text="To jest lokalny podgląd/test. Nie udostępnia sklepu klientom przez Internet.").pack(anchor="w", pady=(6, 0))
         ttk.Label(system, text="Klucze API konfiguruj poza aplikacją. Panel ich nie wyświetla ani nie zapisuje.").pack(anchor="w", pady=(8, 0))
         ttk.Label(system, text="Astra nie wysyła ofert, nie publikuje i nie wykonuje płatności.").pack(anchor="w")
         ttk.Button(system, text="Odśwież dane", command=self.refresh).pack(anchor="w", pady=16)
@@ -335,6 +347,28 @@ class AstraDesktop:
             self.refresh()
         except Exception as exc:
             messagebox.showerror("Astra AI", f"Nie udało się zmienić harmonogramu: {type(exc).__name__}: {exc}")
+
+    def start_storefront(self) -> None:
+        try:
+            url = self.storefront_server.start()
+            self.storefront_status.configure(text=f"Uruchomiony lokalnie: {url}")
+            messagebox.showinfo("Astra AI", f"Lokalny sklep działa pod adresem:\\n{url}\\nNie jest publicznie dostępny w Internecie.")
+        except Exception as exc:
+            messagebox.showerror("Astra AI", f"Nie udało się uruchomić lokalnego sklepu: {type(exc).__name__}: {exc}")
+
+    def open_storefront(self) -> None:
+        url = self.storefront_server.url
+        if not url:
+            messagebox.showinfo("Astra AI", "Najpierw uruchom lokalny sklep.")
+            return
+        webbrowser.open(url)
+
+    def stop_storefront(self) -> None:
+        try:
+            self.storefront_server.stop()
+            self.storefront_status.configure(text="Zatrzymany")
+        except Exception as exc:
+            messagebox.showerror("Astra AI", f"Nie udało się zatrzymać sklepu: {type(exc).__name__}: {exc}")
 
     def create_project(self) -> None:
         name = simpledialog.askstring("Nowy projekt", "Nazwa projektu:", parent=self.root)
@@ -570,6 +604,10 @@ class AstraDesktop:
     def close(self) -> None:
         if self.busy and not messagebox.askyesno("Astra AI", "Zadanie jest w toku. Zamknąć okno?"):
             return
+        try:
+            self.storefront_server.stop()
+        except Exception as exc:
+            messagebox.showwarning("Astra AI", f"Serwer sklepu wymaga sprawdzenia: {type(exc).__name__}: {exc}")
         self.root.destroy()
 
 

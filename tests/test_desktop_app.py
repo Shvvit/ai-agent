@@ -44,3 +44,9 @@ def test_desktop_settings_show_resolved_local_storage_paths():
     import inspect
     assert "storage_settings" in inspect.getsource(AstraDesktop._build)
     assert "ASTRA_DATA_DIR" in inspect.getsource(AstraDesktop.refresh)
+
+
+def test_desktop_exposes_local_storefront_controls():
+    assert hasattr(AstraDesktop, "start_storefront")
+    assert hasattr(AstraDesktop, "open_storefront")
+    assert hasattr(AstraDesktop, "stop_storefront")
