@@ -34,15 +34,15 @@ Complete remote model connector with spending guard; managed computer access and
 - Deterministic offline integration test covers worker → task engine → workspace → CRM/proposal → product lifecycle → audit → backup/restore.
 
 ## Latest verification
-- Previous full 6-way matrix at commit `313bd495e1fe1eff8cc47a8c74d8a4e9b90ef11b`, GitHub Actions run #379:
-  - Ubuntu Python 3.12: 102 passed.
-  - Ubuntu Python 3.13: 102 passed.
-  - Windows Python 3.12: 101 passed, 1 skipped (Linux-only sandbox test).
-  - Windows Python 3.13: 101 passed, 1 skipped (Linux-only sandbox test).
-  - macOS Python 3.12: 101 passed, 1 skipped (Linux-only sandbox test).
-  - macOS Python 3.13: 101 passed, 1 skipped (Linux-only sandbox test).
-  - Dependency audit: no known vulnerabilities in all six jobs.
-- Later model endpoint/request validation and usage-accounting changes are awaiting a full CI run on the latest commit.
+- GitHub Actions run #421 completed successfully at code head `18527e9c37a179d72cac2184d0fda2ee82f60ce5`.
+- Ubuntu Python 3.12: 119 passed.
+- Ubuntu Python 3.13: 119 passed.
+- Windows Python 3.12: 118 passed, 1 skipped (Linux-only sandbox test).
+- Windows Python 3.13: 118 passed, 1 skipped (Linux-only sandbox test).
+- macOS Python 3.12: 118 passed, 1 skipped (Linux-only sandbox test).
+- macOS Python 3.13: 118 passed, 1 skipped (Linux-only sandbox test).
+- All six jobs succeeded. Bytecode compilation succeeded and dependency audit reported no known vulnerabilities in all six environments.
+- This verifies the code-side changes at the stated commit; it does not verify execution on the user's own PC or the unavailable cross-platform desktop sandbox.
 
 ## Important limits — Stage 1 is NOT complete
 - Local API budget is a pre-request guard based on configured prices, estimated prompt size and USD/PLN rate. It is not a provider-side spending cap. No provider-side cap is configured. No live paid provider call has been made.
