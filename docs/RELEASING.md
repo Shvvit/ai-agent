@@ -31,3 +31,11 @@ The model connector remains disabled by default. Installing the package does not
 ## Important
 
 A GitHub Release is not evidence that every product feature is complete. Do not publish a release until the complete Stage 1 implementation, security review and required CI checks have passed. Local acceptance testing on supported user hardware remains necessary.
+
+
+## Uninstall
+
+- Windows: run `scripts/uninstall.ps1 -InstallDirectory <path>` in PowerShell and type `REMOVE` when prompted.
+- Linux/macOS: run `bash scripts/uninstall.sh <path>` and type `REMOVE` when prompted.
+- The uninstallers remove only the selected installation's `.venv` directory. They intentionally preserve the workspace, generated products, database, backups and other user data. Review and remove those files separately if desired.
+- Installers refuse to overwrite an existing `.venv`. A transactional in-place upgrade workflow is not yet provided.
