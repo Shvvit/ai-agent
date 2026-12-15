@@ -173,7 +173,7 @@ class OrderStore:
         detected = None
         if raw.startswith(_PNG_SIGNATURE) and len(raw) >= 45 and raw[12:16] == b"IHDR":
             width, height = struct.unpack(">II", raw[16:24])
-            if 1 <= width <= 20000 and 1 <= height <= 20000 and raw.endswith(_PNG_END):
+            if 1 <= width <= 10000 and 1 <= height <= 10000 and width * height <= 20_000_000 and raw.endswith(_PNG_END):
                 detected = "image/png"
         elif raw.startswith(_JPEG_START) and raw.endswith(_JPEG_END):
             detected = "image/jpeg"
@@ -370,8 +370,8 @@ class OrderIntakeApp:
         except ValueError:
             return False
 
-    def _check_rate_limit(self, environ) -> bool:
-        client = environ.get("REMOTE_ADDR", "unknown")[:64]
+    def _check_rate_limit(self, environ, scope: str = "orders") -> bool:
+        client = (environ.get("REMOTE_ADDR", "unknown")[:64] + ":" + scope)[:80]
         if client not in self._attempts and len(self._attempts) >= 4096:
             self._attempts.pop(next(iter(self._attempts)))
         now = self.clock()
@@ -398,7 +398,7 @@ class OrderIntakeApp:
             length = -1
         if length < 1 or length > MAX_REFERENCE_BYTES:
             return self._response(start_response, "413 Payload Too Large", {"error": "Plik przekracza limit 5 MiB lub jest pusty."})
-        if not self._check_rate_limit(environ):
+        if not self._check_rate_limit(environ, "reference"):
             return self._response(start_response, "429 Too Many Requests", {"error": "Zbyt wiele prób. Spróbuj ponownie później."})
         try:
             raw = environ["wsgi.input"].read(length)
