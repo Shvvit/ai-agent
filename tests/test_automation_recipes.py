@@ -29,13 +29,14 @@ def test_csv_report_generates_local_summary_and_group_counts(tmp_path):
     assert "DE: 1" in report
 
 
-def test_csv_report_runs_as_scheduler_job_without_agent_inference(tmp_path):
+def test_csv_report_runs_as_scheduler_job_without_agent_inference(tmp_path, monkeypatch):
     workspace = tmp_path / "workspace"
     workspace.mkdir()
     (workspace / "input.csv").write_text("value\n1\n2\n", encoding="utf-8")
     scheduler = PersistentScheduler(tmp_path / "astra.db")
     automation = CsvReportAutomation(workspace)
-    worker = SchedulerWorker(scheduler, engine=object(), csv_automation=automation)
+    monkeypatch.setattr("automation.worker.AgentEngine", lambda: pytest.fail("CSV automation must not initialize the agent"))
+    worker = SchedulerWorker(scheduler, csv_automation=automation)
     scheduler.add(
         "csv_report", 60,
         {"source_path": "input.csv", "output_path": "report.md", "sum_columns": ["value"]},

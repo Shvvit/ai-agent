@@ -31,7 +31,7 @@ class SchedulerWorker:
         if not 1 <= batch_size <= 100:
             raise ValueError("batch_size musi wynosić 1–100.")
         self.scheduler = scheduler or PersistentScheduler()
-        self.engine = engine or AgentEngine()
+        self.engine = engine
         self.poll_seconds = poll_seconds
         self.batch_size = batch_size
         self.logger = logger or logging.getLogger("astra.worker")
@@ -45,6 +45,8 @@ class SchedulerWorker:
         task = payload.get("task")
         if not isinstance(task, str) or not task.strip() or len(task) > 20_000:
             raise ValueError("Zaplanowane zadanie ma nieprawidłową treść.")
+        if self.engine is None:
+            self.engine = AgentEngine()
         result = self.engine.run(task)
         if not getattr(result, "success", True):
             raise RuntimeError("Agent nie potwierdził poprawnego wykonania zadania.")

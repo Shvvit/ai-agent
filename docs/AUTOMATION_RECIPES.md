@@ -18,3 +18,5 @@ Opcjonalne pole `sum_columns` może wskazywać maksymalnie 20 kolumn liczbowych 
 - Nie wykonuje formuł, makr, kodu ani poleceń powłoki; nie łączy się z siecią.
 - Nieprawidłowe nagłówki, duplikaty, dodatkowe pola i nienumeryczne wartości w kolumnach sumowania kończą zadanie błędem.
 - Harmonogram ma semantykę at-least-once; zapis raportu jest atomowy, a zadanie można bezpiecznie ponowić dla tych samych ścieżek.
+
+The worker lazily creates the AI agent only when it claims an `agent_task`; CSV-only schedules do not initialize the agent or model client.
