@@ -58,8 +58,12 @@ The worker polls the shared SQLite job database and continues while its process 
 - `/budget` — local monthly model reservation ledger.
 - `/audit` — verify the local audit hash chain.
 - `/backup` — create an integrity-checked SQLite backup under `backups/`.
-- `/jobs`, `/leads`, `/products` — inspect local workflow data.
+- `/jobs`, `/leads`, `/products`, `/proposals` — inspect local workflow data.
 - `/schedule <minutes> <task>` — create a recurring agent task.
+- `/lead-add <company> | <need>` and `/lead-update <id> | <status> | <notes>` — maintain the local CRM; no outbound contact is sent.
+- `/product-new <title> | <description>`, `/product-build <id> | <headline> | <body>` and `/product-advance <id> | <QA notes>` — manage the product lifecycle. Delivery requires a separate exact `DELIVER` confirmation.
+- `/proposal-new <lead_id> | <title> | <scope> | <deliverables> | <price_minor_units> | <currency>` — create a local proposal draft only.
+- `/run-python <file.py>` — Linux-only sandbox execution after explicit confirmation; Windows/macOS fail closed.
 
 ## Restore
 Stop every Astra and worker process first. Use the Python utility from the project root:
