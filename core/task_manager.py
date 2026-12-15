@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import json
 from typing import Any
 
 from storage.task_store import TaskRecord, TaskStatus, TaskStore
@@ -42,7 +43,6 @@ class TaskManager:
             raise ValueError("Tytuł zadania jest pusty lub przekracza limit długości.")
         if payload is not None and not isinstance(payload, dict):
             raise TypeError("Payload zadania musi być obiektem.")
-        import json
         try:
             encoded = json.dumps(payload or {}, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
         except (TypeError, ValueError, OverflowError) as exc:
@@ -74,7 +74,9 @@ class TaskManager:
         return self.store.transition(task_id, "paused")
 
     def resume(self, task_id: str) -> TaskRecord:
-        self._validate_existing(task_id)
+        record = self._validate_existing(task_id)
+        if record.status != "paused":
+            raise ValueError("Wznawiać można wyłącznie zadanie w stanie paused.")
         return self.store.transition(task_id, "queued")
 
     def cancel(self, task_id: str) -> TaskRecord:

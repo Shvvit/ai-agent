@@ -9,8 +9,8 @@ from core.task_state import TaskState
 from storage.task_store import InvalidTaskTransition, TaskStore
 
 
-def manager(tmp_path):
-    return TaskManager(TaskStore(tmp_path / "tasks.db"))
+def manager(tmp_path, **kwargs):
+    return TaskManager(TaskStore(tmp_path / "tasks.db"), **kwargs)
 
 
 def test_task_manager_creates_and_lists_tasks_with_payload(tmp_path):
@@ -50,6 +50,8 @@ def test_task_manager_pause_resume_cancel_lifecycle(tmp_path):
     cancelled = tasks.cancel(first.id)
     assert cancelled.status == "cancelled"
     with pytest.raises(InvalidTaskTransition):
+        tasks.resume(first.id)
+    with pytest.raises(ValueError, match="paused"):
         tasks.resume(first.id)
 
 

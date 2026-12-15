@@ -43,3 +43,6 @@
 - Added least-privilege sandbox capability declarations and bounded resource-limit configuration validation; OS-level enforcement remains the responsibility of the actual sandbox executor.
 - Added a compatibility ProcessManager facade over the existing approval-gated ManagedComputer.
 - Added regression tests for URL policy, network defaults, allowlist boundaries, sandbox permissions and resource-limit validation.
+
+- Added a persistent task lifecycle facade with bounded JSON payload validation, list/get/claim, pause/resume/cancel/retry and crash recovery operations.
+- Added regression coverage for task lifecycle transitions, concurrent claims, malformed payloads and process-manager tests that remain deterministic when the CI runner uses a hard-coded fake PID.

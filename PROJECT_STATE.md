@@ -39,6 +39,12 @@ Complete remote model connector with spending guard; managed computer access and
 - SQLite backup/restore uses escaped file URIs generated from filesystem paths, including reserved URI characters.
 - Deterministic offline integration test covers worker → task engine → workspace → CRM/proposal → product lifecycle → audit → backup/restore.
 
+## Recent additions
+- Added `core.task_manager.TaskManager` as a validated persistent task lifecycle facade: create/list/get/claim, pause/resume/cancel/retry and interrupted-task recovery. Payloads are JSON-only, finite-number checked and size bounded. It never executes task payloads itself.
+- Added typed task state constants, lifecycle tests for invalid transitions and concurrent claims, and `docs/TASKS.md`.
+- Current CI run #569 exposed brittle process-manager tests: the hosted Linux runner happened to use PID 2222, the same hard-coded fake target PID. Tests now isolate the fake host PID and explicitly test self-process denial. CI also exposed a test-helper signature mismatch in the new task-manager tests; corrected.
+- CI evidence for run #569: Ubuntu Python 3.12 ran 263 tests with 8 failures (7 process-manager tests affected by the PID collision and 1 task-manager test-helper error). This is a failure, not a pass; fixes are committed and await rerun on the next branch head.
+
 ## Latest verification
 - A customer handover ZIP workflow and regression tests were added in commit pending CI; it is not considered verified until all CI jobs pass.
 - GitHub Actions run #547 (run ID `49527527527`) passed all six OS/Python combinations on commit `0179dd39f00edd627543ebfda74ed1c884821754`: Ubuntu, Windows and macOS with Python 3.12 and 3.13.

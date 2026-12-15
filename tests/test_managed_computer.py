@@ -3,8 +3,17 @@ from __future__ import annotations
 
 import psutil
 import pytest
+from types import SimpleNamespace
 
+import tools.managed_computer as managed_computer
 from tools.managed_computer import ManagedComputer
+
+
+@pytest.fixture(autouse=True)
+def stable_fake_host_pid(monkeypatch):
+    # GitHub-hosted containers can themselves run as PID 2222. Tests use 2222
+    # as a fake target PID, so isolate the module's OS identity from the runner.
+    monkeypatch.setattr(managed_computer, "os", SimpleNamespace(getpid=lambda: 999999))
 
 
 class FakeProcess:
@@ -207,3 +216,14 @@ def test_process_listing_keeps_only_top_n_same_user_processes(monkeypatch):
     assert len(listed) == 5
     assert [item.pid for item in listed] == [509, 508, 507, 506, 505]
     assert all(item.username == "current-user" for item in listed)
+
+
+
+def test_process_termination_rejects_astra_own_pid(monkeypatch):
+    process = FakeProcess(pid=2222)
+    monkeypatch.setattr(managed_computer, "os", SimpleNamespace(getpid=lambda: 2222))
+    monkeypatch.setattr("tools.managed_computer.psutil.Process", lambda pid: process)
+    computer = ManagedComputer(approval_check=lambda token, action: True)
+    with pytest.raises(PermissionError, match="własnego procesu"):
+        computer.terminate_process(2222, 1234.5, "ok")
+    assert not process.terminated
