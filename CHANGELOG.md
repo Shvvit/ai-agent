@@ -111,3 +111,5 @@
 - Added isolated local project records/directories and dedicated Projects and Clients views in the desktop app; renamed System to Settings.
 
 - Added IPv6 loopback server binding support while keeping public interfaces blocked; updated Stage 2 acceptance for Projects and Clients views.
+
+- Added resolved local storage paths to desktop Settings and normalized CSV report paths for cross-platform output consistency.
