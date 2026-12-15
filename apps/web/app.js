@@ -149,6 +149,24 @@
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Nie udało się wysłać zapytania.");
+      let attachmentMessage = "";
+      const referenceFile = document.getElementById("reference-image").files?.[0];
+      if (referenceFile) {
+        try {
+          const uploadResponse = await fetch("/api/orders/" + result.id + "/reference", {
+            method: "POST",
+            headers: {"Content-Type": referenceFile.type},
+            body: referenceFile,
+            credentials: "same-origin"
+          });
+          const uploadResult = await uploadResponse.json();
+          attachmentMessage = uploadResponse.ok
+            ? " Zdjęcie referencyjne zapisano lokalnie."
+            : " Zapytanie zapisano, ale pliku nie dodano: " + (uploadResult.error || "spróbuj ponownie później.");
+        } catch {
+          attachmentMessage = " Zapytanie zapisano, ale nie udało się połączyć przy wysyłaniu zdjęcia.";
+        }
+      }
       form.hidden = true;
       const panel = document.getElementById("success-panel");
       panel.querySelector("h3").textContent = "Zapytanie wysłane!";
@@ -156,7 +174,7 @@
         ? " Orientacyjny przedział: " + result.estimate.min_pln + "–" + result.estimate.max_pln + " zł."
         : "";
       document.getElementById("success-message").textContent =
-        result.message + estimateText + " Numer zgłoszenia: " + result.id;
+        result.message + estimateText + attachmentMessage + " Numer zgłoszenia: " + result.id;
       panel.hidden = false;
     } catch (failure) {
       error.textContent = failure instanceof Error
