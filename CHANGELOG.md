@@ -2,7 +2,7 @@
 
 ## Unreleased — integrated Stage 1 development
 
-- Added a cross-platform, low-privilege process manager: bounded same-user process listing, direct PID lookup, OS-derived account identity with Windows domain preservation, and graceful termination guarded by interactive confirmation, one-use approval, PID creation-time revalidation both before and after confirmation, and system-process protections. No shell, command-line/environment disclosure or forced kill.
+- Added a cross-platform, low-privilege process manager: bounded-memory O(limit) same-user top-N listing, direct PID lookup, OS-derived account identity with Windows domain preservation, and graceful termination guarded by interactive confirmation, one-use approval, PID creation-time revalidation both before and after confirmation, and system-process protections. No shell, command-line/environment disclosure or forced kill.
 
 - Bounded the in-memory one-use approval registry, validated action labels and expired-entry cleanup to prevent unbounded memory growth from pending approvals.
 - Bounded agent conversation history to 40 messages by default, preserving complete user/assistant pairs, and capped individual task input at 256 KiB.
