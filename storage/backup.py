@@ -87,3 +87,50 @@ def restore_backup(backup: str | Path, database: str | Path) -> Path:
     except Exception:
         temporary.unlink(missing_ok=True)
         raise
+
+
+def create_directory_backup(directory: str | Path, destination: str | Path) -> Path:
+    """Create and verify an atomic ZIP snapshot of a bounded private directory."""
+    import zipfile
+
+    source = Path(directory).expanduser().resolve(strict=True)
+    target = Path(destination).expanduser().resolve()
+    if not source.is_dir() or target == source or source in target.parents:
+        raise ValueError("Nieprawidłowe źródło lub miejsce kopii katalogu.")
+    files = []
+    total = 0
+    for item in source.rglob("*"):
+        if item.is_symlink():
+            raise BackupError("Kopia katalogu nie obsługuje dowiązań symbolicznych.")
+        if item.is_dir():
+            continue
+        if not item.is_file():
+            raise BackupError("Wykryto plik specjalny w katalogu kopii.")
+        size = item.stat().st_size
+        total += size
+        if size > 5 * 1024 * 1024 or total > 500 * 1024 * 1024 or len(files) >= 1000:
+            raise BackupError("Katalog kopii przekracza dozwolone limity.")
+        files.append((item, item.relative_to(source).as_posix(), size))
+    target.parent.mkdir(parents=True, exist_ok=True)
+    fd, temporary_name = tempfile.mkstemp(prefix="." + target.name + ".", suffix=".tmp", dir=target.parent)
+    os.close(fd)
+    temporary = Path(temporary_name)
+    try:
+        with zipfile.ZipFile(temporary, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
+            for item, relative, size in files:
+                if item.is_symlink() or not item.is_file() or item.stat().st_size != size:
+                    raise BackupError("Katalog źródłowy zmienił się podczas tworzenia kopii.")
+                archive.write(item, arcname=relative)
+        with zipfile.ZipFile(temporary, "r") as archive:
+            names = archive.namelist()
+            if archive.testzip() is not None or len(names) != len(files):
+                raise BackupError("Archiwum kopii nie przeszło weryfikacji.")
+            if any(name.startswith("/") or ".." in Path(name).parts for name in names):
+                raise BackupError("Archiwum kopii zawiera niebezpieczną ścieżkę.")
+        os.replace(temporary, target)
+        if os.name == "posix":
+            target.chmod(0o600)
+        return target
+    except Exception:
+        temporary.unlink(missing_ok=True)
+        raise
