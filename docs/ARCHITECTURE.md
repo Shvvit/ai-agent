@@ -25,6 +25,7 @@
 
 ## Computer execution
 - Workspace file operations are confined by path validation.
+- ManagedComputer provides bounded process listing and same-user graceful process termination on Windows/Linux/macOS; it never exposes shell execution, command lines or environment variables. Termination requires exact interactive confirmation and a one-use action-bound approval, validates PID creation time to mitigate PID reuse, protects known system processes and never escalates to forced kill.
 - Agent-generated Python is syntax-checked only; it is never run automatically.
 - The CLI's `/run-python <file.py>` command requires the user to type `RUN`, consumes a one-use action-bound approval, and then invokes the managed executor.
 - Linux execution uses bubblewrap namespaces/network isolation and prlimit resource limits.
