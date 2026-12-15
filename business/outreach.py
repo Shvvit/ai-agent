@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import os
 import sqlite3
+import tempfile
 import uuid
 from contextlib import contextmanager
 from datetime import datetime, timezone
@@ -23,7 +25,8 @@ class OutreachManager:
             db.execute("""CREATE TABLE IF NOT EXISTS outreach_drafts(
                 id TEXT PRIMARY KEY, lead_id TEXT NOT NULL, channel TEXT NOT NULL,
                 subject TEXT NOT NULL, body TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'draft',
-                artifact_path TEXT NOT NULL, created_at TEXT NOT NULL)""")
+                artifact_path TEXT NOT NULL, created_at TEXT NOT NULL,
+                FOREIGN KEY(lead_id) REFERENCES leads(id))""")
             db.execute("CREATE INDEX IF NOT EXISTS idx_outreach_lead ON outreach_drafts(lead_id,created_at)")
 
     @contextmanager
@@ -50,7 +53,7 @@ class OutreachManager:
                 raise ValueError("Nieprawidłowy identyfikator leada.")
         except (ValueError, AttributeError) as exc:
             raise ValueError("Nieprawidłowy identyfikator leada.") from exc
-        if channel not in {"email", "social"}:
+        if not isinstance(channel, str) or channel not in {"email", "social"}:
             raise ValueError("Dozwolone kanały: email lub social.")
         if not isinstance(offer, str) or not offer.strip() or len(offer) > 2000:
             raise ValueError("Opis propozycji musi mieć 1–2000 znaków.")
@@ -84,14 +87,29 @@ class OutreachManager:
             target = resolve_workspace_path(self.workspace, relative)
             target.parent.mkdir(parents=True, exist_ok=True)
             content = f"# {subject}\n\nKanał: {channel}\nStatus: draft — nie wysłano\n\n{body}"
-            target.write_text(content, encoding="utf-8")
-            db.execute(
-                """INSERT INTO outreach_drafts
-                   (id,lead_id,channel,subject,body,status,artifact_path,created_at)
-                   VALUES (?,?,?,?,?,'draft',?,?)""",
-                (identifier, lead_id, channel, subject, body, relative,
-                 datetime.now(timezone.utc).isoformat()),
-            )
+            temporary: Path | None = None
+            try:
+                with tempfile.NamedTemporaryFile(
+                    mode="w", encoding="utf-8", newline="\n",
+                    dir=target.parent, prefix=".draft-", suffix=".tmp", delete=False,
+                ) as stream:
+                    temporary = Path(stream.name)
+                    stream.write(content)
+                    stream.flush()
+                    os.fsync(stream.fileno())
+                os.replace(temporary, target)
+                db.execute(
+                    """INSERT INTO outreach_drafts
+                       (id,lead_id,channel,subject,body,status,artifact_path,created_at)
+                       VALUES (?,?,?,?,?,'draft',?,?)""",
+                    (identifier, lead_id, channel, subject, body, relative,
+                     datetime.now(timezone.utc).isoformat()),
+                )
+            except Exception:
+                if temporary is not None:
+                    temporary.unlink(missing_ok=True)
+                target.unlink(missing_ok=True)
+                raise
         return relative, body
 
     def list_drafts(self, lead_id: str | None = None) -> list[dict[str, Any]]:

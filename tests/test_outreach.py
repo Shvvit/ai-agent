@@ -32,3 +32,18 @@ def test_outreach_requires_existing_lead_and_bounded_offer(tmp_path):
         manager.create_draft(lead_id, "x" * 2001)
     with pytest.raises(ValueError):
         manager.create_draft(lead_id, "Offer", channel="sms")
+
+
+
+def test_lead_source_is_persisted_and_http_source_is_rejected(tmp_path):
+    business = BusinessPipeline(tmp_path / "astra.db", workspace=tmp_path / "workspace")
+    lead_id = business.add_lead(
+        "Local business", "Needs a booking page", source="public directory",
+        source_url="https://example.com/business",
+    )
+    lead = business.list_leads()[0]
+    assert lead["id"] == lead_id
+    assert lead["source"] == "public directory"
+    assert lead["source_url"] == "https://example.com/business"
+    with pytest.raises(ValueError):
+        business.add_lead("Bad source", "Need", source_url="http://example.com")
