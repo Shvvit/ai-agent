@@ -17,6 +17,7 @@ from business.proposals import ProposalManager
 from automation.scheduler import PersistentScheduler
 from core.engine import AgentEngine
 from core.health import collect_health
+from tools.path_security import resolve_workspace_path
 
 
 class AstraDesktop:
@@ -281,6 +282,12 @@ class AstraDesktop:
             group_by = ""
         try:
             minutes = int(minutes_text)
+            if not source.strip() or not output.strip():
+                raise ValueError("Ścieżka źródła i raportu są wymagane.")
+            source_path = resolve_workspace_path("workspace", source.strip())
+            output_path = resolve_workspace_path("workspace", output.strip())
+            if source_path == output_path or not source_path.is_file():
+                raise ValueError("Wybierz istniejący plik CSV i inną ścieżkę raportu w workspace.")
             job_id = self.scheduler.add(
                 "csv_report", minutes * 60,
                 {"source_path": source.strip(), "output_path": output.strip(),
