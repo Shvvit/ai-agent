@@ -9,6 +9,7 @@ import httpx
 
 from config.model_config import ModelConfig
 from models.budget import BudgetLedger
+from security.secrets import EnvironmentSecretProvider
 
 
 class ModelDisabledError(RuntimeError):
@@ -29,7 +30,7 @@ class RemoteModelClient:
         self.config = config or ModelConfig.from_env()
         self.ledger = ledger or BudgetLedger(monthly_limit_pln=os.getenv("AI_MONTHLY_BUDGET_PLN", "30"))
         self.enabled = os.getenv("AI_ENABLED", "false").strip().lower() in {"1", "true", "yes"}
-        self.api_key = (os.getenv("AI_API_KEY") or os.getenv("OPENROUTER_API_KEY") or "").strip()
+        self.api_key = EnvironmentSecretProvider().get_first(("AI_API_KEY", "OPENROUTER_API_KEY")) or ""
         try:
             self.input_price = Decimal(os.getenv("AI_INPUT_USD_PER_MILLION", "0"))
             self.output_price = Decimal(os.getenv("AI_OUTPUT_USD_PER_MILLION", "0"))
