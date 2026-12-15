@@ -59,7 +59,7 @@ The worker polls the shared SQLite job database and continues while its process 
 - `/process-stop <pid>` — directly looks up the requested PID (not only the visible top-50/top-200 list) and requests graceful termination after exact `STOP` confirmation; only same-user processes are eligible, and force-kill is never used.
 - `/budget` — local monthly model reservation ledger.
 - `/audit` — verify the local audit hash chain.
-- `/backup` — create an integrity-checked SQLite backup under `backups/`.
+- `/backup` — create integrity-checked SQLite backups under `backups/`, including the orders database and a verified ZIP of private reference uploads (when present). The upload archive is capped at 1,000 files, 5 MiB per file and 500 MiB total; restore its contents manually only after stopping Astra.
 - `/jobs`, `/leads`, `/products`, `/proposals` — inspect local workflow data.
 - `/schedule <minutes> <task>` — create a recurring agent task.
 - `/lead-add <company> | <need>` and `/lead-update <id> | <status> | <notes>` — maintain the local CRM; no outbound contact is sent.
