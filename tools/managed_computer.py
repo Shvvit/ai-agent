@@ -33,7 +33,7 @@ _PROTECTED_NAMES = {
 
 def _same_user(process_username: str, current_username: str) -> bool:
     def normalize(value: str) -> str:
-        return value.replace("/", "\\\\").rsplit("\\\\", 1)[-1].casefold()
+        return value.rsplit(chr(92), 1)[-1].rsplit("/", 1)[-1].casefold()
     return normalize(process_username) == normalize(current_username)
 
 
