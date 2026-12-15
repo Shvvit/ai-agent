@@ -46,3 +46,8 @@
 
 - Added a persistent task lifecycle facade with bounded JSON payload validation, list/get/claim, pause/resume/cancel/retry and crash recovery operations.
 - Added regression coverage for task lifecycle transitions, concurrent claims, malformed payloads and process-manager tests that remain deterministic when the CI runner uses a hard-coded fake PID.
+
+- Added a persistent task lifecycle manager with bounded JSON payload validation and pause/resume/cancel/retry/recovery operations.
+- Wired configured CPU, memory, process, file, descriptor, wall-time and output limits into the Linux sandbox executor rather than leaving resource-limit settings as declarations only.
+- Installers now clean up newly created virtual environments after failed installation attempts; CI parses both Windows install and uninstall scripts.
+- Release workflow requires an existing stable semantic version tag before publishing.

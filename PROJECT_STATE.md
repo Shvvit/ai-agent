@@ -1,6 +1,6 @@
 # Astra AI — Project State
 
-Updated: 2026-12-15 (release tooling added)
+Updated: 2026-12-15 (task lifecycle, resource enforcement and release hardening)
 
 ## Repository rules
 - Repository: `Shvvit/ai-agent`.
@@ -100,3 +100,15 @@ Complete remote model connector with spending guard; managed computer access and
 - Added regression tests in `tests/test_sandbox_primitives.py` and `tests/test_secrets.py`.
 - CI workflow concurrency cancellation was removed because repeated pushes were cancelling the six-platform matrix before completion. New runs should be allowed to finish; current-head full matrix result is still pending.
 - Security boundary note: URL allowlisting alone does not defend against DNS rebinding or redirects to private IPs. Since no real browser transport is implemented, the current BrowserPolicy only validates destinations and must not be treated as an SSRF-safe browser driver.
+
+
+## Task lifecycle and resource enforcement — 2026-12-15
+- Added `core.task_manager.TaskManager`: bounded JSON task creation, list/get, atomic claim, pause/resume/cancel/retry and interrupted-task recovery. Task payloads are never executed by this manager; execution stays in the separately permissioned worker/agent path.
+- Added explicit `TaskState` values and `docs/TASKS.md`; tests cover lifecycle transitions, invalid payloads, missing IDs and concurrent claims.
+- Integrated `sandbox.ResourceLimits` into Linux `ManagedExecutor`. CPU time, address-space memory, process count, open-file count and per-file size are now passed to `prlimit`; wall time is clamped to the configured ceiling and captured output is capped to the lower of configured output limits.
+- Added runtime-command construction tests proving the configured resource values reach `prlimit`, plus validation tests for malformed limits.
+- Hardened install failure behavior: Linux/macOS installer removes a partially created virtual environment on failure; Windows installer does the same. Uninstall PowerShell syntax is now checked in CI as well as install PowerShell syntax.
+- Release workflow now validates an existing version tag before publication; only stable semantic version tags `vMAJOR.MINOR.PATCH` are accepted. It does not create missing tags automatically.
+- CI run #573 (run ID `49615017148`) for commit `c2f17c732f513f8c98e1e769a97108677263c30c`: Ubuntu Python 3.12 and 3.13 passed all 274 tests, compile checks, shell installer syntax checks and dependency audit; Windows Python 3.12 and 3.13 completed successfully, including PowerShell parser validation. Both macOS jobs were still queued at the time of this update. This is 4/6 jobs, not a full matrix pass.
+- A later release-workflow-only tag-regex correction is present on the branch after the #573 tested commit; it has not yet been covered by that run.
+- No local runtime test has been executed in this assistant environment; CI is the available runtime evidence. No installer has yet been executed on a user's machine and no Astra release has been published.
