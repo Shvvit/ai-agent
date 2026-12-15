@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+from decimal import Decimal, InvalidOperation
 import queue
 import threading
 import tkinter as tk
@@ -12,6 +13,7 @@ from agents.base import ModelNotConfiguredError
 from api.order_intake import OrderStore
 from business.pipeline import BusinessPipeline
 from business.outreach import OutreachManager
+from business.proposals import ProposalManager
 from core.engine import AgentEngine
 from core.health import collect_health
 
@@ -27,6 +29,7 @@ class AstraDesktop:
         self.engine = AgentEngine()
         self.business = BusinessPipeline()
         self.outreach = OutreachManager()
+        self.proposals = ProposalManager()
         self.order_store = OrderStore(os.environ.get("ASTRA_ORDER_DB", "data/orders.db"))
         self.results: queue.Queue[tuple[str, Any]] = queue.Queue(maxsize=20)
         self.busy = False
@@ -109,6 +112,7 @@ class AstraDesktop:
         lead_actions.pack(fill="x", pady=(10, 0))
         ttk.Button(lead_actions, text="Dodaj lead", command=self.add_lead).pack(side="left")
         ttk.Button(lead_actions, text="Przygotuj szkic kontaktu", command=self.create_outreach_draft).pack(side="left", padx=(8, 0))
+        ttk.Button(lead_actions, text="Przygotuj ofertę", command=self.create_proposal).pack(side="left", padx=(8, 0))
 
         orders = ttk.Frame(self.tabs, padding=10)
         self.tabs.add(orders, text="Zapytania")
@@ -118,6 +122,7 @@ class AstraDesktop:
         products = ttk.Frame(self.tabs, padding=10)
         self.tabs.add(products, text="Produkty")
         self.product_list = self._list_view(products, ("status", "produkt", "artefakt"), (120, 280, 390))
+        ttk.Button(products, text="Utwórz stronę demonstracyjną i paczkę", command=self.create_demo_site).pack(anchor="w", pady=(10, 0))
 
         system = ttk.Frame(self.tabs, padding=14)
         self.tabs.add(system, text="System")
@@ -238,6 +243,69 @@ class AstraDesktop:
         self.root.clipboard_append(draft)
         self.root.update()
         messagebox.showinfo("Astra AI", "Skopiowano szkic. Nie został wysłany.")
+
+    def create_proposal(self) -> None:
+        selected = self.lead_list.selection()
+        if not selected:
+            messagebox.showinfo("Astra AI", "Najpierw wybierz lead z CRM.")
+            return
+        title = simpledialog.askstring("Nowa oferta", "Tytuł oferty:", parent=self.root)
+        if title is None:
+            return
+        scope = simpledialog.askstring("Nowa oferta", "Zakres prac:", parent=self.root)
+        if scope is None:
+            return
+        deliverables = simpledialog.askstring("Nowa oferta", "Co klient otrzyma:", parent=self.root)
+        if deliverables is None:
+            return
+        amount = simpledialog.askstring("Nowa oferta", "Cena w PLN (np. 350,00):", parent=self.root)
+        if amount is None:
+            return
+        try:
+            normalized = amount.strip().replace(",", ".")
+            value = Decimal(normalized)
+            if not value.is_finite() or value < 0 or value > Decimal("10000000000"):
+                raise ValueError("Cena poza zakresem.")
+            price_minor = int((value * 100).quantize(Decimal("1")))
+            _, relative = self.proposals.create(
+                selected[0], title=title, scope=scope, deliverables=deliverables,
+                price_minor=price_minor,
+            )
+            messagebox.showinfo("Astra AI", f"Zapisano szkic oferty: {relative}\nOferta nie została wysłana.")
+        except (InvalidOperation, ValueError, KeyError) as exc:
+            messagebox.showerror("Astra AI", f"Nie udało się utworzyć oferty: {exc}")
+        except Exception as exc:
+            messagebox.showerror("Astra AI", f"Błąd tworzenia oferty: {type(exc).__name__}: {exc}")
+
+    def create_demo_site(self) -> None:
+        title = simpledialog.askstring("Nowa strona demo", "Tytuł / nazwa projektu:", parent=self.root)
+        if title is None:
+            return
+        description = simpledialog.askstring("Nowa strona demo", "Opis i treść główna:", parent=self.root)
+        if description is None:
+            return
+        style = simpledialog.askstring("Styl strony", "Wybierz: modern, elegant, bold, friendly (domyślnie modern):", parent=self.root)
+        style = (style or "modern").strip().lower()
+        services_text = simpledialog.askstring("Sekcje usług", "Usługi oddziel przecinkami (opcjonalnie):", parent=self.root)
+        services = [item.strip() for item in (services_text or "").split(",") if item.strip()]
+        try:
+            product_id = self.business.create_product(title, description)
+            self.business.advance_product(product_id)
+            self.business.advance_product(product_id)
+            artifact = self.business.build_static_site(
+                product_id, headline=title, body=description, style=style, services=services,
+            )
+            self.business.advance_product(product_id, qa_notes="Zakres i treść przekazane do automatycznej kontroli HTML.")
+            self.business.advance_product(product_id, qa_notes="Automatyczna kontrola HTML przeszła. Wymagana ręczna kontrola w przeglądarce przed przekazaniem klientowi.")
+            package = self.business.create_delivery_package(product_id)
+            self.refresh()
+            messagebox.showinfo(
+                "Astra AI",
+                f"Strona wygenerowana i przeszła automatyczną kontrolę HTML.\nArtefakt: {artifact}\nPaczka: {package}\nStatus: ready — przed klientem wykonaj ręczny przegląd. Niczego nie opublikowano.",
+            )
+        except Exception as exc:
+            messagebox.showerror("Astra AI", f"Nie udało się wygenerować strony: {type(exc).__name__}: {exc}")
+            self.refresh()
 
     def convert_order_to_lead(self) -> None:
         selected = self.order_list.selection()

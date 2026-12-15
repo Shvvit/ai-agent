@@ -10,3 +10,9 @@ def test_desktop_entrypoint_is_importable_without_starting_gui():
 
 def test_desktop_exposes_order_to_crm_conversion_action():
     assert hasattr(AstraDesktop, "convert_order_to_lead")
+
+
+
+def test_desktop_exposes_local_proposal_and_demo_site_actions():
+    assert hasattr(AstraDesktop, "create_proposal")
+    assert hasattr(AstraDesktop, "create_demo_site")

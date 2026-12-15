@@ -88,3 +88,5 @@
 - Expanded order configuration with service-specific requirements and complexity-based estimate bands, including server-side validation and CRM transfer.
 
 - Added a shared server-side pricing calculator with complexity multipliers; quote ranges are returned to customers and persisted with incoming requests.
+
+- Added desktop actions for creating review-only proposal drafts and generating static demo sites with automated QA and a delivery ZIP.
