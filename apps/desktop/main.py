@@ -610,6 +610,7 @@ class AstraDesktop:
                 self.business.update_lead(lead_id, "lost", "Duplikat konwersji zapytania; rekord zachowany do ręcznej kontroli.")
                 messagebox.showwarning("Astra AI", "Zapytanie zostało już połączone. Sprawdź CRM przed dalszą pracą.")
             else:
+                self.business.record_lead_event(lead_id, "order.converted", f"Zapytanie {order['id']} połączono z CRM.")
                 messagebox.showinfo("Astra AI", "Utworzono lead w lokalnym CRM. Nie wysłano żadnej wiadomości.")
             self.refresh()
         except Exception as exc:
