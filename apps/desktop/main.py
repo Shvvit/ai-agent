@@ -69,7 +69,10 @@ class AstraDesktop:
         self.tabs.add(system, text="System")
         self.health_label = ttk.Label(system, text="Odczyt stanu systemu…", justify="left")
         self.health_label.pack(anchor="w")
-        ttk.Label(system, text="Inference: wyłącznie zdalne API; domyślnie wyłączone.").pack(anchor="w", pady=(16, 0))
+        ttk.Label(system, text="Ustawienia modelu (odczyt):").pack(anchor="w", pady=(16, 4))
+        self.model_settings = ttk.Label(system, text="", justify="left")
+        self.model_settings.pack(anchor="w")
+        ttk.Label(system, text="Klucze API konfiguruj poza aplikacją. Panel ich nie wyświetla ani nie zapisuje.").pack(anchor="w", pady=(8, 0))
         ttk.Label(system, text="Astra nie wysyła ofert, nie publikuje i nie wykonuje płatności.").pack(anchor="w")
         ttk.Button(system, text="Odśwież dane", command=self.refresh).pack(anchor="w", pady=16)
 
@@ -128,11 +131,18 @@ class AstraDesktop:
     def refresh(self) -> None:
         try:
             health = collect_health()
+            enabled = os.getenv("AI_ENABLED", "false").lower() in {"1", "true", "yes"}
+            self.status.configure(text="API aktywne konfiguracyjnie" if enabled else "Lokalnie • model API wyłączony")
             self.health_label.configure(text=(
                 f"CPU: {health.cpu_percent:.1f}%\nRAM: {health.memory_percent:.1f}%\n"
                 f"Dysk: {health.disk_percent:.1f}%\nTryb modelu: "
                 f"{'zdalny' if os.getenv('AI_ENABLED', 'false').lower() in {'1','true','yes'} else 'offline'}"
             ))
+            from config.model_config import ModelConfig
+            config = ModelConfig.from_env()
+            state = "włączona" if enabled else "wyłączona"
+            budget = os.getenv("AI_MONTHLY_BUDGET_PLN", "30")
+            self.model_settings.configure(text=f"Aktywacja: {state}\nProvider: {config.provider}\nModel: {config.model or 'nie wybrano'}\nLimit lokalny: {budget} PLN/miesiąc")
         except Exception as exc:
             self.health_label.configure(text=f"Nie udało się odczytać stanu: {type(exc).__name__}")
         for tree in (self.task_list, self.lead_list, self.product_list):
