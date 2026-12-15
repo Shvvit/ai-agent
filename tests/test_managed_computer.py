@@ -153,7 +153,7 @@ def test_get_process_allows_lookup_outside_top_process_list(monkeypatch):
 
 
 def test_get_process_rejects_other_users(monkeypatch):
-    monkeypatch.setattr("tools.managed_computer.getpass.getuser", lambda: "current-user")
+    monkeypatch.setattr("tools.managed_computer._current_username", lambda: "current-user")
     process = FakeProcess(username="another-user")
     monkeypatch.setattr("tools.managed_computer.psutil.Process", lambda pid: process)
     computer = ManagedComputer(approval_check=lambda token, action: True)
