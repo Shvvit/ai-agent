@@ -25,10 +25,45 @@ class AstraDesktop:
         self.business = BusinessPipeline()
         self.results: queue.Queue[tuple[str, Any]] = queue.Queue(maxsize=20)
         self.busy = False
+        self._configure_theme()
         self._build()
         self.refresh()
         self.root.after(150, self._drain_results)
         self.root.protocol("WM_DELETE_WINDOW", self.close)
+
+    def _configure_theme(self) -> None:
+        """Apply a restrained dark theme consistent with the Astra web identity."""
+        self.root.configure(bg="#101116")
+        style = ttk.Style(self.root)
+        try:
+            style.theme_use("clam")
+        except tk.TclError:
+            pass
+        style.configure(".", background="#171920", foreground="#f4f4f7",
+                        fieldbackground="#20232c", bordercolor="#343744",
+                        lightcolor="#343744", darkcolor="#343744",
+                        font=("Segoe UI", 10))
+        style.configure("TFrame", background="#171920")
+        style.configure("TLabel", background="#171920", foreground="#e7e7ee")
+        style.configure("TNotebook", background="#101116", borderwidth=0)
+        style.configure("TNotebook.Tab", background="#20232c", foreground="#a1a4b2",
+                        padding=(16, 9), borderwidth=0)
+        style.map("TNotebook.Tab", background=[("selected", "#34304a")],
+                  foreground=[("selected", "#c5b7ff")])
+        style.configure("TButton", background="#34304a", foreground="#f4f4f7",
+                        padding=(12, 8), borderwidth=0)
+        style.map("TButton", background=[("active", "#514574"), ("disabled", "#252833")],
+                  foreground=[("disabled", "#777b88")])
+        style.configure("Treeview", background="#20232c", fieldbackground="#20232c",
+                        foreground="#e7e7ee", rowheight=29, borderwidth=0)
+        style.configure("Treeview.Heading", background="#292c37", foreground="#c5b7ff",
+                        padding=(8, 7), borderwidth=0)
+        style.map("Treeview", background=[("selected", "#454064")],
+                  foreground=[("selected", "#ffffff")])
+        style.configure("TEntry", fieldbackground="#20232c", foreground="#f4f4f7",
+                        insertcolor="#f4f4f7")
+        style.configure("TScrollbar", background="#292c37", troughcolor="#171920",
+                        bordercolor="#171920", arrowcolor="#a1a4b2")
 
     def _build(self) -> None:
         outer = ttk.Frame(self.root, padding=14)
@@ -43,11 +78,16 @@ class AstraDesktop:
 
         chat = ttk.Frame(self.tabs, padding=10)
         self.tabs.add(chat, text="Agent")
-        self.transcript = tk.Text(chat, wrap="word", state="disabled", height=20)
+        self.transcript = tk.Text(chat, wrap="word", state="disabled", height=20,
+                                  bg="#20232c", fg="#f4f4f7", insertbackground="#f4f4f7",
+                                  selectbackground="#514574", relief="flat", padx=12, pady=10,
+                                  font=("Segoe UI", 10))
         self.transcript.pack(fill="both", expand=True)
         compose = ttk.Frame(chat)
         compose.pack(fill="x", pady=(10, 0))
-        self.prompt = tk.Text(compose, height=3, wrap="word")
+        self.prompt = tk.Text(compose, height=3, wrap="word", bg="#20232c", fg="#f4f4f7",
+                              insertbackground="#f4f4f7", selectbackground="#514574",
+                              relief="flat", padx=10, pady=8, font=("Segoe UI", 10))
         self.prompt.pack(side="left", fill="x", expand=True)
         self.send_button = ttk.Button(compose, text="Wyślij zadanie", command=self.send)
         self.send_button.pack(side="left", padx=(10, 0))
