@@ -49,11 +49,19 @@ $expectedHash = ($expectedLine -split '\s+')[0].ToLowerInvariant()
 $actualHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $download).Hash.ToLowerInvariant()
 if ($actualHash -ne $expectedHash) { throw "Wheel SHA-256 verification failed." }
 
-& py $pythonArgs -m venv $venv
-if ($LASTEXITCODE -ne 0) { throw "Virtual environment creation failed." }
-$python = Join-Path $venv "Scripts\python.exe"
-& $python -m pip install --no-warn-script-location $download
-if ($LASTEXITCODE -ne 0) { throw "Astra installation failed." }
-
-Write-Host "Astra AI $VersionTag installed in $InstallDirectory"
-Write-Host "Start it with: & '$venv\Scripts\astra.exe'"
+$venvCreated = $true
+try {
+    & py $pythonArgs -m venv $venv
+    if ($LASTEXITCODE -ne 0) { throw "Virtual environment creation failed." }
+    $python = Join-Path $venv "Scripts\python.exe"
+    & $python -m pip install --no-warn-script-location $download
+    if ($LASTEXITCODE -ne 0) { throw "Astra installation failed." }
+    Write-Host "Astra AI $VersionTag installed in $InstallDirectory"
+    Write-Host "Start it with: & '$venv\Scripts\astra.exe'"
+}
+catch {
+    if ($venvCreated -and (Test-Path -LiteralPath $venv)) {
+        Remove-Item -LiteralPath $venv -Recurse -Force
+    }
+    throw
+}

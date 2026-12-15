@@ -43,7 +43,15 @@ if [[ -e "$venv_dir" ]]; then
 fi
 release_json="$(mktemp)"
 checksum_file="$(mktemp)"
-trap 'rm -f "$release_json" "$checksum_file"' EXIT
+venv_created=0
+install_complete=0
+cleanup() {
+  rm -f "$release_json" "$checksum_file"
+  if [[ "$venv_created" == "1" && "$install_complete" != "1" ]]; then
+    rm -rf -- "$venv_dir"
+  fi
+}
+trap cleanup EXIT
 
 curl --fail --location --silent --show-error --max-time 60 \
   "https://api.github.com/repos/$REPO/releases/tags/$VERSION_TAG" \
@@ -84,8 +92,10 @@ if [[ "$actual_hash" != "$expected_hash" ]]; then
   exit 1
 fi
 
+venv_created=1
 "$PYTHON_BIN" -m venv "$venv_dir"
 "$venv_dir/bin/python" -m pip install "$wheel_path"
+install_complete=1
 
 echo "Astra AI $VERSION_TAG installed in $INSTALL_DIR"
 echo "Start it with: $venv_dir/bin/astra"

@@ -19,7 +19,7 @@ The installer requires Python 3.12 or 3.13 and the Python Launcher. It downloads
 
     bash scripts/install.sh v0.2.0
 
-The installer requires Python 3.12 or 3.13, curl and sha256sum. It downloads the wheel and checksum from the selected release, verifies the digest, creates an isolated .venv, and installs Astra for the current OS user.
+The installer requires Python 3.12 or 3.13, curl and either shasum (macOS default) or sha256sum (common on Linux). It downloads the wheel and checksum from the selected release, verifies the digest, creates an isolated .venv, and installs Astra for the current OS user. If environment creation or installation fails, the newly created .venv is removed.
 
 ## First launch
 
