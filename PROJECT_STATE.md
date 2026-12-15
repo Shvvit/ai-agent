@@ -34,7 +34,7 @@ Complete remote model connector with spending guard; managed computer access and
 - Static HTML release gate checks document structure, title/heading, viewport/charset/language metadata, heading hierarchy, image alt text, unique IDs, URL-bearing attributes, external-link protections, embedded active content, inline handlers and unsafe CSS URL patterns. Manual QA notes alone cannot bypass the gate.
 - Linux managed Python execution uses one-use approval, bubblewrap namespaces, network isolation, read-only OS mounts, writable workspace, prlimit CPU/address-space/process/file bounds and timeout. No plain subprocess fallback.
 - Hash-chained SQLite audit log with normalized credential redaction, a strict 1,000-value traversal budget, a 64 KiB serialized-detail cap, append-only SQL guards and tamper/truncation verification.
-- SQLite online backup utility with integrity checks and atomic restore.
+- SQLite online backup utility with integrity checks and atomic restore; restore refuses to replace a target when WAL/SHM/journal sidecar files are present.
 - Deterministic offline integration test covers worker → task engine → workspace → CRM/proposal → product lifecycle → audit → backup/restore.
 
 ## Latest verification
