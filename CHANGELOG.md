@@ -120,3 +120,5 @@
 
 - Fixed the CLI backup command's missing shared order-database path import and added bounded, verified, atomic ZIP backups of private order reference uploads alongside the order SQLite snapshot.
 - Added regression tests for archive contents, CRC verification, symlink rejection and attachment size limits.
+
+- Fixed desktop storefront server startup on IPv6 loopback (`::1`) by selecting an AF_INET6 WSGI server; added an IPv6 health-check regression test with an explicit skip when the runner lacks IPv6 loopback.
