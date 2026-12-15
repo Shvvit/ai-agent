@@ -2,11 +2,11 @@
 
 ## Unreleased — integrated Stage 1 development
 
+- Hardened SQLite backup and restore URI handling by generating percent-escaped file URIs from resolved paths. Filenames containing spaces, question marks, fragments or percent signs can no longer be misinterpreted as SQLite URI options.
+- Added backup/restore regression coverage for filenames containing reserved URI characters.
 - Added a cross-platform, low-privilege process manager: bounded-memory O(limit) same-user top-N listing, direct PID lookup, OS-derived account identity with Windows domain preservation, and graceful termination guarded by interactive confirmation, one-use approval, PID creation-time revalidation both before and after confirmation, and system-process protections. No shell, command-line/environment disclosure or forced kill.
-
 - Bounded the in-memory one-use approval registry, validated action labels and expired-entry cleanup to prevent unbounded memory growth from pending approvals.
 - Bounded agent conversation history to 40 messages by default, preserving complete user/assistant pairs, and capped individual task input at 256 KiB.
-
 - Hardened Linux sandbox timeout handling: executor now starts a dedicated process session and kills the entire process group on timeout, preventing orphaned child processes. Captured output is read from a bounded tail with an explicit truncation marker.
 - Added regression coverage for output truncation, POSIX process-group cleanup, invalid approvals and fail-closed behavior on unsupported platforms.
 - Added a deterministic static HTML quality gate; product readiness now requires structural, responsive metadata and active-content/link safety checks in addition to recorded QA notes.
