@@ -46,6 +46,23 @@ class BaseAgent:
     history: list[dict[str, Any]] = field(default_factory=list)
     tools: ToolExecutor = field(default_factory=ToolExecutor)
     max_tool_calls: int = 5
+    max_history_messages: int = 40
+
+    def __post_init__(self) -> None:
+        if isinstance(self.max_tool_calls, bool) or not isinstance(self.max_tool_calls, int) or not 1 <= self.max_tool_calls <= 32:
+            raise ValueError("max_tool_calls musi mieścić się w zakresie 1–32.")
+        if isinstance(self.max_history_messages, bool) or not isinstance(self.max_history_messages, int) or not 2 <= self.max_history_messages <= 100:
+            raise ValueError("max_history_messages musi mieścić się w zakresie 2–100.")
+        if not isinstance(self.history, list):
+            raise ValueError("Historia agenta musi być listą wiadomości.")
+        self._trim_history()
+
+    def _trim_history(self) -> None:
+        """Keep a bounded, even number of recent user/assistant messages."""
+        if len(self.history) > self.max_history_messages:
+            self.history[:] = self.history[-self.max_history_messages:]
+        if len(self.history) % 2:
+            self.history.pop(0)
 
     @staticmethod
     def _tool_definitions() -> list[dict[str, Any]]:
@@ -62,9 +79,14 @@ class BaseAgent:
         ]
 
     def run(self, task: str) -> str:
+        if not isinstance(task, str):
+            raise ValueError("Zadanie musi być tekstem.")
         task = task.strip()
         if not task:
             raise ValueError("Zadanie nie może być puste.")
+        if len(task.encode("utf-8")) > 262_144:
+            raise ValueError("Zadanie przekracza limit 256 KiB.")
+        self._trim_history()
         messages: list[dict[str, Any]] = [
             {"role": "system", "content": self.system_prompt},
             *self.history,
@@ -110,4 +132,5 @@ class BaseAgent:
             {"role": "user", "content": task},
             {"role": "assistant", "content": answer},
         ])
+        self._trim_history()
         return answer
