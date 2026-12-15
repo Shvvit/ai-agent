@@ -12,7 +12,7 @@ Rozbudować fundament Astry do lokalnego, użytecznego środowiska do przyjmowan
 - Orientacyjna wycena zależna od wariantu i złożoności; serwer przelicza ją ponownie.
 - Wspólny lokalny serwer WSGI dla statycznego sklepu i API same-origin.
 - SQLite dla zapytań, walidacja wejścia, limity rozmiaru, ochrona Origin, throttling i brak publicznego odczytu zamówień.
-- Aplikacja desktopowa: lista zapytań, konwersja do CRM, etapy zapytania, rejestrowanie źródeł leadów, osobne widoki projektów i klientów, lokalny podgląd sklepu startowany z UI.
+- Aplikacja desktopowa: lista zapytań, konwersja do CRM, etapy zapytania, rejestrowanie źródeł leadów, edycja statusu i notatek CRM, historia aktywności, osobne widoki projektów i klientów, lokalny podgląd sklepu startowany z UI.
 - Ręczne dodawanie leadów oraz import ręcznie zebranych danych firm z ograniczonego CSV z deduplikacją, trwała historia aktywności leadów, lokalne szkice kontaktu i ofert. Żadne wiadomości nie są wysyłane.
 - Generator statycznych stron w czterech motywach, kontrola HTML, manifest SHA-256 i paczka ZIP do przekazania.
 - Deterministyczna automatyzacja raportów CSV, harmonogramowana workerem, bez modelu, shella i sieci.
