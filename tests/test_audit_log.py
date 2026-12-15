@@ -54,3 +54,25 @@ def test_audit_log_detects_deletion_of_final_event(tmp_path):
     assert not valid
     assert checked == 1
     assert "usunięcie" in reason.lower()
+
+
+
+def test_audit_log_redacts_common_key_variants_and_bounds_payload(tmp_path):
+    audit = AuditLog(tmp_path / "audit.db")
+    audit.append(
+        "credentials.checked",
+        details={
+            "apiKey": "api-secret",
+            "clientSecret": "client-secret",
+            "private-key": "private-secret",
+            "description": "x" * 2500,
+            "items": list(range(150)),
+        },
+    )
+    with sqlite3.connect(audit.path) as db:
+        raw = db.execute("SELECT details_json FROM audit_events").fetchone()[0]
+    assert "api-secret" not in raw
+    assert "client-secret" not in raw
+    assert "private-secret" not in raw
+    assert "x" * 2500 not in raw
+    assert audit.verify()[0]
