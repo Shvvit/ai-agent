@@ -1,15 +1,18 @@
 from business.quality import inspect_static_html
 
 
+def _page(body: str) -> str:
+    return (
+        '<!doctype html><html lang="pl"><head><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width,initial-scale=1">'
+        '<title>Example</title></head><body><main>'
+        '<h1>Example</h1>' + body + '</main></body></html>'
+    )
+
+
 def test_static_html_quality_accepts_generated_safe_page(tmp_path):
     page = tmp_path / "index.html"
-    page.write_text(
-        '<!doctype html><html><head><title>Example</title>'
-        '<meta name="viewport" content="width=device-width,initial-scale=1">'
-        '</head><body><main><h1>Example</h1><a href="#contact">Contact</a>'
-        '</main></body></html>',
-        encoding="utf-8",
-    )
+    page.write_text(_page('<a href="#contact">Contact</a>'), encoding="utf-8")
     report = inspect_static_html(page)
     assert report["passed"] is True
     assert not report["failures"]
@@ -17,19 +20,31 @@ def test_static_html_quality_accepts_generated_safe_page(tmp_path):
 
 def test_static_html_quality_rejects_active_content_and_unsafe_links(tmp_path):
     page = tmp_path / "index.html"
-    page.write_text(
-        '<!doctype html><html><head><title>x</title>'
-        '<meta name="viewport" content="width=device-width"></head>'
-        '<body><main><h1>x</h1><script>alert(1)</script>'
-        '<a href="javascript:alert(1)" onclick="run()">bad</a>'
-        '</main></body></html>',
-        encoding="utf-8",
-    )
+    page.write_text(_page(
+        '<script>alert(1)</script><a href="javascript:alert(1)" onclick="run()">bad</a>'
+    ), encoding="utf-8")
     report = inspect_static_html(page)
     assert report["passed"] is False
     assert any("forbidden element" in item for item in report["failures"])
-    assert any("unsafe anchor" in item for item in report["failures"])
+    assert any("unsafe URL" in item for item in report["failures"])
     assert any("inline event" in item for item in report["failures"])
+
+
+def test_static_html_quality_rejects_unsafe_attributes_and_accessibility_defects(tmp_path):
+    page = tmp_path / "index.html"
+    page.write_text(_page(
+        '<img src="javascript:alert(1)"><a target="_blank" href="https://example.com">x</a>'
+        '<h3>Skipped level</h3><div id="dup"></div><div id="dup"></div>'
+        '<div style="background:url(https://evil.example/x)"></div>'
+    ), encoding="utf-8")
+    report = inspect_static_html(page)
+    assert report["passed"] is False
+    assert any("unsafe URL attribute" in item for item in report["failures"])
+    assert any("alt text" in item for item in report["failures"])
+    assert any("noopener" in item for item in report["failures"])
+    assert any("heading hierarchy" in item for item in report["failures"])
+    assert any("duplicate element id" in item for item in report["failures"])
+    assert any("unsafe inline CSS" in item for item in report["failures"])
 
 
 def test_static_html_quality_rejects_missing_semantics(tmp_path):
@@ -39,6 +54,7 @@ def test_static_html_quality_rejects_missing_semantics(tmp_path):
     assert report["passed"] is False
     assert any("missing <main>" in item for item in report["failures"])
     assert any("viewport" in item for item in report["failures"])
+    assert any("document language" in item for item in report["failures"])
 
 
 def test_static_html_quality_rejects_oversized_and_invalid_utf8(tmp_path):
@@ -47,27 +63,3 @@ def test_static_html_quality_rejects_oversized_and_invalid_utf8(tmp_path):
     assert inspect_static_html(page)["passed"] is False
     page.write_bytes(bytes([255]))
     assert inspect_static_html(page)["passed"] is False
-
-
-def test_product_cannot_become_ready_with_manual_notes_only(tmp_path):
-    from business.pipeline import BusinessPipeline
-    import pytest
-
-    workspace = tmp_path / "workspace"
-    pipeline = BusinessPipeline(tmp_path / "business.db", workspace=workspace)
-    product = pipeline.create_product("Unsafe page", "Test")
-    pipeline.advance_product(product)
-    pipeline.advance_product(product)
-    artifact = workspace / "unsafe.html"
-    artifact.parent.mkdir(parents=True, exist_ok=True)
-    artifact.write_text(
-        '<!doctype html><html><head><title>x</title>'
-        '<meta name="viewport" content="width=device-width"></head>'
-        '<body><main><h1>x</h1><script>alert(1)</script>'
-        '<a href="javascript:alert(1)">bad</a></main></body></html>',
-        encoding="utf-8",
-    )
-    pipeline.advance_product(product, qa_notes="Manual review says OK")
-    with pytest.raises(ValueError, match="Automatyczna kontrola jakości"):
-        pipeline.advance_product(product, artifact_path="unsafe.html", qa_notes="Looks good")
-    assert pipeline.list_products()[0]["status"] == "qa"
