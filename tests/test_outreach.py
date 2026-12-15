@@ -47,3 +47,21 @@ def test_lead_source_is_persisted_and_http_source_is_rejected(tmp_path):
     assert lead["source_url"] == "https://example.com/business"
     with pytest.raises(ValueError):
         business.add_lead("Bad source", "Need", source_url="http://example.com")
+
+
+
+def test_business_pipeline_migrates_legacy_leads_with_source_fields(tmp_path):
+    import sqlite3
+    path = tmp_path / "legacy-astra.db"
+    with sqlite3.connect(path) as db:
+        db.execute("""CREATE TABLE leads (
+            id TEXT PRIMARY KEY, company TEXT NOT NULL, contact TEXT, need TEXT NOT NULL,
+            status TEXT NOT NULL, estimated_value_minor INTEGER NOT NULL DEFAULT 0,
+            notes TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL
+        )""")
+    business = BusinessPipeline(path, workspace=tmp_path / "workspace")
+    lead_id = business.add_lead("Migrated", "Need", source="manual")
+    lead = business.list_leads()[0]
+    assert lead["id"] == lead_id
+    assert lead["source"] == "manual"
+    assert lead["source_url"] == ""

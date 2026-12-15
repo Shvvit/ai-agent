@@ -301,3 +301,23 @@ def test_order_and_reference_upload_have_separate_rate_limit_buckets(app):
         content_type="image/png", raw=_valid_png(),
     )
     assert upload_response["status"] == "201 Created"
+
+
+
+def test_order_store_migrates_existing_stage_one_database(tmp_path):
+    import sqlite3
+    path = tmp_path / "legacy-orders.db"
+    with sqlite3.connect(path) as db:
+        db.execute("""CREATE TABLE order_requests (
+            id TEXT PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL,
+            service TEXT NOT NULL, detail TEXT NOT NULL, style TEXT NOT NULL,
+            description TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'new',
+            created_at TEXT NOT NULL
+        )""")
+    store = OrderStore(path)
+    with sqlite3.connect(path) as db:
+        columns = {row[1] for row in db.execute("PRAGMA table_info(order_requests)")}
+    assert {"lead_id", "complexity", "requirements", "estimate_min_minor",
+            "estimate_max_minor", "attachment_path", "attachment_mime",
+            "attachment_sha256", "attachment_bytes"} <= columns
+    assert store.list_recent() == []
