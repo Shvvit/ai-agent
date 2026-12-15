@@ -75,8 +75,11 @@ def main() -> None:
             h = collect_health()
             print(f"CPU {h.cpu_percent:.1f}% | RAM {h.memory_percent:.1f}% | dysk {h.disk_percent:.1f}%")
         elif command == "/processes":
-            for proc in managed_computer.list_processes(limit=50):
-                print(f"{proc.pid} | {proc.name} | RAM {proc.memory_percent:.1f}%")
+            try:
+                for proc in managed_computer.list_processes(limit=50):
+                    print(f"{proc.pid} | {proc.name} | RAM {proc.memory_percent:.1f}%")
+            except (PermissionError, RuntimeError, ValueError) as exc:
+                print(f"Nie można bezpiecznie odczytać procesów: {type(exc).__name__}: {exc}")
         elif command.startswith("/process-stop "):
             try:
                 pid = int(task[len("/process-stop "):].strip())
