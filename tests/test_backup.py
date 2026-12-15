@@ -27,6 +27,20 @@ def test_backup_is_consistent_and_restorable(tmp_path):
         assert db.execute("SELECT value FROM sample").fetchone()[0] == "before"
 
 
+def test_backup_and_restore_escape_reserved_uri_path_characters(tmp_path):
+    original = tmp_path / "astra ? # 100%.db"
+    backup = tmp_path / "backup ? # 100%.db"
+    restored = tmp_path / "restored ? # 100%.db"
+    _database(original, "path-safe")
+    _database(restored, "placeholder")
+
+    assert create_backup(original, backup) == backup
+    assert restore_backup(backup, restored) == restored
+
+    with closing(sqlite3.connect(restored)) as db:
+        assert db.execute("SELECT value FROM sample").fetchone()[0] == "path-safe"
+
+
 def test_backup_rejects_same_source_and_target(tmp_path):
     database = tmp_path / "astra.db"
     _database(database, "data")
