@@ -104,6 +104,6 @@ def test_private_directory_backup_rejects_symlink_and_size_overflow(tmp_path):
     with pytest.raises(BackupError, match="symboliczne"):
         create_directory_backup(source, tmp_path / "bad.zip")
     link.unlink()
-    (source / "large.bin").write_bytes(b"x" * 32)
+    (source / "large.bin").write_bytes(b"x" * (5 * 1024 * 1024 + 1))
     with pytest.raises(BackupError, match="limity"):
-        create_directory_backup(source, tmp_path / "large.zip", max_file_bytes=16)
+        create_directory_backup(source, tmp_path / "large.zip")
