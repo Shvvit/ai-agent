@@ -102,6 +102,12 @@ class ManagedComputer:
             action = f"terminate_process:{pid}:{created:.6f}"
             if not self.approval_check(approval_token, action):
                 raise PermissionError("Brak ważnej jednorazowej zgody na zakończenie procesu.")
+            # Re-open by PID after approval: the original process may have exited
+            # while the user was confirming, allowing the PID to be reused.
+            process = psutil.Process(pid)
+            current_created = process.create_time()
+            if abs(current_created - expected) > 0.001 or not process.is_running():
+                raise RuntimeError("Proces zmienił się podczas potwierdzania; odśwież listę.")
             process.terminate()
             try:
                 process.wait(timeout=self.wait_seconds)
