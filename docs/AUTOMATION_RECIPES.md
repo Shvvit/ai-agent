@@ -4,7 +4,7 @@ Astra udostępnia deterministyczną receptę `csv_report`, która działa lokaln
 
 ## Uruchomienie
 
-1. Umieść plik CSV w `workspace/`.
+1. Umieść plik CSV w katalogu workspace Astry (domyślnie `<katalog danych użytkownika>/workspace/`).
 2. Uruchom worker: `py -3.12 -m automation.worker` albo użyj `astra-worker`.
 3. W CLI dodaj harmonogram: `/schedule-csv-report 60 dane/sprzedaz.csv raporty/podsumowanie.md region`.
 4. Worker wykona raport według harmonogramu i zapisze Markdown w workspace.

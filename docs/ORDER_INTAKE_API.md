@@ -22,7 +22,9 @@ The same command serves the storefront and API from one origin: open `http://127
 Environment:
 - `ASTRA_API_HOST`: defaults to `127.0.0.1`; do not expose it publicly without a hardened deployment.
 - `ASTRA_API_PORT`: defaults to `8765`.
-- `ASTRA_ORDER_DB`: defaults to `data/orders.db`; use the same value for the desktop app so both surfaces read the same local order database.
+- `ASTRA_ORDER_DB`: defaults to `<Astra user data directory>/orders.db`; an override must be an absolute path and is shared by the desktop app and local web server.
+- `ASTRA_DATA_DIR`: optional absolute per-user data directory override; contains `astra.db`, `orders.db` and `workspace/` by default.
+- `ASTRA_WORKSPACE_DIR`: optional absolute workspace override; desktop, CLI and worker share it.
 
 ## Request
 

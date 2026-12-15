@@ -39,4 +39,4 @@ Aplikacja desktopowa, lokalny storefront/API, CLI i worker korzystają z jednego
 - macOS: `~/Library/Application Support/AstraAI/data`
 - Linux: `$XDG_DATA_HOME/astra-ai` lub `~/.local/share/astra-ai`
 
-Workspace znajduje się domyślnie w podkatalogu `workspace`. Można zmienić lokalizacje przez `ASTRA_DATA_DIR`, `ASTRA_WORKSPACE_DIR` i `ASTRA_ORDER_DB`. Odinstalowanie aplikacji nie usuwa tego katalogu.
+Workspace znajduje się domyślnie w podkatalogu `workspace`. Można zmienić lokalizacje przez `ASTRA_DATA_DIR`, `ASTRA_WORKSPACE_DIR` i `ASTRA_ORDER_DB`; wszystkie nadpisania muszą być ścieżkami absolutnymi. Odinstalowanie aplikacji nie usuwa tego katalogu.
