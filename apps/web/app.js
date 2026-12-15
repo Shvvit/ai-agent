@@ -65,7 +65,7 @@
     document.getElementById("step-percent").textContent = ((step + 1) * 25) + "%";
     document.getElementById("progress-fill").style.width = ((step + 1) * 25) + "%";
     back.disabled = step === 0;
-    next.textContent = step === 3 ? "Zakończ podgląd ✓" : "Dalej →";
+    next.textContent = step === 3 ? "Wyślij zapytanie" : "Dalej →";
     error.textContent = "";
   }
   function validStep() {

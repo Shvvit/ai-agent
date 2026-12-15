@@ -126,7 +126,7 @@ class OrderStore:
     def create(self, payload: dict[str, str]) -> str:
         identifier = str(uuid.uuid4())
         created_at = datetime.now(timezone.utc).isoformat()
-        with self._connect() as db:
+        with self._connection() as db:
             db.execute(
                 """INSERT INTO order_requests
                    (id,name,email,service,detail,style,description,created_at,complexity,requirements)

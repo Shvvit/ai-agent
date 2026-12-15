@@ -4,3 +4,21 @@
 @media(max-width:850px){.hero{grid-template-columns:1fr;padding-top:75px;gap:30px}.hero-art{min-height:330px}.config-section{grid-template-columns:1fr;gap:30px;padding:65px 24px}.config-intro h2 br{display:none}.faq-section{grid-template-columns:1fr;gap:20px}.section-heading{align-items:start;flex-direction:column}.section-heading>p{max-width:550px}.steps-grid{grid-template-columns:repeat(2,1fr);row-gap:30px}}
 @media(max-width:560px){.topbar{height:64px;padding:0 17px}nav{display:none}.top-cta{font-size:11px;padding:9px 12px}.hero{padding:65px 19px 70px;min-height:auto}.hero h1{font-size:43px;letter-spacing:-2px}.hero-lead{font-size:14px}.hero-art{min-height:280px}.preview-window{width:95%}.mock-site{min-height:245px;padding:14px}.mock-content h2{font-size:26px}.mock-shape{width:85px;height:85px;right:0;font-size:35px}.floating-tag{right:-2px;bottom:5px}.section{padding:58px 19px}.section-heading h2{font-size:32px}.service-grid{grid-template-columns:1fr}.service-card{min-height:165px}.config-section{padding:60px 17px}.config-panel{padding:18px}.config-intro h2{font-size:36px}.style-grid{grid-template-columns:repeat(2,1fr)}.steps-grid{grid-template-columns:1fr 1fr}.faq-section{padding:58px 19px}footer{padding:20px 18px;gap:12px;flex-wrap:wrap}footer>span:nth-child(2){display:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+/* Stage 2 configurator fields */
+#project-complexity {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--line, #343744);
+  border-radius: 12px;
+  background: var(--surface, #20232c);
+  color: inherit;
+  font: inherit;
+}
+.service-extra-fields {
+  display: grid;
+  gap: 12px;
+  margin: 18px 0;
+}
