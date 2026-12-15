@@ -37,7 +37,10 @@ def test_project_creation_rejects_symlinked_projects_root(tmp_path):
     store = ProjectStore(tmp_path / "astra.db", workspace=tmp_path / "workspace")
     outside = tmp_path / "outside"
     outside.mkdir()
-    (tmp_path / "workspace" / "projects").symlink_to(outside, target_is_directory=True)
+    try:
+        (tmp_path / "workspace" / "projects").symlink_to(outside, target_is_directory=True)
+    except OSError:
+        pytest.skip("Symlink creation is unavailable on this host.")
     with pytest.raises(PermissionError):
         store.create("Should not escape")
     assert list(outside.iterdir()) == []

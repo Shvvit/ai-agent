@@ -107,3 +107,5 @@
 - Added desktop scheduling controls for offline CSV reports and enable/disable management of persistent jobs.
 
 - Centralized per-user data/workspace paths across desktop, local API, CLI and worker so they share the same local state regardless of launch directory.
+
+- Added isolated local project records/directories and dedicated Projects and Clients views in the desktop app; renamed System to Settings.

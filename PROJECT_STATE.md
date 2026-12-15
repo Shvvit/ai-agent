@@ -186,3 +186,5 @@ Complete remote model connector with spending guard; managed computer access and
 - Stage 2 update: the desktop app now lists persistent automation jobs, allows scheduling a CSV report and toggling a selected job. The UI explicitly instructs the operator to run the separate `astra-worker` process; scheduling alone does not execute jobs.
 
 - Stage 2 update: desktop, local web server, CLI and scheduler worker now use a shared per-user data directory independent of current working directory. Workspace, task/audit/business/scheduler DBs are shared by the entry points; the order DB path is shared through `get_order_db_path()`. Data and workspace directories use restrictive POSIX permissions where supported.
+
+- Stage 2 desktop update: added a local project registry with per-project workspace directories, a dedicated Projects view, a Clients view based on won CRM leads, and renamed the System panel to Settings.
