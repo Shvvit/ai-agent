@@ -76,6 +76,30 @@ class ManagedComputer:
         items.sort(key=lambda item: (item.memory_percent, item.pid), reverse=True)
         return items[:limit]
 
+    def get_process(self, pid: int) -> ProcessInfo:
+        if isinstance(pid, bool) or not isinstance(pid, int) or pid <= 0:
+            raise ValueError("PID musi być dodatnią liczbą całkowitą.")
+        try:
+            process = psutil.Process(pid)
+            username = process.username()
+            if not isinstance(username, str) or not username or not _same_user(username, getpass.getuser()):
+                raise PermissionError("Dostęp jest ograniczony do procesów bieżącego użytkownika.")
+            created = float(process.create_time())
+            memory = float(process.memory_percent())
+            if not math.isfinite(created) or not math.isfinite(memory):
+                raise RuntimeError("System zwrócił nieprawidłowe dane procesu.")
+            return ProcessInfo(
+                pid=process.pid,
+                name=str(process.name() or "unknown")[:160],
+                username=username[:160],
+                create_time=created,
+                memory_percent=max(0.0, memory),
+            )
+        except (psutil.NoSuchProcess, psutil.ZombieProcess) as exc:
+            raise RuntimeError("Proces już nie istnieje.") from exc
+        except psutil.AccessDenied as exc:
+            raise PermissionError("System odmówił dostępu do danych procesu.") from exc
+
     def terminate_process(
         self, pid: int, expected_create_time: float, approval_token: str
     ) -> ProcessStopResult:
