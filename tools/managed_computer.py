@@ -129,7 +129,7 @@ class ManagedComputer:
             if name in _PROTECTED_NAMES:
                 raise PermissionError("Proces systemowy jest chroniony.")
             username = process.username()
-            if not isinstance(username, str) or not username or not _same_user(username, getpass.getuser()):
+            if not isinstance(username, str) or not username or not _same_user(username, _current_username()):
                 raise PermissionError("Można kończyć wyłącznie procesy bieżącego użytkownika.")
             action = f"terminate_process:{pid}:{created:.6f}"
             if not self.approval_check(approval_token, action):
