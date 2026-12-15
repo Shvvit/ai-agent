@@ -2,11 +2,13 @@ from __future__ import annotations
 
 import hashlib
 import html
+import json
 import os
 import sqlite3
 import tempfile
 import threading
 import uuid
+import zipfile
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
@@ -201,6 +203,79 @@ class BusinessPipeline:
             )
             return next_state
 
+    def create_delivery_package(self, product_id: str) -> str:
+        """Create a bounded, reproducible handover ZIP for a QA-approved product."""
+        if not isinstance(product_id, str) or not product_id or len(product_id) > 64:
+            raise ValueError("Nieprawidłowy identyfikator produktu.")
+        with self._lock, self._connection() as db:
+            row = db.execute("SELECT * FROM products WHERE id=?", (product_id,)).fetchone()
+        if row is None:
+            raise KeyError(product_id)
+        if row["status"] not in {"ready", "delivered"}:
+            raise PermissionError("Paczka może powstać wyłącznie dla produktu po zatwierdzeniu QA.")
+        relative = row["artifact_path"]
+        if not relative:
+            raise ValueError("Produkt nie ma artefaktu do spakowania.")
+        artifact = resolve_workspace_path(self.workspace, relative)
+        if not artifact.is_file():
+            raise FileNotFoundError("Artefakt produktu nie istnieje.")
+        if artifact.stat().st_size <= 0 or artifact.stat().st_size > 2 * 1024 * 1024:
+            raise ValueError("Artefakt przekracza dozwolony rozmiar paczki (2 MiB).")
+        source = artifact.read_bytes()
+        digest = hashlib.sha256(source).hexdigest()
+        if not row["artifact_sha256"] or digest != row["artifact_sha256"]:
+            raise ValueError("Artefakt zmienił się po QA; paczka nie zostanie utworzona.")
+        from business.quality import inspect_static_html
+        report = inspect_static_html(artifact)
+        if not report["passed"]:
+            raise ValueError("Artefakt nie przechodzi ponownej kontroli QA.")
+        if hashlib.sha256(artifact.read_bytes()).hexdigest() != digest:
+            raise RuntimeError("Artefakt zmienił się podczas przygotowywania paczki.")
+        manifest = {
+            "schema_version": 1,
+            "product_id": product_id,
+            "title": row["title"],
+            "description": row["description"],
+            "artifact": "index.html",
+            "artifact_sha256": digest,
+            "artifact_bytes": len(source),
+            "qa_passed": True,
+            "qa_checks": report["passed_checks"],
+        }
+        handover = (
+            f"# {row['title']}\n\n"
+            f"{row['description']}\n\n"
+            "## Zawartość paczki\n\n"
+            "- `index.html` — gotowa statyczna strona.\n"
+            "- `manifest.json` — metadane produktu i suma SHA-256 artefaktu.\n\n"
+            "## Kontrola jakości\n\n"
+            "Automatyczna kontrola statycznego HTML zakończona pomyślnie. "
+            "Przed publikacją sprawdź stronę w docelowej przeglądarce i środowisku hostingu.\n\n"
+            "## Publikacja\n\n"
+            "Ta paczka nie została opublikowana ani wdrożona. Skonfiguruj hosting, "
+            "domenę, formularze i analitykę zgodnie z uzgodnionym zakresem klienta.\n"
+        )
+        package_relative = f"products/{product_id}/delivery-package.zip"
+        package = resolve_workspace_path(self.workspace, package_relative)
+        package.parent.mkdir(parents=True, exist_ok=True)
+        temporary: Path | None = None
+        try:
+            with tempfile.NamedTemporaryFile(dir=package.parent, prefix=".delivery-", suffix=".tmp", delete=False) as stream:
+                temporary = Path(stream.name)
+            with zipfile.ZipFile(temporary, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
+                archive.writestr("index.html", source)
+                archive.writestr("HANDOVER.md", handover)
+                archive.writestr("manifest.json", json.dumps(manifest, ensure_ascii=False, sort_keys=True, indent=2) + "\n")
+            if temporary.stat().st_size > 4 * 1024 * 1024:
+                raise ValueError("Wygenerowana paczka przekracza limit 4 MiB.")
+            with temporary.open("rb") as stream:
+                os.fsync(stream.fileno())
+            os.replace(temporary, package)
+        except Exception:
+            if temporary is not None:
+                temporary.unlink(missing_ok=True)
+            raise
+        return package_relative
     def add_lead(self, company: str, need: str, contact: str | None = None,
                  estimated_value_minor: int = 0) -> str:
         if not isinstance(company, str) or not isinstance(need, str):

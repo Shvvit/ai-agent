@@ -31,6 +31,7 @@ Complete remote model connector with spending guard; managed computer access and
 - Workspace path controls, 2 MB bounded UTF-8 file I/O and atomic writes.
 - Local CRM lead tracker and proposal-draft generator linked to leads. Inputs are type-checked and size-bounded. No scraping, automatic outreach or sending proposals.
 - Product lifecycle with scoped/building/QA/ready/delivered states, static HTML landing-page generation, HTML escaping, CTA validation, workspace artifact checks, QA evidence and explicit delivery approval.
+- Local delivery ZIP for QA-approved products, including HTML, customer handover notes and JSON SHA-256/QA manifest; packaging revalidates the artifact fingerprint and static QA, applies size limits and writes atomically. No upload or publication.
 - Static HTML release gate checks document structure, title/heading, viewport/charset/language metadata, heading hierarchy, image alt text, unique IDs, URL-bearing attributes, external-link protections, embedded active content, inline handlers and unsafe CSS URL patterns. Manual QA notes alone cannot bypass the gate.
 - Linux managed Python execution uses one-use approval, bubblewrap namespaces, network isolation, read-only OS mounts, writable workspace, prlimit CPU/address-space/process/file bounds and timeout. No plain subprocess fallback.
 - Hash-chained SQLite audit log with normalized credential redaction, a strict 1,000-value traversal budget, a 64 KiB serialized-detail cap, append-only SQL guards and tamper/truncation verification.
@@ -39,6 +40,7 @@ Complete remote model connector with spending guard; managed computer access and
 - Deterministic offline integration test covers worker → task engine → workspace → CRM/proposal → product lifecycle → audit → backup/restore.
 
 ## Latest verification
+- A customer handover ZIP workflow and regression tests were added in commit pending CI; it is not considered verified until all CI jobs pass.
 - GitHub Actions run #547 (run ID `49527527527`) passed all six OS/Python combinations on commit `0179dd39f00edd627543ebfda74ed1c884821754`: Ubuntu, Windows and macOS with Python 3.12 and 3.13.
 - All six jobs completed compilation, the full pytest suite and dependency vulnerability audit successfully.
 - This verifies the current branch head's CI suite; it does not replace local execution on the user's PC, browser/visual QA, production checks or the remaining Stage 1 scope review.

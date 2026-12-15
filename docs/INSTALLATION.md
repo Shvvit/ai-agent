@@ -79,3 +79,6 @@ Restore atomically replaces the target database after validating the backup. Kee
 
 ## Known limitations
 This is a development build. It does not provide production hosting, full desktop/browser automation, Windows/macOS process sandboxing, automated prospect discovery/outreach, arbitrary full-stack product generation or provider-side spending enforcement. See [SECURITY.md](SECURITY.md) and [PROJECT_STATE.md](../PROJECT_STATE.md).
+
+## Product handover package
+After automated QA moves a product to `ready`, run `/product-package <id>`. Astra creates a local ZIP containing `index.html`, `HANDOVER.md` and `manifest.json`. The command refuses products without QA approval and detects artifact changes since QA. Inspect the package and perform browser/device acceptance before publishing or sending it to a customer.

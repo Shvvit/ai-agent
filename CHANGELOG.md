@@ -2,6 +2,8 @@
 
 ## Unreleased — integrated Stage 1 development
 
+- Added a local customer handover ZIP for QA-approved products. The package includes the HTML artifact, handover instructions and a JSON integrity/QA manifest; it rechecks the QA fingerprint, applies size bounds, writes atomically and never uploads or publishes the package.
+
 - Hardened SQLite backup and restore URI handling by generating percent-escaped file URIs from resolved paths. Filenames containing spaces, question marks, fragments or percent signs can no longer be misinterpreted as SQLite URI options.
 - Added backup/restore regression coverage for filenames containing reserved URI characters.
 - Added a cross-platform, low-privilege process manager: bounded-memory O(limit) same-user top-N listing, direct PID lookup, OS-derived account identity with Windows domain preservation, and graceful termination guarded by interactive confirmation, one-use approval, PID creation-time revalidation both before and after confirmation, and system-process protections. No shell, command-line/environment disclosure or forced kill.

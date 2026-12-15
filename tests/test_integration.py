@@ -86,6 +86,15 @@ def test_offline_worker_engine_business_audit_and_backup_flow(tmp_path, monkeypa
     )
     assert business.advance_product(product_id, qa_notes="HTML artifact exists and content is escaped") == "qa"
     assert business.advance_product(product_id, qa_notes="Manual QA evidence recorded") == "ready"
+    package = business.create_delivery_package(product_id)
+    import json
+    import zipfile
+    with zipfile.ZipFile(workspace / package) as archive:
+        assert set(archive.namelist()) == {"index.html", "HANDOVER.md", "manifest.json"}
+        manifest = json.loads(archive.read("manifest.json"))
+        assert manifest["qa_passed"] is True
+        assert manifest["artifact_sha256"]
+        assert archive.read("index.html") == (workspace / artifact).read_bytes()
     assert business.advance_product(product_id, approved_delivery=True) == "delivered"
     assert (workspace / artifact).is_file()
 

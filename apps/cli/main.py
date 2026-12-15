@@ -34,7 +34,7 @@ def _print_status() -> None:
 def main() -> None:
     print("=" * 48)
     print("ASTRA AI — lokalny agent")
-    print("Komendy: /help, /status, /health, /tasks, /budget, /audit, /backup, /jobs, /leads, /products, /product-advance, /lead-update, /schedule, /processes, /process-stop, /exit")
+    print("Komendy: /help, /status, /health, /tasks, /budget, /audit, /backup, /jobs, /leads, /products, /product-advance, /product-package, /lead-update, /schedule, /processes, /process-stop, /exit")
     print("=" * 48)
     logger = configure_logging()
     engine = AgentEngine()
@@ -62,6 +62,7 @@ def main() -> None:
         elif command == "/help":
             print("/status /health /tasks /budget /audit /backup /jobs /leads /products /processes /process-stop <pid>")
             print("/product-advance <id> | <notatki_QA> — zmiana stanu; dostarczenie wymaga potwierdzenia DELIVER")
+            print("/product-package <id> — przygotuj ZIP z zatwierdzonym produktem i instrukcją przekazania")
             print("/lead-update <id> | <status> | <notatki>")
             print("/schedule <minuty> <zadanie> | /lead-add <firma> | <potrzeba>")
             print("/product-new <nazwa> | <opis> | /product-build <id> | <nagłówek> | <treść>")
@@ -117,6 +118,14 @@ def main() -> None:
         elif command == "/products":
             for product in business.list_products():
                 print(f"{product['id']} | {product['status']} | {product['title']} | {product['artifact_path'] or '-'}")
+        elif command.startswith("/product-package "):
+            try:
+                product_id = task[len("/product-package "):].strip()
+                artifact = business.create_delivery_package(product_id)
+                print(f"Utworzono paczkę przekazania: {Path('workspace') / artifact}")
+                print("Paczka jest lokalna; nie została wysłana ani opublikowana.")
+            except (ValueError, KeyError, TypeError, PermissionError, FileNotFoundError, RuntimeError) as exc:
+                print(f"Nie można utworzyć paczki: {type(exc).__name__}: {exc}")
         elif command.startswith("/product-advance "):
             try:
                 parts = [part.strip() for part in task[len("/product-advance "):].split("|", 1)]
