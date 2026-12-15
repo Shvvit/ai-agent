@@ -11,7 +11,7 @@
 - Added regression coverage for output truncation, POSIX process-group cleanup, invalid approvals and fail-closed behavior on unsupported platforms.
 - Added a deterministic static HTML quality gate; product readiness now requires structural, responsive metadata and active-content/link safety checks in addition to recorded QA notes.
 - Added remote OpenAI-compatible model client with opt-in activation, function calling and local budget reservations.
-- Made budget reservation atomic across multiple processes, reconciled provider usage and strictly validated finite Decimal reservation/settlement values.
+- Made budget reservation atomic across multiple processes, reconciled provider usage and strictly validated finite Decimal reservation/settlement values and bounded monthly-limit configuration.
 - Added persistent SQLite scheduler with cross-process leases, expired-lease crash recovery and bounded exponential retry backoff. Job names and JSON payloads are size/type bounded before storage.
 - Added standalone cross-platform `astra-worker` process with graceful shutdown; scheduled jobs no longer depend on the interactive CLI loop.
 - Removed unsafe host-process execution from Python validation: generated scripts are syntax-parsed only. Actual execution now requires a typed CLI confirmation, one-use approval and Linux sandbox; unsupported hosts fail closed.
