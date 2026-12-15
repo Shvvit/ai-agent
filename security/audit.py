@@ -16,9 +16,9 @@ _SENSITIVE_KEYS = {"authorization", "api_key", "token", "password", "secret", "c
 def _safe(value: Any, *, key: str = "", depth: int = 0, budget: list[int] | None = None) -> Any:
     if budget is None:
         budget = [0]
-    budget[0] += 1
-    if budget[0] > 1_000:
+    if budget[0] >= 1_000:
         return "[TRUNCATED: item budget]"
+    budget[0] += 1
     normalized_key = "".join(character for character in key[:256].lower() if character.isalnum())
     sensitive_markers = ("authorization", "apikey", "token", "password", "secret",
                          "credential", "privatekey", "bearer")
@@ -31,14 +31,25 @@ def _safe(value: Any, *, key: str = "", depth: int = 0, budget: list[int] | None
     if isinstance(value, str):
         return value[:2_000]
     if isinstance(value, dict):
-        items = list(value.items())[:50]
-        result = {str(k)[:120]: _safe(v, key=str(k), depth=depth + 1, budget=budget) for k, v in items}
-        if len(value) > len(items):
-            result["_truncated_items"] = len(value) - len(items)
+        result = {}
+        processed = 0
+        for key_name, item_value in value.items():
+            if processed >= 50 or budget[0] >= 1_000:
+                break
+            key_text = str(key_name)[:120]
+            result[key_text] = _safe(item_value, key=key_text, depth=depth + 1, budget=budget)
+            processed += 1
+        if len(value) > processed:
+            result["_truncated_items"] = len(value) - processed
         return result
     if isinstance(value, (list, tuple)):
-        items = [_safe(item, depth=depth + 1, budget=budget) for item in value[:100]]
-        if len(value) > len(items):
+        items = []
+        for item in value[:100]:
+            if budget[0] >= 1_000:
+                items.append("[TRUNCATED: item budget]")
+                break
+            items.append(_safe(item, depth=depth + 1, budget=budget))
+        if len(value) > len(items) and budget[0] < 1_000:
             items.append(f"[TRUNCATED: {len(value) - len(items)} more items]")
         return items
     return str(value)[:2_000]
