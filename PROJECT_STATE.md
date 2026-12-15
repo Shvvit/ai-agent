@@ -23,7 +23,7 @@ Complete remote model connector with spending guard; managed computer access and
 - Persistent monthly pre-request budget reservations, provider usage reconciliation, conservative charging on unknown outcomes, and atomic cross-instance reservations.
 - Persistent SQLite scheduler with transactional cross-process leases, expired-lease crash recovery, bounded exponential retry backoff and schema migration for existing databases. Added standalone cross-platform `astra-worker` process with graceful signal shutdown; scheduled tasks continue independently of the interactive CLI while the worker is running.
 - Python validation no longer executes generated scripts: it performs bounded syntax parsing only. Actual Python execution requires explicit typed CLI confirmation and a one-use approval, then Linux bubblewrap/prlimit sandbox; unsupported hosts fail closed.
-- Local CRM lead tracker and proposal-draft generator linked to leads; drafts include scope, deliverables, price, currency and expiry. No scraping or outbound communication; proposals are never sent automatically.
+- Local CRM lead tracker and proposal-draft generator linked to leads; drafts include scope, deliverables, price, currency and expiry. CRM and product inputs are type-checked and size-bounded; CTA links accept only valid HTTPS URLs without embedded credentials or same-page anchors. No scraping or outbound communication; proposals are never sent automatically.
 - Product lifecycle with scoped/building/QA/ready/delivered states, generated static HTML landing page, safe HTML escaping, safe CTA validation, workspace artifact checks, QA evidence and explicit delivery approval.
 - Linux managed Python execution requires one-use approval, bubblewrap namespaces, network isolation, read-only OS mounts, writable workspace, prlimit CPU/address-space/process/file bounds and timeout. No plain subprocess fallback.
 - Hash-chained SQLite audit log with normalized credential-field redaction, bounded audit payloads, append-only SQL guards, tail-truncation detection and task lifecycle events.
@@ -31,11 +31,11 @@ Complete remote model connector with spending guard; managed computer access and
 - Deterministic end-to-end offline integration test covering scheduler worker → agent engine → workspace file → CRM/proposal → product lifecycle → audit log → SQLite backup/restore.
 
 ## Latest verified test run
-- Code head tested: `7af867a69eebc791ea8af7abcf4c3ea59a02b8fa` (GitHub Actions run #339; later commits changed documentation only).
-- Ubuntu + Python 3.12: 86 passed.
-- Ubuntu + Python 3.13: 86 passed.
-- Windows + Python 3.12: 85 passed, 1 skipped (Linux-only sandbox test).
-- Windows + Python 3.13: 85 passed, 1 skipped (Linux-only sandbox test).
+- Code head tested: `50f87b99b2d055b183b588b8d304b18dd3ad568a` (GitHub Actions run #349).
+- Ubuntu + Python 3.12: 92 passed.
+- Ubuntu + Python 3.13: 92 passed.
+- Windows + Python 3.12: 91 passed, 1 skipped (Linux-only sandbox test).
+- Windows + Python 3.13: 91 passed, 1 skipped (Linux-only sandbox test).
 - All four CI matrix jobs succeeded.
 
 ## Important limits — Stage 1 is NOT complete
