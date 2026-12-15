@@ -3,58 +3,55 @@
 Updated: 2026-12-15
 
 ## Repository rules
-- Repository: `Shvvit/ai-agent`
-- Single working branch: `work/pc-first-no-model`
-- `master` is unchanged; do not merge without separate user approval.
-- Stage 1 is one indivisible scope: implement the entire agreed scope, then perform one final integrated verification and one report. No sub-stages.
-- PC-first/local-first; zero local inference and zero Ollama.
+- Repository: `Shvvit/ai-agent`.
+- One shared working branch: `work/pc-first-no-model`.
+- `master` remains unchanged; do not merge without separate user approval.
+- Stage 1 is one indivisible scope. No sub-stages; perform final integrated verification only after the full agreed scope is implemented.
+- PC-first/local-first; no local inference and no Ollama.
 - API models are disabled by default. No spending, publishing, outreach, production deployment or financial transactions without separate approval.
 - Personal API budget target: 30 PLN/month; users may configure their own limit.
 
 ## Stage 1 requested scope
 Complete remote model connector with spending guard; managed computer access and system isolation; persistent automation; product creation/delivery; customer acquisition; integrated modules; security, failure and performance verification.
 
-## Implemented in current code head
+## Implemented
 - Offline-first CLI, task engine, SQLite task persistence, atomic task claiming and startup crash recovery.
 - Local project metadata and project-scoped text memory.
-- Informational append-only finance ledger.
-- One-use action-bound approvals.
-- Remote OpenAI-compatible HTTPS client with function calling for workspace file tools. It is selected only when `AI_ENABLED=true`.
+- Informational append-only finance ledger and one-use action-bound approvals.
+- Remote OpenAI-compatible HTTPS client with function calling for workspace file tools; disabled unless explicitly enabled.
+- Model configuration rejects non-HTTPS endpoints, credentials in URLs, query/fragment URLs, invalid numeric settings and invalid token limits. Requests are bounded to 100 messages, 32 tools, 256 KiB per message and 1 MiB serialized payload before budget reservation.
 - Persistent monthly pre-request budget reservations, provider usage reconciliation, conservative charging on unknown outcomes, and atomic cross-instance reservations.
-- Persistent SQLite scheduler with transactional cross-process leases, expired-lease crash recovery, bounded exponential retry backoff and schema migration for existing databases. Added standalone cross-platform `astra-worker` process with graceful signal shutdown; scheduled tasks continue independently of the interactive CLI while the worker is running.
-- Python validation no longer executes generated scripts: it performs bounded syntax parsing only. Actual Python execution requires explicit typed CLI confirmation and a one-use approval, then Linux bubblewrap/prlimit sandbox; unsupported hosts fail closed.
-- Local CRM lead tracker and proposal-draft generator linked to leads; drafts include scope, deliverables, price, currency and expiry. CRM and product inputs are type-checked and size-bounded; CTA links accept only valid HTTPS URLs without embedded credentials or same-page anchors. No scraping or outbound communication; proposals are never sent automatically.
-- Product lifecycle with scoped/building/QA/ready/delivered states, generated static HTML landing page, safe HTML escaping, safe CTA validation, workspace artifact checks, QA evidence and explicit delivery approval.
-- Linux managed Python execution requires one-use approval, bubblewrap namespaces, network isolation, read-only OS mounts, writable workspace, prlimit CPU/address-space/process/file bounds and timeout. No plain subprocess fallback.
-- Hash-chained SQLite audit log with normalized credential-field redaction, bounded audit payloads, append-only SQL guards, tail-truncation detection and task lifecycle events.
-- SQLite online backup utility with integrity checks and atomic restore; CLI exposes `/backup` and `/audit`.
-- Deterministic end-to-end offline integration test covering scheduler worker → agent engine → workspace file → CRM/proposal → product lifecycle → audit log → SQLite backup/restore.
+- Persistent SQLite scheduler with transactional cross-process leases, startup crash recovery, bounded retry backoff, renewable heartbeats and per-claim fencing tokens. Stale workers cannot overwrite newer claim state. Delivery remains at-least-once; external side-effect handlers must be idempotent.
+- Standalone cross-platform `astra-worker` process with graceful signal shutdown.
+- Python validation performs bounded syntax parsing only. Actual Python execution requires explicit typed CLI confirmation and a one-use approval, then Linux bubblewrap/prlimit sandbox; unsupported hosts fail closed.
+- Workspace path controls, 2 MB bounded UTF-8 file I/O and atomic writes.
+- Local CRM lead tracker and proposal-draft generator linked to leads. Inputs are type-checked and size-bounded. No scraping, automatic outreach or sending proposals.
+- Product lifecycle with scoped/building/QA/ready/delivered states, static HTML landing-page generation, HTML escaping, CTA validation, workspace artifact checks, QA evidence and explicit delivery approval.
+- Static HTML release gate checks document structure, title/heading, viewport/charset/language metadata, heading hierarchy, image alt text, unique IDs, URL-bearing attributes, external-link protections, embedded active content, inline handlers and unsafe CSS URL patterns. Manual QA notes alone cannot bypass the gate.
+- Linux managed Python execution uses one-use approval, bubblewrap namespaces, network isolation, read-only OS mounts, writable workspace, prlimit CPU/address-space/process/file bounds and timeout. No plain subprocess fallback.
+- Hash-chained SQLite audit log with normalized credential redaction, bounded event payloads, append-only SQL guards and tamper/truncation verification.
+- SQLite online backup utility with integrity checks and atomic restore.
+- Deterministic offline integration test covers worker → task engine → workspace → CRM/proposal → product lifecycle → audit → backup/restore.
 
-## Product quality gate
-- Static HTML artifacts receive deterministic checks before a product can enter `ready`: size/UTF-8 bounds, HTML5 doctype, document landmarks, non-empty title/heading, viewport and charset metadata, document language, heading hierarchy, image alt text, unique IDs, safe URL attributes, safe target-blank links, and rejection of scripts/embedded active content/inline event handlers/unsafe CSS URL patterns. Manual QA notes alone cannot bypass this gate.
-
-## Scheduler lease hardening (pending CI verification)
-- Added heartbeat-based lease renewal and per-claim fencing tokens. Stale workers cannot overwrite a newer worker's completion or failure state. Delivery remains at-least-once and side-effect handlers must remain idempotent.
-- Static HTML artifacts now receive deterministic automated checks before a product can enter `ready`: size/UTF-8 bounds, HTML5 doctype, required document landmarks, non-empty title/heading, viewport metadata, links, and rejection of scripts/embedded active content/inline event handlers/unsafe link destinations. Manual QA notes alone cannot bypass this gate.
-
-## Latest verified test run
-- Code head tested: `50f87b99b2d055b183b588b8d304b18dd3ad568a` (GitHub Actions run #349).
-- Ubuntu + Python 3.12: 92 passed.
-- Ubuntu + Python 3.13: 92 passed.
-- Windows + Python 3.12: 91 passed, 1 skipped (Linux-only sandbox test).
-- Windows + Python 3.13: 91 passed, 1 skipped (Linux-only sandbox test).
-- All four CI matrix jobs succeeded.
+## Latest verification
+- Previous full 6-way matrix at commit `313bd495e1fe1eff8cc47a8c74d8a4e9b90ef11b`, GitHub Actions run #379:
+  - Ubuntu Python 3.12: 102 passed.
+  - Ubuntu Python 3.13: 102 passed.
+  - Windows Python 3.12: 101 passed, 1 skipped (Linux-only sandbox test).
+  - Windows Python 3.13: 101 passed, 1 skipped (Linux-only sandbox test).
+  - macOS Python 3.12: 101 passed, 1 skipped (Linux-only sandbox test).
+  - macOS Python 3.13: 101 passed, 1 skipped (Linux-only sandbox test).
+  - Dependency audit: no known vulnerabilities in all six jobs.
+- Later model endpoint/request validation and usage-accounting changes are awaiting a full CI run on the latest commit.
 
 ## Important limits — Stage 1 is NOT complete
-- Local API budget is a pre-request guard based on manually configured token prices and USD/PLN rate. It cannot guarantee the provider's final invoice if prices, tokenizer estimates, exchange rates or provider reporting differ. No provider-side account spending cap is configured. A provider-reported overrun is recorded truthfully and blocks later requests; it cannot reverse a charge already made.
-- The model connector is disabled by default and has not been tested with a live paid provider. No credentials were added.
-- OS sandbox execution is Linux-only and fails closed unless both bubblewrap and prlimit are installed. Windows/macOS desktop isolation is not implemented. Python syntax checks do not constitute runtime tests; explicit execution is unavailable on unsupported hosts.
+- Local API budget is a pre-request guard based on configured prices, estimated prompt size and USD/PLN rate. It is not a provider-side spending cap. No provider-side cap is configured. No live paid provider call has been made.
+- The model connector remains disabled by default; no credentials were added.
+- OS sandbox execution is Linux-only and fails closed unless bubblewrap and prlimit are installed. Windows/macOS sandboxed execution is not implemented.
 - Full GUI control, browser automation, device control, cross-platform sandboxing and OS-level policy management are not implemented.
-- Scheduler is polling-based. The standalone `astra-worker` runs independently of the interactive CLI on Windows/Linux/macOS while its process is alive. Automatic OS service registration is not performed. Delivery is at-least-once, so handlers with external side effects must be idempotent.
-- Product builder currently generates static HTML landing pages, not arbitrary full-stack applications. QA evidence is recorded, but there is no automated cross-browser/accessibility test suite or production publisher.
-- CRM stores manually entered leads and generates reviewable proposal drafts. It does not discover prospects, scrape personal data, send offers or contact customers.
+- Scheduler worker is a separate polling process. Astra does not automatically register an OS service. Job delivery is at-least-once.
+- Product builder currently generates static HTML landing pages, not arbitrary full-stack applications. Static QA is deterministic but is not a substitute for browser-based visual, accessibility, penetration or cross-browser testing.
+- CRM stores manually entered leads and generates reviewable proposal drafts. It does not discover prospects, scrape personal data or send communications.
 - No production API server, multi-user authentication/authorization or production deployment is enabled.
-- Backups and audit logs are implemented but need operational restore drills and off-device backup configuration.
-- Adversarial security, fault-injection, full end-to-end integration, Windows PC runtime and quantitative performance/resource benchmarks remain to be verified.
-
-Do not mark Stage 1 complete until the full requested scope is implemented and these limitations are resolved or explicitly accepted by the user. Do not start Stage 2 automatically.
+- Backup restore drills, off-device backup configuration, adversarial security, fault injection, quantitative resource benchmarks and actual user-PC runtime verification remain outstanding.
+- The complete Stage 1 scope still requires full managed-computer functionality and real-world integration validation. Do not mark Stage 1 complete or start Stage 2 until these limits are implemented and verified or explicitly resolved by the user.
