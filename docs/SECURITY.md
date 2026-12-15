@@ -14,5 +14,6 @@
 - Local audit events are hash-chained and redact common credential fields. The chain detects edits/deletions when verified, but a local administrator who can rewrite the whole database can recompute it; export copies to independent storage for stronger evidence.
 - SQLite backups use the online backup API, integrity checks and atomic replacement. Restore must be performed only after all Astra processes have stopped.
 - Scheduler jobs use SQLite leases and retry after worker crashes. Disabling a job does not release an in-flight lease. Handler error details are omitted from persistent state to reduce accidental secret leakage. Delivery is at-least-once; handlers with external side effects must be idempotent.
-- CRM does not send communications or scrape personal information. Delivery/publishing is not automatic and requires explicit approval.
+- CRM and product inputs are type-checked and size-bounded. CTA URLs are restricted to valid HTTPS destinations without embedded credentials or same-page anchors.
+- CRM does not send communications or scrape personal information. Proposal drafts are local-only; delivery/publishing is not automatic and requires explicit approval.
 - Financial ledger is informational only; it cannot move money.
