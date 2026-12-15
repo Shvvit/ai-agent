@@ -106,6 +106,7 @@ class AstraDesktop:
         orders = ttk.Frame(self.tabs, padding=10)
         self.tabs.add(orders, text="Zapytania")
         self.order_list = self._list_view(orders, ("klient", "usługa", "styl", "status", "data"), (180, 190, 110, 100, 180))
+        ttk.Button(orders, text="Przenieś wybrane zapytanie do CRM", command=self.convert_order_to_lead).pack(anchor="w", pady=(10, 0))
 
         products = ttk.Frame(self.tabs, padding=10)
         self.tabs.add(products, text="Produkty")
@@ -174,6 +175,36 @@ class AstraDesktop:
             pass
         self.root.after(150, self._drain_results)
 
+    def convert_order_to_lead(self) -> None:
+        selected = self.order_list.selection()
+        if not selected:
+            messagebox.showinfo("Astra AI", "Najpierw wybierz zapytanie z listy.")
+            return
+        order = self.order_store.get_by_id(selected[0])
+        if order is None:
+            messagebox.showerror("Astra AI", "Nie znaleziono zapytania. Odśwież listę.")
+            return
+        if order.get("lead_id"):
+            messagebox.showinfo("Astra AI", "To zapytanie jest już połączone z CRM.")
+            return
+        if not messagebox.askyesno("Przenieś do CRM", "Utworzyć lokalny lead na podstawie tego zapytania?"):
+            return
+        need = f"{order['service']} / {order['detail']} — styl: {order['style']}."
+        if order.get("description"):
+            need += f"\nOpis: {order['description']}"
+        try:
+            lead_id = self.business.add_lead(
+                order["name"], need, contact=order["email"], estimated_value_minor=0
+            )
+            if not self.order_store.link_lead(order["id"], lead_id):
+                self.business.update_lead(lead_id, "lost", "Duplikat konwersji zapytania; rekord zachowany do ręcznej kontroli.")
+                messagebox.showwarning("Astra AI", "Zapytanie zostało już połączone. Sprawdź CRM przed dalszą pracą.")
+            else:
+                messagebox.showinfo("Astra AI", "Utworzono lead w lokalnym CRM. Nie wysłano żadnej wiadomości.")
+            self.refresh()
+        except Exception as exc:
+            messagebox.showerror("Astra AI", f"Nie udało się utworzyć leada: {type(exc).__name__}: {exc}")
+
     def refresh(self) -> None:
         try:
             health = collect_health()
@@ -200,7 +231,7 @@ class AstraDesktop:
                 self.lead_list.insert("", "end", values=(lead["company"], lead["status"], lead["need"]))
             for order in self.order_store.list_recent(limit=100):
                 service = "{} / {}".format(order["service"], order["detail"])
-                self.order_list.insert("", "end", values=(order["name"], service, order["style"], order["status"], order["created_at"][:19]))
+                self.order_list.insert("", "end", iid=order["id"], values=(order["name"], service, order["style"], order["status"], order["created_at"][:19]))
             for product in self.business.list_products():
                 self.product_list.insert("", "end", values=(product["status"], product["title"], product["artifact_path"] or "—"))
         except Exception as exc:

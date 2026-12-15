@@ -5,3 +5,8 @@ def test_desktop_entrypoint_is_importable_without_starting_gui():
     assert callable(main)
     assert hasattr(AstraDesktop, "send")
     assert hasattr(AstraDesktop, "refresh")
+
+
+
+def test_desktop_exposes_order_to_crm_conversion_action():
+    assert hasattr(AstraDesktop, "convert_order_to_lead")

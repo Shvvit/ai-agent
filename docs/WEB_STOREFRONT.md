@@ -17,10 +17,10 @@ W `apps/web/` znajduje się responsywny, statyczny prototyp:
 
 ## Granice prototypu
 
-- Formularz kończy się lokalnym ekranem demonstracyjnym. Nie wysyła danych, nie zapisuje leadów i nie przyjmuje płatności.
+- Formularz wysyła wyłącznie dane tekstowe zapytania do lokalnego endpointu same-origin, który zapisuje je w SQLite. W publicznej wersji potrzebny będzie niezależny, zabezpieczony backend. Formularz nie przyjmuje płatności.
 - Ceny są przykładowymi widełkami, nie ofertą handlową ani gwarantowaną wyceną.
 - Zdjęcie jest wyłącznie lokalnym podglądem; nie jest przesyłane.
-- Nie ma jeszcze kont klientów, panelu administracyjnego, API, bazy zamówień, powiadomień ani integracji płatniczych.
+- Nie ma jeszcze kont klientów, publicznego panelu administracyjnego, powiadomień ani integracji płatniczych.
 - Zewnętrzny font Google jest opcjonalnym zasobem wizualnym; systemowy font pozostaje fallbackiem.
 
 ## Docelowa architektura 24/7

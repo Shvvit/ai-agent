@@ -4,7 +4,7 @@
 
 The storefront can submit a customer quote request to `POST /api/orders`. The API validates the service/detail/style combination, contact fields and consent, then persists a request in SQLite. It returns a generated request ID. `GET /api/health` is a minimal health check.
 
-The API intentionally has no public endpoint for listing or reading customer requests. There is no payment processing, automatic email, external outreach, account system, image upload or production deployment.
+The API intentionally has no public endpoint for listing or reading customer requests. The local desktop app can read requests from the same SQLite store and convert a selected request into a CRM lead after explicit confirmation; the link is recorded to prevent duplicate conversion. There is no payment processing, automatic email, external outreach, account system, image upload or production deployment.
 
 ## Run locally
 

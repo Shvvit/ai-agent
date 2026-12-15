@@ -63,6 +63,19 @@ def test_valid_order_is_persisted_and_returns_reference(app, tmp_path):
     assert "email" not in recent[0]
 
 
+def test_order_can_be_loaded_and_linked_to_crm_once(app):
+    response, body = request(app, valid_payload())
+    assert response["status"] == "201 Created"
+    order = app.store.get_by_id(body["id"])
+    assert order["email"] == "jan@example.com"
+    assert order["lead_id"] is None
+    lead_id = "12345678-1234-4234-8234-123456789abc"
+    assert app.store.link_lead(body["id"], lead_id) is True
+    assert app.store.link_lead(body["id"], "22345678-1234-4234-8234-123456789abc") is False
+    assert app.store.get_by_id(body["id"])["lead_id"] == lead_id
+    assert app.store.get_by_id("not-an-id") is None
+
+
 def test_order_list_limit_is_bounded(app):
     for value in (0, 501, True, "100"):
         with pytest.raises(ValueError):

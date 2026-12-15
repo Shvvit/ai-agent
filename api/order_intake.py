@@ -48,10 +48,15 @@ class OrderStore:
                     style TEXT NOT NULL,
                     description TEXT NOT NULL,
                     status TEXT NOT NULL DEFAULT 'new',
-                    created_at TEXT NOT NULL
+                    created_at TEXT NOT NULL,
+                    lead_id TEXT
                 )
             """)
+            columns = {row["name"] for row in db.execute("PRAGMA table_info(order_requests)")}
+            if "lead_id" not in columns:
+                db.execute("ALTER TABLE order_requests ADD COLUMN lead_id TEXT")
             db.execute("CREATE INDEX IF NOT EXISTS idx_order_requests_created ON order_requests(created_at)")
+            db.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_order_requests_lead ON order_requests(lead_id) WHERE lead_id IS NOT NULL")
         if os.name == "posix":
             try:
                 self.path.chmod(0o600)
@@ -82,6 +87,29 @@ class OrderStore:
                 (limit,),
             ).fetchall()
         return [dict(row) for row in rows]
+
+    def get_by_id(self, order_id: str) -> dict[str, Any] | None:
+        try:
+            if str(uuid.UUID(order_id)) != order_id:
+                return None
+        except (ValueError, TypeError, AttributeError):
+            return None
+        with self._connection() as db:
+            row = db.execute("SELECT * FROM order_requests WHERE id=?", (order_id,)).fetchone()
+        return dict(row) if row is not None else None
+
+    def link_lead(self, order_id: str, lead_id: str) -> bool:
+        try:
+            if str(uuid.UUID(order_id)) != order_id or str(uuid.UUID(lead_id)) != lead_id:
+                return False
+        except (ValueError, TypeError, AttributeError):
+            return False
+        with self._connection() as db:
+            cursor = db.execute(
+                "UPDATE order_requests SET lead_id=? WHERE id=? AND lead_id IS NULL",
+                (lead_id, order_id),
+            )
+        return cursor.rowcount == 1
 
     def create(self, payload: dict[str, str]) -> str:
         identifier = str(uuid.uuid4())

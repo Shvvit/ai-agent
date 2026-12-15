@@ -145,3 +145,6 @@ Complete remote model connector with spending guard; managed computer access and
 - Stage 2 work is not complete until its full scope and the integrated test/security/performance checks are finished. This commit is an initial implementation within the active stage, not a stage completion report.
 
 - Stage 2 update: the desktop CRM now includes a local "Zapytania" view backed by the same SQLite order store as the local intake API. The view displays customer name, requested service/detail, style, status and timestamp; it deliberately omits email from the list view. The order store exposes only a bounded recent-list method for local application use; no public API read endpoint was added.
+
+
+- Stage 2 update: incoming quote requests can now be explicitly converted from the desktop "Zapytania" view into local CRM leads. Conversion requires selecting a request and confirming; the email is only read locally, and a one-time link is recorded in the intake database to prevent repeated conversion. No email or offer is sent.
