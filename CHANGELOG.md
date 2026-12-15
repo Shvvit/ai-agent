@@ -38,3 +38,8 @@
 - No API credentials, paid requests, external outreach, financial transactions or production deployments were activated.
 
 - Added a tag-triggered release workflow that waits for the full six-platform/Python CI matrix, builds wheel and source packages, and attaches SHA-256 checksums to a GitHub Release. Added Windows PowerShell and Linux/macOS installers that verify the downloaded wheel digest before creating an isolated virtual environment. This is release infrastructure only; no version tag or public Astra release has been created.
+
+- Added fail-closed browser destination policy with network disabled by default, HTTPS-only URLs, domain allowlisting and rejection of localhost, non-public IPs, embedded credentials, non-default ports and query/fragment URLs. This is URL validation, not browser automation.
+- Added least-privilege sandbox capability declarations and bounded resource-limit configuration validation; OS-level enforcement remains the responsibility of the actual sandbox executor.
+- Added a compatibility ProcessManager facade over the existing approval-gated ManagedComputer.
+- Added regression tests for URL policy, network defaults, allowlist boundaries, sandbox permissions and resource-limit validation.
