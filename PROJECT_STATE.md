@@ -30,7 +30,11 @@ Complete remote model connector with spending guard; managed computer access and
 - SQLite online backup utility with integrity checks and atomic restore; CLI exposes `/backup` and `/audit`.
 - Deterministic end-to-end offline integration test covering scheduler worker → agent engine → workspace file → CRM/proposal → product lifecycle → audit log → SQLite backup/restore.
 
-## Product quality gate added (pending CI verification)
+## Product quality gate
+- Static HTML artifacts receive deterministic checks before a product can enter `ready`: size/UTF-8 bounds, HTML5 doctype, document landmarks, non-empty title/heading, viewport and charset metadata, document language, heading hierarchy, image alt text, unique IDs, safe URL attributes, safe target-blank links, and rejection of scripts/embedded active content/inline event handlers/unsafe CSS URL patterns. Manual QA notes alone cannot bypass this gate.
+
+## Scheduler lease hardening (pending CI verification)
+- Added heartbeat-based lease renewal and per-claim fencing tokens. Stale workers cannot overwrite a newer worker's completion or failure state. Delivery remains at-least-once and side-effect handlers must remain idempotent.
 - Static HTML artifacts now receive deterministic automated checks before a product can enter `ready`: size/UTF-8 bounds, HTML5 doctype, required document landmarks, non-empty title/heading, viewport metadata, links, and rejection of scripts/embedded active content/inline event handlers/unsafe link destinations. Manual QA notes alone cannot bypass this gate.
 
 ## Latest verified test run
