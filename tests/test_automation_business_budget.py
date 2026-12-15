@@ -307,12 +307,12 @@ def test_product_delivery_rejects_artifact_modified_after_qa(tmp_path):
     pipeline.advance_product(product, qa_notes="Manual review completed")
     pipeline.advance_product(product, artifact_path=artifact, qa_notes="Automated QA completed")
     path = workspace / artifact
-    original = path.read_text(encoding="utf-8")
-    path.write_text(original.replace("Safe page", "Changed after QA"), encoding="utf-8")
+    original = path.read_bytes()
+    path.write_bytes(original.replace(b"Safe page", b"Changed after QA"))
     with pytest.raises(ValueError, match="zmienił się"):
         pipeline.advance_product(product, approved_delivery=True)
     assert pipeline.list_products()[0]["status"] == "ready"
-    path.write_text(original, encoding="utf-8")
+    path.write_bytes(original)
     assert pipeline.advance_product(product, approved_delivery=True) == "delivered"
 
 
