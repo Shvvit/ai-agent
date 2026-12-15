@@ -57,6 +57,16 @@ def restore_backup(backup: str | Path, database: str | Path) -> Path:
     if source == target:
         raise ValueError("Źródło i cel przywracania muszą być różne.")
     _integrity_check(source)
+    # SQLite sidecars indicate that the target may still be open or may contain
+    # uncheckpointed state. Never replace the main DB while these files exist.
+    sidecars = [Path(f"{target}{suffix}") for suffix in ("-wal", "-shm", "-journal")]
+    present = [sidecar.name for sidecar in sidecars if sidecar.exists()]
+    if present:
+        raise BackupError(
+            "Przywracanie zablokowane: wykryto pliki SQLite sidecar "
+            + ", ".join(present)
+            + ". Zatrzymaj wszystkie procesy Astra i sprawdź bazę przed ponowieniem."
+        )
     target.parent.mkdir(parents=True, exist_ok=True)
     fd, temporary_name = tempfile.mkstemp(prefix=f".{target.name}.restore.", suffix=".tmp", dir=target.parent)
     os.close(fd)
