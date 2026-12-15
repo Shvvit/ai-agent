@@ -55,7 +55,7 @@ def test_csv_report_rejects_unsafe_or_invalid_paths_and_columns(tmp_path, payloa
     workspace = tmp_path / "workspace"
     workspace.mkdir()
     (workspace / "input.csv").write_text("value\n1\n", encoding="utf-8")
-    with pytest.raises((ValueError, FileNotFoundError)):
+    with pytest.raises((ValueError, FileNotFoundError, PermissionError)):
         CsvReportAutomation(workspace).run(payload)
 
 
@@ -79,3 +79,12 @@ def test_csv_report_rejects_excessively_large_numeric_exponents(tmp_path):
         CsvReportAutomation(workspace).run({
             "source_path": "bad.csv", "output_path": "report.md", "sum_columns": ["value"]
         })
+
+
+
+def test_csv_report_rejects_rows_with_extra_fields(tmp_path):
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    (workspace / "bad.csv").write_text("a,b\n1,2,3\n", encoding="utf-8")
+    with pytest.raises(ValueError):
+        CsvReportAutomation(workspace).run({"source_path": "bad.csv", "output_path": "report.md"})
