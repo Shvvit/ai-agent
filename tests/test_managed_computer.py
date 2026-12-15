@@ -1,0 +1,95 @@
+from __future__ import annotations
+
+import getpass
+
+import psutil
+import pytest
+
+from tools.managed_computer import ManagedComputer
+
+
+class FakeProcess:
+    def __init__(self, pid=2222, *, name="editor.exe", username=None, created=1234.5, wait_error=None):
+        self.pid = pid
+        self._name = name
+        self._username = username or getpass.getuser()
+        self._created = created
+        self.wait_error = wait_error
+        self.terminated = False
+
+    def create_time(self):
+        return self._created
+
+    def name(self):
+        return self._name
+
+    def username(self):
+        return self._username
+
+    def terminate(self):
+        self.terminated = True
+
+    def wait(self, timeout):
+        if self.wait_error:
+            raise self.wait_error
+
+
+def test_process_termination_requires_action_bound_approval(monkeypatch):
+    process = FakeProcess()
+    monkeypatch.setattr("tools.managed_computer.psutil.Process", lambda pid: process)
+    expected_action = "terminate_process:2222:1234.500000"
+    seen = []
+    computer = ManagedComputer(approval_check=lambda token, action: seen.append((token, action)) or token == "ok")
+    result = computer.terminate_process(2222, 1234.5, "ok")
+    assert result.terminated
+    assert process.terminated
+    assert seen == [("ok", expected_action)]
+
+
+def test_process_termination_rejects_pid_reuse(monkeypatch):
+    process = FakeProcess(created=9999.0)
+    monkeypatch.setattr("tools.managed_computer.psutil.Process", lambda pid: process)
+    computer = ManagedComputer(approval_check=lambda token, action: True)
+    with pytest.raises(RuntimeError, match="PID został ponownie użyty"):
+        computer.terminate_process(2222, 1234.5, "ok")
+    assert not process.terminated
+
+
+def test_process_termination_rejects_protected_system_process(monkeypatch):
+    process = FakeProcess(name="services.exe")
+    monkeypatch.setattr("tools.managed_computer.psutil.Process", lambda pid: process)
+    computer = ManagedComputer(approval_check=lambda token, action: True)
+    with pytest.raises(PermissionError, match="systemowy"):
+        computer.terminate_process(2222, 1234.5, "ok")
+    assert not process.terminated
+
+
+def test_process_termination_rejects_other_users_process(monkeypatch):
+    process = FakeProcess(username="another-user")
+    monkeypatch.setattr("tools.managed_computer.psutil.Process", lambda pid: process)
+    computer = ManagedComputer(approval_check=lambda token, action: True)
+    with pytest.raises(PermissionError, match="bieżącego użytkownika"):
+        computer.terminate_process(2222, 1234.5, "ok")
+    assert not process.terminated
+
+
+def test_process_termination_does_not_force_kill_on_timeout(monkeypatch):
+    process = FakeProcess(wait_error=psutil.TimeoutExpired(timeout=0.1, pid=2222))
+    monkeypatch.setattr("tools.managed_computer.psutil.Process", lambda pid: process)
+    computer = ManagedComputer(approval_check=lambda token, action: True, wait_seconds=0.1)
+    result = computer.terminate_process(2222, 1234.5, "ok")
+    assert not result.terminated
+    assert process.terminated
+
+
+@pytest.mark.parametrize("pid", [0, 1, 2, 4, True, "2222"])
+def test_process_termination_rejects_invalid_or_protected_pid(pid):
+    computer = ManagedComputer(approval_check=lambda token, action: True)
+    with pytest.raises(ValueError):
+        computer.terminate_process(pid, 1234.5, "ok")
+
+
+def test_process_manager_bounds_listing_limit():
+    computer = ManagedComputer(approval_check=lambda token, action: True)
+    with pytest.raises(ValueError):
+        computer.list_processes(201)
