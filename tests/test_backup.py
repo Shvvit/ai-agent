@@ -191,8 +191,22 @@ def test_private_directory_restore_rejects_windows_and_duplicate_paths(tmp_path)
         restore_directory_backup(archive, tmp_path / "uploads")
 
     duplicate = tmp_path / "duplicate.zip"
-    with zipfile.ZipFile(duplicate, "w") as stream:
-        stream.writestr("same.txt", b"one")
-        stream.writestr("same.txt", b"two")
+    with pytest.warns(UserWarning, match="Duplicate name"):
+        with zipfile.ZipFile(duplicate, "w") as stream:
+            stream.writestr("same.txt", b"one")
+            stream.writestr("same.txt", b"two")
     with pytest.raises(BackupError, match="zduplikowane"):
         restore_directory_backup(duplicate, tmp_path / "uploads")
+
+def test_private_directory_restore_enforces_total_size_and_rejects_root_target(tmp_path):
+    import zipfile
+    from storage.backup import restore_directory_backup
+
+    archive = tmp_path / "two-files.zip"
+    with zipfile.ZipFile(archive, "w") as stream:
+        stream.writestr("one.bin", b"12345678")
+        stream.writestr("two.bin", b"abcdefgh")
+    with pytest.raises(BackupError, match="całkowitego rozmiaru"):
+        restore_directory_backup(archive, tmp_path / "uploads", max_total_bytes=12)
+    with pytest.raises(ValueError, match="konkretny katalog"):
+        restore_directory_backup(archive, tmp_path / "..")
