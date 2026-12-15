@@ -8,7 +8,7 @@ Rozbudować fundament Astry do lokalnego, użytecznego środowiska do przyjmowan
 
 - Sklep-konfigurator z kategoriami: strony internetowe, aplikacje webowe, automatyzacje.
 - Pytania zależne od kategorii: podstrony/funkcje, role użytkowników/przepływ, narzędzia/wyzwalacz.
-- Cztery style podglądu i lokalny podgląd inspiracji bez wysyłania pliku.
+- Cztery style podglądu i opcjonalne wysłanie pliku inspiracji do prywatnego katalogu lokalnego.
 - Orientacyjna wycena zależna od wariantu i złożoności; serwer przelicza ją ponownie.
 - Wspólny lokalny serwer WSGI dla statycznego sklepu i API same-origin.
 - SQLite dla zapytań, walidacja wejścia, limity rozmiaru, ochrona Origin, throttling i brak publicznego odczytu zamówień.
@@ -22,7 +22,7 @@ Rozbudować fundament Astry do lokalnego, użytecznego środowiska do przyjmowan
 - Serwer jest lokalny i domyślnie nasłuchuje wyłącznie na `127.0.0.1`. Nie jest to hosting publiczny ani usługa 24/7.
 - Nie wykonujemy deployu, nie kupujemy domeny/hostingu i nie tworzymy płatnych kont.
 - Brak produkcyjnego logowania klientów i administratorów, publicznego panelu zamówień oraz multi-tenant isolation.
-- Referencyjne zdjęcia są podglądane lokalnie, ale nie są wysyłane ani przechowywane na serwerze.
+- Referencyjne zdjęcia PNG/JPEG/WebP do 5 MiB są zapisywane lokalnie poza statycznym web root; nie ma publicznego odczytu ani skanowania antywirusowego.
 - Brak płatności, automatycznych e-maili, automatycznego scrapingu, masowego kontaktu i automatycznej publikacji.
 - Generator tworzy bezpieczne statyczne strony/landing pages; nie jest jeszcze pełnym generatorem aplikacji full-stack z bazą, logowaniem i backendem.
 - Publiczne uruchomienie wymaga odrębnego projektu bezpieczeństwa: TLS, uwierzytelnianie, retencja/usuwanie danych, kopie zapasowe, monitoring, ochrona przed nadużyciami i przegląd prawny prywatności.
@@ -33,7 +33,7 @@ Rozbudować fundament Astry do lokalnego, użytecznego środowiska do przyjmowan
 2. Pełny zestaw testów po zakończeniu implementacji: jednostkowe, integracyjne, regresji, walidacji błędów, bezpieczeństwa i kompatybilności.
 3. CI dla wspieranych wersji Python i systemów zakończone sukcesem; Node syntax check; wheel/sdist smoke test; dependency audit.
 4. Weryfikacja statyczna i ręczna: uruchomienie lokalnego serwera, przejście formularza, zapis i odczyt zapytania w desktopie, konwersja do CRM, szkic oferty/kontaktu, wygenerowanie i kontrola paczki.
-5. Testy bezpieczeństwa: path traversal, XSS/HTML escaping, walidacja URL, rate limit, limity payloadu, brak publicznego endpointu odczytu, brak niezamierzonych połączeń zewnętrznych.
+5. Testy bezpieczeństwa: path traversal, XSS/HTML escaping, walidacja URL, rate limit, limity payloadu, brak publicznego endpointu odczytu zamówień/plików, walidacja sygnatur obrazów, limity uploadu, brak niezamierzonych połączeń zewnętrznych.
 6. Testy zasobów: rozmiar paczki, pamięć/CPU i zachowanie przy większej liczbie zapytań.
 7. Aktualizacja dokumentacji i raport z dowodami. Nieukończone lub niemożliwe do sprawdzenia elementy pozostają jawnie oznaczone.
 
