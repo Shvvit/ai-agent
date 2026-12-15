@@ -14,6 +14,8 @@ from pathlib import Path
 from typing import Any, Callable
 from urllib.parse import urlsplit
 
+from business.pricing import estimate_project
+
 
 SERVICES = {
     "website": {"landing", "business", "portfolio", "store"},
@@ -57,7 +59,9 @@ class OrderStore:
                     created_at TEXT NOT NULL,
                     lead_id TEXT,
                     complexity TEXT NOT NULL DEFAULT 'standard',
-                    requirements TEXT NOT NULL DEFAULT '{}'
+                    requirements TEXT NOT NULL DEFAULT '{}',
+                    estimate_min_minor INTEGER NOT NULL DEFAULT 0,
+                    estimate_max_minor INTEGER NOT NULL DEFAULT 0
                 )
             """)
             columns = {row["name"] for row in db.execute("PRAGMA table_info(order_requests)")}
@@ -67,6 +71,10 @@ class OrderStore:
                 db.execute("ALTER TABLE order_requests ADD COLUMN complexity TEXT NOT NULL DEFAULT 'standard'")
             if "requirements" not in columns:
                 db.execute("ALTER TABLE order_requests ADD COLUMN requirements TEXT NOT NULL DEFAULT '{}'")
+            if "estimate_min_minor" not in columns:
+                db.execute("ALTER TABLE order_requests ADD COLUMN estimate_min_minor INTEGER NOT NULL DEFAULT 0")
+            if "estimate_max_minor" not in columns:
+                db.execute("ALTER TABLE order_requests ADD COLUMN estimate_max_minor INTEGER NOT NULL DEFAULT 0")
             db.execute("CREATE INDEX IF NOT EXISTS idx_order_requests_created ON order_requests(created_at)")
             db.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_order_requests_lead ON order_requests(lead_id) WHERE lead_id IS NOT NULL")
         if os.name == "posix":
@@ -94,7 +102,7 @@ class OrderStore:
             raise ValueError("Limit musi należeć do zakresu 1–500.")
         with self._connection() as db:
             rows = db.execute(
-                """SELECT id,name,service,detail,style,status,created_at
+                """SELECT id,name,service,detail,style,status,created_at,complexity,estimate_min_minor,estimate_max_minor
                    FROM order_requests ORDER BY created_at DESC LIMIT ?""",
                 (limit,),
             ).fetchall()
@@ -129,11 +137,14 @@ class OrderStore:
         with self._connection() as db:
             db.execute(
                 """INSERT INTO order_requests
-                   (id,name,email,service,detail,style,description,created_at,complexity,requirements)
-                   VALUES (?,?,?,?,?,?,?,?,?,?)""",
+                   (id,name,email,service,detail,style,description,created_at,complexity,requirements,
+                    estimate_min_minor,estimate_max_minor)
+                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (identifier, payload["name"], payload["email"], payload["service"],
                  payload["detail"], payload["style"], payload["description"], created_at,
-                 payload["complexity"], json.dumps(payload["requirements"], ensure_ascii=False)),
+                 payload["complexity"], json.dumps(payload["requirements"], ensure_ascii=False),
+                 estimate_project(payload["service"], payload["detail"], payload["complexity"]).min_minor,
+                 estimate_project(payload["service"], payload["detail"], payload["complexity"]).max_minor),
             )
         return identifier
 
@@ -281,8 +292,10 @@ class OrderIntakeApp:
         except (OSError, sqlite3.Error):
             return self._response(start_response, "503 Service Unavailable", {"error": "Nie udało się zapisać zapytania. Spróbuj ponownie później."})
 
+        estimate = estimate_project(payload["service"], payload["detail"], payload["complexity"])
         return self._response(start_response, "201 Created", {
             "id": identifier,
             "status": "received",
             "message": "Zapytanie zostało zapisane. Odpowiemy po sprawdzeniu zakresu.",
+            "estimate": {"min_pln": estimate.min_pln, "max_pln": estimate.max_pln, "currency": "PLN"},
         })

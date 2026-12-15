@@ -112,7 +112,7 @@ class AstraDesktop:
 
         orders = ttk.Frame(self.tabs, padding=10)
         self.tabs.add(orders, text="Zapytania")
-        self.order_list = self._list_view(orders, ("klient", "usługa", "styl", "status", "data"), (180, 190, 110, 100, 180))
+        self.order_list = self._list_view(orders, ("klient", "usługa", "styl", "budżet", "status", "data"), (160, 170, 100, 120, 90, 160))
         ttk.Button(orders, text="Przenieś wybrane zapytanie do CRM", command=self.convert_order_to_lead).pack(anchor="w", pady=(10, 0))
 
         products = ttk.Frame(self.tabs, padding=10)
@@ -253,7 +253,9 @@ class AstraDesktop:
             return
         if not messagebox.askyesno("Przenieś do CRM", "Utworzyć lokalny lead na podstawie tego zapytania?"):
             return
-        need = f"{order['service']} / {order['detail']} — styl: {order['style']}, złożoność: {order.get('complexity', 'standard')}."
+        estimate_min = int(order.get("estimate_min_minor", 0)) // 100
+        estimate_max = int(order.get("estimate_max_minor", 0)) // 100
+        need = f"{order['service']} / {order['detail']} — styl: {order['style']}, złożoność: {order.get('complexity', 'standard')}, budżet orientacyjny: {estimate_min}–{estimate_max} PLN."
         try:
             requirements = json.loads(order.get("requirements", "{}"))
         except (TypeError, json.JSONDecodeError):
@@ -302,7 +304,7 @@ class AstraDesktop:
                 self.lead_list.insert("", "end", iid=lead["id"], values=(lead["company"], lead["status"], lead["need"], lead.get("source", "manual")))
             for order in self.order_store.list_recent(limit=100):
                 service = "{} / {}".format(order["service"], order["detail"])
-                self.order_list.insert("", "end", iid=order["id"], values=(order["name"], service, order["style"], order["status"], order["created_at"][:19]))
+                self.order_list.insert("", "end", iid=order["id"], values=(order["name"], service, order["style"], f"{int(order.get('estimate_min_minor', 0)) // 100}–{int(order.get('estimate_max_minor', 0)) // 100} zł", order["status"], order["created_at"][:19]))
             for product in self.business.list_products():
                 self.product_list.insert("", "end", values=(product["status"], product["title"], product["artifact_path"] or "—"))
         except Exception as exc:

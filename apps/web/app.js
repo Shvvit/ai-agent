@@ -152,8 +152,11 @@
       form.hidden = true;
       const panel = document.getElementById("success-panel");
       panel.querySelector("h3").textContent = "Zapytanie wysłane!";
+      const estimateText = result.estimate
+        ? " Orientacyjny przedział: " + result.estimate.min_pln + "–" + result.estimate.max_pln + " zł."
+        : "";
       document.getElementById("success-message").textContent =
-        result.message + " Numer zgłoszenia: " + result.id;
+        result.message + estimateText + " Numer zgłoszenia: " + result.id;
       panel.hidden = false;
     } catch (failure) {
       error.textContent = failure instanceof Error
