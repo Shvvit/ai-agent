@@ -154,3 +154,6 @@ Complete remote model connector with spending guard; managed computer access and
 
 
 - Stage 2 update: the static-site generator now supports four fixed visual themes (modern, elegant, bold, friendly), optional service cards, responsive layout, semantic sections and reduced-motion handling. All customer-supplied text is HTML-escaped; generated pages remain offline/static and must pass the existing HTML security/quality inspector before approval.
+
+
+- Stage 2 update: the customer configurator now asks category-specific questions (website pages/features, app users/workflow, automation tools/trigger) and captures a simple/standard/advanced complexity level. The API validates the service-specific schema and persists the answers with the order; desktop conversion includes these details in the CRM lead.

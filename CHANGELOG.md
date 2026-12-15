@@ -84,3 +84,5 @@
 - Added lead source tracking, desktop manual lead capture and locally saved outreach drafts that require a user-provided offer and are never sent automatically.
 
 - Expanded static website generation with four safe visual themes, optional service cards, responsive semantic layout and escaped customer content.
+
+- Expanded order configuration with service-specific requirements and complexity-based estimate bands, including server-side validation and CRM transfer.

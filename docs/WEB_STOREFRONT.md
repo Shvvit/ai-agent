@@ -8,10 +8,10 @@ Publiczna witryna Astry ma prezentować usługi cyfrowe i prowadzić klienta prz
 
 W `apps/web/` znajduje się responsywny, statyczny prototyp:
 - katalog: strona internetowa, aplikacja webowa, automatyzacja;
-- odrębne pytania i warianty zależne od kategorii;
+- odrębne pytania i warianty zależne od kategorii (podstrony/funkcje dla stron, użytkownicy/przepływ dla aplikacji, używane narzędzia/wyzwalacz dla automatyzacji);
 - cztery style podglądu: nowoczesny, elegancki, odważny i przyjazny;
 - lokalny podgląd pliku PNG/JPEG/WebP do 5 MiB; plik nie opuszcza przeglądarki;
-- orientacyjne widełki cenowe zależne od wybranej usługi i wariantu;
+- orientacyjne widełki cenowe zależne od usługi, wariantu i złożoności (prosty, standardowy, zaawansowany);
 - walidacja podstawowych pól kontaktowych;
 - układ mobilny, semantyczne sekcje i ograniczenie animacji dla `prefers-reduced-motion`.
 

@@ -28,7 +28,7 @@ Environment:
 
 `POST /api/orders`, `Content-Type: application/json`.
 
-Required fields: `name`, `email`, `service`, `detail`, `style`, `consent: true`. `description` is optional.
+Required fields: `name`, `email`, `service`, `detail`, `style`, `consent: true`. Optional fields: `description`, `complexity` (`simple`, `standard`, `advanced`) and a service-specific `requirements` object. Website fields are `pages` and `features`; app fields are `users` and `workflow`; automation fields are `current_tools` and `trigger`. Each requirement is limited to 500 characters.
 
 Allowed services/details:
 - `website`: `landing`, `business`, `portfolio`, `store`

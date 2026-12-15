@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import os
 import queue
 import threading
@@ -252,7 +253,14 @@ class AstraDesktop:
             return
         if not messagebox.askyesno("Przenieś do CRM", "Utworzyć lokalny lead na podstawie tego zapytania?"):
             return
-        need = f"{order['service']} / {order['detail']} — styl: {order['style']}."
+        need = f"{order['service']} / {order['detail']} — styl: {order['style']}, złożoność: {order.get('complexity', 'standard')}."
+        try:
+            requirements = json.loads(order.get("requirements", "{}"))
+        except (TypeError, json.JSONDecodeError):
+            requirements = {}
+        for key, value in requirements.items():
+            if value:
+                need += f"\n{key}: {value}"
         if order.get("description"):
             need += f"\nOpis: {order['description']}"
         try:
