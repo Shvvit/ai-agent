@@ -186,7 +186,7 @@ def test_private_directory_restore_rejects_windows_and_duplicate_paths(tmp_path)
 
     archive = tmp_path / "unsafe.zip"
     with zipfile.ZipFile(archive, "w") as stream:
-        stream.writestr(r"folder\escape.txt", b"bad")
+        stream.writestr("C:/escape.txt", b"bad")
     with pytest.raises(BackupError):
         restore_directory_backup(archive, tmp_path / "uploads")
 
