@@ -15,10 +15,11 @@ def _now() -> datetime:
 
 
 class PersistentScheduler:
-    """SQLite scheduler with cross-process leases and crash recovery.
+    """SQLite scheduler with renewable, token-fenced leases and at-least-once delivery.
 
-    Jobs are at-least-once: a worker crash may cause a retry after the lease expires.
-    Handlers should therefore be idempotent when they produce external side effects.
+    A worker crash leaves a lease that expires, after which another worker can retry.
+    Lease tokens prevent an expired worker from overwriting a newer worker's result.
+    Handlers must still be idempotent when they produce external side effects.
     """
 
     def __init__(self, path: str | Path = "data/astra.db", *, lease_seconds: int = 300) -> None:
@@ -27,6 +28,7 @@ class PersistentScheduler:
         self.path = Path(path).expanduser().resolve()
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.lease_seconds = lease_seconds
+        self.heartbeat_seconds = max(5, lease_seconds // 3)
         self._lock = threading.RLock()
         with self._connection() as db:
             db.execute("""CREATE TABLE IF NOT EXISTS scheduled_jobs(
@@ -37,6 +39,7 @@ class PersistentScheduler:
             columns = {row["name"] for row in db.execute("PRAGMA table_info(scheduled_jobs)")}
             for name, declaration in (
                 ("lease_until", "TEXT"),
+                ("lease_token", "TEXT"),
                 ("attempts", "INTEGER NOT NULL DEFAULT 0"),
                 ("last_started", "TEXT"),
             ):
@@ -71,8 +74,8 @@ class PersistentScheduler:
         with self._lock, self._connection() as db:
             db.execute(
                 """INSERT INTO scheduled_jobs
-                   (id,name,interval_seconds,payload_json,next_run,enabled,last_error,lease_until,attempts,last_started)
-                   VALUES (?,?,?,?,?,1,NULL,NULL,0,NULL)""",
+                   (id,name,interval_seconds,payload_json,next_run,enabled,last_error,lease_until,lease_token,attempts,last_started)
+                   VALUES (?,?,?,?,?,1,NULL,NULL,NULL,0,NULL)""",
                 (identifier, name.strip(), interval_seconds, encoded, due.isoformat()),
             )
         return identifier
@@ -83,20 +86,33 @@ class PersistentScheduler:
         return [dict(row) for row in rows]
 
     def set_enabled(self, job_id: str, enabled: bool) -> None:
+        if not isinstance(enabled, bool):
+            raise TypeError("enabled musi być wartością bool.")
         with self._lock, self._connection() as db:
-            cur = db.execute(
-                "UPDATE scheduled_jobs SET enabled=? WHERE id=?",
-                (int(bool(enabled)), job_id),
-            )
+            cur = db.execute("UPDATE scheduled_jobs SET enabled=? WHERE id=?", (int(enabled), job_id))
             if cur.rowcount != 1:
                 raise KeyError(job_id)
+
+    def _renew_lease(self, job_id: str, token: str, stop: threading.Event) -> None:
+        while not stop.wait(self.heartbeat_seconds):
+            try:
+                renewed_until = (_now() + timedelta(seconds=self.lease_seconds)).isoformat()
+                with self._connection() as db:
+                    cursor = db.execute(
+                        "UPDATE scheduled_jobs SET lease_until=? WHERE id=? AND lease_token=?",
+                        (renewed_until, job_id, token),
+                    )
+                if cursor.rowcount != 1:
+                    return
+            except sqlite3.Error:
+                # A transient database lock is retried on the next heartbeat. If the
+                # lease expires first, token fencing prevents stale completion writes.
+                continue
 
     def run_due(self, handlers: dict[str, Callable[[dict], None]], *, limit: int = 10) -> int:
         if not 1 <= limit <= 100:
             raise ValueError("limit musi wynosić 1–100.")
-        now = _now()
-        now_text = now.isoformat()
-        lease_until = (now + timedelta(seconds=self.lease_seconds)).isoformat()
+        now_text = _now().isoformat()
         claimed = []
         with self._lock, self._connection() as db:
             rows = db.execute(
@@ -110,36 +126,50 @@ class PersistentScheduler:
                 handler = handlers.get(row["name"])
                 if handler is None:
                     continue
+                token = str(uuid.uuid4())
+                lease_until = (_now() + timedelta(seconds=self.lease_seconds)).isoformat()
                 cursor = db.execute(
                     """UPDATE scheduled_jobs
-                       SET lease_until=?,attempts=attempts+1,last_started=?
+                       SET lease_until=?,lease_token=?,attempts=attempts+1,last_started=?
                        WHERE id=? AND enabled=1 AND next_run=?
                          AND (lease_until IS NULL OR lease_until<=?)""",
-                    (lease_until, now_text, row["id"], row["next_run"], now_text),
+                    (lease_until, token, now_text, row["id"], row["next_run"], now_text),
                 )
                 if cursor.rowcount == 1:
                     claimed.append((row["name"], json.loads(row["payload_json"]),
-                                    row["id"], row["interval_seconds"], int(row["attempts"]) + 1, handler))
+                                    row["id"], row["interval_seconds"], int(row["attempts"]) + 1,
+                                    token, handler))
         completed = 0
-        for name, payload, job_id, interval_seconds, attempt, handler in claimed:
+        for name, payload, job_id, interval_seconds, attempt, token, handler in claimed:
+            stop = threading.Event()
+            heartbeat = threading.Thread(
+                target=self._renew_lease, args=(job_id, token, stop),
+                name=f"astra-lease-{job_id[:8]}", daemon=True,
+            )
+            heartbeat.start()
             try:
                 handler(payload)
-                completed += 1
             except Exception as exc:
                 error = f"{type(exc).__name__}: handler failed; details omitted for credential safety"
                 retry_delay = min(3600, 30 * (2 ** min(attempt - 1, 7)))
                 next_run = (_now() + timedelta(seconds=retry_delay)).isoformat()
                 with self._lock, self._connection() as db:
                     db.execute(
-                        "UPDATE scheduled_jobs SET last_error=?,next_run=?,lease_until=NULL WHERE id=?",
-                        (error, next_run, job_id),
+                        """UPDATE scheduled_jobs SET last_error=?,next_run=?,lease_until=NULL,lease_token=NULL
+                           WHERE id=? AND lease_token=?""",
+                        (error, next_run, job_id, token),
                     )
             else:
                 next_run = (_now() + timedelta(seconds=interval_seconds)).isoformat()
                 with self._lock, self._connection() as db:
-                    db.execute(
-                        """UPDATE scheduled_jobs SET last_error=NULL,next_run=?,lease_until=NULL,attempts=0
-                           WHERE id=?""",
-                        (next_run, job_id),
+                    cursor = db.execute(
+                        """UPDATE scheduled_jobs SET last_error=NULL,next_run=?,lease_until=NULL,
+                           lease_token=NULL,attempts=0 WHERE id=? AND lease_token=?""",
+                        (next_run, job_id, token),
                     )
+                if cursor.rowcount == 1:
+                    completed += 1
+            finally:
+                stop.set()
+                heartbeat.join(timeout=min(2, self.heartbeat_seconds))
         return completed
