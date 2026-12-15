@@ -15,6 +15,7 @@
 - Fixed the audit tamper test to bypass SQL guards deliberately, so it tests hash-chain detection rather than expecting an ordinary UPDATE to succeed.
 - Scheduler no longer releases an active lease when a job is disabled; persistent handler errors omit raw exception messages to avoid leaking secrets.
 - Workspace file reads/writes are bounded to 2 MB by default; writes use atomic replacement.
+- CRM and product inputs now have explicit type/size bounds. CTA URL validation rejects malformed HTTPS URLs, embedded credentials and control characters.
 - Added local CRM lead tracking and product lifecycle.
 - Added static landing-page artifact generation with HTML escaping and safe CTA validation.
 - Added explicit approval before marking a product delivered.
