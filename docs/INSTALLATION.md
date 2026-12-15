@@ -55,6 +55,8 @@ The worker polls the shared SQLite job database and continues while its process 
 ## Local operations
 - `/status` — runtime/model status.
 - `/health` — basic CPU/RAM/disk metrics.
+- `/processes` — list up to 50 processes owned by the current OS account, without command-line or environment details.
+- `/process-stop <pid>` — request graceful termination after exact `STOP` confirmation; only same-user processes are eligible, and force-kill is never used.
 - `/budget` — local monthly model reservation ledger.
 - `/audit` — verify the local audit hash chain.
 - `/backup` — create an integrity-checked SQLite backup under `backups/`.
