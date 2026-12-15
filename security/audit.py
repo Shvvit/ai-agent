@@ -137,39 +137,41 @@ class AuditLog:
             return int(cursor.lastrowid)
 
     def verify(self) -> tuple[bool, int, str | None]:
-        """Return (valid, checked_events, failure_reason)."""
+        """Stream the hash chain with constant row memory; return validity and checked count."""
         with self._lock, self._connection() as db:
-            rows = db.execute(
-                """SELECT sequence,created_at,actor,action,details_json,previous_hash,event_hash
-                   FROM audit_events ORDER BY sequence"""
-            ).fetchall()
-            # Read the AUTOINCREMENT watermark in the same transaction so a
-            # concurrent append cannot produce a false tamper alarm.
             sequence_row = db.execute(
                 "SELECT seq FROM sqlite_sequence WHERE name='audit_events'"
             ).fetchone()
-        recorded_high_watermark = int(sequence_row[0]) if sequence_row else 0
-        visible_high_watermark = int(rows[-1][0]) if rows else 0
-        if recorded_high_watermark != visible_high_watermark:
-            return False, len(rows), "Wykryto usunięcie końcowych zdarzeń audytu."
+            recorded_high_watermark = int(sequence_row[0]) if sequence_row else 0
+            cursor = db.execute(
+                """SELECT sequence,created_at,actor,action,details_json,previous_hash,event_hash
+                   FROM audit_events ORDER BY sequence"""
+            )
+            previous = _GENESIS
+            expected_sequence = 1
+            checked = 0
+            while True:
+                row = cursor.fetchone()
+                if row is None:
+                    break
+                sequence, created, actor, action, details_json, prev_hash, stored_hash = row
+                if sequence != expected_sequence:
+                    return False, checked, f"Brak ciągłości sekwencji przy {sequence}."
+                if prev_hash != previous:
+                    return False, checked, f"Nieprawidłowy łańcuch przy zdarzeniu {sequence}."
+                try:
+                    details = json.loads(details_json)
+                    event = {"created_at": created, "actor": actor, "action": action,
+                             "details": details, "previous_hash": prev_hash}
+                    calculated = hashlib.sha256(_canonical(event).encode("utf-8")).hexdigest()
+                except (TypeError, ValueError):
+                    return False, checked, f"Nieprawidłowe dane zdarzenia {sequence}."
+                if calculated != stored_hash:
+                    return False, checked, f"Uszkodzony hash zdarzenia {sequence}."
+                previous = stored_hash
+                expected_sequence += 1
+                checked += 1
 
-        previous = _GENESIS
-        expected_sequence = 1
-        for row in rows:
-            sequence, created, actor, action, details_json, prev_hash, stored_hash = row
-            if sequence != expected_sequence:
-                return False, expected_sequence - 1, f"Brak ciągłości sekwencji przy {sequence}."
-            if prev_hash != previous:
-                return False, expected_sequence - 1, f"Nieprawidłowy łańcuch przy zdarzeniu {sequence}."
-            try:
-                details = json.loads(details_json)
-                event = {"created_at": created, "actor": actor, "action": action,
-                         "details": details, "previous_hash": prev_hash}
-                calculated = hashlib.sha256(_canonical(event).encode("utf-8")).hexdigest()
-            except (TypeError, ValueError):
-                return False, expected_sequence - 1, f"Nieprawidłowe dane zdarzenia {sequence}."
-            if calculated != stored_hash:
-                return False, expected_sequence - 1, f"Uszkodzony hash zdarzenia {sequence}."
-            previous = stored_hash
-            expected_sequence += 1
-        return True, len(rows), None
+        if recorded_high_watermark != checked:
+            return False, checked, "Wykryto usunięcie końcowych zdarzeń audytu."
+        return True, checked, None
