@@ -9,6 +9,12 @@ on:
 permissions:
   contents: read
 
+# Keep one active matrix running. GitHub retains only the newest pending run
+# for this group, preventing rapid commits from building an unbounded queue.
+# Do not cancel an in-progress matrix: all six OS/Python combinations must finish.
+concurrency:
+  group: astra-tests-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   test:

@@ -2,6 +2,8 @@
 
 ## Unreleased — integrated Stage 1 development
 
+- Added CI concurrency control for the shared working branch: one matrix run remains active while GitHub retains only the newest pending run. In-progress matrices are not cancelled, all six OS/Python combinations remain enabled, and redundant queued runs no longer accumulate indefinitely.
+
 - Added a local customer handover ZIP for QA-approved products. The package includes the HTML artifact, handover instructions and a JSON integrity/QA manifest; it rechecks the QA fingerprint, applies size bounds, writes atomically and never uploads or publishes the package.
 
 - Hardened SQLite backup and restore URI handling by generating percent-escaped file URIs from resolved paths. Filenames containing spaces, question marks, fragments or percent signs can no longer be misinterpreted as SQLite URI options.

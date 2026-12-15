@@ -1,6 +1,6 @@
 # Astra AI — Project State
 
-Updated: 2026-12-15 (task lifecycle, resource enforcement and release hardening)
+Updated: 2026-12-15 (CI queue control)
 
 ## Repository rules
 - Repository: `Shvvit/ai-agent`.
@@ -64,23 +64,20 @@ Complete remote model connector with spending guard; managed computer access and
 - Backup restore drills, off-device backup configuration, adversarial security, fault injection, quantitative resource benchmarks and actual user-PC runtime verification remain outstanding.
 - The complete Stage 1 scope still requires full managed-computer functionality and real-world integration validation. Do not mark Stage 1 complete or start Stage 2 until these limits are implemented and verified or explicitly resolved by the user.
 
-
 ## Release and installer tooling
 - Added `.github/workflows/release.yml`: explicit `v*` tags trigger the full Ubuntu/Windows/macOS × Python 3.12/3.13 verification matrix; only after all six jobs pass does the workflow build wheel/sdist, generate SHA256SUMS and publish a GitHub Release.
 - Added `scripts/install.ps1` and `scripts/install.sh` for Python 3.12/3.13. Both retrieve a wheel from a selected release, verify SHA-256 against the release checksum asset, create an isolated virtual environment and install without administrator privileges.
 - Added `docs/RELEASING.md`. No Astra version tag has been created and no release has been published. The existing `desktop-latest` release is an older WlasneAI executable and is not an Astra installer.
 - Commit `5ddbaa72ac370f86a93531b623d922e4e93592f5` adds this tooling. CI run #551 (`49611291885`) was queued at the time of this update; installer scripts and release workflow have not yet been executed by CI.
 
-
 ## Verification update — 2026-12-15
-- Current working branch head: `ce22390e6f7eaef1ac307c48c122342789f9c78d`.
+- Current working branch head before this CI queue fix: `e17e68fbd60a33183fc168720ebb950ea3818f77`.
 - Added fail-closed `SecurityPolicy` primitives for workspace path resolution and opt-in HTTPS navigation with exact/subdomain allowlisting. It rejects non-HTTPS URLs, embedded credentials, non-default ports, query/fragment URLs, localhost, non-public IPs and unlisted hosts.
 - Added `BrowserPolicy` as a destination validator only. It is NOT browser automation: no real browser driver, page interaction, form filling, or prompt-injection isolation is implemented by this addition.
 - Added least-privilege sandbox capability declarations and validated bounded resource-limit configuration. These types describe and validate policy; OS enforcement still depends on the Linux bubblewrap/prlimit executor.
 - Added a compatibility `ProcessManager` name delegating to the existing approval-gated `ManagedComputer`; it does not add process capabilities.
 - Added `tests/test_stage1_policy.py` for disabled-by-default networking, allowlist boundaries, unsafe URL rejection, least-privilege permissions and resource-limit validation.
-- The current head has not yet received a completed GitHub Actions run. Historical run #547 success applies only to its own earlier commit and is not evidence for the current branch head.
-- Local runtime tests have not been run in this environment; the repository is being changed through GitHub APIs and is not cloned in an executable local workspace.
+- Current head before the queue fix did not yet have a completed GitHub Actions run. Local runtime tests have not been run in this environment; the repository is being changed through GitHub APIs and is not cloned in an executable local workspace.
 
 ## Remaining Stage 1 blockers
 - BrowserPolicy validates destinations only; a real browser automation layer with isolated page execution, strict redirect/DNS/IP revalidation, action approval and prompt-injection-resistant separation is still required.
@@ -90,7 +87,6 @@ Complete remote model connector with spending guard; managed computer access and
 - No stable Astra release exists. Release workflow and installer behavior still require successful CI execution and installation tests on all supported operating systems.
 - No real user-PC installation, upgrade, uninstall, restore drill, quantitative resource benchmark or adversarial security test has been completed.
 
-
 ## Additional security and runtime primitives — 2026-12-15
 - Added `CommandGuard`, which validates argv arrays against an explicit executable allowlist and rejects shell interpreters and shell metacharacters. It validates commands only; it does not spawn processes.
 - Added `SandboxEnvironment`, which constructs a minimal environment rather than inheriting the host environment, omitting API credentials and allowing only bounded `ASTRA_JOB_*` custom variables.
@@ -98,9 +94,8 @@ Complete remote model connector with spending guard; managed computer access and
 - Added a deny-by-default `PermissionManager` facade over action-bound, expiring, single-use approvals.
 - Added `EnvironmentSecretProvider` for read-only environment secret resolution; `RemoteModelClient` now uses it instead of reading provider keys directly. No secret is persisted.
 - Added regression tests in `tests/test_sandbox_primitives.py` and `tests/test_secrets.py`.
-- CI workflow concurrency cancellation was removed because repeated pushes were cancelling the six-platform matrix before completion. New runs should be allowed to finish; current-head full matrix result is still pending.
+- Previous queue configuration had no concurrency group, so rapid commits could accumulate redundant runs. The new `astra-tests-${{ github.ref }}` group permits one active run and only the newest pending run; `cancel-in-progress: false` deliberately protects an active six-job matrix from cancellation. This limits backlog without disabling any OS/Python combination.
 - Security boundary note: URL allowlisting alone does not defend against DNS rebinding or redirects to private IPs. Since no real browser transport is implemented, the current BrowserPolicy only validates destinations and must not be treated as an SSRF-safe browser driver.
-
 
 ## Task lifecycle and resource enforcement — 2026-12-15
 - Added `core.task_manager.TaskManager`: bounded JSON task creation, list/get, atomic claim, pause/resume/cancel/retry and interrupted-task recovery. Task payloads are never executed by this manager; execution stays in the separately permissioned worker/agent path.
@@ -109,8 +104,5 @@ Complete remote model connector with spending guard; managed computer access and
 - Added runtime-command construction tests proving the configured resource values reach `prlimit`, plus validation tests for malformed limits.
 - Hardened install failure behavior: Linux/macOS installer removes a partially created virtual environment on failure; Windows installer does the same. Uninstall PowerShell syntax is now checked in CI as well as install PowerShell syntax.
 - Release workflow now validates an existing version tag before publication; only stable semantic version tags `vMAJOR.MINOR.PATCH` are accepted. It does not create missing tags automatically.
-- CI run #573 (run ID `49615017148`) for commit `c2f17c732f513f8c98e1e769a97108677263c30c`: Ubuntu Python 3.12 and 3.13 passed all 274 tests, compile checks, shell installer syntax checks and dependency audit; Windows Python 3.12 and 3.13 completed successfully, including PowerShell parser validation. Both macOS jobs were still queued at the time of this update. This is 4/6 jobs, not a full matrix pass.
-- A later release-workflow-only tag-regex correction is present on the branch after the #573 tested commit; it has not yet been covered by that run.
-- No local runtime test has been executed in this assistant environment; CI is the available runtime evidence. No installer has yet been executed on a user's machine and no Astra release has been published.
-
+- CI run #573 (run ID `49615017148`) for commit `c2f17c732f513f8c98e1e769a97108677263c30c`: Ubuntu Python 3.12 and 3.13 passed all 274 tests, Windows Python 3.12 and 3.13 completed successfully, while macOS was still queued at the time. This was not a full matrix pass.
 - Added `scripts/ci_package_smoke.py` and a six-platform CI step to build wheel/sdist, install the wheel into a fresh isolated virtual environment, start the installed CLI and worker entry points, and verify uninstall. This verifies package build/install behavior in CI; it does not yet test the interactive shell uninstallers or in-place upgrades.
