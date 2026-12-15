@@ -210,3 +210,5 @@ Complete remote model connector with spending guard; managed computer access and
 - Stage 2 update: the desktop CRM now supports an explicit lead status/note editor. Status values are constrained to the five supported pipeline states; updates are written to the persistent activity timeline and the desktop refreshes after saving. Controller tests cover valid and invalid status submissions.
 
 - Stage 2 update: CRM leads now support persistent tasks with optional timezone-aware ISO 8601 deadlines normalized to UTC. Tasks have open/done/cancelled states, create/update activity events and are manageable from the desktop CRM; no external reminders are sent.
+
+- Stage 2 update: CRM lead tasks are persisted per lead, support optional timezone-aware ISO 8601 deadlines normalized to UTC, bounded descriptions and open/done/cancelled states. Desktop and CLI can create/list/update tasks; task changes append activity events. Validation and regression coverage include malformed status types, control characters, naive timestamps and missing leads.
