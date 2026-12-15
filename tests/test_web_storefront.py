@@ -1,0 +1,65 @@
+from pathlib import Path
+import re
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+WEB = ROOT / "apps" / "web"
+
+
+class StorefrontTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.html = (WEB / "index.html").read_text(encoding="utf-8")
+        cls.css = (WEB / "styles.css").read_text(encoding="utf-8")
+        cls.js = (WEB / "app.js").read_text(encoding="utf-8")
+
+    def test_assets_exist_and_are_linked_locally(self):
+        self.assertIn('href="/styles.css"', self.html)
+        self.assertIn('src="/app.js"', self.html)
+        self.assertTrue((WEB / "styles.css").is_file())
+        self.assertTrue((WEB / "app.js").is_file())
+
+    def test_service_catalog_and_questionnaire_exist(self):
+        for service in ("website", "app", "automation"):
+            self.assertIn(f'data-service="{service}"', self.html)
+            self.assertIn(f'value="{service}"', self.html)
+        self.assertIn('id="order-form"', self.html)
+        self.assertIn('id="service-options"', self.html)
+
+    def test_multiple_design_styles_and_preview_exist(self):
+        for style in ("modern", "elegant", "bold", "friendly"):
+            self.assertIn(f'data-style="{style}"', self.html)
+        self.assertIn('id="style-preview"', self.html)
+        self.assertIn("data-style=elegant", self.css)
+        self.assertIn("data-style=bold", self.css)
+        self.assertIn("data-style=friendly", self.css)
+
+    def test_reference_image_is_local_preview_only(self):
+        self.assertIn('accept="image/png,image/jpeg,image/webp"', self.html)
+        self.assertIn("URL.createObjectURL(file)", self.js)
+        self.assertIn("URL.revokeObjectURL(imageUrl)", self.js)
+        self.assertIn("file.size > 5 * 1024 * 1024", self.js)
+        self.assertIn("Nie jest wysyłany na serwer", self.html)
+
+    def test_demo_does_not_collect_or_send_orders(self):
+        self.assertIn("Formularz nie wysyła danych", self.html)
+        self.assertNotRegex(self.js, r"\b(fetch|XMLHttpRequest|sendBeacon)\s*\(")
+        self.assertNotIn("checkout", self.html.lower())
+        self.assertIn("nie przyjmuje płatności", self.html)
+
+    def test_form_has_basic_client_validation(self):
+        self.assertIn('type="email"', self.html)
+        self.assertIn('id="privacy-consent"', self.html)
+        self.assertIn("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$", self.js)
+
+    def test_responsive_and_accessibility_basics(self):
+        self.assertIn('name="viewport"', self.html)
+        self.assertIn('lang="pl"', self.html)
+        self.assertIn('aria-live="polite"', self.html)
+        self.assertRegex(self.css, r"@media\s*\(max-width:\s*560px\)")
+        self.assertIn("prefers-reduced-motion", self.css)
+
+
+if __name__ == "__main__":
+    unittest.main()
