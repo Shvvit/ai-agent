@@ -10,6 +10,11 @@
 - Added regression tests proving syntax validation does not execute generated code.
 - Added CRM-linked proposal drafts with scope, deliverables, price, currency and expiry; drafts remain local and require manual review and sending.
 - Added proposal validation and workspace-confinement tests.
+- Added a deterministic offline end-to-end integration test spanning worker, task engine, workspace, CRM/proposals, product delivery, audit and backup/restore.
+- Hardened audit redaction for common key-name variants and bounded nested payload sizes.
+- Fixed the audit tamper test to bypass SQL guards deliberately, so it tests hash-chain detection rather than expecting an ordinary UPDATE to succeed.
+- Scheduler no longer releases an active lease when a job is disabled; persistent handler errors omit raw exception messages to avoid leaking secrets.
+- Workspace file reads/writes are bounded to 2 MB by default; writes use atomic replacement.
 - Added local CRM lead tracking and product lifecycle.
 - Added static landing-page artifact generation with HTML escaping and safe CTA validation.
 - Added explicit approval before marking a product delivered.
