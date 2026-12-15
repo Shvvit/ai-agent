@@ -165,3 +165,12 @@ Complete remote model connector with spending guard; managed computer access and
 
 - Stage 2 update: local quote requests now have guarded lifecycle transitions (`new → reviewed → proposal → won`, or `lost`). The desktop operator can advance or close a selected request; terminal states cannot be advanced.
 - Stage 2 update: the local WSGI server now serves the storefront and order API from the same origin. Static paths are allowlisted, traversal is rejected, and storefront responses include CSP and browser security headers. Google Fonts import was removed so the storefront works without external font requests.
+
+
+## Stage 2 — scope and acceptance
+- Stage 2 is in progress. The implementation is intentionally being delivered as one integrated stage on `work/pc-first-no-model`.
+- Current implementation includes: same-origin local storefront/API; service-specific requirements and complexity; server-side non-binding pricing; SQLite request storage and lifecycle; desktop request-to-CRM conversion; source-tracked manual leads; review-only outreach and proposal drafts; four-theme static website generation; automated HTML QA and delivery ZIP; static asset packaging.
+- The storefront is served locally by `py -3.12 -m api.server` at `http://127.0.0.1:8765/`. It is not public hosting and is not 24/7.
+- Stage 2 is NOT complete. Final full test suite is intentionally reserved until the implementation scope is finished. CI runs triggered by intermediate commits are not accepted as the final stage verification.
+- Remaining stage work: finish integrated code review and missing tests, verify package contents and cross-platform CI, browser flow and desktop workflow, fault/security checks, and resource checks. Production cloud hosting, customer/admin authentication, image upload, payments, full-stack app generation and outbound communications remain excluded or require a separately approved follow-up.
+- See `docs/STAGE2_ACCEPTANCE.md` for the acceptance checklist and explicit non-goals.

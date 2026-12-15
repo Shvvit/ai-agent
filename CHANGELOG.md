@@ -93,3 +93,5 @@
 
 - Added guarded quote request status transitions and combined same-origin storefront/API development server with allowlisted static assets and CSP headers.
 - Removed the external Google Fonts import; the storefront now uses system fonts and makes no required third-party asset requests.
+
+- Added Stage 2 scope and acceptance criteria, including explicit local-only limitations and customer-acquisition workflow.
