@@ -54,6 +54,6 @@ def test_restore_refuses_target_with_sqlite_sidecars(tmp_path):
     with pytest.raises(BackupError, match="sidecar"):
         restore_backup(backup, target)
 
+    assert sidecar.read_bytes() == b"uncheckpointed state"
     with closing(sqlite3.connect(target)) as db:
         assert db.execute("SELECT value FROM sample").fetchone()[0] == "live"
-    assert sidecar.read_bytes() == b"uncheckpointed state"
