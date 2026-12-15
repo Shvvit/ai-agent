@@ -34,3 +34,20 @@ def test_budget_settle_rejects_invalid_reservation_identifier(tmp_path, reservat
     ledger = BudgetLedger(tmp_path / "astra.db")
     with pytest.raises(ValueError):
         ledger.settle(reservation_id)
+
+
+@pytest.mark.parametrize("limit", [True, False, None, 1.5, "x" * 65, "NaN", "Infinity", "0", "-1", "1000000000.01"])
+def test_budget_constructor_rejects_invalid_or_unbounded_monthly_limit(tmp_path, limit):
+    with pytest.raises(ValueError):
+        BudgetLedger(tmp_path / "astra.db", monthly_limit_pln=limit)
+
+
+def test_budget_constructor_accepts_bounded_decimal_limit(tmp_path):
+    ledger = BudgetLedger(tmp_path / "astra.db", monthly_limit_pln="1000000000")
+    assert ledger.status()["limit_pln"] == "1000000000"
+
+
+def test_budget_reserve_rejects_amount_above_limit_before_integer_conversion(tmp_path):
+    ledger = BudgetLedger(tmp_path / "astra.db", monthly_limit_pln="30")
+    with pytest.raises(Exception, match="limit"):
+        ledger.reserve(Decimal("1e100000"))
