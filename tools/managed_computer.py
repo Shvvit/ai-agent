@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import getpass
 import math
 import os
 from dataclasses import dataclass
@@ -31,10 +30,19 @@ _PROTECTED_NAMES = {
 }
 
 
+def _current_username() -> str:
+    try:
+        username = psutil.Process(os.getpid()).username()
+    except (psutil.AccessDenied, psutil.NoSuchProcess, psutil.ZombieProcess) as exc:
+        raise PermissionError("Nie można bezpiecznie ustalić konta bieżącego procesu.") from exc
+    if not isinstance(username, str) or not username.strip():
+        raise PermissionError("System nie zwrócił konta bieżącego procesu.")
+    return username
+
+
 def _same_user(process_username: str, current_username: str) -> bool:
-    def normalize(value: str) -> str:
-        return value.rsplit(chr(92), 1)[-1].rsplit("/", 1)[-1].casefold()
-    return normalize(process_username) == normalize(current_username)
+    # Preserve Windows domain/realm: DOMAIN_A\\user must not match DOMAIN_B\\user.
+    return process_username.strip().casefold() == current_username.strip().casefold()
 
 
 class ManagedComputer:
@@ -53,7 +61,7 @@ class ManagedComputer:
     def list_processes(self, limit: int = 50) -> list[ProcessInfo]:
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 200:
             raise ValueError("Limit procesów musi mieścić się w zakresie 1–200.")
-        current_user = getpass.getuser()
+        current_user = _current_username()
         items: list[ProcessInfo] = []
         for proc in psutil.process_iter(["pid", "name", "username", "create_time", "memory_percent"]):
             try:
@@ -82,7 +90,7 @@ class ManagedComputer:
         try:
             process = psutil.Process(pid)
             username = process.username()
-            if not isinstance(username, str) or not username or not _same_user(username, getpass.getuser()):
+            if not isinstance(username, str) or not username or not _same_user(username, _current_username()):
                 raise PermissionError("Dostęp jest ograniczony do procesów bieżącego użytkownika.")
             created = float(process.create_time())
             memory = float(process.memory_percent())
