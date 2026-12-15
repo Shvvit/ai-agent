@@ -6,7 +6,9 @@ from urllib.parse import urlparse
 
 
 _MAX_HTML_BYTES = 2 * 1024 * 1024
-_FORBIDDEN_TAGS = {"script", "iframe", "object", "embed", "base"}
+_FORBIDDEN_TAGS = {"script", "iframe", "object", "embed", "base", "applet"}
+_URL_ATTRIBUTES = {"href", "src", "action", "formaction", "xlink:href", "poster"}
+_VOID_TAGS = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}
 
 
 class _StaticHTMLInspector(HTMLParser):
@@ -19,34 +21,19 @@ class _StaticHTMLInspector(HTMLParser):
         self.failures: list[str] = []
         self.links = 0
         self.has_viewport = False
-
-    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        tag = tag.lower()
-        self.tags[tag] = self.tags.get(tag, 0) + 1
-        values = {key.lower(): value for key, value in attrs}
-        if tag in _FORBIDDEN_TAGS:
-            self.failures.append(f"forbidden element: <{tag}>")
-        for key in values:
-            if key.lower().startswith("on"):
-                self.failures.append(f"inline event handler: {key}")
-        if tag == "meta" and (values.get("name") or "").lower() == "viewport":
-            self.has_viewport = True
-        if tag == "a":
-            self.links += 1
-            href = values.get("href")
-            if not isinstance(href, str) or not href:
-                self.failures.append("anchor without href")
-            elif not (href.startswith("#") or self._safe_https(href)):
-                self.failures.append("unsafe anchor destination")
-        if tag == "title":
-            self._capture = "title"
-        elif tag == "h1":
-            self._capture = "h1"
+        self.has_charset = False
+        self.has_language = False
+        self.ids: set[str] = set()
+        self.heading_levels: list[int] = []
 
     @staticmethod
-    def _safe_https(value: str) -> bool:
+    def _safe_url(value: str, *, allow_anchor: bool = False) -> bool:
+        if not value or any(ord(char) < 32 for char in value):
+            return False
         try:
-            parsed = urlparse(value)
+            parsed = urlparse(value.strip())
+            if allow_anchor and parsed.scheme == "" and parsed.netloc == "" and value.startswith("#"):
+                return True
             return (
                 parsed.scheme.lower() == "https"
                 and bool(parsed.hostname)
@@ -55,6 +42,65 @@ class _StaticHTMLInspector(HTMLParser):
             )
         except ValueError:
             return False
+
+    def _inspect_attrs(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        values: dict[str, str | None] = {}
+        for key, value in attrs:
+            normalized = key.lower()
+            if normalized in values:
+                self.failures.append(f"duplicate attribute: {normalized}")
+            values[normalized] = value
+            if normalized.startswith("on"):
+                self.failures.append(f"inline event handler: {normalized}")
+            if normalized in _URL_ATTRIBUTES:
+                allow_anchor = tag == "a" and normalized == "href"
+                if not isinstance(value, str) or not self._safe_url(value, allow_anchor=allow_anchor):
+                    self.failures.append(f"unsafe URL attribute: {normalized}")
+            if normalized == "style" and isinstance(value, str):
+                lowered = value.lower().replace(" ", "")
+                if "url(" in lowered or "@import" in lowered or "expression(" in lowered:
+                    self.failures.append("unsafe inline CSS URL or expression")
+        if tag == "meta":
+            name = (values.get("name") or "").lower()
+            equiv = (values.get("http-equiv") or "").lower()
+            if name == "viewport":
+                self.has_viewport = True
+            if equiv == "refresh":
+                self.failures.append("meta refresh is not allowed")
+            if values.get("charset"):
+                self.has_charset = True
+        if tag == "html" and isinstance(values.get("lang"), str) and values["lang"].strip():
+            self.has_language = True
+        identifier = values.get("id")
+        if isinstance(identifier, str) and identifier:
+            if identifier in self.ids:
+                self.failures.append("duplicate element id")
+            self.ids.add(identifier)
+        if tag == "img" and not isinstance(values.get("alt"), str):
+            self.failures.append("image is missing alt text")
+        if tag == "a":
+            self.links += 1
+            if (values.get("target") or "").lower() == "_blank":
+                rel = set((values.get("rel") or "").lower().split())
+                if not {"noopener", "noreferrer"}.issubset(rel):
+                    self.failures.append("target=_blank requires rel=noopener noreferrer")
+        if tag in {"h1", "h2", "h3", "h4", "h5", "h6"}:
+            self.heading_levels.append(int(tag[1]))
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        tag = tag.lower()
+        self.tags[tag] = self.tags.get(tag, 0) + 1
+        if tag in _FORBIDDEN_TAGS:
+            self.failures.append(f"forbidden element: <{tag}>")
+        self._inspect_attrs(tag, attrs)
+        if tag == "title":
+            self._capture = "title"
+        elif tag == "h1":
+            self._capture = "h1"
+
+    def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        self.handle_starttag(tag, attrs)
+        self.handle_endtag(tag)
 
     def handle_endtag(self, tag: str) -> None:
         if tag.lower() == self._capture:
@@ -68,7 +114,7 @@ class _StaticHTMLInspector(HTMLParser):
 
 
 def inspect_static_html(path: str | Path) -> dict[str, object]:
-    """Run deterministic safety and structure checks on a generated static HTML artifact."""
+    """Run bounded deterministic structure, accessibility and active-content checks."""
     target = Path(path)
     failures: list[str] = []
     passed: list[str] = []
@@ -78,8 +124,7 @@ def inspect_static_html(path: str | Path) -> dict[str, object]:
         size = target.stat().st_size
         if size <= 0 or size > _MAX_HTML_BYTES:
             return {"passed": False, "passed_checks": [], "failures": ["artifact size is outside allowed bounds"]}
-        raw = target.read_bytes()
-        source = raw.decode("utf-8")
+        source = target.read_bytes().decode("utf-8")
     except (OSError, UnicodeDecodeError):
         return {"passed": False, "passed_checks": [], "failures": ["artifact cannot be read as UTF-8"]}
     if not source.lstrip().lower().startswith("<!doctype html>"):
@@ -92,11 +137,10 @@ def inspect_static_html(path: str | Path) -> dict[str, object]:
         parser.close()
     except Exception:
         failures.append("HTML parser rejected the document")
-    required = ("html", "head", "body", "main", "h1", "title")
-    for tag in required:
+    for tag in ("html", "head", "body", "main", "h1", "title"):
         if parser.tags.get(tag, 0) < 1:
             failures.append(f"missing <{tag}> element")
-    if parser.tags.get("html") and parser.tags.get("head") and parser.tags.get("body") and parser.tags.get("main"):
+    if all(parser.tags.get(tag, 0) for tag in ("html", "head", "body", "main")):
         passed.append("document landmarks")
     if "".join(parser.title_text).strip() and "".join(parser.h1_text).strip():
         passed.append("non-empty title and primary heading")
@@ -106,11 +150,23 @@ def inspect_static_html(path: str | Path) -> dict[str, object]:
         passed.append("responsive viewport metadata")
     else:
         failures.append("missing responsive viewport metadata")
-    failures.extend(parser.failures)
+    if parser.has_charset:
+        passed.append("character encoding metadata")
+    else:
+        failures.append("missing character encoding metadata")
+    if parser.has_language:
+        passed.append("document language")
+    else:
+        failures.append("missing document language")
+    if parser.heading_levels and parser.heading_levels[0] != 1:
+        failures.append("heading hierarchy must start with h1")
+    if any(right - left > 1 for left, right in zip(parser.heading_levels, parser.heading_levels[1:])):
+        failures.append("heading hierarchy skips a level")
     if parser.links:
         passed.append("links present")
     else:
         failures.append("no call-to-action or navigation links found")
+    failures.extend(parser.failures)
     if not parser.failures:
-        passed.append("no active-content or unsafe-link patterns detected")
+        passed.append("no active-content or unsafe URL patterns detected")
     return {"passed": not failures, "passed_checks": passed, "failures": failures}
