@@ -33,6 +33,9 @@ class _StaticHTMLInspector(HTMLParser):
             return False
         try:
             parsed = urlparse(value.strip())
+            _ = parsed.port
+            if "\\" in value or any(char.isspace() for char in value):
+                return False
             if allow_anchor and parsed.scheme == "" and parsed.netloc == "" and value.startswith("#"):
                 return True
             return (
@@ -62,8 +65,8 @@ class _StaticHTMLInspector(HTMLParser):
                 if not isinstance(value, str) or not self._safe_url(value, allow_anchor=allow_anchor):
                     self.failures.append(f"unsafe URL attribute: {normalized}")
             if normalized == "style" and isinstance(value, str):
-                lowered = value.lower().replace(" ", "")
-                if "url(" in lowered or "@import" in lowered or "expression(" in lowered:
+                lowered = "".join(value.lower().split())
+                if "\\" in value or "url(" in lowered or "@import" in lowered or "expression(" in lowered:
                     self.failures.append("unsafe inline CSS URL or expression")
         if tag == "meta":
             name = (values.get("name") or "").lower()
@@ -117,8 +120,8 @@ class _StaticHTMLInspector(HTMLParser):
 
     def handle_data(self, data: str) -> None:
         if self._in_style:
-            lowered = data.lower().replace(" ", "")
-            if any(pattern in lowered for pattern in ("url(", "@import", "expression(", "behavior:", "-moz-binding")):
+            lowered = "".join(data.lower().split())
+            if "\\" in data or any(pattern in lowered for pattern in ("url(", "@import", "expression(", "behavior:", "-moz-binding")):
                 self.failures.append("unsafe CSS in style element")
         if self._capture == "title":
             self.title_text.append(data)
