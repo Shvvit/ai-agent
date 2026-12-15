@@ -63,7 +63,7 @@ The desktop app can advance a request through `new → reviewed → proposal →
 
 
 ## Local backup of private reference uploads
-The CLI `/backup` command creates a separate `order-uploads-<timestamp>.zip` beside the order database snapshot. It rejects symlinks and special files, enforces per-file/count/total-size limits, verifies the ZIP CRC and relative archive paths, and publishes the archive atomically. Keep this archive private because it may contain customer-provided reference images. Database restore does not automatically extract this ZIP; restore files manually into the configured `order_uploads` directory while all Astra processes are stopped.
+The CLI `/backup` command creates a separate `order-uploads-<timestamp>.zip` beside the order database snapshot. It rejects symlinks and special files, enforces per-file/count/total-size limits, verifies the ZIP CRC and relative archive paths, and publishes the archive atomically. Keep this archive private because it may contain customer-provided reference images. Restore the archive with `storage.backup.restore_directory_backup` while all Astra processes are stopped. The helper validates paths and file types, rejects symlinks and duplicate entries, applies strict size/count limits, extracts into a staging directory and atomically swaps the destination while preserving the previous directory if the swap fails.
 
 
 The desktop-owned local storefront supports IPv4 loopback and IPv6 loopback (`::1`). It selects the matching socket family and continues to reject public/wildcard addresses.
