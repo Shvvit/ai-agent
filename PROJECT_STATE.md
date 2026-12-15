@@ -83,3 +83,14 @@ Complete remote model connector with spending guard; managed computer access and
 - Several legacy architecture files and test modules remain empty. Their existence must not be counted as implemented functionality. Remaining empty modules include parts of `agents/`, `api/`, `core/`, `memory/`, `models/`, `sandbox/`, `security/` and `tools/`; inspect dependencies before deciding whether each should be implemented or removed.
 - No stable Astra release exists. Release workflow and installer behavior still require successful CI execution and installation tests on all supported operating systems.
 - No real user-PC installation, upgrade, uninstall, restore drill, quantitative resource benchmark or adversarial security test has been completed.
+
+
+## Additional security and runtime primitives — 2026-12-15
+- Added `CommandGuard`, which validates argv arrays against an explicit executable allowlist and rejects shell interpreters and shell metacharacters. It validates commands only; it does not spawn processes.
+- Added `SandboxEnvironment`, which constructs a minimal environment rather than inheriting the host environment, omitting API credentials and allowing only bounded `ASTRA_JOB_*` custom variables.
+- Added monotonic execution deadlines and bounded tail output capture with truncation metadata.
+- Added a deny-by-default `PermissionManager` facade over action-bound, expiring, single-use approvals.
+- Added `EnvironmentSecretProvider` for read-only environment secret resolution; `RemoteModelClient` now uses it instead of reading provider keys directly. No secret is persisted.
+- Added regression tests in `tests/test_sandbox_primitives.py` and `tests/test_secrets.py`.
+- CI workflow concurrency cancellation was removed because repeated pushes were cancelling the six-platform matrix before completion. New runs should be allowed to finish; current-head full matrix result is still pending.
+- Security boundary note: URL allowlisting alone does not defend against DNS rebinding or redirects to private IPs. Since no real browser transport is implemented, the current BrowserPolicy only validates destinations and must not be treated as an SSRF-safe browser driver.
