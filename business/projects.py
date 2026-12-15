@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import os
-import re
 import sqlite3
 import threading
 import uuid
@@ -58,9 +57,9 @@ class ProjectStore:
         if not isinstance(name, str):
             raise TypeError("Nazwa projektu musi być tekstem.")
         name = name.strip()
-        if not name or len(name) > 120 or _CONTROL.search(name):
+        if not name or len(name) > 120 or _has_control(name):
             raise ValueError("Nazwa projektu musi mieć 1–120 znaków i nie może zawierać znaków sterujących.")
-        if not isinstance(description, str) or len(description) > 2000 or _CONTROL.search(description):
+        if not isinstance(description, str) or len(description) > 2000 or _has_control(description):
             raise ValueError("Opis projektu musi być tekstem do 2000 znaków bez znaków sterujących.")
 
         identifier = str(uuid.uuid4())
