@@ -17,7 +17,7 @@ $env:ASTRA_ORDER_DB = "data/orders.db"
 py -3.12 -m api.server
 ```
 
-Serve the storefront from the same origin and route `/api/*` to this API. A plain static file server cannot submit orders to the API. The built-in WSGI server is for local development only, not public production traffic.
+The same command serves the storefront and API from one origin: open `http://127.0.0.1:8765/` in a browser. Static routes are allowlisted to `index.html`, `app.js` and `styles.css`; `/api/*` is delegated to the order-intake API. The built-in WSGI server is for local development only, not public production traffic.
 
 Environment:
 - `ASTRA_API_HOST`: defaults to `127.0.0.1`; do not expose it publicly without a hardened deployment.
