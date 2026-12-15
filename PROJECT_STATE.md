@@ -112,3 +112,12 @@ Complete remote model connector with spending guard; managed computer access and
 - Run #579 on commit 20ef0f90 completed Ubuntu and Windows (4/6 jobs), while both macOS jobs remained queued for more than one hour. This confirms the remaining delay is macOS runner allocation, not a test process hang.
 - To prevent macOS runner scarcity from holding the primary CI gate and its concurrency group, the fast workflow now covers Ubuntu/Windows (Python 3.12/3.13), while a separate macOS workflow runs the same compile, pytest, package smoke and pip-audit checks independently on Python 3.12/3.13.
 - This separation does not make macOS capacity faster; macOS compatibility remains unverified until the separate macOS workflow completes. Do not treat the fast workflow alone as full cross-platform verification.
+
+
+## Desktop application and Windows installer — pending verification
+- Added `apps.desktop.main`: Tkinter desktop shell for the existing AgentEngine, task list, local CRM/product views and resource health. Task execution is moved to a background thread so the window remains responsive. The application does not enable models; default inference remains offline. A configured remote model is required for successful agent responses.
+- Registered the `astra-desktop` package entry point.
+- Added `scripts/install-windows.ps1`: per-user install from the extracted source tree, Python 3.12/3.13 and Tkinter preflight, isolated venv, pip installation, Start Menu shortcut and optional desktop shortcut. It refuses to overwrite an existing venv and removes a newly created venv if installation fails.
+- Added `scripts/uninstall-windows.ps1`: explicit `REMOVE` confirmation, limited to the current user's Programs directory; removes venv and created shortcuts while preserving other files/data.
+- Added `docs/DESKTOP_WINDOWS.md` and README instructions. Python 3.14 is intentionally rejected because project metadata requires Python >=3.12,<3.14.
+- CI PowerShell parser now includes both new Windows scripts. This change is not verified until the resulting CI run passes. No executable installer binary has been built or published. User-PC installation and visual acceptance remain outstanding.
