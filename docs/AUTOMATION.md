@@ -2,7 +2,7 @@
 
 ## Persistent scheduler
 
-Jobs are stored in SQLite and reference registered handler names; serialized job data cannot provide executable code. The CLI can inspect and create agent-task jobs with `/jobs` and `/schedule`.
+Jobs are stored in SQLite and reference registered handler names; serialized job data cannot provide executable code. Active leases are renewed by a heartbeat thread and carry a unique fencing token. A worker whose lease has been replaced cannot overwrite the newer worker's completion state. The CLI can inspect and create agent-task jobs with `/jobs` and `/schedule`.
 
 The scheduler uses transactional cross-process leases. A worker crash leaves a lease that expires, after which another worker can retry the job. Failed handlers use bounded exponential retry backoff. Successful jobs are rescheduled using their configured interval. This is **at-least-once** delivery: if a process crashes after performing an external side effect but before recording completion, the task can run again. Handlers that perform side effects must be idempotent.
 
