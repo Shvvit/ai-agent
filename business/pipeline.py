@@ -564,6 +564,11 @@ footer{{padding:32px 0 48px;opacity:.8}}
             raise ValueError("Tytuł zadania musi mieć 1–200 znaków i nie może zawierać znaków sterujących.")
         if not isinstance(description, str) or len(description) > 2000 or any(ord(char) < 32 and char not in "\n\r\t" for char in description):
             raise ValueError("Opis zadania może mieć maksymalnie 2000 znaków i nie może zawierać niedozwolonych znaków.")
+        try:
+            if str(uuid.UUID(lead_id)) != lead_id:
+                raise ValueError("Nieprawidłowy identyfikator leada.")
+        except (ValueError, TypeError, AttributeError) as exc:
+            raise ValueError("Nieprawidłowy identyfikator leada.") from exc
         normalized_due = self._normalize_due_at(due_at)
         identifier = str(uuid.uuid4())
         now = datetime.now(timezone.utc).isoformat()
@@ -584,6 +589,11 @@ footer{{padding:32px 0 48px;opacity:.8}}
         return identifier
 
     def update_lead_task(self, task_id: str, status: str) -> None:
+        try:
+            if str(uuid.UUID(task_id)) != task_id:
+                raise ValueError("Nieprawidłowy identyfikator zadania.")
+        except (ValueError, TypeError, AttributeError) as exc:
+            raise ValueError("Nieprawidłowy identyfikator zadania.") from exc
         if not isinstance(status, str) or status not in {"open", "done", "cancelled"}:
             raise ValueError("Status zadania musi być open, done lub cancelled.")
         now = datetime.now(timezone.utc).isoformat()
@@ -608,6 +618,11 @@ footer{{padding:32px 0 48px;opacity:.8}}
     def list_lead_tasks(
         self, lead_id: str, *, status: str | None = None, limit: int = 100
     ) -> list[dict[str, Any]]:
+        try:
+            if str(uuid.UUID(lead_id)) != lead_id:
+                raise ValueError("Nieprawidłowy identyfikator leada.")
+        except (ValueError, TypeError, AttributeError) as exc:
+            raise ValueError("Nieprawidłowy identyfikator leada.") from exc
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 500:
             raise ValueError("Limit zadań CRM musi mieścić się w zakresie 1–500.")
         if status is not None and (not isinstance(status, str) or status not in {"open", "done", "cancelled"}):
