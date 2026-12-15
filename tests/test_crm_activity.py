@@ -87,16 +87,17 @@ def test_lead_tasks_support_deadlines_status_and_activity_history(tmp_path):
 def test_lead_tasks_reject_invalid_dates_statuses_and_unknown_leads(tmp_path):
     pipeline = BusinessPipeline(tmp_path / "astra.db", workspace=tmp_path / "workspace")
     lead_id = pipeline.add_lead("Firma E", "Strona")
+    unknown_id = "00000000-0000-0000-0000-000000000000"
     with pytest.raises(ValueError):
         pipeline.add_lead_task(lead_id, "Zadanie", due_at="2027-01-10T12:00:00")
     with pytest.raises(ValueError):
         pipeline.add_lead_task(lead_id, " " * 201)
     with pytest.raises(KeyError):
-        pipeline.update_lead_task("missing", "done")
+        pipeline.update_lead_task(unknown_id, "done")
     with pytest.raises(ValueError):
-        pipeline.update_lead_task("missing", "invalid")
+        pipeline.update_lead_task(unknown_id, "invalid")
     with pytest.raises(ValueError):
-        pipeline.update_lead_task("missing", ["done"])
+        pipeline.update_lead_task(unknown_id, ["done"])
     with pytest.raises(ValueError):
         pipeline.add_lead_task(lead_id, "Zadanie\x00")
     with pytest.raises(ValueError):
@@ -108,6 +109,6 @@ def test_lead_tasks_reject_invalid_dates_statuses_and_unknown_leads(tmp_path):
     with pytest.raises(ValueError):
         pipeline.list_lead_tasks("not-a-uuid")
     with pytest.raises(KeyError):
-        pipeline.add_lead_task("missing", "Zadanie")
+        pipeline.add_lead_task(unknown_id, "Zadanie")
     with pytest.raises(ValueError):
         pipeline.list_lead_tasks(lead_id, status="unknown")
