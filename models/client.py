@@ -48,9 +48,19 @@ class RemoteModelClient:
             raise ValueError("Liczba wiadomości modelu musi wynosić 1–100.")
         allowed_roles = {"system", "user", "assistant", "tool"}
         for message in messages:
-            if not isinstance(message, dict) or message.get("role") not in allowed_roles:
+            if (
+                not isinstance(message, dict)
+                or not isinstance(message.get("role"), str)
+                or message["role"] not in allowed_roles
+            ):
                 raise ValueError("Wiadomość modelu ma nieprawidłową strukturę lub rolę.")
             role = message["role"]
+            tool_calls = message.get("tool_calls")
+            if tool_calls is not None and (
+                role != "assistant" or not isinstance(tool_calls, list)
+                or len(tool_calls) > 32 or any(not isinstance(call, dict) for call in tool_calls)
+            ):
+                raise ValueError("Wywołania narzędzi muszą być listą maksymalnie 32 obiektów assistant.")
             content = message.get("content", "")
             if content is not None and not isinstance(content, str):
                 raise ValueError("Treść wiadomości musi być tekstem.")
