@@ -38,7 +38,7 @@ Rozbudować fundament Astry do lokalnego, użytecznego środowiska do przyjmowan
 5. Testy kopii zapasowych: spójny snapshot SQLite, ZIP prywatnych uploadów, kontrola CRC i ścieżek archiwum, odrzucanie symlinków/plików specjalnych, limity liczby i rozmiaru plików oraz atomowa publikacja kopii.
 6. Testy historii CRM: utworzenie leada, zmiana statusu/notatek, zdarzenia oferty/szkicu kontaktu/konwersji zamówienia/zadań, limity, walidacja i brak sierocych zdarzeń; przejścia zadań i normalizacja terminów UTC.
 7. Testy bezpieczeństwa: ograniczenia CSV, deduplikacja leadów, IPv4/IPv6 loopback-only bind lokalnego sklepu, port conflict, path traversal, XSS/HTML escaping, walidacja URL, rate limit, limity payloadu, brak publicznego endpointu odczytu zamówień/plików, walidacja sygnatur obrazów, limity uploadu, brak niezamierzonych połączeń zewnętrznych.
-8. Testy zasobów: rozmiar paczki, pamięć/CPU i zachowanie przy większej liczbie zapytań.
+8. Testy zasobów: paczka przekazania poniżej 2 MiB oraz test obciążeniowy 100 zapytań z odrębnych adresów loopback; limit CI 20 s i 64 MiB alokacji śledzonych przez tracemalloc. To test regresji/smoke, nie deklaracja wydajności produkcyjnej.
 9. Aktualizacja dokumentacji i raport z dowodami. Nieukończone lub niemożliwe do sprawdzenia elementy pozostają jawnie oznaczone.
 
 ## Pozyskiwanie klientów
