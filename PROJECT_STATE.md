@@ -38,12 +38,11 @@ Complete remote model connector with spending guard; managed computer access and
 - Deterministic offline integration test covers worker → task engine → workspace → CRM/proposal → product lifecycle → audit → backup/restore.
 
 ## Latest verification
-- GitHub Actions run #500 tested commit `7475df5b95e043dc151ef0616daf261f3dd242cf` across Ubuntu, macOS and Windows with Python 3.12 and 3.13 (six jobs).
-- All six jobs completed successfully: bytecode compilation, full test suite and dependency audit passed in every environment.
-- Ubuntu Python 3.12 and 3.13 each reported 212 passing tests. The other four platform/version jobs also reported successful test-suite completion; Linux-only sandbox coverage is skipped where unsupported.
-- All six dependency audits reported no known vulnerabilities.
+- GitHub Actions run #501 tested the current documentation-updated head `20bfd7c98a21e05a8253ca499c59a44925c95a30` across Ubuntu, macOS and Windows with Python 3.12 and 3.13 (six jobs); all six jobs passed compilation, full tests and dependency audit.
+- Code-verification run #500 passed all six platform/version combinations. Ubuntu Python 3.12/3.13: 212 passed each; macOS Python 3.12/3.13: 211 passed, 1 skipped each; Windows Python 3.12/3.13: 210 passed, 2 skipped each (platform-specific sandbox/process tests).
+- All six dependency audits in run #500 reported no known vulnerabilities; run #501 also completed successfully across all six jobs.
 - The CI run caught and exposed six process-manager test failures (stale username lookup and invalid psutil timeout test construction); both causes were corrected before the successful six-job run.
-- The latest verified commit above contains scheduler payload/type bounds, strict budget amount validation, bounded audit serialization and the process-manager fixes. No local execution on the user's PC has been performed.
+- The latest verified head is `20bfd7c98a21e05a8253ca499c59a44925c95a30`; it includes the state/documentation refresh on top of scheduler payload/type bounds, strict budget amount validation, bounded audit serialization and process-manager fixes. No local execution on the user's PC has been performed.
 - Full Stage 1 acceptance is still blocked by the remaining scope and limitations below; CI success is not a claim that the complete product is finished.
 
 ## Important limits — Stage 1 is NOT complete
