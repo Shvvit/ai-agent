@@ -65,6 +65,7 @@ def test_process_termination_rejects_protected_system_process(monkeypatch):
 
 
 def test_process_termination_rejects_other_users_process(monkeypatch):
+    monkeypatch.setattr("tools.managed_computer.getpass.getuser", lambda: "current-user")
     process = FakeProcess(username="another-user")
     monkeypatch.setattr("tools.managed_computer.psutil.Process", lambda pid: process)
     computer = ManagedComputer(approval_check=lambda token, action: True)
@@ -93,3 +94,23 @@ def test_process_manager_bounds_listing_limit():
     computer = ManagedComputer(approval_check=lambda token, action: True)
     with pytest.raises(ValueError):
         computer.list_processes(201)
+
+
+def test_process_termination_rejects_missing_approval(monkeypatch):
+    process = FakeProcess()
+    monkeypatch.setattr("tools.managed_computer.psutil.Process", lambda pid: process)
+    computer = ManagedComputer(approval_check=lambda token, action: False)
+    with pytest.raises(PermissionError, match="jednorazowej zgody"):
+        computer.terminate_process(2222, 1234.5, "invalid")
+    assert not process.terminated
+
+
+def test_process_termination_rejects_invalid_timestamp(monkeypatch):
+    computer = ManagedComputer(approval_check=lambda token, action: True)
+    with pytest.raises(ValueError):
+        computer.terminate_process(2222, float("nan"), "ok")
+
+
+def test_process_manager_requires_bounded_wait():
+    with pytest.raises(ValueError):
+        ManagedComputer(approval_check=lambda token, action: True, wait_seconds=0)
