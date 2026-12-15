@@ -11,9 +11,14 @@ class BackupError(RuntimeError):
     pass
 
 
+def _readonly_uri(path: Path) -> str:
+    """Build a correctly escaped SQLite file URI for paths containing URI syntax."""
+    return f"{path.as_uri()}?mode=ro"
+
+
 def _integrity_check(path: Path) -> None:
     try:
-        with closing(sqlite3.connect(f"file:{path.as_posix()}?mode=ro", uri=True, timeout=10)) as db:
+        with closing(sqlite3.connect(_readonly_uri(path), uri=True, timeout=10)) as db:
             result = db.execute("PRAGMA integrity_check").fetchone()
     except sqlite3.Error as exc:
         raise BackupError(f"Nie można zweryfikować bazy: {exc}") from exc
@@ -32,7 +37,7 @@ def create_backup(database: str | Path, destination: str | Path) -> Path:
     os.close(fd)
     temporary = Path(temporary_name)
     try:
-        with closing(sqlite3.connect(f"file:{source.as_posix()}?mode=ro", uri=True, timeout=10)) as src:
+        with closing(sqlite3.connect(_readonly_uri(source), uri=True, timeout=10)) as src:
             with closing(sqlite3.connect(temporary, timeout=10)) as dst:
                 src.backup(dst)
                 check = dst.execute("PRAGMA integrity_check").fetchone()
@@ -72,7 +77,7 @@ def restore_backup(backup: str | Path, database: str | Path) -> Path:
     os.close(fd)
     temporary = Path(temporary_name)
     try:
-        with closing(sqlite3.connect(f"file:{source.as_posix()}?mode=ro", uri=True, timeout=10)) as src:
+        with closing(sqlite3.connect(_readonly_uri(source), uri=True, timeout=10)) as src:
             with closing(sqlite3.connect(temporary, timeout=10)) as dst:
                 src.backup(dst)
                 dst.commit()
