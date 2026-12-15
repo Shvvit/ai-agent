@@ -168,8 +168,8 @@ def test_get_process_rejects_invalid_pid():
 
 
 def test_process_manager_does_not_collapse_windows_domains(monkeypatch):
-    monkeypatch.setattr("tools.managed_computer._current_username", lambda: r"DOMAIN_A\\operator")
-    process = FakeProcess(username=r"DOMAIN_B\\operator")
+    monkeypatch.setattr("tools.managed_computer._current_username", lambda: r"DOMAIN_A\operator")
+    process = FakeProcess(username=r"DOMAIN_B\operator")
     monkeypatch.setattr("tools.managed_computer.psutil.Process", lambda pid: process)
     computer = ManagedComputer(approval_check=lambda token, action: True)
     with pytest.raises(PermissionError, match="bieżącego użytkownika"):
