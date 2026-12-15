@@ -77,7 +77,7 @@ def test_process_termination_rejects_other_users_process(monkeypatch):
 
 
 def test_process_termination_does_not_force_kill_on_timeout(monkeypatch):
-    process = FakeProcess(wait_error=psutil.TimeoutExpired(timeout=0.1, pid=2222))
+    process = FakeProcess(wait_error=psutil.TimeoutExpired(0.1, pid=2222))
     monkeypatch.setattr("tools.managed_computer.psutil.Process", lambda pid: process)
     computer = ManagedComputer(approval_check=lambda token, action: True, wait_seconds=0.1)
     result = computer.terminate_process(2222, 1234.5, "ok")
