@@ -80,3 +80,5 @@
 - Extended the desktop CRM with a local incoming-requests view; added a bounded recent-order query that excludes email from returned list data and tests for limit validation.
 
 - Added explicit desktop conversion of an incoming quote request into a CRM lead, with a persistent one-time link and duplicate-conversion guard.
+
+- Added lead source tracking, desktop manual lead capture and locally saved outreach drafts that require a user-provided offer and are never sent automatically.

@@ -148,3 +148,6 @@ Complete remote model connector with spending guard; managed computer access and
 
 
 - Stage 2 update: incoming quote requests can now be explicitly converted from the desktop "Zapytania" view into local CRM leads. Conversion requires selecting a request and confirming; the email is only read locally, and a one-time link is recorded in the intake database to prevent repeated conversion. No email or offer is sent.
+
+
+- Stage 2 update: CRM leads now retain a source label and optional HTTPS source URL. The desktop CRM supports manual lead capture and generates locally saved, review-only outreach drafts for a selected lead. Draft generation requires a user-provided concrete offer; drafts are never sent automatically. This supports a low-cost customer acquisition workflow using public business information, referrals and direct human review.

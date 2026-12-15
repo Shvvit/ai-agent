@@ -4,12 +4,13 @@ import os
 import queue
 import threading
 import tkinter as tk
-from tkinter import messagebox, ttk
+from tkinter import messagebox, simpledialog, ttk
 from typing import Any
 
 from agents.base import ModelNotConfiguredError
 from api.order_intake import OrderStore
 from business.pipeline import BusinessPipeline
+from business.outreach import OutreachManager
 from core.engine import AgentEngine
 from core.health import collect_health
 
@@ -24,6 +25,7 @@ class AstraDesktop:
         self.root.minsize(760, 520)
         self.engine = AgentEngine()
         self.business = BusinessPipeline()
+        self.outreach = OutreachManager()
         self.order_store = OrderStore(os.environ.get("ASTRA_ORDER_DB", "data/orders.db"))
         self.results: queue.Queue[tuple[str, Any]] = queue.Queue(maxsize=20)
         self.busy = False
@@ -101,7 +103,11 @@ class AstraDesktop:
 
         leads = ttk.Frame(self.tabs, padding=10)
         self.tabs.add(leads, text="CRM")
-        self.lead_list = self._list_view(leads, ("firma", "status", "potrzeba"), (220, 120, 450))
+        self.lead_list = self._list_view(leads, ("firma", "status", "potrzeba", "źródło"), (190, 100, 360, 180))
+        lead_actions = ttk.Frame(leads)
+        lead_actions.pack(fill="x", pady=(10, 0))
+        ttk.Button(lead_actions, text="Dodaj lead", command=self.add_lead).pack(side="left")
+        ttk.Button(lead_actions, text="Przygotuj szkic kontaktu", command=self.create_outreach_draft).pack(side="left", padx=(8, 0))
 
         orders = ttk.Frame(self.tabs, padding=10)
         self.tabs.add(orders, text="Zapytania")
@@ -175,6 +181,63 @@ class AstraDesktop:
             pass
         self.root.after(150, self._drain_results)
 
+    def add_lead(self) -> None:
+        company = simpledialog.askstring("Nowy lead", "Nazwa firmy:", parent=self.root)
+        if company is None:
+            return
+        need = simpledialog.askstring("Nowy lead", "Potrzeba / zauważona szansa:", parent=self.root)
+        if need is None:
+            return
+        contact = simpledialog.askstring("Nowy lead", "Publiczny kontakt (opcjonalnie):", parent=self.root)
+        if contact is None:
+            contact = ""
+        source = simpledialog.askstring("Nowy lead", "Źródło (np. katalog firm, polecenie, lokalna firma):", parent=self.root)
+        if source is None or not source.strip():
+            source = "manual"
+        source_url = simpledialog.askstring("Nowy lead", "Publiczny adres HTTPS źródła (opcjonalnie):", parent=self.root)
+        if source_url is None:
+            source_url = ""
+        try:
+            self.business.add_lead(company, need, contact or None, source=source, source_url=source_url)
+            self.refresh()
+            messagebox.showinfo("Astra AI", "Lead zapisany lokalnie. Nie wysłano żadnej wiadomości.")
+        except Exception as exc:
+            messagebox.showerror("Astra AI", f"Nie udało się dodać leada: {type(exc).__name__}: {exc}")
+
+    def create_outreach_draft(self) -> None:
+        selected = self.lead_list.selection()
+        if not selected:
+            messagebox.showinfo("Astra AI", "Najpierw wybierz lead z CRM.")
+            return
+        offer = simpledialog.askstring(
+            "Szkic kontaktu",
+            "Opisz konkretną propozycję dla tej firmy (bez niepotwierdzonych obietnic):",
+            parent=self.root,
+        )
+        if offer is None or not offer.strip():
+            return
+        try:
+            relative, draft = self.outreach.create_draft(selected[0], offer.strip())
+            window = tk.Toplevel(self.root)
+            window.title("Szkic kontaktu — nie wysłano")
+            window.geometry("720x560")
+            text = tk.Text(window, wrap="word", bg="#20232c", fg="#f4f4f7",
+                           insertbackground="#f4f4f7", relief="flat", padx=12, pady=10)
+            text.pack(fill="both", expand=True, padx=10, pady=10)
+            text.insert("1.0", draft)
+            actions = ttk.Frame(window)
+            actions.pack(fill="x", padx=10, pady=(0, 10))
+            ttk.Button(actions, text="Kopiuj tekst", command=lambda: self._copy_draft(draft)).pack(side="left")
+            ttk.Label(actions, text=f"Zapisano lokalnie: {relative} • niczego nie wysłano").pack(side="left", padx=10)
+        except Exception as exc:
+            messagebox.showerror("Astra AI", f"Nie udało się przygotować szkicu: {type(exc).__name__}: {exc}")
+
+    def _copy_draft(self, draft: str) -> None:
+        self.root.clipboard_clear()
+        self.root.clipboard_append(draft)
+        self.root.update()
+        messagebox.showinfo("Astra AI", "Skopiowano szkic. Nie został wysłany.")
+
     def convert_order_to_lead(self) -> None:
         selected = self.order_list.selection()
         if not selected:
@@ -228,7 +291,7 @@ class AstraDesktop:
             for task in self.engine.task_store.list_tasks(limit=100):
                 self.task_list.insert("", "end", values=(task.status, task.title, task.created_at))
             for lead in self.business.list_leads():
-                self.lead_list.insert("", "end", values=(lead["company"], lead["status"], lead["need"]))
+                self.lead_list.insert("", "end", iid=lead["id"], values=(lead["company"], lead["status"], lead["need"], lead.get("source", "manual")))
             for order in self.order_store.list_recent(limit=100):
                 service = "{} / {}".format(order["service"], order["detail"])
                 self.order_list.insert("", "end", iid=order["id"], values=(order["name"], service, order["style"], order["status"], order["created_at"][:19]))

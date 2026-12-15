@@ -41,7 +41,13 @@ class BusinessPipeline:
             db.execute("""CREATE TABLE IF NOT EXISTS leads(
                 id TEXT PRIMARY KEY,company TEXT NOT NULL,contact TEXT,need TEXT NOT NULL,
                 status TEXT NOT NULL,estimated_value_minor INTEGER NOT NULL DEFAULT 0,
-                notes TEXT NOT NULL DEFAULT '',updated_at TEXT NOT NULL)""")
+                notes TEXT NOT NULL DEFAULT '',updated_at TEXT NOT NULL,
+                source TEXT NOT NULL DEFAULT 'manual',source_url TEXT NOT NULL DEFAULT '')""")
+            lead_columns = {row["name"] for row in db.execute("PRAGMA table_info(leads)")}
+            if "source" not in lead_columns:
+                db.execute("ALTER TABLE leads ADD COLUMN source TEXT NOT NULL DEFAULT 'manual'")
+            if "source_url" not in lead_columns:
+                db.execute("ALTER TABLE leads ADD COLUMN source_url TEXT NOT NULL DEFAULT ''")
             db.execute("CREATE INDEX IF NOT EXISTS idx_products_status ON products(status)")
             db.execute("CREATE INDEX IF NOT EXISTS idx_leads_status ON leads(status)")
 
@@ -283,7 +289,8 @@ class BusinessPipeline:
             raise
         return package_relative
     def add_lead(self, company: str, need: str, contact: str | None = None,
-                 estimated_value_minor: int = 0) -> str:
+                 estimated_value_minor: int = 0, *, source: str = "manual",
+                 source_url: str = "") -> str:
         if not isinstance(company, str) or not isinstance(need, str):
             raise TypeError("Firma i potrzeba leada muszą być tekstem.")
         if contact is not None and not isinstance(contact, str):
@@ -292,15 +299,29 @@ class BusinessPipeline:
             raise ValueError("Firma i potrzeba leada są wymagane.")
         if len(company) > 200 or len(need) > 10_000 or (contact is not None and len(contact) > 500):
             raise ValueError("Dane leada przekraczają dozwolony rozmiar.")
+        if not isinstance(source, str) or not source.strip() or len(source) > 80:
+            raise ValueError("Źródło leada musi być tekstem o długości 1–80 znaków.")
+        if not isinstance(source_url, str) or len(source_url) > 2048:
+            raise ValueError("Adres źródła jest nieprawidłowy.")
+        if source_url:
+            parsed_source = urlparse(source_url)
+            if (parsed_source.scheme != "https" or not parsed_source.hostname
+                    or parsed_source.username is not None or parsed_source.password is not None
+                    or any(char.isspace() for char in source_url)):
+                raise ValueError("Adres źródła musi być poprawnym adresem HTTPS.")
         if isinstance(estimated_value_minor, bool) or not isinstance(estimated_value_minor, int):
             raise TypeError("Szacowana wartość musi być liczbą całkowitą w najmniejszych jednostkach waluty.")
         if not 0 <= estimated_value_minor <= 10**12:
             raise ValueError("Szacowana wartość musi mieścić się w zakresie 0–10^12.")
         identifier = str(uuid.uuid4())
         with self._lock, self._connection() as db:
-            db.execute("INSERT INTO leads VALUES (?,?,?,?,'new',?,'',?)",
-                       (identifier, company.strip(), contact, need.strip(), estimated_value_minor,
-                        datetime.now(timezone.utc).isoformat()))
+            db.execute(
+                """INSERT INTO leads
+                   (id,company,contact,need,status,estimated_value_minor,notes,updated_at,source,source_url)
+                   VALUES (?,?,?,?,'new',?,'',?,?,?)""",
+                (identifier, company.strip(), contact, need.strip(), estimated_value_minor,
+                 datetime.now(timezone.utc).isoformat(), source.strip(), source_url.strip()),
+            )
         return identifier
 
     def update_lead(self, lead_id: str, status: str, notes: str = "") -> None:
