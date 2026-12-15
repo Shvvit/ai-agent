@@ -204,3 +204,5 @@ Complete remote model connector with spending guard; managed computer access and
 
 
 - Stage 2 update: private order-upload backups now have a guarded restore path. ZIP extraction rejects traversal, absolute/drive/backslash paths, symlink/special entries, duplicate names, encrypted entries and oversized content; it extracts into a staging directory and swaps atomically with rollback to the prior directory if publication fails. Regression tests cover restore success, traversal, size limits and symlink entries.
+
+- Stage 2 update: CRM now stores a persistent lead activity timeline. Lead creation, status/note changes and desktop-created proposal/outreach drafts plus storefront conversion are recorded locally; desktop exposes a per-lead history view. Activity summaries and event types are bounded/validated and events are foreign-key linked to leads.
