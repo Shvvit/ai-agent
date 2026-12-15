@@ -77,6 +77,18 @@ restore_backup("backups/astra-backup.db", "data/astra.db")
 
 Restore atomically replaces the target database after validating the backup. Keep an additional copy of the current database before restoring. Do not restore while SQLite is open in another process.
 
+For private reference uploads, use the guarded ZIP restore helper while all Astra processes are stopped:
+
+```python
+from storage.backup import restore_directory_backup
+restore_directory_backup(
+    "backups/order-uploads-YYYYMMDDTHHMMSSZ.zip",
+    "PATH_TO_ASTRA_DATA/order_uploads",
+)
+```
+
+The helper validates archive paths and file types, rejects symlinks, duplicate paths and encrypted entries, enforces file/count/total-size limits, extracts to a private staging directory and swaps it into place only after validation. It preserves the previous directory if the swap fails. Replace the example archive name and destination with the actual paths shown by Astra.
+
 ## Known limitations
 This is a development build. It does not provide production hosting, full desktop/browser automation, Windows/macOS process sandboxing, automated prospect discovery/outreach, arbitrary full-stack product generation or provider-side spending enforcement. See [SECURITY.md](SECURITY.md) and [PROJECT_STATE.md](../PROJECT_STATE.md).
 
