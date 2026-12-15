@@ -35,15 +35,14 @@ Complete remote model connector with spending guard; managed computer access and
 - Linux managed Python execution uses one-use approval, bubblewrap namespaces, network isolation, read-only OS mounts, writable workspace, prlimit CPU/address-space/process/file bounds and timeout. No plain subprocess fallback.
 - Hash-chained SQLite audit log with normalized credential redaction, a strict 1,000-value traversal budget, a 64 KiB serialized-detail cap, append-only SQL guards and tamper/truncation verification.
 - SQLite online backup utility with integrity checks and atomic restore; restore refuses to replace a target when WAL/SHM/journal sidecar files are present.
+- SQLite backup/restore now builds read-only file URIs with `Path.as_uri()`, escaping reserved path characters (spaces, `?`, `#`, `%`) instead of interpolating raw filesystem paths into URI syntax.
 - Deterministic offline integration test covers worker → task engine → workspace → CRM/proposal → product lifecycle → audit → backup/restore.
 
 ## Latest verification
-- GitHub Actions run #501 tested the current documentation-updated head `20bfd7c98a21e05a8253ca499c59a44925c95a30` across Ubuntu, macOS and Windows with Python 3.12 and 3.13 (six jobs); all six jobs passed compilation, full tests and dependency audit.
-- Code-verification run #500 passed all six platform/version combinations. Ubuntu Python 3.12/3.13: 212 passed each; macOS Python 3.12/3.13: 211 passed, 1 skipped each; Windows Python 3.12/3.13: 210 passed, 2 skipped each (platform-specific sandbox/process tests).
-- All six dependency audits in run #500 reported no known vulnerabilities; run #501 also completed successfully across all six jobs.
-- The CI run caught and exposed six process-manager test failures (stale username lookup and invalid psutil timeout test construction); both causes were corrected before the successful six-job run.
-- The latest verified head is `20bfd7c98a21e05a8253ca499c59a44925c95a30`; it includes the state/documentation refresh on top of scheduler payload/type bounds, strict budget amount validation, bounded audit serialization and process-manager fixes. No local execution on the user's PC has been performed.
-- Full Stage 1 acceptance is still blocked by the remaining scope and limitations below; CI success is not a claim that the complete product is finished.
+- GitHub Actions run #542 passed all six OS/Python combinations (Ubuntu, Windows and macOS with Python 3.12 and 3.13), including compilation, full pytest suite and pip-audit. The tested commit was `5cf1e22ed486b774972dcf0e9e1f58f8397ed670`.
+- After that successful run, SQLite backup/restore URI handling was hardened and a regression test was added for filenames containing spaces, question marks, fragments and percent signs.
+- The backup hardening, changelog and project-state updates are committed on the shared branch; the CI run for the newest documentation/code head must complete before this newest change is considered verified.
+- No local execution on the user's PC has been performed. CI success is not a claim that the complete product is finished.
 
 ## Important limits — Stage 1 is NOT complete
 - Local API budget is a pre-request guard based on configured prices, estimated prompt size and USD/PLN rate. It is not a provider-side spending cap. No provider-side cap is configured. No live paid provider call has been made.
