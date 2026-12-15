@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+import hashlib
 import html
+import os
 import sqlite3
+import tempfile
 import threading
 import uuid
 from contextlib import contextmanager
@@ -30,6 +33,9 @@ class BusinessPipeline:
             db.execute("""CREATE TABLE IF NOT EXISTS products(
                 id TEXT PRIMARY KEY,title TEXT NOT NULL,description TEXT NOT NULL,
                 status TEXT NOT NULL,artifact_path TEXT,qa_notes TEXT,updated_at TEXT NOT NULL)""")
+            product_columns = {row["name"] for row in db.execute("PRAGMA table_info(products)")}
+            if "artifact_sha256" not in product_columns:
+                db.execute("ALTER TABLE products ADD COLUMN artifact_sha256 TEXT")
             db.execute("""CREATE TABLE IF NOT EXISTS leads(
                 id TEXT PRIMARY KEY,company TEXT NOT NULL,contact TEXT,need TEXT NOT NULL,
                 status TEXT NOT NULL,estimated_value_minor INTEGER NOT NULL DEFAULT 0,
@@ -61,7 +67,7 @@ class BusinessPipeline:
             raise ValueError("Dane produktu przekraczają dozwolony rozmiar.")
         identifier = str(uuid.uuid4())
         with self._lock, self._connection() as db:
-            db.execute("INSERT INTO products VALUES (?,?,?,'idea',NULL,'',?)",
+            db.execute("INSERT INTO products (id,title,description,status,artifact_path,qa_notes,updated_at) VALUES (?,?,?,'idea',NULL,'',?)",
                        (identifier, title.strip(), description.strip(), datetime.now(timezone.utc).isoformat()))
         return identifier
 
@@ -106,14 +112,38 @@ class BusinessPipeline:
 <title>{html.escape(headline)}</title><meta name="description" content="{html.escape(body[:250], quote=True)}">
 <style>body{{font:16px/1.6 system-ui,sans-serif;max-width:760px;margin:12vh auto;padding:24px;color:#18212b}}h1{{font-size:clamp(2rem,6vw,4rem)}}a{{display:inline-block;padding:12px 20px;background:#18212b;color:white;text-decoration:none;border-radius:8px}}</style>
 </head><body><main><h1>{html.escape(headline)}</h1><p>{html.escape(body)}</p><a href="{html.escape(cta_url, quote=True)}">{html.escape(cta_label)}</a></main></body></html>"""
-        target.write_text(document, encoding="utf-8")
+        temporary_path: Path | None = None
+        try:
+            with tempfile.NamedTemporaryFile(
+                mode="w", encoding="utf-8", newline="\\n", dir=target.parent,
+                prefix=".index.", suffix=".tmp", delete=False,
+            ) as stream:
+                temporary_path = Path(stream.name)
+                stream.write(document)
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.replace(temporary_path, target)
+        except Exception:
+            if temporary_path is not None:
+                temporary_path.unlink(missing_ok=True)
+            raise
         with self._lock, self._connection() as db:
-            db.execute("UPDATE products SET artifact_path=?,updated_at=? WHERE id=? AND status='building'",
-                       (relative, datetime.now(timezone.utc).isoformat(), product_id))
+            cursor = db.execute(
+                "UPDATE products SET artifact_path=?,updated_at=? WHERE id=? AND status='building'",
+                (relative, datetime.now(timezone.utc).isoformat(), product_id),
+            )
+            if cursor.rowcount != 1:
+                raise RuntimeError("Stan produktu zmienił się podczas generowania; artefakt nie został przypisany.")
         return relative
 
     def advance_product(self, product_id: str, *, artifact_path: str | None = None,
                         qa_notes: str | None = None, approved_delivery: bool = False) -> str:
+        if not isinstance(approved_delivery, bool):
+            raise TypeError("approved_delivery musi być wartością bool.")
+        if artifact_path is not None and not isinstance(artifact_path, str):
+            raise TypeError("Ścieżka artefaktu musi być tekstem.")
+        if qa_notes is not None and not isinstance(qa_notes, str):
+            raise TypeError("Notatki QA muszą być tekstem.")
         with self._lock, self._connection() as db:
             row = db.execute("SELECT * FROM products WHERE id=?", (product_id,)).fetchone()
             if row is None:
@@ -121,11 +151,14 @@ class BusinessPipeline:
             current = row["status"]
             if current == "ready" and not approved_delivery:
                 raise PermissionError("Dostarczenie wymaga osobnej, jawnej zgody.")
+            if approved_delivery and current != "ready":
+                raise ValueError("Zgoda na dostarczenie może być użyta wyłącznie dla produktu ready.")
             if current not in _PRODUCT_STATES:
                 raise ValueError("Produkt jest już dostarczony.")
             next_state = _PRODUCT_STATES[current]
             selected_path = artifact_path or row["artifact_path"]
-            selected_notes = qa_notes or row["qa_notes"]
+            selected_notes = qa_notes if qa_notes is not None else row["qa_notes"]
+            artifact_digest = row["artifact_sha256"]
             if next_state in {"qa", "ready"} and not selected_notes:
                 raise ValueError("Przejście do QA/ready wymaga udokumentowanej kontroli jakości.")
             if next_state == "ready":
@@ -139,9 +172,27 @@ class BusinessPipeline:
                 if not report["passed"]:
                     failures = "; ".join(report["failures"])
                     raise ValueError(f"Automatyczna kontrola jakości nie przeszła: {failures}")
+                artifact_digest = hashlib.sha256(resolved.read_bytes()).hexdigest()
                 selected_notes = (selected_notes or "") + "\nAutomated QA: " + ", ".join(report["passed_checks"])
-            db.execute("UPDATE products SET status=?,artifact_path=?,qa_notes=?,updated_at=? WHERE id=?",
-                       (next_state, selected_path, selected_notes, datetime.now(timezone.utc).isoformat(), product_id))
+            elif next_state == "delivered":
+                if not selected_path:
+                    raise ValueError("Produkt nie ma wskazanego artefaktu.")
+                resolved = resolve_workspace_path(self.workspace, selected_path)
+                if not resolved.is_file():
+                    raise FileNotFoundError("Artefakt produktu nie istnieje w workspace.")
+                from business.quality import inspect_static_html
+                report = inspect_static_html(resolved)
+                if not report["passed"]:
+                    raise ValueError("Produkt nie przechodzi ponownej kontroli przed dostarczeniem.")
+                current_digest = hashlib.sha256(resolved.read_bytes()).hexdigest()
+                if artifact_digest and current_digest != artifact_digest:
+                    raise ValueError("Artefakt zmienił się po zatwierdzeniu QA; nie można go dostarczyć.")
+                artifact_digest = current_digest
+            db.execute(
+                "UPDATE products SET status=?,artifact_path=?,qa_notes=?,artifact_sha256=?,updated_at=? WHERE id=?",
+                (next_state, selected_path, selected_notes, artifact_digest,
+                 datetime.now(timezone.utc).isoformat(), product_id),
+            )
             return next_state
 
     def add_lead(self, company: str, need: str, contact: str | None = None,
