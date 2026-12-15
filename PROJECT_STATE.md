@@ -131,3 +131,5 @@ Complete remote model connector with spending guard; managed computer access and
 - Added `docs/WEB_STOREFRONT.md` and `tests/test_web_storefront.py` describing and checking the prototype boundaries.
 - Cloud 24/7 requirement remains an architecture target: production needs a separately hosted API/worker, protected database and file storage. The user's PC must be a desktop client only, not the public server. No hosting/domain purchase or deployment was made.
 - Verification is pending CI for the storefront commit. No browser visual/accessibility testing or production security testing has been performed.
+
+- Updated the Tk desktop shell with a dark Astra theme (notebook, buttons, tables, labels and chat/input surfaces) to align its visual identity with the web storefront. This is a styling change only; it does not yet turn the desktop app into a remote cloud client.
