@@ -208,3 +208,5 @@ Complete remote model connector with spending guard; managed computer access and
 - Stage 2 update: CRM now stores a persistent lead activity timeline. Lead creation, status/note changes and desktop-created proposal/outreach drafts plus storefront conversion are recorded locally; desktop exposes a per-lead history view. Activity summaries and event types are bounded/validated and events are foreign-key linked to leads.
 
 - Stage 2 update: the desktop CRM now supports an explicit lead status/note editor. Status values are constrained to the five supported pipeline states; updates are written to the persistent activity timeline and the desktop refreshes after saving. Controller tests cover valid and invalid status submissions.
+
+- Stage 2 update: CRM leads now support persistent tasks with optional timezone-aware ISO 8601 deadlines normalized to UTC. Tasks have open/done/cancelled states, create/update activity events and are manageable from the desktop CRM; no external reminders are sent.
