@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from security.audit import AuditLog
+from security.audit import AuditLog, _safe
 
 
 def test_audit_rejects_details_over_64_kib(tmp_path):
@@ -35,3 +35,12 @@ def test_audit_rejects_non_object_details_even_when_empty_or_falsey(tmp_path, de
     audit = AuditLog(tmp_path / "astra.db")
     with pytest.raises(ValueError, match="obiektem"):
         audit.append("test.invalid", details=details)
+
+
+def test_audit_traversal_counter_never_exceeds_global_limit():
+    nested = "leaf"
+    for _ in range(8):
+        nested = [nested] * 100
+    budget = [0]
+    _safe({"tree": nested}, budget=budget)
+    assert budget[0] <= 1_000
