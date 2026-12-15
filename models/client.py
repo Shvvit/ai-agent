@@ -16,6 +16,7 @@ class ModelDisabledError(RuntimeError):
 
 
 _MAX_REQUEST_BYTES = 1_048_576
+_MAX_RESPONSE_BYTES = 2_097_152
 _MAX_MESSAGES = 100
 _MAX_TOOLS = 32
 _MAX_MESSAGE_CHARS = 262_144
@@ -115,9 +116,26 @@ class RemoteModelClient:
             payload["tool_choice"] = "auto"
         try:
             with httpx.Client(timeout=httpx.Timeout(45.0, connect=10.0), follow_redirects=False) as client:
-                response = client.post(self.config.base_url + "/chat/completions", headers=headers, json=payload)
-                response.raise_for_status()
-                data = response.json()
+                with client.stream(
+                    "POST", self.config.base_url + "/chat/completions",
+                    headers=headers, json=payload,
+                ) as response:
+                    response.raise_for_status()
+                    declared_length = response.headers.get("content-length")
+                    if declared_length is not None:
+                        try:
+                            if int(declared_length) > _MAX_RESPONSE_BYTES:
+                                raise RuntimeError("Odpowiedź modelu przekracza limit 2 MiB.")
+                        except ValueError as exc:
+                            raise RuntimeError("Provider zwrócił nieprawidłowy Content-Length.") from exc
+                    response_chunks = []
+                    response_size = 0
+                    for chunk in response.iter_bytes():
+                        response_size += len(chunk)
+                        if response_size > _MAX_RESPONSE_BYTES:
+                            raise RuntimeError("Odpowiedź modelu przekracza limit 2 MiB.")
+                        response_chunks.append(chunk)
+                    data = json.loads(b"".join(response_chunks))
             choices = data.get("choices")
             if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict):
                 raise RuntimeError("Provider zwrócił nieprawidłową odpowiedź.")
