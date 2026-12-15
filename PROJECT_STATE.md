@@ -26,19 +26,15 @@ Complete remote model connector with spending guard; managed computer access and
 - Local CRM lead tracker and proposal-draft generator linked to leads; drafts include scope, deliverables, price, currency and expiry. No scraping or outbound communication; proposals are never sent automatically.
 - Product lifecycle with scoped/building/QA/ready/delivered states, generated static HTML landing page, safe HTML escaping, safe CTA validation, workspace artifact checks, QA evidence and explicit delivery approval.
 - Linux managed Python execution requires one-use approval, bubblewrap namespaces, network isolation, read-only OS mounts, writable workspace, prlimit CPU/address-space/process/file bounds and timeout. No plain subprocess fallback.
-- Hash-chained SQLite audit log with common credential-field redaction and task lifecycle events.
+- Hash-chained SQLite audit log with normalized credential-field redaction, bounded audit payloads, append-only SQL guards, tail-truncation detection and task lifecycle events.
 - SQLite online backup utility with integrity checks and atomic restore; CLI exposes `/backup` and `/audit`.
-- Documentation and regression tests.
+- Deterministic end-to-end offline integration test covering scheduler worker → agent engine → workspace file → CRM/proposal → product lifecycle → audit log → SQLite backup/restore.
 
-## Latest verified baseline before current changes
-- Code head tested: `65f9a8c6345a84108a8b285bbd6c0d66f625ca88`
-- GitHub Actions run #217: success.
-- Ubuntu + Python 3.12: 54 passed.
-- Ubuntu + Python 3.13: 54 passed.
-- Windows + Python 3.12: 53 passed, 1 skipped.
-- Windows + Python 3.13: 53 passed, 1 skipped.
-- Docs-only run #219 also passed on all four matrix jobs.
-- Audit/backup additions and their tests are newer than these runs and must pass fresh CI before they can be considered verified.
+## Latest verified test run
+- Code head tested: `7af867a69eebc791ea8af7abcf4c3ea59a02b8fa` (GitHub Actions run #338).
+- Ubuntu + Python 3.12: 86 passed.
+- Ubuntu + Python 3.13: 86 passed.
+- Windows + Python 3.12/3.13: matrix jobs were still running when this state file was last updated; final result must be read from run #338 before Stage 1 acceptance.
 
 ## Important limits — Stage 1 is NOT complete
 - Local API budget is a pre-request guard based on manually configured token prices and USD/PLN rate. It cannot guarantee the provider's final invoice if prices, tokenizer estimates, exchange rates or provider reporting differ. No provider-side account spending cap is configured. A provider-reported overrun is recorded truthfully and blocks later requests; it cannot reverse a charge already made.
