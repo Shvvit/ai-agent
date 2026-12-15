@@ -161,6 +161,22 @@ def validate_order(data: Any) -> dict[str, Any]:
     detail = text_field("detail", 30)
     style = text_field("style", 20)
     description = text_field("description", 1500, required=False)
+    complexity = text_field("complexity", 20, required=False) or "standard"
+    if complexity not in COMPLEXITIES:
+        raise OrderValidationError("Nieprawidłowa złożoność projektu.")
+    raw_requirements = data.get("requirements", {})
+    if not isinstance(raw_requirements, dict):
+        raise OrderValidationError("Wymagania projektu muszą być obiektem.")
+    allowed_fields = REQUIREMENT_FIELDS.get(service, set())
+    if set(raw_requirements) - allowed_fields:
+        raise OrderValidationError("Wymagania zawierają pola niepasujące do wybranej usługi.")
+    requirements: dict[str, str] = {}
+    for key in sorted(allowed_fields):
+        value = raw_requirements.get(key, "")
+        if (not isinstance(value, str) or len(value) > 500
+                or any(ord(char) < 32 and char not in "\t\n\r" for char in value)):
+            raise OrderValidationError("Każde wymaganie musi być bezpiecznym tekstem do 500 znaków.")
+        requirements[key] = value.strip()
 
     if not EMAIL_RE.fullmatch(email):
         raise OrderValidationError("Podaj poprawny adres e-mail.")
