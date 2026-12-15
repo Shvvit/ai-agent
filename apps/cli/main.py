@@ -33,7 +33,7 @@ def _print_status() -> None:
 def main() -> None:
     print("=" * 48)
     print("ASTRA AI — lokalny agent")
-    print("Komendy: /help, /status, /health, /tasks, /budget, /audit, /backup, /jobs, /leads, /products, /schedule, /exit")
+    print("Komendy: /help, /status, /health, /tasks, /budget, /audit, /backup, /jobs, /leads, /products, /product-advance, /lead-update, /schedule, /exit")
     print("=" * 48)
     logger = configure_logging()
     engine = AgentEngine()
@@ -59,6 +59,8 @@ def main() -> None:
             break
         elif command == "/help":
             print("/status /health /tasks /budget /audit /backup /jobs /leads /products")
+            print("/product-advance <id> | <notatki_QA> — zmiana stanu; dostarczenie wymaga potwierdzenia DELIVER")
+            print("/lead-update <id> | <status> | <notatki>")
             print("/schedule <minuty> <zadanie> | /lead-add <firma> | <potrzeba>")
             print("/product-new <nazwa> | <opis> | /product-build <id> | <nagłówek> | <treść>")
             print("/run-python <plik.py> — wykonanie wyłącznie po potwierdzeniu, w sandboxie Linux")
@@ -90,6 +92,36 @@ def main() -> None:
         elif command == "/products":
             for product in business.list_products():
                 print(f"{product['id']} | {product['status']} | {product['title']} | {product['artifact_path'] or '-'}")
+        elif command.startswith("/product-advance "):
+            try:
+                parts = [part.strip() for part in task[len("/product-advance "):].split("|", 1)]
+                product_id = parts[0]
+                product = next((item for item in business.list_products() if item["id"] == product_id), None)
+                if product is None:
+                    raise KeyError(product_id)
+                if product["status"] == "ready":
+                    confirmation = input(
+                        f"To dostarczy produkt {product_id}. Wpisz dokładnie DELIVER, aby potwierdzić: "
+                    )
+                    if confirmation != "DELIVER":
+                        print("Anulowano. Produkt nie został dostarczony.")
+                        continue
+                    status = business.advance_product(product_id, approved_delivery=True)
+                else:
+                    notes = parts[1] if len(parts) > 1 else None
+                    status = business.advance_product(product_id, qa_notes=notes)
+                print(f"Produkt {product_id}: {status}")
+            except (ValueError, KeyError, TypeError, PermissionError) as exc:
+                print(f"Nie można zmienić stanu produktu: {type(exc).__name__}: {exc}")
+        elif command.startswith("/lead-update "):
+            try:
+                parts = [part.strip() for part in task[len("/lead-update "):].split("|", 2)]
+                if len(parts) != 3:
+                    raise ValueError("Wymagane: id | status | notatki.")
+                business.update_lead(parts[0], parts[1], parts[2])
+                print(f"Zaktualizowano leada {parts[0]}.")
+            except (ValueError, KeyError, TypeError) as exc:
+                print(f"Nie można zaktualizować leada: {type(exc).__name__}: {exc}")
         elif command == "/proposals":
             for proposal in proposals.list():
                 print(f"{proposal['id']} | {proposal['status']} | {proposal['title']} | {proposal['price_minor']} {proposal['currency']} | {proposal['artifact_path']}")
