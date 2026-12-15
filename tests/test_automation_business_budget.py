@@ -223,7 +223,8 @@ def test_scheduler_lease_heartbeat_and_token_migration(tmp_path):
     db.commit()
     db.close()
     scheduler = PersistentScheduler(database, lease_seconds=30)
-    columns = {row["name"] for row in sqlite3.connect(database).execute("PRAGMA table_info(scheduled_jobs)")}
+    with sqlite3.connect(database) as check_db:
+        columns = {row[1] for row in check_db.execute("PRAGMA table_info(scheduled_jobs)")}
     assert "lease_token" in columns
     job_id = scheduler.add("long", 60, run_immediately=True)
     observed = []
@@ -238,3 +239,56 @@ def test_scheduler_rejects_non_boolean_enable_flag(tmp_path):
     job_id = scheduler.add("job", 60)
     with pytest.raises(TypeError):
         scheduler.set_enabled(job_id, 1)
+
+
+def test_scheduler_renews_long_running_lease(tmp_path):
+    import time
+    from datetime import datetime
+
+    scheduler = PersistentScheduler(tmp_path / "heartbeat.db", lease_seconds=30)
+    scheduler.heartbeat_seconds = 0.01
+    scheduler.add("long", 60, run_immediately=True)
+    observed = []
+
+    def handler(_):
+        first = scheduler.list()[0]["lease_until"]
+        time.sleep(0.06)
+        second = scheduler.list()[0]["lease_until"]
+        observed.extend([datetime.fromisoformat(first), datetime.fromisoformat(second)])
+
+    assert scheduler.run_due({"long": handler}) == 1
+    assert observed[1] > observed[0]
+
+
+def test_stale_scheduler_worker_cannot_overwrite_new_claim(tmp_path):
+    import threading
+    import time
+
+    database = tmp_path / "fencing.db"
+    first = PersistentScheduler(database, lease_seconds=30)
+    second = PersistentScheduler(database, lease_seconds=30)
+    first.lease_seconds = 0.05
+    first.heartbeat_seconds = 100
+    second.lease_seconds = 0.05
+    second.heartbeat_seconds = 100
+    first.add("shared", 60, run_immediately=True)
+    started = threading.Event()
+    release = threading.Event()
+    first_result = []
+
+    def slow_handler(_):
+        started.set()
+        release.wait(timeout=2)
+
+    thread = threading.Thread(target=lambda: first_result.append(first.run_due({"shared": slow_handler})))
+    thread.start()
+    assert started.wait(timeout=2)
+    time.sleep(0.08)
+    assert second.run_due({"shared": lambda _: None}) == 1
+    release.set()
+    thread.join(timeout=2)
+    assert not thread.is_alive()
+    assert first_result == [0]
+    row = second.list()[0]
+    assert row["lease_token"] is None
+    assert row["last_error"] is None
