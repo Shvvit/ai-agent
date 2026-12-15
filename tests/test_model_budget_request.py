@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 from decimal import Decimal
+from contextlib import contextmanager
 
 from config.model_config import ModelConfig
 from models.client import RemoteModelClient
@@ -21,12 +22,21 @@ class RecordingLedger:
 
 
 class FakeResponse:
+    headers = {}
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
     def raise_for_status(self):
         return None
 
-    def json(self):
-        return {"choices": [{"message": {"content": "ok"}}],
+    def iter_bytes(self):
+        body = {"choices": [{"message": {"content": "ok"}}],
                 "usage": {"prompt_tokens": 2, "completion_tokens": 1}}
+        yield json.dumps(body).encode("utf-8")
 
 
 class FakeHttpClient:
@@ -39,7 +49,7 @@ class FakeHttpClient:
     def __exit__(self, *args):
         return False
 
-    def post(self, url, *, headers, json):
+    def stream(self, method, url, *, headers, json):
         self.payload = json
         return FakeResponse()
 
@@ -122,3 +132,65 @@ def test_model_client_rejects_unhashable_roles_and_invalid_tool_call_shapes():
     ):
         with pytest.raises(ValueError):
             RemoteModelClient._validate_messages([message])
+
+
+def test_model_client_rejects_oversized_streamed_provider_response(monkeypatch, tmp_path):
+    import pytest
+    import models.client as module
+    from models.budget import BudgetLedger
+    from models.client import RemoteModelClient
+
+    class OversizedResponse(FakeResponse):
+        headers = {}
+
+        def iter_bytes(self):
+            yield b"x" * (2 * 1024 * 1024)
+            yield b"y"
+
+    class OversizedHttpClient(FakeHttpClient):
+        def stream(self, method, url, *, headers, json):
+            return OversizedResponse()
+
+    monkeypatch.setenv("AI_ENABLED", "true")
+    monkeypatch.setenv("AI_API_KEY", "test-key")
+    monkeypatch.setenv("AI_INPUT_USD_PER_MILLION", "1")
+    monkeypatch.setenv("AI_OUTPUT_USD_PER_MILLION", "1")
+    monkeypatch.setenv("AI_USD_PLN_RATE", "1")
+    monkeypatch.setattr(module.httpx, "Client", OversizedHttpClient)
+    ledger = BudgetLedger(tmp_path / "budget.db")
+    client = RemoteModelClient(ModelConfig(model="test"), ledger)
+
+    with pytest.raises(RuntimeError, match="2 MiB"):
+        client.generate_with_tools([{"role": "user", "content": "hello"}], [])
+
+    assert ledger.status()["committed_pln"] != "0"
+
+
+def test_model_client_rejects_oversized_declared_provider_response(monkeypatch, tmp_path):
+    import pytest
+    import models.client as module
+    from models.budget import BudgetLedger
+    from models.client import RemoteModelClient
+
+    class DeclaredOversizedResponse(FakeResponse):
+        headers = {"content-length": str(2 * 1024 * 1024 + 1)}
+
+        def iter_bytes(self):
+            raise AssertionError("Body must not be read when Content-Length exceeds limit.")
+
+    class DeclaredOversizedHttpClient(FakeHttpClient):
+        def stream(self, method, url, *, headers, json):
+            return DeclaredOversizedResponse()
+
+    monkeypatch.setenv("AI_ENABLED", "true")
+    monkeypatch.setenv("AI_API_KEY", "test-key")
+    monkeypatch.setenv("AI_INPUT_USD_PER_MILLION", "1")
+    monkeypatch.setenv("AI_OUTPUT_USD_PER_MILLION", "1")
+    monkeypatch.setenv("AI_USD_PLN_RATE", "1")
+    monkeypatch.setattr(module.httpx, "Client", DeclaredOversizedHttpClient)
+    ledger = BudgetLedger(tmp_path / "budget.db")
+    client = RemoteModelClient(ModelConfig(model="test"), ledger)
+
+    with pytest.raises(RuntimeError, match="2 MiB"):
+        client.generate_with_tools([{"role": "user", "content": "hello"}], [])
+    assert ledger.status()["committed_pln"] != "0"
