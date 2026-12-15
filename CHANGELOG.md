@@ -38,3 +38,7 @@
 - Expanded CI to Ubuntu, Windows and macOS with Python 3.12/3.13, dependency vulnerability auditing, bytecode compilation, pip caching and cancellation of superseded runs.
 
 - Product artifacts are now written atomically, and a SHA-256 identity captured at QA is revalidated immediately before delivery to block post-QA modifications.
+
+- Final code-side verification run #421 passed on Ubuntu, Windows and macOS with Python 3.12/3.13: 119 passed on Ubuntu and 118 passed + 1 Linux-only sandbox skip on Windows/macOS; all six dependency audits reported no known vulnerabilities.
+- Product lifecycle CLI now supports explicit state transitions, CRM lead updates, exact delivery confirmation, atomic artifact writes and SHA-256 artifact integrity verification.
+- Static HTML QA now checks balanced HTML structure, singleton landmarks and strict UTF-8/viewport metadata in addition to URL, CSS, active-content and accessibility checks.
