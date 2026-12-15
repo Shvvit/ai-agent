@@ -21,6 +21,8 @@ def test_command_guard_validates_argv_without_shell():
         guard.validate(["git", "status; whoami"])
     with pytest.raises(PermissionError):
         guard.validate(["/usr/bin/python", "script.py"])
+    with pytest.raises(PermissionError):
+        guard.validate(["/tmp/attacker/git", "status"])
 
 
 def test_command_guard_bounds_input():

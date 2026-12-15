@@ -38,7 +38,9 @@ class CommandGuard:
             raise ValueError("Polecenie musi być niepustą listą argv o ograniczonej długości.")
         if any(not isinstance(value, str) or not value or len(value) > self.max_arg_chars or "\x00" in value for value in argv):
             raise ValueError("Argument polecenia ma nieprawidłowy typ lub rozmiar.")
-        executable = argv[0].replace("\\", "/").rsplit("/", 1)[-1].lower()
+        if "/" in argv[0] or "\\" in argv[0]:
+            raise PermissionError("Ścieżki do plików wykonywalnych są zabronione; wymagany jest identyfikator z allowlisty.")
+        executable = argv[0].lower()
         if executable not in self.allowed or executable in self._SHELLS:
             raise PermissionError("Program nie znajduje się na liście dozwolonych.")
         if any(any(char in self._META for char in value) for value in argv):
