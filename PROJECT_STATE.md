@@ -16,8 +16,9 @@ Complete remote model connector with spending guard; managed computer access and
 
 ## Implemented
 - Offline-first CLI, task engine, SQLite task persistence, atomic task claiming and startup crash recovery.
+- Agent conversation history is bounded to 40 messages by default, preserving complete user/assistant pairs; individual task input is capped at 256 KiB.
 - Local project metadata and project-scoped text memory.
-- Informational append-only finance ledger and one-use action-bound approvals.
+- Informational append-only finance ledger and one-use action-bound approvals; pending approvals are bounded to 1,024 by default, expired entries are pruned on issuance and action labels are size/type checked.
 - Remote OpenAI-compatible HTTPS client with function calling for workspace file tools; disabled unless explicitly enabled.
 - Model configuration rejects non-HTTPS endpoints, credentials in URLs, query/fragment URLs, invalid numeric settings and invalid token limits. Requests are bounded to 100 messages, 32 tools, 256 KiB per message and 1 MiB serialized payload before budget reservation.
 - Persistent monthly pre-request budget reservations, provider usage reconciliation, conservative charging on unknown outcomes, and atomic cross-instance reservations.
@@ -25,6 +26,7 @@ Complete remote model connector with spending guard; managed computer access and
 - Standalone cross-platform `astra-worker` process with graceful signal shutdown.
 - Python validation performs bounded syntax parsing only. Actual Python execution requires explicit typed CLI confirmation and a one-use approval, then Linux bubblewrap/prlimit sandbox; unsupported hosts fail closed.
 - Linux sandbox now launches a dedicated process session, terminates the entire process group on timeout, waits for cleanup and returns only a bounded output tail with truncation marker.
+- Approval registry and agent history/input bounds now have dedicated regression tests.
 - Workspace path controls, 2 MB bounded UTF-8 file I/O and atomic writes.
 - Local CRM lead tracker and proposal-draft generator linked to leads. Inputs are type-checked and size-bounded. No scraping, automatic outreach or sending proposals.
 - Product lifecycle with scoped/building/QA/ready/delivered states, static HTML landing-page generation, HTML escaping, CTA validation, workspace artifact checks, QA evidence and explicit delivery approval.
@@ -35,6 +37,7 @@ Complete remote model connector with spending guard; managed computer access and
 - Deterministic offline integration test covers worker → task engine → workspace → CRM/proposal → product lifecycle → audit → backup/restore.
 
 ## Latest verification
+- The latest approval-manager, agent-history, sandbox process cleanup and output-bound changes were committed after the previously green CI run. They still require a new CI run and local PC validation; no pass claim is made for these commits.
 - Previous GitHub Actions run #425 completed successfully at commit `a5f0949d60d58b3440afc2896936432ad5d5d284`.
 - Ubuntu Python 3.12/3.13: 119 passed each.
 - Windows and macOS Python 3.12/3.13: 118 passed + 1 Linux-only sandbox skip each.
