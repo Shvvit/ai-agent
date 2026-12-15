@@ -110,3 +110,5 @@ class ManagedComputer:
                 return ProcessStopResult(pid, False, "Proces nie zakończył się w limicie; nie wymuszono zabicia.")
         except (psutil.NoSuchProcess, psutil.ZombieProcess) as exc:
             raise RuntimeError("Proces już nie istnieje.") from exc
+        except psutil.AccessDenied as exc:
+            raise PermissionError("System odmówił dostępu do procesu; niczego nie wymuszono.") from exc
