@@ -114,8 +114,13 @@ def main() -> None:
             print(audit.verify())
         elif command == "/backup":
             stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-            target = create_backup("data/astra.db", Path("backups") / f"astra-{stamp}.db")
-            print(f"Utworzono i zweryfikowano kopię: {target}")
+            target = create_backup(database, data_dir / "backups" / f"astra-{stamp}.db")
+            print(f"Utworzono i zweryfikowano kopię bazy Astra: {target}")
+            order_db = get_order_db_path()
+            if order_db.exists():
+                order_target = create_backup(order_db, data_dir / "backups" / f"orders-{stamp}.db")
+                print(f"Utworzono i zweryfikowano kopię zapytań: {order_target}")
+                print("Uwaga: pliki referencyjne z order_uploads wymagają osobnej kopii katalogu.")
         elif command == "/jobs":
             for job in scheduler.list():
                 print(f"{job['id']} | {job['name']} | {job['next_run']} | enabled={bool(job['enabled'])} | {job['last_error'] or ''}")
