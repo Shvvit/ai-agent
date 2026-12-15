@@ -44,3 +44,17 @@ def test_audit_traversal_counter_never_exceeds_global_limit():
     budget = [0]
     _safe({"tree": nested}, budget=budget)
     assert budget[0] <= 1_000
+
+
+def test_audit_sanitizer_never_calls_arbitrary_string_conversion():
+    class HostileValue:
+        def __str__(self):
+            raise AssertionError("untrusted __str__ must never execute")
+
+    class HostileKey:
+        def __str__(self):
+            raise AssertionError("untrusted key __str__ must never execute")
+
+    clean = _safe({HostileKey(): HostileValue()})
+    assert list(clean) == ["[key:HostileKey]"]
+    assert clean["[key:HostileKey]"] == "[UNSUPPORTED: HostileValue]"
