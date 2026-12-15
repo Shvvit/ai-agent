@@ -54,3 +54,8 @@ Reference images are only previewed in the browser and are not sent to the serve
 - SQLite data is stored locally at the configured path; operators must protect the file and backups.
 - The process-local rate limiter resets on restart and can be bypassed across multiple processes. It must be replaced or supplemented before a public multi-instance launch.
 - This module is not a substitute for production authentication, privacy/legal review, penetration testing or deployment hardening.
+
+
+## Local request lifecycle
+
+The desktop app can advance a request through `new → reviewed → proposal → won`, or mark an open request as `lost`. Terminal states cannot be advanced again. This is an internal local workflow only; it does not send offers, confirm payments or change a customer's external account.

@@ -16,3 +16,9 @@ def test_desktop_exposes_order_to_crm_conversion_action():
 def test_desktop_exposes_local_proposal_and_demo_site_actions():
     assert hasattr(AstraDesktop, "create_proposal")
     assert hasattr(AstraDesktop, "create_demo_site")
+
+
+
+def test_desktop_exposes_order_stage_actions():
+    assert hasattr(AstraDesktop, "advance_order_status")
+    assert hasattr(AstraDesktop, "mark_order_lost")

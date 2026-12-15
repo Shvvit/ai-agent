@@ -90,3 +90,6 @@
 - Added a shared server-side pricing calculator with complexity multipliers; quote ranges are returned to customers and persisted with incoming requests.
 
 - Added desktop actions for creating review-only proposal drafts and generating static demo sites with automated QA and a delivery ZIP.
+
+- Added guarded quote request status transitions and combined same-origin storefront/API development server with allowlisted static assets and CSP headers.
+- Removed the external Google Fonts import; the storefront now uses system fonts and makes no required third-party asset requests.

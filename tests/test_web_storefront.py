@@ -55,6 +55,8 @@ class StorefrontTests(unittest.TestCase):
         self.assertIn("reference-image", self.html)
         self.assertNotIn("checkout", self.html.lower())
         self.assertIn("Płatności zostaną dodane dopiero", self.html)
+        self.assertNotIn("fonts.googleapis.com", self.css)
+        self.assertIn("Wyślij zapytanie", self.js)
 
     def test_form_has_basic_client_validation(self):
         self.assertIn('type="email"', self.html)

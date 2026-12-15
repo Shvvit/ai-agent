@@ -21,7 +21,7 @@ def main() -> None:
     db_path = Path(os.environ.get("ASTRA_ORDER_DB", "data/orders.db"))
     api_app = OrderIntakeApp(OrderStore(db_path))
     app = AstraWebApp(api_app)
-    print(f"Astra order API nasłuchuje na http://{host}:{port} (Ctrl+C kończy pracę)")
+    print(f"Astra Web + API nasłuchuje na http://{host}:{port} (Ctrl+C kończy pracę)")
     with make_server(host, port, app) as server:
         try:
             server.serve_forever()

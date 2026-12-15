@@ -162,3 +162,6 @@ Complete remote model connector with spending guard; managed computer access and
 - Stage 2 update: introduced a shared server-side pricing module. Estimates are based on service variant and complexity, returned to the storefront after submission and stored with each order in minor currency units. They are explicitly non-binding and do not trigger payments.
 
 - Stage 2 update: the desktop app now lets the operator prepare a local proposal draft for a selected CRM lead and generate a static website demo through the product pipeline, including automated HTML QA and a handover ZIP. The UI clearly states that the site is not published and still requires a manual browser review.
+
+- Stage 2 update: local quote requests now have guarded lifecycle transitions (`new → reviewed → proposal → won`, or `lost`). The desktop operator can advance or close a selected request; terminal states cannot be advanced.
+- Stage 2 update: the local WSGI server now serves the storefront and order API from the same origin. Static paths are allowlisted, traversal is rejected, and storefront responses include CSP and browser security headers. Google Fonts import was removed so the storefront works without external font requests.
