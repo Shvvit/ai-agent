@@ -36,7 +36,7 @@ def test_agent_history_is_bounded_and_keeps_recent_pairs(tmp_path):
     assert model.seen[0][-1] == {"role": "user", "content": "now"}
 
 
-def test_agent_trims_odd_history_to_complete_pairs():
+def test_agent_drops_dangling_history_message():
     model = FakeModel()
     agent = BaseAgent(
         model=model,
@@ -47,8 +47,8 @@ def test_agent_trims_odd_history_to_complete_pairs():
         ],
     )
     assert agent.history == [
+        {"role": "user", "content": "old"},
         {"role": "assistant", "content": "old answer"},
-        {"role": "user", "content": "incomplete"},
     ]
 
 
