@@ -17,7 +17,7 @@ from tools.managed_executor import (
 
 def test_output_reader_keeps_only_bounded_tail_and_marks_truncation():
     stream = io.BytesIO(b"0123456789")
-    assert _read_limited_output(stream, 4) == "[... obcięto wcześniejsze 6 bajtów ...]\\n6789"
+    assert _read_limited_output(stream, 4) == "[... obcięto wcześniejsze 6 bajtów ...]\n6789"
 
 
 def test_output_reader_preserves_short_output():
