@@ -440,8 +440,8 @@ footer{{padding:32px 0 48px;opacity:.8}}
                 if len(errors) < 20:
                     errors.append(f"Wiersz {row_number}: za dużo pól.")
                 continue
-            company = row.get("company", "")
-            need = row.get("need", "")
+            company = row.get("company") or ""
+            need = row.get("need") or ""
             contact = row.get("contact", "") or None
             source = row.get("source", "") or "csv_import"
             source_url = row.get("source_url", "")
