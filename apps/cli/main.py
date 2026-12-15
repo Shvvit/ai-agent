@@ -49,7 +49,7 @@ def main() -> None:
     scheduler = PersistentScheduler(database)
     business = BusinessPipeline(database, workspace=workspace)
     proposals = ProposalManager(database, workspace=workspace)
-    budget = BudgetLedger(monthly_limit_pln=os.getenv("AI_MONTHLY_BUDGET_PLN", "30"))
+    budget = BudgetLedger(database, monthly_limit_pln=os.getenv("AI_MONTHLY_BUDGET_PLN", "30"))
     approvals = ApprovalManager()
     managed_executor = ManagedExecutor(workspace, approval_check=approvals.consume)
     managed_computer = ManagedComputer(approval_check=approvals.consume)
