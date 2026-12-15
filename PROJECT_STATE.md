@@ -64,3 +64,22 @@ Complete remote model connector with spending guard; managed computer access and
 - Added `scripts/install.ps1` and `scripts/install.sh` for Python 3.12/3.13. Both retrieve a wheel from a selected release, verify SHA-256 against the release checksum asset, create an isolated virtual environment and install without administrator privileges.
 - Added `docs/RELEASING.md`. No Astra version tag has been created and no release has been published. The existing `desktop-latest` release is an older WlasneAI executable and is not an Astra installer.
 - Commit `5ddbaa72ac370f86a93531b623d922e4e93592f5` adds this tooling. CI run #551 (`49611291885`) was queued at the time of this update; installer scripts and release workflow have not yet been executed by CI.
+
+
+## Verification update — 2026-12-15
+- Current working branch head: `ce22390e6f7eaef1ac307c48c122342789f9c78d`.
+- Added fail-closed `SecurityPolicy` primitives for workspace path resolution and opt-in HTTPS navigation with exact/subdomain allowlisting. It rejects non-HTTPS URLs, embedded credentials, non-default ports, query/fragment URLs, localhost, non-public IPs and unlisted hosts.
+- Added `BrowserPolicy` as a destination validator only. It is NOT browser automation: no real browser driver, page interaction, form filling, or prompt-injection isolation is implemented by this addition.
+- Added least-privilege sandbox capability declarations and validated bounded resource-limit configuration. These types describe and validate policy; OS enforcement still depends on the Linux bubblewrap/prlimit executor.
+- Added a compatibility `ProcessManager` name delegating to the existing approval-gated `ManagedComputer`; it does not add process capabilities.
+- Added `tests/test_stage1_policy.py` for disabled-by-default networking, allowlist boundaries, unsafe URL rejection, least-privilege permissions and resource-limit validation.
+- The current head has not yet received a completed GitHub Actions run. Historical run #547 success applies only to its own earlier commit and is not evidence for the current branch head.
+- Local runtime tests have not been run in this environment; the repository is being changed through GitHub APIs and is not cloned in an executable local workspace.
+
+## Remaining Stage 1 blockers
+- BrowserPolicy validates destinations only; a real browser automation layer with isolated page execution, strict redirect/DNS/IP revalidation, action approval and prompt-injection-resistant separation is still required.
+- GUI control is not implemented.
+- Windows and macOS OS-enforced sandbox execution is not implemented; arbitrary code execution must remain denied there.
+- Several legacy architecture files and test modules remain empty. Their existence must not be counted as implemented functionality. Remaining empty modules include parts of `agents/`, `api/`, `core/`, `memory/`, `models/`, `sandbox/`, `security/` and `tools/`; inspect dependencies before deciding whether each should be implemented or removed.
+- No stable Astra release exists. Release workflow and installer behavior still require successful CI execution and installation tests on all supported operating systems.
+- No real user-PC installation, upgrade, uninstall, restore drill, quantitative resource benchmark or adversarial security test has been completed.
