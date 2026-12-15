@@ -6,7 +6,7 @@ from pathlib import Path
 from agents.base import BaseAgent, ModelNotConfiguredError
 from config.model_config import ModelConfig
 from core.engine import AgentEngine
-from core.paths import get_data_dir, get_workspace_dir
+from core.paths import get_data_dir, get_workspace_dir, get_order_db_path
 from storage.task_store import TaskStore
 from core.health import collect_health
 from core.logging_config import configure_logging
