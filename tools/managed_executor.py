@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import os
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -16,6 +18,37 @@ class CommandResult:
     return_code: int
     output: str
     timed_out: bool = False
+
+
+def _read_limited_output(stream, limit: int) -> str:
+    """Read only the final bounded portion of a spooled process output file."""
+    stream.flush()
+    stream.seek(0, os.SEEK_END)
+    size = stream.tell()
+    stream.seek(max(0, size - limit), os.SEEK_SET)
+    data = stream.read(limit)
+    text = data.decode("utf-8", errors="replace")
+    if size > limit:
+        text = f"[... obcięto wcześniejsze {size - limit} bajtów ...]\\n{text}"
+    return text
+
+
+def _kill_process_group(process: subprocess.Popen[bytes]) -> None:
+    """Terminate the whole sandbox process tree, not only its direct parent."""
+    if os.name == "posix":
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+    else:
+        # The managed executor currently runs only on Linux. Keep a safe fallback
+        # for tests and future ports without claiming descendant cleanup on Windows.
+        process.kill()
+    try:
+        process.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        process.kill()
+        process.wait()
 
 
 class ManagedExecutor:
@@ -50,6 +83,7 @@ class ManagedExecutor:
             "--setenv", "HOME", "/tmp",
             "--setenv", "PATH", "/usr/local/bin:/usr/bin:/bin",
             "--setenv", "PYTHONIOENCODING", "utf-8",
+            "--setenv", "PYTHONDONTWRITEBYTECODE", "1",
             "--", str(Path(getattr(sys, "_base_executable", sys.executable)).resolve()),
             "-I", f"/workspace/{script.relative_to(self.workspace).as_posix()}",
         ]
@@ -72,20 +106,17 @@ class ManagedExecutor:
             "--nofile=64", "--fsize=16777216", "--",
             *self._sandbox_command(bwrap, script),
         ]
-        def read_limited(stream) -> str:
-            stream.flush()
-            size = stream.tell()
-            stream.seek(max(0, size - self.output_limit))
-            return stream.read().decode("utf-8", errors="replace")
-
         with tempfile.TemporaryFile(mode="w+b") as output_stream:
+            process = subprocess.Popen(
+                command, cwd=self.workspace,
+                env={"PATH": "/usr/local/bin:/usr/bin:/bin",
+                     "PYTHONIOENCODING": "utf-8", "PYTHONDONTWRITEBYTECODE": "1"},
+                stdin=subprocess.DEVNULL, stdout=output_stream,
+                stderr=subprocess.STDOUT, start_new_session=True,
+            )
             try:
-                completed = subprocess.run(
-                    command, cwd=self.workspace,
-                    env={"PATH": "/usr/local/bin:/usr/bin:/bin", "PYTHONIOENCODING": "utf-8"},
-                    stdin=subprocess.DEVNULL, stdout=output_stream,
-                    stderr=subprocess.STDOUT, timeout=self.timeout_seconds, check=False,
-                )
-                return CommandResult(completed.returncode, read_limited(output_stream))
+                return_code = process.wait(timeout=self.timeout_seconds)
+                return CommandResult(return_code, _read_limited_output(output_stream, self.output_limit))
             except subprocess.TimeoutExpired:
-                return CommandResult(-1, read_limited(output_stream), timed_out=True)
+                _kill_process_group(process)
+                return CommandResult(-1, _read_limited_output(output_stream, self.output_limit), timed_out=True)
