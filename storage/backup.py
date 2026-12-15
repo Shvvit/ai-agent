@@ -195,7 +195,7 @@ def restore_directory_backup(
                 mode = (info.external_attr >> 16) & 0xFFFF
                 if (not name or name.startswith(("/", "\\\\")) or "\\\\" in name
                     or ":" in name or ".." in parts or info.is_dir()
-                    or stat.S_ISLNK(mode) or stat.S_ISREG(mode) is False):
+                    or stat.S_ISLNK(mode) or stat.S_IFMT(mode) not in (0, stat.S_IFREG)):
                     raise BackupError("Archiwum zawiera niedozwoloną ścieżkę lub typ pliku.")
                 if name in seen:
                     raise BackupError("Archiwum zawiera zduplikowane ścieżki.")
