@@ -63,3 +63,18 @@ def test_static_html_quality_rejects_oversized_and_invalid_utf8(tmp_path):
     assert inspect_static_html(page)["passed"] is False
     page.write_bytes(bytes([255]))
     assert inspect_static_html(page)["passed"] is False
+
+
+def test_static_html_quality_rejects_embedded_content_and_external_css_fetches(tmp_path):
+    page = tmp_path / "index.html"
+    page.write_text(_page(
+        '<iframe srcdoc="<script>run()</script>"></iframe>'
+        '<style>@import url(https://evil.example/x);</style>'
+        '<img src="https://example.com/a.png" srcset="https://evil.example/b.png 2x" alt="x">'
+    ), encoding="utf-8")
+    report = inspect_static_html(page)
+    assert report["passed"] is False
+    assert any("forbidden element" in item for item in report["failures"])
+    assert any("srcdoc" in item for item in report["failures"])
+    assert any("unsafe CSS" in item for item in report["failures"])
+    assert any("srcset" in item for item in report["failures"])
