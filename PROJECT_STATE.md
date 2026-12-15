@@ -192,3 +192,5 @@ Complete remote model connector with spending guard; managed computer access and
 - Stage 2 update: the desktop project registry and Clients view are integrated. The development web server now selects an IPv6-capable WSGI server for `::1`; IPv6 loopback URLs are formatted correctly. Public/wildcard binds remain rejected.
 
 - Stage 2 update: the desktop Settings view now displays the resolved per-user data, workspace and order-database paths. CSV automation returns workspace-relative paths in POSIX form consistently across operating systems.
+
+- Stage 2 update: the desktop Settings panel can explicitly start/stop the same-origin storefront on loopback and open it in a browser. It never binds to public/wildcard interfaces; the UI labels this as a local preview, not public hosting.

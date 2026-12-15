@@ -113,3 +113,5 @@
 - Added IPv6 loopback server binding support while keeping public interfaces blocked; updated Stage 2 acceptance for Projects and Clients views.
 
 - Added resolved local storage paths to desktop Settings and normalized CSV report paths for cross-platform output consistency.
+
+- Added explicit local storefront start/stop/open controls to desktop Settings, backed by a loopback-only server controller with lifecycle and port-conflict tests.
