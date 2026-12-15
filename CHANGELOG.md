@@ -57,3 +57,5 @@
 - Release workflow requires an existing stable semantic version tag before publishing.
 
 - Added cross-platform package smoke testing: build wheel/sdist, install into a fresh virtual environment, launch installed CLI/worker entry points and verify package uninstall.
+
+- Added a lightweight Tkinter desktop application with agent task submission, local task history, CRM/product views and system health display. Added a Windows per-user installer with Python 3.12/3.13 and Tkinter checks, isolated virtual environment, Start Menu/optional desktop shortcuts, and a conservative uninstaller that preserves workspace and user data. CI now parses both Windows desktop installer scripts. These additions await CI and user-PC acceptance testing; they do not complete the remaining Stage 1 scope or create a published release.
