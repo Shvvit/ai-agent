@@ -174,3 +174,36 @@ def test_process_manager_does_not_collapse_windows_domains(monkeypatch):
     computer = ManagedComputer(approval_check=lambda token, action: True)
     with pytest.raises(PermissionError, match="bieżącego użytkownika"):
         computer.get_process(9876)
+
+
+def test_process_listing_keeps_only_top_n_same_user_processes(monkeypatch):
+    class ListedProcess:
+        def __init__(self, info):
+            self.info = info
+
+    entries = [
+        ListedProcess({
+            "pid": pid,
+            "name": f"app-{pid}.exe",
+            "username": "current-user",
+            "create_time": 1000.0 + pid,
+            "memory_percent": float(pid) / 10,
+        })
+        for pid in range(10, 510)
+    ]
+    entries.append(ListedProcess({
+        "pid": 9999,
+        "name": "other-user.exe",
+        "username": "different-user",
+        "create_time": 9999.0,
+        "memory_percent": 99.0,
+    }))
+    monkeypatch.setattr("tools.managed_computer._current_username", lambda: "current-user")
+    monkeypatch.setattr("tools.managed_computer.psutil.process_iter", lambda attrs: iter(entries))
+
+    computer = ManagedComputer(approval_check=lambda token, action: True)
+    listed = computer.list_processes(limit=5)
+
+    assert len(listed) == 5
+    assert [item.pid for item in listed] == [509, 508, 507, 506, 505]
+    assert all(item.username == "current-user" for item in listed)
