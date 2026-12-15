@@ -7,6 +7,8 @@ import sqlite3
 import time
 import uuid
 from collections import defaultdict, deque
+from contextlib import contextmanager
+import threading
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
@@ -33,7 +35,9 @@ class OrderStore:
     def __init__(self, path: str | Path) -> None:
         self.path = Path(path).expanduser().resolve()
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        with self._connect() as db:
+        with self._connection() as db:
+            db.execute("PRAGMA journal_mode=WAL")
+            db.execute("PRAGMA synchronous=NORMAL")
             db.execute("""
                 CREATE TABLE IF NOT EXISTS order_requests (
                     id TEXT PRIMARY KEY,
@@ -54,16 +58,24 @@ class OrderStore:
             except OSError:
                 pass
 
-    def _connect(self) -> sqlite3.Connection:
-        db = sqlite3.connect(self.path, timeout=5)
+    @contextmanager
+    def _connection(self):
+        db = sqlite3.connect(self.path, timeout=5, isolation_level=None)
         db.row_factory = sqlite3.Row
         db.execute("PRAGMA busy_timeout=5000")
-        return db
+        try:
+            yield db
+            db.commit()
+        except Exception:
+            db.rollback()
+            raise
+        finally:
+            db.close()
 
     def list_recent(self, limit: int = 100) -> list[dict[str, Any]]:
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 500:
             raise ValueError("Limit musi należeć do zakresu 1–500.")
-        with self._connect() as db:
+        with self._connection() as db:
             rows = db.execute(
                 """SELECT id,name,service,detail,style,status,created_at
                    FROM order_requests ORDER BY created_at DESC LIMIT ?""",
@@ -139,7 +151,12 @@ class OrderIntakeApp:
         self.clock = clock
         self.limit = limit
         self.window_seconds = window_seconds
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 100:
+            raise ValueError("Limit rate limiting musi należeć do zakresu 1–100.")
+        if isinstance(window_seconds, bool) or not isinstance(window_seconds, int) or not 1 <= window_seconds <= 86400:
+            raise ValueError("Okno rate limiting musi należeć do zakresu 1–86400 sekund.")
         self._attempts: dict[str, deque[float]] = defaultdict(deque)
+        self._rate_lock = threading.Lock()
 
     def _response(self, start_response, status: str, payload: dict[str, Any]):
         body = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
@@ -184,12 +201,13 @@ class OrderIntakeApp:
         if client not in self._attempts and len(self._attempts) >= 4096:
             self._attempts.pop(next(iter(self._attempts)))
         now = self.clock()
-        attempts = self._attempts[client]
-        while attempts and now - attempts[0] >= self.window_seconds:
-            attempts.popleft()
-        if len(attempts) >= self.limit:
-            return self._response(start_response, "429 Too Many Requests", {"error": "Zbyt wiele prób. Spróbuj ponownie później."})
-        attempts.append(now)
+        with self._rate_lock:
+            attempts = self._attempts[client]
+            while attempts and now - attempts[0] >= self.window_seconds:
+                attempts.popleft()
+            if len(attempts) >= self.limit:
+                return self._response(start_response, "429 Too Many Requests", {"error": "Zbyt wiele prób. Spróbuj ponownie później."})
+            attempts.append(now)
 
         try:
             raw = environ["wsgi.input"].read(length)
