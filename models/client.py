@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 import os
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from typing import Any
 
 import httpx
@@ -15,6 +15,12 @@ class ModelDisabledError(RuntimeError):
     pass
 
 
+_MAX_REQUEST_BYTES = 1_048_576
+_MAX_MESSAGES = 100
+_MAX_TOOLS = 32
+_MAX_MESSAGE_CHARS = 262_144
+
+
 class RemoteModelClient:
     """OpenAI-compatible HTTPS client; disabled unless explicitly enabled and fully priced."""
 
@@ -23,13 +29,43 @@ class RemoteModelClient:
         self.ledger = ledger or BudgetLedger(monthly_limit_pln=os.getenv("AI_MONTHLY_BUDGET_PLN", "30"))
         self.enabled = os.getenv("AI_ENABLED", "false").strip().lower() in {"1", "true", "yes"}
         self.api_key = (os.getenv("AI_API_KEY") or os.getenv("OPENROUTER_API_KEY") or "").strip()
-        self.input_price = Decimal(os.getenv("AI_INPUT_USD_PER_MILLION", "0"))
-        self.output_price = Decimal(os.getenv("AI_OUTPUT_USD_PER_MILLION", "0"))
-        self.usd_pln = Decimal(os.getenv("AI_USD_PLN_RATE", "0"))
+        try:
+            self.input_price = Decimal(os.getenv("AI_INPUT_USD_PER_MILLION", "0"))
+            self.output_price = Decimal(os.getenv("AI_OUTPUT_USD_PER_MILLION", "0"))
+            self.usd_pln = Decimal(os.getenv("AI_USD_PLN_RATE", "0"))
+        except InvalidOperation as exc:
+            raise ValueError("Ceny tokenów i kurs walutowy muszą być liczbami dziesiętnymi.") from exc
         if any(not x.is_finite() or x < 0 for x in (self.input_price, self.output_price)):
             raise ValueError("Ceny tokenów muszą być nieujemne.")
         if self.enabled and (not self.usd_pln.is_finite() or self.usd_pln <= 0):
             raise ValueError("AI_USD_PLN_RATE musi być dodatni przy aktywnym API.")
+        if len(self.api_key) > 4096 or any(ord(char) < 33 for char in self.api_key):
+            raise ValueError("Klucz API ma nieprawidłowy format.")
+
+    @staticmethod
+    def _validate_messages(messages: list[dict[str, Any]]) -> None:
+        if not isinstance(messages, list) or not 1 <= len(messages) <= _MAX_MESSAGES:
+            raise ValueError("Liczba wiadomości modelu musi wynosić 1–100.")
+        allowed_roles = {"system", "user", "assistant", "tool"}
+        for message in messages:
+            if not isinstance(message, dict) or message.get("role") not in allowed_roles:
+                raise ValueError("Wiadomość modelu ma nieprawidłową strukturę lub rolę.")
+            role = message["role"]
+            content = message.get("content", "")
+            if content is not None and not isinstance(content, str):
+                raise ValueError("Treść wiadomości musi być tekstem.")
+            if isinstance(content, str) and len(content) > _MAX_MESSAGE_CHARS:
+                raise ValueError("Treść wiadomości przekracza limit 256 KB.")
+            if role in {"system", "user", "tool"} and not isinstance(content, str):
+                raise ValueError("Wiadomość system/user/tool musi zawierać tekst.")
+            if role == "assistant" and content is None and not isinstance(message.get("tool_calls"), list):
+                raise ValueError("Pusta wiadomość assistant wymaga listy tool_calls.")
+            if role == "tool" and (
+                not isinstance(message.get("tool_call_id"), str)
+                or not message["tool_call_id"]
+                or len(message["tool_call_id"]) > 200
+            ):
+                raise ValueError("Wiadomość tool wymaga poprawnego tool_call_id.")
 
     def _request(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]] | None) -> dict[str, Any]:
         if not self.enabled:
@@ -38,16 +74,23 @@ class RemoteModelClient:
             raise ModelDisabledError("Brakuje klucza API lub identyfikatora modelu.")
         if self.input_price <= 0 or self.output_price <= 0 or self.usd_pln <= 0:
             raise ModelDisabledError("Wymagane są jawne ceny tokenów i kurs AI_USD_PLN_RATE.")
-        if not messages or any(not isinstance(m.get("content", ""), str) for m in messages if m.get("role") != "tool"):
-            raise ValueError("Wiadomości modelu mają nieprawidłowy format.")
-        # Count the complete serialized request, including tool schemas and message metadata.
-        # UTF-8 bytes are a conservative upper bound for ordinary tokenizer input units.
-        request_material = json.dumps({"messages": messages, "tools": tools or []},
-                                      ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+        self._validate_messages(messages)
+        if tools is not None and (
+            not isinstance(tools, list) or len(tools) > _MAX_TOOLS
+            or any(not isinstance(tool, dict) for tool in tools)
+        ):
+            raise ValueError("Schematy narzędzi muszą być listą maksymalnie 32 obiektów.")
+        request_material = json.dumps(
+            {"messages": messages, "tools": tools or []},
+            ensure_ascii=False, separators=(",", ":"), allow_nan=False,
+        )
         input_bytes = len(request_material.encode("utf-8")) + 256
-        # Reserve for the maximum completion and conservative prompt-size estimate.
-        reserve = (Decimal(input_bytes) * self.input_price +
-                   Decimal(self.config.max_output_tokens) * self.output_price) / Decimal(1_000_000) * self.usd_pln
+        if input_bytes > _MAX_REQUEST_BYTES:
+            raise ValueError("Żądanie modelu przekracza limit 1 MiB.")
+        reserve = (
+            Decimal(input_bytes) * self.input_price
+            + Decimal(self.config.max_output_tokens) * self.output_price
+        ) / Decimal(1_000_000) * self.usd_pln
         reservation = self.ledger.reserve(reserve)
         headers = {"Authorization": f"Bearer {self.api_key}", "Content-Type": "application/json"}
         if self.config.provider == "openrouter":
@@ -74,10 +117,13 @@ class RemoteModelClient:
             completion = int(usage.get("completion_tokens", self.config.max_output_tokens))
             if prompt < 0 or completion < 0 or completion > self.config.max_output_tokens:
                 raise RuntimeError("Provider zwrócił nieprawidłowe dane usage.")
-            actual = (Decimal(prompt) * self.input_price + Decimal(completion) * self.output_price) / Decimal(1_000_000) * self.usd_pln
+            actual = (
+                Decimal(prompt) * self.input_price + Decimal(completion) * self.output_price
+            ) / Decimal(1_000_000) * self.usd_pln
             self.ledger.settle(reservation, actual)
             return message
         except Exception:
+            # Unknown provider outcome is conservatively charged at the full reservation.
             self.ledger.settle(reservation)
             raise
 
