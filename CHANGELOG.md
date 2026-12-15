@@ -99,3 +99,5 @@
 - Added private reference-image upload for quote requests, strict size/type checks, generated storage paths, SHA-256 metadata and desktop order details.
 
 - Updated storefront and API documentation for private reference-image upload and corrected outdated preview-only notes.
+
+- Added a deterministic scheduled CSV reporting recipe that runs locally without AI inference, shell commands or network access.

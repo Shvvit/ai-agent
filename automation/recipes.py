@@ -28,7 +28,10 @@ class CsvReportAutomation:
 
     @staticmethod
     def _safe_markdown(value: str) -> str:
-        return value.replace("\\", "\\\\").replace("`", "\\`").replace("|", "\\|").replace("\r", " ").replace("\n", " ")
+        cleaned = "".join(char for char in value if ord(char) >= 32 or char == "\\t")
+        return (cleaned.replace("\\", "\\\\").replace("`", "\\`")
+                .replace("|", "\\|").replace("<", "&lt;").replace(">", "&gt;")
+                .replace("\r", " ").replace("\n", " "))
 
     def run(self, payload: dict[str, Any]) -> str:
         if not isinstance(payload, dict):
@@ -86,10 +89,14 @@ class CsvReportAutomation:
                     if not raw_value:
                         continue
                     try:
+                        if len(raw_value) > 64:
+                        raise ValueError(f"Kolumna {column} zawiera zbyt długą wartość liczbową.")
+                    try:
                         value = Decimal(raw_value)
                     except InvalidOperation as exc:
                         raise ValueError(f"Kolumna {column} zawiera nienumeryczną wartość.") from exc
-                    if not value.is_finite():
+                    if (not value.is_finite() or len(value.as_tuple().digits) > 18
+                            or abs(value.adjusted()) > 12):
                         raise ValueError(f"Kolumna {column} zawiera niedozwoloną wartość liczbową.")
                     sums[column] += value
 
