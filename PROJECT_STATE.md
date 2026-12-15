@@ -212,3 +212,5 @@ Complete remote model connector with spending guard; managed computer access and
 - Stage 2 update: CRM leads now support persistent tasks with optional timezone-aware ISO 8601 deadlines normalized to UTC. Tasks have open/done/cancelled states, create/update activity events and are manageable from the desktop CRM; no external reminders are sent.
 
 - Stage 2 update: CRM lead tasks are persisted per lead, support optional timezone-aware ISO 8601 deadlines normalized to UTC, bounded descriptions and open/done/cancelled states. Desktop and CLI can create/list/update tasks; task changes append activity events. Validation and regression coverage include malformed status types, control characters, naive timestamps and missing leads.
+
+- Stage 2 update: added a resource regression smoke test for 100 valid storefront requests from distinct loopback clients, with persistence verification, a 20-second CI bound and a 64 MiB tracemalloc allocation bound; delivery-package size is checked against 2 MiB. These are broad regression guards, not production capacity claims.
