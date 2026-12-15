@@ -117,3 +117,6 @@
 - Added explicit local storefront start/stop/open controls to desktop Settings, backed by a loopback-only server controller with lifecycle and port-conflict tests.
 
 - Added bounded CSV import for manually reviewed prospect records, CRM deduplication and explicit no-scraping/no-outreach behavior.
+
+- Fixed the CLI backup command's missing shared order-database path import and added bounded, verified, atomic ZIP backups of private order reference uploads alongside the order SQLite snapshot.
+- Added regression tests for archive contents, CRC verification, symlink rejection and attachment size limits.
