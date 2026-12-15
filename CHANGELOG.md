@@ -133,3 +133,5 @@
 
 - Added CRM tasks linked to leads, with optional timezone-aware ISO 8601 deadlines, bounded descriptions, open/done/cancelled transitions and activity-history events; exposed task management in desktop and CLI.
 - Hardened task text and status validation and added regression tests for invalid types, control characters, deadlines and transitions.
+
+- Added a resource smoke test that submits 100 valid storefront requests from distinct loopback clients, verifies all records are persisted, and bounds elapsed time and traced Python allocations; the delivery ZIP is also size-checked.
