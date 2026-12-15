@@ -57,8 +57,8 @@ class BudgetLedger:
             db.close()
 
     def reserve(self, maximum_cost_pln: Decimal) -> str:
-        if not maximum_cost_pln.is_finite() or maximum_cost_pln <= 0:
-            raise ValueError("Rezerwowana kwota musi być dodatnia.")
+        if not isinstance(maximum_cost_pln, Decimal) or not maximum_cost_pln.is_finite() or maximum_cost_pln <= 0:
+            raise ValueError("Rezerwowana kwota musi być skończoną dodatnią wartością Decimal.")
         amount = _micro(maximum_cost_pln)
         month = _month()
         with self._lock, self._connection() as db:
@@ -71,6 +71,12 @@ class BudgetLedger:
         return identifier
 
     def settle(self, reservation_id: str, actual_cost_pln: Decimal | None = None) -> None:
+        if not isinstance(reservation_id, str) or not reservation_id or len(reservation_id) > 64:
+            raise ValueError("Nieprawidłowy identyfikator rezerwacji.")
+        if actual_cost_pln is not None and (
+            not isinstance(actual_cost_pln, Decimal) or not actual_cost_pln.is_finite() or actual_cost_pln < 0
+        ):
+            raise ValueError("Rzeczywisty koszt musi być skończoną, nieujemną wartością Decimal.")
         with self._lock, self._connection() as db:
             row = db.execute("SELECT amount_micro_pln,state FROM model_budget WHERE id=?", (reservation_id,)).fetchone()
             if row is None:
