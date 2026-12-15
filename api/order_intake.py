@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
 import sqlite3
+import struct
+import tempfile
 import time
 import uuid
 from collections import defaultdict, deque
@@ -31,6 +34,8 @@ REQUIREMENT_FIELDS = {
 }
 EMAIL_RE = re.compile(r"^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$")
 MAX_BODY_BYTES = 16 * 1024
+MAX_REFERENCE_BYTES = 5 * 1024 * 1024
+REFERENCE_TYPES = {"image/png": "png", "image/jpeg": "jpg", "image/webp": "webp"}
 
 
 class OrderValidationError(ValueError):
@@ -43,6 +48,13 @@ class OrderStore:
     def __init__(self, path: str | Path) -> None:
         self.path = Path(path).expanduser().resolve()
         self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.upload_dir = (self.path.parent / "order_uploads").resolve()
+        self.upload_dir.mkdir(parents=True, exist_ok=True)
+        if os.name == "posix":
+            try:
+                self.upload_dir.chmod(0o700)
+            except OSError:
+                pass
         with self._connection() as db:
             db.execute("PRAGMA journal_mode=WAL")
             db.execute("PRAGMA synchronous=NORMAL")
@@ -61,7 +73,11 @@ class OrderStore:
                     complexity TEXT NOT NULL DEFAULT 'standard',
                     requirements TEXT NOT NULL DEFAULT '{}',
                     estimate_min_minor INTEGER NOT NULL DEFAULT 0,
-                    estimate_max_minor INTEGER NOT NULL DEFAULT 0
+                    estimate_max_minor INTEGER NOT NULL DEFAULT 0,
+                    attachment_path TEXT,
+                    attachment_mime TEXT,
+                    attachment_sha256 TEXT,
+                    attachment_bytes INTEGER NOT NULL DEFAULT 0
                 )
             """)
             columns = {row["name"] for row in db.execute("PRAGMA table_info(order_requests)")}
@@ -75,6 +91,14 @@ class OrderStore:
                 db.execute("ALTER TABLE order_requests ADD COLUMN estimate_min_minor INTEGER NOT NULL DEFAULT 0")
             if "estimate_max_minor" not in columns:
                 db.execute("ALTER TABLE order_requests ADD COLUMN estimate_max_minor INTEGER NOT NULL DEFAULT 0")
+            if "attachment_path" not in columns:
+                db.execute("ALTER TABLE order_requests ADD COLUMN attachment_path TEXT")
+            if "attachment_mime" not in columns:
+                db.execute("ALTER TABLE order_requests ADD COLUMN attachment_mime TEXT")
+            if "attachment_sha256" not in columns:
+                db.execute("ALTER TABLE order_requests ADD COLUMN attachment_sha256 TEXT")
+            if "attachment_bytes" not in columns:
+                db.execute("ALTER TABLE order_requests ADD COLUMN attachment_bytes INTEGER NOT NULL DEFAULT 0")
             db.execute("CREATE INDEX IF NOT EXISTS idx_order_requests_created ON order_requests(created_at)")
             db.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_order_requests_lead ON order_requests(lead_id) WHERE lead_id IS NOT NULL")
         if os.name == "posix":
@@ -102,7 +126,8 @@ class OrderStore:
             raise ValueError("Limit musi należeć do zakresu 1–500.")
         with self._connection() as db:
             rows = db.execute(
-                """SELECT id,name,service,detail,style,status,created_at,complexity,estimate_min_minor,estimate_max_minor
+                """SELECT id,name,service,detail,style,status,created_at,complexity,estimate_min_minor,estimate_max_minor,
+                          attachment_mime,attachment_bytes
                    FROM order_requests ORDER BY created_at DESC LIMIT ?""",
                 (limit,),
             ).fetchall()
@@ -130,6 +155,65 @@ class OrderStore:
                 (lead_id, order_id),
             )
         return cursor.rowcount == 1
+
+    def attach_reference(self, order_id: str, raw: bytes, mime: str) -> dict[str, Any]:
+        try:
+            if str(uuid.UUID(order_id)) != order_id:
+                raise ValueError("invalid id")
+        except (ValueError, TypeError, AttributeError) as exc:
+            raise OrderValidationError("Nieprawidłowy identyfikator zapytania.") from exc
+        if not isinstance(raw, bytes) or not 1 <= len(raw) <= MAX_REFERENCE_BYTES:
+            raise OrderValidationError("Plik musi mieć rozmiar od 1 bajta do 5 MiB.")
+        if mime not in REFERENCE_TYPES:
+            raise OrderValidationError("Dozwolone są wyłącznie pliki PNG, JPEG i WebP.")
+        detected = None
+        if raw.startswith(b"\\x89PNG\\r\\n\\x1a\\n") and len(raw) >= 45 and raw[12:16] == b"IHDR":
+            width, height = struct.unpack(">II", raw[16:24])
+            if 1 <= width <= 20000 and 1 <= height <= 20000 and raw.endswith(b"\\x00\\x00\\x00\\x00IEND\\xaeB\\x60\\x82"):
+                detected = "image/png"
+        elif raw.startswith(b"\\xff\\xd8\\xff") and raw.endswith(b"\\xff\\xd9"):
+            detected = "image/jpeg"
+        elif len(raw) >= 30 and raw[:4] == b"RIFF" and raw[8:12] == b"WEBP":
+            if int.from_bytes(raw[4:8], "little") + 8 == len(raw):
+                detected = "image/webp"
+        if detected != mime:
+            raise OrderValidationError("Zawartość pliku nie odpowiada zadeklarowanemu formatowi obrazu.")
+
+        attachment_id = str(uuid.uuid4())
+        relative = f"order_uploads/{attachment_id}.{REFERENCE_TYPES[mime]}"
+        target = (self.path.parent / relative).resolve()
+        if not target.is_relative_to(self.upload_dir):
+            raise OrderValidationError("Nieprawidłowa ścieżka pliku.")
+        temporary: Path | None = None
+        digest = hashlib.sha256(raw).hexdigest()
+        try:
+            with tempfile.NamedTemporaryFile(dir=self.upload_dir, prefix=".upload-", suffix=".tmp", delete=False) as stream:
+                temporary = Path(stream.name)
+                stream.write(raw)
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.replace(temporary, target)
+            if os.name == "posix":
+                target.chmod(0o600)
+            with self._connection() as db:
+                row = db.execute(
+                    "SELECT attachment_path FROM order_requests WHERE id=?", (order_id,)
+                ).fetchone()
+                if row is None:
+                    raise KeyError(order_id)
+                if row["attachment_path"]:
+                    raise OrderValidationError("Do tego zapytania dodano już plik referencyjny.")
+                db.execute(
+                    """UPDATE order_requests SET attachment_path=?,attachment_mime=?,
+                       attachment_sha256=?,attachment_bytes=? WHERE id=?""",
+                    (relative, mime, digest, len(raw), order_id),
+                )
+        except Exception:
+            if temporary is not None:
+                temporary.unlink(missing_ok=True)
+            target.unlink(missing_ok=True)
+            raise
+        return {"mime": mime, "bytes": len(raw), "sha256": digest}
 
     def advance_status(self, order_id: str) -> str:
         transitions = {"new": "reviewed", "reviewed": "proposal", "proposal": "won"}
@@ -264,23 +348,82 @@ class OrderIntakeApp:
         start_response(status, headers)
         return [body]
 
+    def _origin_allowed(self, environ) -> bool:
+        origin = environ.get("HTTP_ORIGIN")
+        if not origin:
+            return True
+        try:
+            parsed = urlsplit(origin)
+            expected_host = environ.get("HTTP_HOST", "")
+            expected_scheme = environ.get("wsgi.url_scheme", "http")
+            return (
+                parsed.scheme == expected_scheme
+                and parsed.netloc.lower() == expected_host.lower()
+                and parsed.path in ("", "/")
+                and not parsed.query
+                and not parsed.fragment
+            )
+        except ValueError:
+            return False
+
+    def _check_rate_limit(self, environ) -> bool:
+        client = environ.get("REMOTE_ADDR", "unknown")[:64]
+        if client not in self._attempts and len(self._attempts) >= 4096:
+            self._attempts.pop(next(iter(self._attempts)))
+        now = self.clock()
+        with self._rate_lock:
+            attempts = self._attempts[client]
+            while attempts and now - attempts[0] >= self.window_seconds:
+                attempts.popleft()
+            if len(attempts) >= self.limit:
+                return False
+            attempts.append(now)
+        return True
+
+    def _upload_reference(self, environ, start_response, order_id: str):
+        if environ.get("REQUEST_METHOD", "GET").upper() != "POST":
+            return self._response(start_response, "405 Method Not Allowed", {"error": "Dozwolona jest metoda POST."})
+        if not self._origin_allowed(environ):
+            return self._response(start_response, "403 Forbidden", {"error": "Żądanie z niedozwolonego źródła."})
+        mime = environ.get("CONTENT_TYPE", "").split(";", 1)[0].strip().lower()
+        if mime not in REFERENCE_TYPES:
+            return self._response(start_response, "415 Unsupported Media Type", {"error": "Dozwolone są pliki PNG, JPEG i WebP."})
+        try:
+            length = int(environ.get("CONTENT_LENGTH") or "0")
+        except ValueError:
+            length = -1
+        if length < 1 or length > MAX_REFERENCE_BYTES:
+            return self._response(start_response, "413 Payload Too Large", {"error": "Plik przekracza limit 5 MiB lub jest pusty."})
+        if not self._check_rate_limit(environ):
+            return self._response(start_response, "429 Too Many Requests", {"error": "Zbyt wiele prób. Spróbuj ponownie później."})
+        try:
+            raw = environ["wsgi.input"].read(length)
+            if len(raw) != length:
+                raise OrderValidationError("Niekompletny plik.")
+            metadata = self.store.attach_reference(order_id, raw, mime)
+        except KeyError:
+            return self._response(start_response, "404 Not Found", {"error": "Nie znaleziono zapytania."})
+        except OrderValidationError as exc:
+            return self._response(start_response, "400 Bad Request", {"error": str(exc)})
+        except (OSError, sqlite3.Error):
+            return self._response(start_response, "503 Service Unavailable", {"error": "Nie udało się bezpiecznie zapisać pliku."})
+        return self._response(start_response, "201 Created", {"status": "stored", "attachment": metadata})
+
     def __call__(self, environ, start_response):
         method = environ.get("REQUEST_METHOD", "GET").upper()
         path = environ.get("PATH_INFO", "/")
         if method == "GET" and path == "/api/health":
             return self._response(start_response, "200 OK", {"status": "ok"})
+        reference_match = re.fullmatch(r"/api/orders/([0-9a-f-]{36})/reference", path)
+        if reference_match:
+            return self._upload_reference(environ, start_response, reference_match.group(1))
         if path != "/api/orders":
             return self._response(start_response, "404 Not Found", {"error": "Nie znaleziono endpointu."})
         if method != "POST":
             return self._response(start_response, "405 Method Not Allowed", {"error": "Dozwolona jest metoda POST."})
 
-        origin = environ.get("HTTP_ORIGIN")
-        if origin:
-            parsed = urlsplit(origin)
-            expected_host = environ.get("HTTP_HOST", "")
-            expected_scheme = environ.get("wsgi.url_scheme", "http")
-            if parsed.scheme != expected_scheme or parsed.netloc.lower() != expected_host.lower() or parsed.path not in ("", "/") or parsed.query or parsed.fragment:
-                return self._response(start_response, "403 Forbidden", {"error": "Żądanie z niedozwolonego źródła."})
+        if not self._origin_allowed(environ):
+            return self._response(start_response, "403 Forbidden", {"error": "Żądanie z niedozwolonego źródła."})
 
         if environ.get("CONTENT_TYPE", "").split(";", 1)[0].strip().lower() != "application/json":
             return self._response(start_response, "415 Unsupported Media Type", {"error": "Wymagany jest JSON."})
@@ -291,17 +434,8 @@ class OrderIntakeApp:
         if length < 1 or length > MAX_BODY_BYTES:
             return self._response(start_response, "413 Payload Too Large", {"error": "Nieprawidłowy rozmiar zapytania."})
 
-        client = environ.get("REMOTE_ADDR", "unknown")[:64]
-        if client not in self._attempts and len(self._attempts) >= 4096:
-            self._attempts.pop(next(iter(self._attempts)))
-        now = self.clock()
-        with self._rate_lock:
-            attempts = self._attempts[client]
-            while attempts and now - attempts[0] >= self.window_seconds:
-                attempts.popleft()
-            if len(attempts) >= self.limit:
-                return self._response(start_response, "429 Too Many Requests", {"error": "Zbyt wiele prób. Spróbuj ponownie później."})
-            attempts.append(now)
+        if not self._check_rate_limit(environ):
+            return self._response(start_response, "429 Too Many Requests", {"error": "Zbyt wiele prób. Spróbuj ponownie później."})
 
         try:
             raw = environ["wsgi.input"].read(length)
