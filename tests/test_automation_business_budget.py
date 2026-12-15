@@ -314,3 +314,13 @@ def test_product_delivery_rejects_artifact_modified_after_qa(tmp_path):
     assert pipeline.list_products()[0]["status"] == "ready"
     path.write_text(original, encoding="utf-8")
     assert pipeline.advance_product(product, approved_delivery=True) == "delivered"
+
+
+def test_product_builder_rejects_invalid_port_and_backslash_cta(tmp_path):
+    pipeline = BusinessPipeline(tmp_path / "business.db", workspace=tmp_path / "workspace")
+    product = pipeline.create_product("Site", "Description")
+    pipeline.advance_product(product)
+    pipeline.advance_product(product)
+    for url in ("https://example.com:invalid/path", r"https://example.com\\@evil.example/"):
+        with pytest.raises(ValueError):
+            pipeline.build_static_site(product, headline="Title", body="Text", cta_url=url)
