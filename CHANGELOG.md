@@ -76,3 +76,5 @@
 - Reference images are not uploaded; payments and public order-reading/admin endpoints remain disabled.
 - Added API tests for persistence, validation, origin enforcement, content type, malformed JSON, rate limiting, health and unsupported routes.
 - API defaults to loopback; public deployment, privacy/retention policy, admin authentication, durable distributed rate limiting and browser-based verification remain outstanding.
+
+- Extended the desktop CRM with a local incoming-requests view; added a bounded recent-order query that excludes email from returned list data and tests for limit validation.

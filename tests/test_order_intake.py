@@ -57,6 +57,16 @@ def test_valid_order_is_persisted_and_returns_reference(app, tmp_path):
     with sqlite3.connect(tmp_path / "orders.db") as db:
         row = db.execute("SELECT name,email,service,detail,style,status FROM order_requests").fetchone()
     assert row == ("Jan Kowalski", "jan@example.com", "website", "landing", "modern", "new")
+    recent = app.store.list_recent()
+    assert len(recent) == 1
+    assert recent[0]["name"] == "Jan Kowalski"
+    assert "email" not in recent[0]
+
+
+def test_order_list_limit_is_bounded(app):
+    for value in (0, 501, True, "100"):
+        with pytest.raises(ValueError):
+            app.store.list_recent(value)
 
 
 @pytest.mark.parametrize("payload", [

@@ -60,6 +60,17 @@ class OrderStore:
         db.execute("PRAGMA busy_timeout=5000")
         return db
 
+    def list_recent(self, limit: int = 100) -> list[dict[str, Any]]:
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 500:
+            raise ValueError("Limit musi należeć do zakresu 1–500.")
+        with self._connect() as db:
+            rows = db.execute(
+                """SELECT id,name,service,detail,style,status,created_at
+                   FROM order_requests ORDER BY created_at DESC LIMIT ?""",
+                (limit,),
+            ).fetchall()
+        return [dict(row) for row in rows]
+
     def create(self, payload: dict[str, str]) -> str:
         identifier = str(uuid.uuid4())
         created_at = datetime.now(timezone.utc).isoformat()

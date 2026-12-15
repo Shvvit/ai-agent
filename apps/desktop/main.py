@@ -8,6 +8,7 @@ from tkinter import messagebox, ttk
 from typing import Any
 
 from agents.base import ModelNotConfiguredError
+from api.order_intake import OrderStore
 from business.pipeline import BusinessPipeline
 from core.engine import AgentEngine
 from core.health import collect_health
@@ -23,6 +24,7 @@ class AstraDesktop:
         self.root.minsize(760, 520)
         self.engine = AgentEngine()
         self.business = BusinessPipeline()
+        self.order_store = OrderStore("data/orders.db")
         self.results: queue.Queue[tuple[str, Any]] = queue.Queue(maxsize=20)
         self.busy = False
         self._configure_theme()
@@ -100,6 +102,10 @@ class AstraDesktop:
         leads = ttk.Frame(self.tabs, padding=10)
         self.tabs.add(leads, text="CRM")
         self.lead_list = self._list_view(leads, ("firma", "status", "potrzeba"), (220, 120, 450))
+
+        orders = ttk.Frame(self.tabs, padding=10)
+        self.tabs.add(orders, text="Zapytania")
+        self.order_list = self._list_view(orders, ("klient", "usługa", "styl", "status", "data"), (180, 190, 110, 100, 180))
 
         products = ttk.Frame(self.tabs, padding=10)
         self.tabs.add(products, text="Produkty")
@@ -185,13 +191,16 @@ class AstraDesktop:
             self.model_settings.configure(text=f"Aktywacja: {state}\nProvider: {config.provider}\nModel: {config.model or 'nie wybrano'}\nLimit lokalny: {budget} PLN/miesiąc")
         except Exception as exc:
             self.health_label.configure(text=f"Nie udało się odczytać stanu: {type(exc).__name__}")
-        for tree in (self.task_list, self.lead_list, self.product_list):
+        for tree in (self.task_list, self.lead_list, self.order_list, self.product_list):
             tree.delete(*tree.get_children())
         try:
             for task in self.engine.task_store.list_tasks(limit=100):
                 self.task_list.insert("", "end", values=(task.status, task.title, task.created_at))
             for lead in self.business.list_leads():
                 self.lead_list.insert("", "end", values=(lead["company"], lead["status"], lead["need"]))
+            for order in self.order_store.list_recent(limit=100):
+                service = "{} / {}".format(order["service"], order["detail"])
+                self.order_list.insert("", "end", values=(order["name"], service, order["style"], order["status"], order["created_at"][:19]))
             for product in self.business.list_products():
                 self.product_list.insert("", "end", values=(product["status"], product["title"], product["artifact_path"] or "—"))
         except Exception as exc:
