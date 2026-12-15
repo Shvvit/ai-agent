@@ -9,10 +9,11 @@ on:
 permissions:
   contents: read
 
-# Keep macOS runner capacity independent from the fast cross-platform CI gate.
+# Keep only the newest macOS compatibility run. Older queued runs test stale commits
+# and can block the current matrix when hosted macOS capacity is constrained.
 concurrency:
   group: astra-macos-tests-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   test:
