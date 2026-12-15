@@ -48,3 +48,21 @@ def test_desktop_local_server_rejects_an_already_bound_port(tmp_path):
             second.start()
     finally:
         first.stop()
+
+
+def test_desktop_local_server_supports_ipv6_loopback_when_available(tmp_path):
+    import socket
+
+    if not socket.has_ipv6:
+        pytest.skip("IPv6 is unavailable on this runner.")
+    server = LocalStorefrontServer(host="::1", port=0, database_path=tmp_path / "ipv6-orders.db")
+    try:
+        url = server.start()
+    except OSError as exc:
+        pytest.skip(f"IPv6 loopback is not configured on this runner: {exc}")
+    try:
+        assert url.startswith("http://[::1]:")
+        with urlopen(url + "api/health", timeout=5) as response:
+            assert json.loads(response.read()) == {"status": "ok"}
+    finally:
+        server.stop()
