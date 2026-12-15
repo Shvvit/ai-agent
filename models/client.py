@@ -109,23 +109,39 @@ class RemoteModelClient:
                 response.raise_for_status()
                 data = response.json()
             choices = data.get("choices")
-            if not isinstance(choices, list) or not choices or not isinstance(choices[0].get("message"), dict):
+            if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict):
                 raise RuntimeError("Provider zwrócił nieprawidłową odpowiedź.")
-            message = choices[0]["message"]
-            usage = data.get("usage") or {}
-            prompt = int(usage.get("prompt_tokens", input_bytes))
-            completion = int(usage.get("completion_tokens", self.config.max_output_tokens))
+            message = choices[0].get("message")
+            if not isinstance(message, dict):
+                raise RuntimeError("Provider zwrócił nieprawidłową wiadomość.")
+            usage = data.get("usage")
+            if usage is None:
+                prompt, completion = input_bytes, self.config.max_output_tokens
+            else:
+                if not isinstance(usage, dict):
+                    raise RuntimeError("Provider zwrócił nieprawidłowe dane usage.")
+                prompt = usage.get("prompt_tokens", input_bytes)
+                completion = usage.get("completion_tokens", self.config.max_output_tokens)
+                if (
+                    isinstance(prompt, bool) or not isinstance(prompt, int)
+                    or isinstance(completion, bool) or not isinstance(completion, int)
+                ):
+                    raise RuntimeError("Provider zwrócił nieprawidłowe dane usage.")
             if prompt < 0 or completion < 0 or completion > self.config.max_output_tokens:
                 raise RuntimeError("Provider zwrócił nieprawidłowe dane usage.")
             actual = (
                 Decimal(prompt) * self.input_price + Decimal(completion) * self.output_price
             ) / Decimal(1_000_000) * self.usd_pln
-            self.ledger.settle(reservation, actual)
-            return message
         except Exception:
             # Unknown provider outcome is conservatively charged at the full reservation.
-            self.ledger.settle(reservation)
+            # If local persistence is temporarily unavailable, leave the reservation open.
+            try:
+                self.ledger.settle(reservation)
+            except Exception:
+                pass
             raise
+        self.ledger.settle(reservation, actual)
+        return message
 
     def generate(self, messages: list[dict[str, str]]) -> str:
         message = self._request(messages, None)
