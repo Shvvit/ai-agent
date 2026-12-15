@@ -17,7 +17,7 @@ def test_project_create_and_list_use_isolated_workspace(tmp_path):
     assert store.list_projects() == [project]
 
 
-@pytest.mark.parametrize("name", ["", " " * 2, "x" * 121, "bad\\x00name"])
+@pytest.mark.parametrize("name", ["", " " * 2, "x" * 121, "bad" + chr(0)])
 def test_project_rejects_invalid_names(tmp_path, name):
     store = ProjectStore(tmp_path / "astra.db", workspace=tmp_path / "workspace")
     with pytest.raises(ValueError):

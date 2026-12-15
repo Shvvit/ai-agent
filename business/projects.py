@@ -12,7 +12,8 @@ from typing import Any
 from tools.path_security import resolve_workspace_path
 
 
-_CONTROL = re.compile(r"[\\x00-\\x1f\\x7f]")
+def _has_control(value: str) -> bool:
+    return any(ord(char) < 32 or ord(char) == 127 for char in value)
 
 
 class ProjectStore:
