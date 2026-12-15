@@ -47,6 +47,6 @@ Run the automation worker in a second terminal:
 astra-worker
 ```
 
-CLI commands include `/help`, `/status`, `/health`, `/tasks`, `/budget`, `/audit`, `/backup`, `/jobs`, `/leads`, `/products`, `/schedule`, `/lead-add`, `/product-new`, `/product-build`, `/proposal-new`, `/proposals` and `/run-python`.
+CLI commands include `/help`, `/status`, `/health`, `/tasks`, `/budget`, `/audit`, `/backup`, `/jobs`, `/leads`, `/lead-update`, `/products`, `/product-advance`, `/schedule`, `/lead-add`, `/product-new`, `/product-build`, `/proposal-new`, `/proposals` and `/run-python`.
 
 See [PROJECT_STATE.md](PROJECT_STATE.md), [docs/AUTOMATION.md](docs/AUTOMATION.md), [docs/SECURITY.md](docs/SECURITY.md) and [docs/MODELS.md](docs/MODELS.md).
