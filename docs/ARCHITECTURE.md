@@ -19,7 +19,7 @@
 - FinanceStore: informational ledger only.
 - PersistentScheduler: SQLite jobs, cross-process leases, expired-lease recovery and bounded retry backoff.
 - SchedulerWorker: standalone cross-platform `astra-worker` process; uses registered handler names only.
-- BusinessPipeline: local CRM and product lifecycle; static landing-page generation is currently supported.
+- BusinessPipeline: local CRM and product lifecycle; static landing-page generation is currently supported. Artifacts are atomically written, gated by deterministic HTML structure/safety checks, fingerprinted with SHA-256 at QA and revalidated before delivery.
 - AuditLog: append-only SQLite events linked by SHA-256 hashes, with common secret-field redaction and a chain verifier.
 - SQLite backup utility: online consistent snapshots, integrity validation and atomic restore.
 
