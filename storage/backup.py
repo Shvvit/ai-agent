@@ -168,8 +168,10 @@ def restore_directory_backup(
     import zipfile
 
     source = Path(backup).expanduser().resolve(strict=True)
-    target = Path(directory).expanduser().absolute()
-    if target.exists() and (target.is_symlink() or not target.is_dir()):
+    requested_target = Path(directory).expanduser()
+    requested_target.parent.mkdir(parents=True, exist_ok=True)
+    target = requested_target.parent.resolve() / requested_target.name
+    if target.is_symlink() or (target.exists() and not target.is_dir()):
         raise BackupError("Cel przywracania musi być zwykłym katalogiem.")
     if not 1 <= max_files <= 10000 or not 1 <= max_file_bytes <= 50 * 1024 * 1024:
         raise ValueError("Nieprawidłowe limity przywracania katalogu.")
@@ -177,7 +179,8 @@ def restore_directory_backup(
         raise ValueError("Nieprawidłowy limit całkowitego rozmiaru przywracania.")
     target.parent.mkdir(parents=True, exist_ok=True)
     staging = Path(tempfile.mkdtemp(prefix="." + target.name + ".restore-", dir=target.parent))
-    previous = target.with_name("." + target.name + ".previous-" + next(tempfile._get_candidate_names()))
+    previous = Path(tempfile.mkdtemp(prefix="." + target.name + ".previous-", dir=target.parent))
+    previous.rmdir()
     moved_previous = False
     try:
         with zipfile.ZipFile(source, "r") as archive:
