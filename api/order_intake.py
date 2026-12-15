@@ -1,0 +1,193 @@
+from __future__ import annotations
+
+import json
+import re
+import sqlite3
+import time
+import uuid
+from collections import defaultdict, deque
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Callable
+from urllib.parse import urlsplit
+
+
+SERVICES = {
+    "website": {"landing", "business", "portfolio", "store"},
+    "app": {"dashboard", "booking", "client", "custom"},
+    "automation": {"workflow", "integration", "reports", "custom"},
+}
+STYLES = {"modern", "elegant", "bold", "friendly"}
+EMAIL_RE = re.compile(r"^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$")
+MAX_BODY_BYTES = 16 * 1024
+
+
+class OrderValidationError(ValueError):
+    pass
+
+
+class OrderStore:
+    """Small SQLite intake store. It deliberately exposes no public read endpoint."""
+
+    def __init__(self, path: str | Path) -> None:
+        self.path = Path(path).expanduser().resolve()
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with self._connect() as db:
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS order_requests (
+                    id TEXT PRIMARY KEY,
+                    name TEXT NOT NULL,
+                    email TEXT NOT NULL,
+                    service TEXT NOT NULL,
+                    detail TEXT NOT NULL,
+                    style TEXT NOT NULL,
+                    description TEXT NOT NULL,
+                    status TEXT NOT NULL DEFAULT 'new',
+                    created_at TEXT NOT NULL
+                )
+            """)
+            db.execute("CREATE INDEX IF NOT EXISTS idx_order_requests_created ON order_requests(created_at)")
+
+    def _connect(self) -> sqlite3.Connection:
+        db = sqlite3.connect(self.path, timeout=5)
+        db.row_factory = sqlite3.Row
+        db.execute("PRAGMA busy_timeout=5000")
+        return db
+
+    def create(self, payload: dict[str, str]) -> str:
+        identifier = str(uuid.uuid4())
+        created_at = datetime.now(timezone.utc).isoformat()
+        with self._connect() as db:
+            db.execute(
+                """INSERT INTO order_requests
+                   (id,name,email,service,detail,style,description,created_at)
+                   VALUES (?,?,?,?,?,?,?,?)""",
+                (identifier, payload["name"], payload["email"], payload["service"],
+                 payload["detail"], payload["style"], payload["description"], created_at),
+            )
+        return identifier
+
+
+def validate_order(data: Any) -> dict[str, str]:
+    if not isinstance(data, dict):
+        raise OrderValidationError("Treść zapytania musi być obiektem JSON.")
+
+    def text_field(key: str, maximum: int, *, required: bool = True) -> str:
+        value = data.get(key, "")
+        if not isinstance(value, str):
+            raise OrderValidationError(f"Pole {key} musi być tekstem.")
+        value = value.strip()
+        if required and not value:
+            raise OrderValidationError(f"Pole {key} jest wymagane.")
+        if len(value) > maximum:
+            raise OrderValidationError(f"Pole {key} przekracza limit długości.")
+        if any(ord(char) < 32 and char not in "\t\n\r" for char in value):
+            raise OrderValidationError(f"Pole {key} zawiera niedozwolone znaki.")
+        return value
+
+    name = text_field("name", 100)
+    email = text_field("email", 254).lower()
+    service = text_field("service", 20)
+    detail = text_field("detail", 30)
+    style = text_field("style", 20)
+    description = text_field("description", 1500, required=False)
+
+    if not EMAIL_RE.fullmatch(email):
+        raise OrderValidationError("Podaj poprawny adres e-mail.")
+    if service not in SERVICES or detail not in SERVICES[service]:
+        raise OrderValidationError("Nieprawidłowy rodzaj usługi.")
+    if style not in STYLES:
+        raise OrderValidationError("Nieprawidłowy styl projektu.")
+    if data.get("consent") is not True:
+        raise OrderValidationError("Wymagana jest zgoda na kontakt w sprawie zapytania.")
+
+    return {
+        "name": name, "email": email, "service": service,
+        "detail": detail, "style": style, "description": description,
+    }
+
+
+class OrderIntakeApp:
+    """Minimal WSGI API for same-origin order requests; no payments or file uploads."""
+
+    def __init__(
+        self,
+        store: OrderStore,
+        *,
+        clock: Callable[[], float] = time.monotonic,
+        limit: int = 5,
+        window_seconds: int = 900,
+    ) -> None:
+        self.store = store
+        self.clock = clock
+        self.limit = limit
+        self.window_seconds = window_seconds
+        self._attempts: dict[str, deque[float]] = defaultdict(deque)
+
+    def _response(self, start_response, status: str, payload: dict[str, Any]):
+        body = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        headers = [
+            ("Content-Type", "application/json; charset=utf-8"),
+            ("Content-Length", str(len(body))),
+            ("Cache-Control", "no-store"),
+            ("X-Content-Type-Options", "nosniff"),
+            ("Referrer-Policy", "no-referrer"),
+        ]
+        start_response(status, headers)
+        return [body]
+
+    def __call__(self, environ, start_response):
+        method = environ.get("REQUEST_METHOD", "GET").upper()
+        path = environ.get("PATH_INFO", "/")
+        if method == "GET" and path == "/api/health":
+            return self._response(start_response, "200 OK", {"status": "ok"})
+        if path != "/api/orders":
+            return self._response(start_response, "404 Not Found", {"error": "Nie znaleziono endpointu."})
+        if method != "POST":
+            return self._response(start_response, "405 Method Not Allowed", {"error": "Dozwolona jest metoda POST."})
+
+        origin = environ.get("HTTP_ORIGIN")
+        if origin:
+            parsed = urlsplit(origin)
+            expected_host = environ.get("HTTP_HOST", "")
+            expected_scheme = environ.get("wsgi.url_scheme", "http")
+            if parsed.scheme != expected_scheme or parsed.netloc.lower() != expected_host.lower() or parsed.path not in ("", "/") or parsed.query or parsed.fragment:
+                return self._response(start_response, "403 Forbidden", {"error": "Żądanie z niedozwolonego źródła."})
+
+        if environ.get("CONTENT_TYPE", "").split(";", 1)[0].strip().lower() != "application/json":
+            return self._response(start_response, "415 Unsupported Media Type", {"error": "Wymagany jest JSON."})
+        try:
+            length = int(environ.get("CONTENT_LENGTH") or "0")
+        except ValueError:
+            length = -1
+        if length < 1 or length > MAX_BODY_BYTES:
+            return self._response(start_response, "413 Payload Too Large", {"error": "Nieprawidłowy rozmiar zapytania."})
+
+        client = environ.get("REMOTE_ADDR", "unknown")[:64]
+        now = self.clock()
+        attempts = self._attempts[client]
+        while attempts and now - attempts[0] >= self.window_seconds:
+            attempts.popleft()
+        if len(attempts) >= self.limit:
+            return self._response(start_response, "429 Too Many Requests", {"error": "Zbyt wiele prób. Spróbuj ponownie później."})
+        attempts.append(now)
+
+        try:
+            raw = environ["wsgi.input"].read(length)
+            if len(raw) != length:
+                raise OrderValidationError("Niekompletne zapytanie.")
+            data = json.loads(raw.decode("utf-8"))
+            payload = validate_order(data)
+            identifier = self.store.create(payload)
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            return self._response(start_response, "400 Bad Request", {"error": "Nieprawidłowy JSON."})
+        except OrderValidationError as exc:
+            return self._response(start_response, "400 Bad Request", {"error": str(exc)})
+        except (OSError, sqlite3.Error):
+            return self._response(start_response, "503 Service Unavailable", {"error": "Nie udało się zapisać zapytania. Spróbuj ponownie później."})
+
+        return self._response(start_response, "201 Created", {
+            "id": identifier,
+            "status": "received",
+            "message": "Zapytanie zostało zapisane. Odpowiemy po sprawdzeniu zakresu.",
+        })

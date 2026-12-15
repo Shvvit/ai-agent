@@ -133,3 +133,13 @@ Complete remote model connector with spending guard; managed computer access and
 - Verification is pending CI for the storefront commit. No browser visual/accessibility testing or production security testing has been performed.
 
 - Updated the Tk desktop shell with a dark Astra theme (notebook, buttons, tables, labels and chat/input surfaces) to align its visual identity with the web storefront. This is a styling change only; it does not yet turn the desktop app into a remote cloud client.
+
+
+## Stage 2 — implementation started
+- User explicitly authorized beginning Stage 2 on the existing shared branch `work/pc-first-no-model`. Do not create a stage-specific branch and do not merge to `master`.
+- Stage 2 target: turn the static demo into a usable customer workflow; expand the desktop application and product delivery workflow; build lead discovery/research and approval-gated outreach preparation; improve project generation/QA; prepare a cloud-ready API/worker architecture without paid services, deployment, or model inference.
+- First integrated implementation slice: a standard-library WSGI order-intake API, SQLite persistence, bounded JSON validation, same-origin check, per-process rate limit, health endpoint, and storefront submission integration. No payments, file upload, public read/admin endpoint, or external contact are enabled.
+- Reference images remain browser-local previews and are not uploaded or stored. The order form stores customer name, email, service selection, style and optional description in the configured SQLite database; a production privacy notice, retention policy, authenticated admin workflow and deployment security review are still required before public launch.
+- API starts on loopback only by default (`127.0.0.1:8765`). Public hosting/reverse-proxy configuration is not enabled. The in-memory rate limiter is process-local and is not sufficient as the only anti-abuse control for a multi-instance public deployment.
+- Stage 1 known blockers remain visible and must not be described as resolved: cross-platform managed execution, GUI/browser automation, production auth/API hardening, full-stack generation, off-device restore drills, adversarial/fault-injection tests, browser visual QA, resource benchmarks and user-PC installation verification.
+- Stage 2 work is not complete until its full scope and the integrated test/security/performance checks are finished. This commit is an initial implementation within the active stage, not a stage completion report.

@@ -1,0 +1,120 @@
+from __future__ import annotations
+
+import io
+import json
+
+import pytest
+
+from api.order_intake import OrderIntakeApp, OrderStore, validate_order
+
+
+@pytest.fixture
+def app(tmp_path):
+    return OrderIntakeApp(OrderStore(tmp_path / "orders.db"))
+
+
+def request(app, payload=None, *, method="POST", path="/api/orders", origin=None, content_type="application/json", raw=None, remote="127.0.0.1"):
+    body = raw if raw is not None else json.dumps(payload or {}).encode()
+    environ = {
+        "REQUEST_METHOD": method,
+        "PATH_INFO": path,
+        "CONTENT_TYPE": content_type,
+        "CONTENT_LENGTH": str(len(body)),
+        "REMOTE_ADDR": remote,
+        "HTTP_HOST": "localhost:8765",
+        "wsgi.url_scheme": "http",
+        "wsgi.input": io.BytesIO(body),
+    }
+    if origin is not None:
+        environ["HTTP_ORIGIN"] = origin
+    captured = {}
+    def start_response(status, headers):
+        captured["status"] = status
+        captured["headers"] = dict(headers)
+    result = b"".join(app(environ, start_response))
+    return captured, json.loads(result)
+
+
+def valid_payload(**overrides):
+    data = {
+        "name": "Jan Kowalski",
+        "email": "JAN@example.com",
+        "service": "website",
+        "detail": "landing",
+        "style": "modern",
+        "description": "Strona dla małej firmy",
+        "consent": True,
+    }
+    data.update(overrides)
+    return data
+
+
+def test_valid_order_is_persisted_and_returns_reference(app, tmp_path):
+    response, body = request(app, valid_payload())
+    assert response["status"] == "201 Created"
+    assert body["status"] == "received"
+    import sqlite3
+    with sqlite3.connect(tmp_path / "orders.db") as db:
+        row = db.execute("SELECT name,email,service,detail,style,status FROM order_requests").fetchone()
+    assert row == ("Jan Kowalski", "jan@example.com", "website", "landing", "modern", "new")
+
+
+@pytest.mark.parametrize("payload", [
+    None,
+    valid_payload(email="bad"),
+    valid_payload(service="unknown"),
+    valid_payload(service="website", detail="dashboard"),
+    valid_payload(style="unsafe"),
+    valid_payload(consent=False),
+    valid_payload(name=" " * 101),
+    valid_payload(description="x" * 1501),
+    valid_payload(name=123),
+])
+def test_invalid_payloads_are_rejected(payload):
+    if payload is None:
+        with pytest.raises(ValueError):
+            validate_order(None)
+    else:
+        with pytest.raises(ValueError):
+            validate_order(payload)
+
+
+def test_wrong_origin_is_rejected_without_storage(app):
+    response, _ = request(app, valid_payload(), origin="https://attacker.example")
+    assert response["status"] == "403 Forbidden"
+
+
+def test_same_origin_is_accepted(app):
+    response, _ = request(app, valid_payload(), origin="http://localhost:8765")
+    assert response["status"] == "201 Created"
+
+
+def test_wrong_content_type_is_rejected(app):
+    response, _ = request(app, valid_payload(), content_type="text/plain")
+    assert response["status"] == "415 Unsupported Media Type"
+
+
+def test_invalid_json_is_rejected(app):
+    response, _ = request(app, raw=b"{")
+    assert response["status"] == "400 Bad Request"
+
+
+def test_rate_limit_blocks_sixth_request(app):
+    for _ in range(5):
+        response, _ = request(app, valid_payload())
+        assert response["status"] == "201 Created"
+    response, _ = request(app, valid_payload())
+    assert response["status"] == "429 Too Many Requests"
+
+
+def test_health_endpoint_does_not_require_database_write(app):
+    response, body = request(app, method="GET", path="/api/health")
+    assert response["status"] == "200 OK"
+    assert body == {"status": "ok"}
+
+
+def test_unknown_path_and_method_are_rejected(app):
+    response, _ = request(app, method="GET", path="/api/orders")
+    assert response["status"] == "405 Method Not Allowed"
+    response, _ = request(app, method="GET", path="/private")
+    assert response["status"] == "404 Not Found"

@@ -99,13 +99,48 @@
     target.append(img);
     target.hidden = false;
   });
+  async function submitOrder() {
+    const button = next;
+    button.disabled = true;
+    button.textContent = "Wysyłanie…";
+    error.textContent = "";
+    const payload = {
+      name: document.getElementById("customer-name").value.trim(),
+      email: document.getElementById("customer-email").value.trim(),
+      service,
+      detail,
+      style,
+      description: document.getElementById("project-description").value.trim(),
+      consent: document.getElementById("privacy-consent").checked
+    };
+    try {
+      const response = await fetch("/api/orders", {
+        method: "POST",
+        headers: {"Content-Type": "application/json", "Accept": "application/json"},
+        body: JSON.stringify(payload),
+        credentials: "same-origin"
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Nie udało się wysłać zapytania.");
+      form.hidden = true;
+      const panel = document.getElementById("success-panel");
+      panel.querySelector("h3").textContent = "Zapytanie wysłane!";
+      document.getElementById("success-message").textContent =
+        result.message + " Numer zgłoszenia: " + result.id;
+      panel.hidden = false;
+    } catch (failure) {
+      error.textContent = failure instanceof Error
+        ? failure.message
+        : "Nie udało się połączyć z serwerem. Spróbuj ponownie.";
+    } finally {
+      button.disabled = false;
+      button.textContent = "Wyślij zapytanie";
+    }
+  }
   next.addEventListener("click", () => {
     if (!validStep()) return;
     if (step < 3) { step++; showStep(); }
-    else {
-      form.hidden = true;
-      document.getElementById("success-panel").hidden = false;
-    }
+    else submitOrder();
   });
   back.addEventListener("click", () => { if (step > 0) { step--; showStep(); } });
   document.getElementById("restart-button").addEventListener("click", () => {

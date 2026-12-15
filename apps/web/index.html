@@ -74,7 +74,7 @@
               <button class="style-choice" type="button" data-style="friendly"><span class="style-thumb style-friendly"><i></i><i></i><i></i></span><b>Przyjazny</b><small>Jasny i przystępny</small></button>
             </div>
             <div class="style-preview" id="style-preview" data-style="modern"><div class="preview-mini-nav"><b id="preview-brand">twojamarka.</b><span>O NAS　 OFERTA　 KONTAKT</span></div><div class="preview-mini-body"><small>POZNAJ NAS</small><h4 id="preview-title">Dobry pomysł<br>zasługuje na <em>dobrą stronę.</em></h4><p>Przykładowy układ Twojej przyszłej strony.</p><span class="preview-mini-button">Zobacz więcej ↗</span><div class="preview-mini-art"></div></div></div>
-            <label class="field-label" for="reference-image">Dodaj zdjęcie inspiracji <span>(opcjonalnie)</span></label><input id="reference-image" type="file" accept="image/png,image/jpeg,image/webp"><small class="field-hint">Podgląd zdjęcia pozostaje w tej przeglądarce. Nie jest wysyłany na serwer.</small><div id="image-preview" class="image-preview" hidden></div>
+            <label class="field-label" for="reference-image">Dodaj zdjęcie inspiracji <span>(opcjonalnie)</span></label><input id="reference-image" type="file" accept="image/png,image/jpeg,image/webp"><small class="field-hint">Zdjęcie jest tylko lokalnym podglądem i nie zostanie dołączone do zapytania.</small><div id="image-preview" class="image-preview" hidden></div>
           </section>
           <section class="form-step" data-step="3">
             <h3>Gdzie możemy odpisać?</h3><p class="step-help">Na tym etapie wysyłasz zapytanie o wycenę, nie płatność.</p>
@@ -86,7 +86,7 @@
           <div class="form-error" id="form-error" role="alert" aria-live="polite"></div>
           <div class="form-actions"><button type="button" id="back-button" class="secondary-button" disabled>Wstecz</button><button type="button" id="next-button" class="primary-button">Dalej <span aria-hidden="true">→</span></button></div>
         </form>
-        <div id="success-panel" class="success-panel" hidden><span class="success-mark">✓</span><h3>Konfiguracja gotowa!</h3><p>To demonstracyjny podgląd procesu. Formularz nie wysyła danych i nie przyjmuje płatności.</p><button id="restart-button" class="primary-button" type="button">Skonfiguruj kolejny projekt</button></div>
+        <div id="success-panel" class="success-panel" hidden><span class="success-mark">✓</span><h3>Zapytanie wysłane!</h3><p id="success-message">Twoje zapytanie zostało zapisane.</p><button id="restart-button" class="primary-button" type="button">Skonfiguruj kolejny projekt</button></div>
       </div>
     </section>
 

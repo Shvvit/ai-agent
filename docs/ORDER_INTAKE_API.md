@@ -1,0 +1,56 @@
+# Astra order-intake API
+
+## Current capability
+
+The storefront can submit a customer quote request to `POST /api/orders`. The API validates the service/detail/style combination, contact fields and consent, then persists a request in SQLite. It returns a generated request ID. `GET /api/health` is a minimal health check.
+
+The API intentionally has no public endpoint for listing or reading customer requests. There is no payment processing, automatic email, external outreach, account system, image upload or production deployment.
+
+## Run locally
+
+Use Python 3.12 or 3.13 from the project root:
+
+```powershell
+$env:ASTRA_API_HOST = "127.0.0.1"
+$env:ASTRA_API_PORT = "8765"
+$env:ASTRA_ORDER_DB = "data/orders.db"
+py -3.12 -m api.server
+```
+
+Serve the storefront from the same origin and route `/api/*` to this API. A plain static file server cannot submit orders to the API. The built-in WSGI server is for local development only, not public production traffic.
+
+Environment:
+- `ASTRA_API_HOST`: defaults to `127.0.0.1`; do not expose it publicly without a hardened deployment.
+- `ASTRA_API_PORT`: defaults to `8765`.
+- `ASTRA_ORDER_DB`: defaults to `data/orders.db`.
+
+## Request
+
+`POST /api/orders`, `Content-Type: application/json`.
+
+Required fields: `name`, `email`, `service`, `detail`, `style`, `consent: true`. `description` is optional.
+
+Allowed services/details:
+- `website`: `landing`, `business`, `portfolio`, `store`
+- `app`: `dashboard`, `booking`, `client`, `custom`
+- `automation`: `workflow`, `integration`, `reports`, `custom`
+
+Allowed styles: `modern`, `elegant`, `bold`, `friendly`.
+
+Maximum request body: 16 KiB. Maximum five requests per client address in a 15-minute window per process. The in-memory limiter is a local-development safeguard only; it is not distributed across workers or instances.
+
+## Privacy and production blockers
+
+The API stores name, email, selected service/style and optional project description. Do not expose it publicly until a clear privacy notice, lawful processing basis, retention/deletion policy, access-controlled admin interface, TLS reverse proxy, durable abuse protection, backup policy, monitoring and security review are in place.
+
+Reference images are only previewed in the browser and are not sent to the server. No card data or payment data is collected. Production payments remain out of scope until the owner has a compliant legal/payment arrangement.
+
+## Security model and known limits
+
+- No CORS headers are emitted; browser requests are intended to be same-origin.
+- When an Origin header is present, scheme and authority must match the request host.
+- The API has no public read route and no administrative route.
+- The development WSGI server is single-process and loopback-bound by default.
+- SQLite data is stored locally at the configured path; operators must protect the file and backups.
+- The process-local rate limiter resets on restart and can be bypassed across multiple processes. It must be replaced or supplemented before a public multi-instance launch.
+- This module is not a substitute for production authentication, privacy/legal review, penetration testing or deployment hardening.

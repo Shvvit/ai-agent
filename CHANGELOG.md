@@ -67,3 +67,12 @@
 - Added storefront documentation and structural/regression tests.
 
 - Applied the Astra dark visual theme to the desktop application, including navigation, tables, controls and chat surfaces.
+
+
+## 2026-12-15 — Stage 2 started: order intake foundation
+- Added a minimal WSGI order-intake API using only Python standard-library components and SQLite.
+- Added strict service/detail/style allowlists, bounded field lengths and request size, required contact consent, same-origin validation, no-store/security response headers, and a process-local rate limit.
+- Connected the storefront configurator to submit a real JSON request and display a server-generated request reference. Failed submissions remain on the form with an error message.
+- Reference images are not uploaded; payments and public order-reading/admin endpoints remain disabled.
+- Added API tests for persistence, validation, origin enforcement, content type, malformed JSON, rate limiting, health and unsupported routes.
+- API defaults to loopback; public deployment, privacy/retention policy, admin authentication, durable distributed rate limiting and browser-based verification remain outstanding.
