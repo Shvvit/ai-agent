@@ -108,7 +108,10 @@ def create_directory_backup(directory: str | Path, destination: str | Path) -> P
     """Create and verify an atomic ZIP snapshot of a bounded private directory."""
     import zipfile
 
-    source = Path(directory).expanduser().resolve(strict=True)
+    requested_source = Path(directory).expanduser()
+    if requested_source.is_symlink():
+        raise BackupError("Źródłowy katalog kopii nie może być dowiązaniem symbolicznym.")
+    source = requested_source.resolve(strict=True)
     target = Path(destination).expanduser().resolve()
     if not source.is_dir() or target == source or source in target.parents:
         raise ValueError("Nieprawidłowe źródło lub miejsce kopii katalogu.")
@@ -167,7 +170,10 @@ def restore_directory_backup(
     import stat
     import zipfile
 
-    source = Path(backup).expanduser().resolve(strict=True)
+    requested_source = Path(backup).expanduser()
+    if requested_source.is_symlink():
+        raise BackupError("Archiwum kopii nie może być dowiązaniem symbolicznym.")
+    source = requested_source.resolve(strict=True)
     requested_target = Path(directory).expanduser()
     if requested_target.name in {"", ".", ".."}:
         raise ValueError("Cel przywracania musi wskazywać konkretny katalog.")
