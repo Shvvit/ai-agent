@@ -31,10 +31,12 @@ Complete remote model connector with spending guard; managed computer access and
 - Deterministic end-to-end offline integration test covering scheduler worker → agent engine → workspace file → CRM/proposal → product lifecycle → audit log → SQLite backup/restore.
 
 ## Latest verified test run
-- Code head tested: `7af867a69eebc791ea8af7abcf4c3ea59a02b8fa` (GitHub Actions run #338).
+- Code head tested: `7af867a69eebc791ea8af7abcf4c3ea59a02b8fa` (GitHub Actions run #339; later commits changed documentation only).
 - Ubuntu + Python 3.12: 86 passed.
 - Ubuntu + Python 3.13: 86 passed.
-- Windows + Python 3.12/3.13: matrix jobs were still running when this state file was last updated; final result must be read from run #338 before Stage 1 acceptance.
+- Windows + Python 3.12: 85 passed, 1 skipped (Linux-only sandbox test).
+- Windows + Python 3.13: 85 passed, 1 skipped (Linux-only sandbox test).
+- All four CI matrix jobs succeeded.
 
 ## Important limits — Stage 1 is NOT complete
 - Local API budget is a pre-request guard based on manually configured token prices and USD/PLN rate. It cannot guarantee the provider's final invoice if prices, tokenizer estimates, exchange rates or provider reporting differ. No provider-side account spending cap is configured. A provider-reported overrun is recorded truthfully and blocks later requests; it cannot reverse a charge already made.
