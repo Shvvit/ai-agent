@@ -26,6 +26,9 @@ class FakeProcess:
     def username(self):
         return self._username
 
+    def is_running(self):
+        return True
+
     def terminate(self):
         self.terminated = True
 
