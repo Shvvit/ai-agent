@@ -19,7 +19,7 @@ def _safe(value: Any, *, key: str = "", depth: int = 0, budget: list[int] | None
     budget[0] += 1
     if budget[0] > 1_000:
         return "[TRUNCATED: item budget]"
-    normalized_key = "".join(character for character in key.lower() if character.isalnum())
+    normalized_key = "".join(character for character in key[:256].lower() if character.isalnum())
     sensitive_markers = ("authorization", "apikey", "token", "password", "secret",
                          "credential", "privatekey", "bearer")
     if any(marker in normalized_key for marker in sensitive_markers):
@@ -100,9 +100,9 @@ class AuditLog:
             raise ValueError("Akcja audytowa musi mieć 1–160 znaków.")
         if not isinstance(actor, str) or not actor.strip() or len(actor) > 120:
             raise ValueError("Nieprawidłowy aktor audytu.")
-        clean = _safe(details or {})
-        if not isinstance(clean, dict):
+        if details is not None and not isinstance(details, dict):
             raise ValueError("Szczegóły audytu muszą być obiektem.")
+        clean = _safe(details or {})
         details_json = _canonical(clean)
         if len(details_json.encode("utf-8")) > 65_536:
             raise ValueError("Szczegóły audytu przekraczają limit 64 KiB.")
