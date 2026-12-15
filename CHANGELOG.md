@@ -130,3 +130,6 @@
 - Added a desktop CRM editor for lead status and notes, with validation and persistent activity-history recording; covered successful updates and invalid statuses with UI-controller tests.
 
 - Added per-lead CRM tasks with validated optional timezone-aware deadlines, UTC normalization, open/done/cancelled states, activity history integration and desktop controls to add and complete tasks.
+
+- Added CRM tasks linked to leads, with optional timezone-aware ISO 8601 deadlines, bounded descriptions, open/done/cancelled transitions and activity-history events; exposed task management in desktop and CLI.
+- Hardened task text and status validation and added regression tests for invalid types, control characters, deadlines and transitions.
