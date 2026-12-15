@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import heapq
 import math
 import os
 from dataclasses import dataclass
@@ -62,27 +63,32 @@ class ManagedComputer:
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 200:
             raise ValueError("Limit procesów musi mieścić się w zakresie 1–200.")
         current_user = _current_username()
-        items: list[ProcessInfo] = []
-        for proc in psutil.process_iter(["pid", "name", "username", "create_time", "memory_percent"]):
-            try:
-                info = proc.info
-                name = info.get("name") or "unknown"
-                username = info.get("username") or ""
-                created = float(info.get("create_time"))
-                memory = float(info.get("memory_percent") or 0.0)
-                if not math.isfinite(created) or not math.isfinite(memory):
+
+        def candidates():
+            for proc in psutil.process_iter(["pid", "name", "username", "create_time", "memory_percent"]):
+                try:
+                    info = proc.info
+                    name = info.get("name") or "unknown"
+                    username = info.get("username") or ""
+                    created = float(info.get("create_time"))
+                    memory = float(info.get("memory_percent") or 0.0)
+                    if not math.isfinite(created) or not math.isfinite(memory):
+                        continue
+                    if not username or not _same_user(username, current_user):
+                        continue
+                    yield ProcessInfo(
+                        pid=int(info["pid"]), name=str(name)[:160],
+                        username=str(username)[:160], create_time=created,
+                        memory_percent=max(0.0, memory),
+                    )
+                except (psutil.AccessDenied, psutil.NoSuchProcess, psutil.ZombieProcess, KeyError, TypeError, ValueError):
                     continue
-                if not username or not _same_user(username, current_user):
-                    continue
-                items.append(ProcessInfo(
-                    pid=int(info["pid"]), name=str(name)[:160],
-                    username=str(username)[:160], create_time=created,
-                    memory_percent=max(0.0, memory),
-                ))
-            except (psutil.AccessDenied, psutil.NoSuchProcess, psutil.ZombieProcess, KeyError, TypeError, ValueError):
-                continue
-        items.sort(key=lambda item: (item.memory_percent, item.pid), reverse=True)
-        return items[:limit]
+
+        # Keep only the requested top-N in memory; avoid retaining and sorting
+        # every process on machines with unusually large process tables.
+        return heapq.nlargest(
+            limit, candidates(), key=lambda item: (item.memory_percent, item.pid)
+        )
 
     def get_process(self, pid: int) -> ProcessInfo:
         if isinstance(pid, bool) or not isinstance(pid, int) or pid <= 0:
