@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import math
 import os
 from dataclasses import dataclass
+from urllib.parse import urlsplit
 
 
 @dataclass(frozen=True)
@@ -14,36 +16,51 @@ class ModelConfig:
     temperature: float = 0.2
     max_output_tokens: int = 2048
 
+    def __post_init__(self) -> None:
+        if self.provider not in {"openrouter", "openai_compatible"}:
+            raise ValueError("Nieobsługiwany provider.")
+        if not isinstance(self.model, str) or len(self.model) > 200 or any(ord(c) < 32 for c in self.model):
+            raise ValueError("Identyfikator modelu ma nieprawidłowy format.")
+        if not isinstance(self.base_url, str) or len(self.base_url) > 2048 or any(ord(c) < 32 for c in self.base_url):
+            raise ValueError("AI_BASE_URL ma nieprawidłowy format.")
+        try:
+            parsed = urlsplit(self.base_url)
+            _ = parsed.port
+        except ValueError as exc:
+            raise ValueError("AI_BASE_URL ma nieprawidłowy format.") from exc
+        if (
+            parsed.scheme.lower() != "https"
+            or not parsed.hostname
+            or parsed.username is not None
+            or parsed.password is not None
+            or parsed.query
+            or parsed.fragment
+        ):
+            raise ValueError("AI_BASE_URL musi być bezpiecznym adresem HTTPS bez danych logowania, query i fragmentu.")
+        if isinstance(self.temperature, bool) or not isinstance(self.temperature, (int, float)):
+            raise ValueError("AI_TEMPERATURE musi być liczbą.")
+        if not math.isfinite(float(self.temperature)) or not 0.0 <= self.temperature <= 2.0:
+            raise ValueError("AI_TEMPERATURE musi mieścić się w zakresie 0–2.")
+        if isinstance(self.max_output_tokens, bool) or not isinstance(self.max_output_tokens, int):
+            raise ValueError("AI_MAX_OUTPUT_TOKENS musi być liczbą całkowitą.")
+        if not 1 <= self.max_output_tokens <= 32768:
+            raise ValueError("AI_MAX_OUTPUT_TOKENS musi mieścić się w zakresie 1–32768.")
+
     @classmethod
     def from_env(cls) -> ModelConfig:
         provider = os.getenv("AI_PROVIDER", "openrouter").strip().lower()
         model = os.getenv("AI_MODEL", "").strip()
-        base_url = os.getenv(
-            "AI_BASE_URL", "https://openrouter.ai/api/v1"
-        ).strip().rstrip("/")
+        base_url = os.getenv("AI_BASE_URL", "https://openrouter.ai/api/v1").strip().rstrip("/")
         raw_temperature = os.getenv("AI_TEMPERATURE", "0.2")
         raw_max_tokens = os.getenv("AI_MAX_OUTPUT_TOKENS", "2048")
-
-        if provider not in {"openrouter", "openai_compatible"}:
-            raise ValueError(
-                f"Nieobsługiwany provider: {provider}. "
-                "Dostępne tryby konfiguracji: openrouter, openai_compatible."
-            )
-        if not base_url.startswith("https://"):
-            raise ValueError("AI_BASE_URL musi używać HTTPS.")
         try:
             temperature = float(raw_temperature)
         except ValueError as exc:
             raise ValueError("AI_TEMPERATURE musi być liczbą.") from exc
-        if not 0.0 <= temperature <= 2.0:
-            raise ValueError("AI_TEMPERATURE musi mieścić się w zakresie 0–2.")
         try:
             max_output_tokens = int(raw_max_tokens)
         except ValueError as exc:
             raise ValueError("AI_MAX_OUTPUT_TOKENS musi być liczbą całkowitą.") from exc
-        if not 1 <= max_output_tokens <= 32768:
-            raise ValueError("AI_MAX_OUTPUT_TOKENS musi mieścić się w zakresie 1–32768.")
-
         return cls(
             provider=provider,
             model=model,
