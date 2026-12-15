@@ -113,17 +113,20 @@ def main() -> None:
         elif command == "/audit":
             print(audit.verify())
         elif command == "/backup":
-            stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-            target = create_backup(database, data_dir / "backups" / f"astra-{stamp}.db")
-            print(f"Utworzono i zweryfikowano kopię bazy Astra: {target}")
-            order_db = get_order_db_path()
-            if order_db.exists():
-                order_target = create_backup(order_db, data_dir / "backups" / f"orders-{stamp}.db")
-                print(f"Utworzono i zweryfikowano kopię zapytań: {order_target}")
-                upload_dir = order_db.parent / "order_uploads"
-                if upload_dir.is_dir():
-                    upload_target = create_directory_backup(upload_dir, data_dir / "backups" / f"order-uploads-{stamp}.zip")
-                    print(f"Utworzono i zweryfikowano kopię plików referencyjnych: {upload_target}")
+            try:
+                stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+                target = create_backup(database, data_dir / "backups" / f"astra-{stamp}.db")
+                print(f"Utworzono i zweryfikowano kopię bazy Astra: {target}")
+                order_db = get_order_db_path()
+                if order_db.exists():
+                    order_target = create_backup(order_db, data_dir / "backups" / f"orders-{stamp}.db")
+                    print(f"Utworzono i zweryfikowano kopię zapytań: {order_target}")
+                    upload_dir = order_db.parent / "order_uploads"
+                    if upload_dir.is_dir():
+                        upload_target = create_directory_backup(upload_dir, data_dir / "backups" / f"order-uploads-{stamp}.zip")
+                        print(f"Utworzono i zweryfikowano kopię plików referencyjnych: {upload_target}")
+            except Exception as exc:
+                print(f"Nie udało się ukończyć kopii zapasowej: {type(exc).__name__}. Sprawdź dostępne miejsce i uprawnienia.")
         elif command == "/jobs":
             for job in scheduler.list():
                 print(f"{job['id']} | {job['name']} | {job['next_run']} | enabled={bool(job['enabled'])} | {job['last_error'] or ''}")
