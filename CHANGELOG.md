@@ -124,3 +124,5 @@
 - Fixed desktop storefront server startup on IPv6 loopback (`::1`) by selecting an AF_INET6 WSGI server; added an IPv6 health-check regression test with an explicit skip when the runner lacks IPv6 loopback.
 
 - Added safe restore for private upload ZIP archives, including traversal/symlink/duplicate/size checks, staging extraction and rollback-safe directory replacement; documented the procedure.
+
+- Added persistent per-lead CRM activity history and a desktop timeline view; record lead creation, updates, proposal/outreach drafts and storefront-order conversion without sending messages.
