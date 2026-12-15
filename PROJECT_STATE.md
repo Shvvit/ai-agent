@@ -24,6 +24,7 @@ Complete remote model connector with spending guard; managed computer access and
 - Persistent SQLite scheduler with transactional cross-process leases, startup crash recovery, bounded retry backoff, renewable heartbeats and per-claim fencing tokens. Stale workers cannot overwrite newer claim state. Delivery remains at-least-once; external side-effect handlers must be idempotent.
 - Standalone cross-platform `astra-worker` process with graceful signal shutdown.
 - Python validation performs bounded syntax parsing only. Actual Python execution requires explicit typed CLI confirmation and a one-use approval, then Linux bubblewrap/prlimit sandbox; unsupported hosts fail closed.
+- Linux sandbox now launches a dedicated process session, terminates the entire process group on timeout, waits for cleanup and returns only a bounded output tail with truncation marker.
 - Workspace path controls, 2 MB bounded UTF-8 file I/O and atomic writes.
 - Local CRM lead tracker and proposal-draft generator linked to leads. Inputs are type-checked and size-bounded. No scraping, automatic outreach or sending proposals.
 - Product lifecycle with scoped/building/QA/ready/delivered states, static HTML landing-page generation, HTML escaping, CTA validation, workspace artifact checks, QA evidence and explicit delivery approval.
@@ -34,15 +35,11 @@ Complete remote model connector with spending guard; managed computer access and
 - Deterministic offline integration test covers worker → task engine → workspace → CRM/proposal → product lifecycle → audit → backup/restore.
 
 ## Latest verification
-- GitHub Actions run #425 completed successfully at branch head `a5f0949d60d58b3440afc2896936432ad5d5d284`.
-- Ubuntu Python 3.12: 119 passed.
-- Ubuntu Python 3.13: 119 passed.
-- Windows Python 3.12: 118 passed, 1 skipped (Linux-only sandbox test).
-- Windows Python 3.13: 118 passed, 1 skipped (Linux-only sandbox test).
-- macOS Python 3.12: 118 passed, 1 skipped (Linux-only sandbox test).
-- macOS Python 3.13: 118 passed, 1 skipped (Linux-only sandbox test).
+- Previous GitHub Actions run #425 completed successfully at commit `a5f0949d60d58b3440afc2896936432ad5d5d284`.
+- Ubuntu Python 3.12/3.13: 119 passed each.
+- Windows and macOS Python 3.12/3.13: 118 passed + 1 Linux-only sandbox skip each.
 - All six jobs succeeded. Bytecode compilation succeeded and dependency audit reported no known vulnerabilities in all six environments.
-- This verifies the code and documentation at the stated commit; it does not verify execution on the user's own PC or the unavailable cross-platform desktop sandbox.
+- New sandbox process-group and bounded-output tests have been added after run #425; CI for the latest branch head is required before treating those changes as verified.
 
 ## Important limits — Stage 1 is NOT complete
 - Local API budget is a pre-request guard based on configured prices, estimated prompt size and USD/PLN rate. It is not a provider-side spending cap. No provider-side cap is configured. No live paid provider call has been made.
