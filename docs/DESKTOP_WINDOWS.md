@@ -30,3 +30,13 @@ Odinstalator wymaga wpisania `REMOVE`. Usuwa środowisko aplikacji i utworzone s
 
 ## Ograniczenia
 To jest desktopowy interfejs do istniejących funkcji Astra, a nie deklaracja ukończenia pełnej autonomii, GUI control lub automatyzacji przeglądarki. Nie publikuje stron, nie wysyła ofert i nie wykonuje transakcji.
+
+
+## Dane lokalne i współdzielone
+
+Aplikacja desktopowa, lokalny storefront/API, CLI i worker korzystają z jednego katalogu danych użytkownika, niezależnego od bieżącego katalogu uruchomienia:
+- Windows: `%LOCALAPPDATA%/AstraAI/data`
+- macOS: `~/Library/Application Support/AstraAI/data`
+- Linux: `$XDG_DATA_HOME/astra-ai` lub `~/.local/share/astra-ai`
+
+Workspace znajduje się domyślnie w podkatalogu `workspace`. Można zmienić lokalizacje przez `ASTRA_DATA_DIR`, `ASTRA_WORKSPACE_DIR` i `ASTRA_ORDER_DB`. Odinstalowanie aplikacji nie usuwa tego katalogu.
