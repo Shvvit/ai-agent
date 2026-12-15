@@ -105,3 +105,9 @@ def test_desktop_crm_status_editor_rejects_unknown_status(monkeypatch):
     monkeypatch.setattr(desktop_module.messagebox, "showerror", lambda *a, **k: errors.append(a))
     app.update_selected_lead()
     assert errors
+
+
+def test_desktop_exposes_lead_task_management():
+    from apps.desktop.main import AstraDesktop
+
+    assert hasattr(AstraDesktop, "manage_lead_tasks")
