@@ -9,7 +9,10 @@ def get_data_dir() -> Path:
     """Return Astra's per-user persistent data directory, independent of cwd."""
     override = os.environ.get("ASTRA_DATA_DIR", "").strip()
     if override:
-        path = Path(override).expanduser().resolve()
+        configured = Path(override).expanduser()
+        if not configured.is_absolute():
+            raise ValueError("ASTRA_DATA_DIR musi być ścieżką absolutną.")
+        path = configured.resolve()
     elif os.name == "nt":
         base = Path(os.environ.get("LOCALAPPDATA") or (Path.home() / "AppData" / "Local"))
         path = base / "AstraAI" / "data"
@@ -30,7 +33,10 @@ def get_data_dir() -> Path:
 def get_workspace_dir() -> Path:
     """Return Astra's shared local workspace directory."""
     override = os.environ.get("ASTRA_WORKSPACE_DIR", "").strip()
-    path = Path(override).expanduser().resolve() if override else get_data_dir() / "workspace"
+    configured = Path(override).expanduser() if override else None
+    if configured is not None and not configured.is_absolute():
+        raise ValueError("ASTRA_WORKSPACE_DIR musi być ścieżką absolutną.")
+    path = configured.resolve() if configured is not None else get_data_dir() / "workspace"
     path.mkdir(parents=True, exist_ok=True)
     if os.name == "posix":
         try:
@@ -49,4 +55,9 @@ def get_db_path(name: str) -> Path:
 def get_order_db_path() -> Path:
     """Return the shared order database path used by desktop and local web server."""
     override = os.environ.get("ASTRA_ORDER_DB", "").strip()
-    return Path(override).expanduser().resolve() if override else get_db_path("orders.db")
+    if override:
+        configured = Path(override).expanduser()
+        if not configured.is_absolute():
+            raise ValueError("ASTRA_ORDER_DB musi być ścieżką absolutną.")
+        return configured.resolve()
+    return get_db_path("orders.db")

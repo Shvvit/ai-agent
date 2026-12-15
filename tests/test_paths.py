@@ -30,3 +30,18 @@ def test_database_names_cannot_escape_data_directory(tmp_path, monkeypatch):
     for name in ("../escape.db", "nested/file.db", "", ".."):
         with pytest.raises(ValueError):
             get_db_path(name)
+
+
+
+def test_relative_environment_paths_are_rejected(tmp_path, monkeypatch):
+    monkeypatch.setenv("ASTRA_DATA_DIR", "relative-data")
+    with pytest.raises(ValueError):
+        get_data_dir()
+    monkeypatch.setenv("ASTRA_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("ASTRA_WORKSPACE_DIR", "relative-workspace")
+    with pytest.raises(ValueError):
+        get_workspace_dir()
+    monkeypatch.setenv("ASTRA_WORKSPACE_DIR", str(tmp_path / "workspace"))
+    monkeypatch.setenv("ASTRA_ORDER_DB", "relative-orders.db")
+    with pytest.raises(ValueError):
+        get_order_db_path()
