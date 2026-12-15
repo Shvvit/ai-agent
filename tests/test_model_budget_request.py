@@ -69,3 +69,42 @@ def test_model_budget_reservation_includes_tool_schema(monkeypatch):
     assert result["content"] == "ok"
     assert ledger.settled[0] == "reservation"
     assert ledger.settled[1] == Decimal(3) / Decimal(1_000_000)
+
+
+def test_model_client_rejects_malformed_or_oversized_requests_before_reserving(monkeypatch, tmp_path):
+    import pytest
+    from models.budget import BudgetLedger
+    from models.client import RemoteModelClient
+    from config.model_config import ModelConfig
+
+    monkeypatch.setenv("AI_ENABLED", "true")
+    monkeypatch.setenv("AI_API_KEY", "test-key")
+    monkeypatch.setenv("AI_INPUT_USD_PER_MILLION", "1")
+    monkeypatch.setenv("AI_OUTPUT_USD_PER_MILLION", "1")
+    monkeypatch.setenv("AI_USD_PLN_RATE", "1")
+    ledger = BudgetLedger(tmp_path / "budget.db", monthly_limit_pln="2")
+    client = RemoteModelClient(ModelConfig(model="test"), ledger)
+    with pytest.raises(ValueError):
+        client.generate_with_tools([{"role": "user", "content": "x" * 262145}], [])
+    with pytest.raises(ValueError):
+        client.generate_with_tools([{"role": "user", "content": "hello"}, "not-a-message"], [])
+    with pytest.raises(ValueError):
+        client.generate_with_tools([{"role": "assistant", "content": None}], [])
+    assert ledger.status()["committed_pln"] == "0"
+
+
+def test_model_client_accepts_tool_call_assistant_messages(monkeypatch, tmp_path):
+    from models.budget import BudgetLedger
+    from models.client import RemoteModelClient
+    from config.model_config import ModelConfig
+
+    monkeypatch.setenv("AI_ENABLED", "true")
+    monkeypatch.setenv("AI_API_KEY", "test-key")
+    monkeypatch.setenv("AI_INPUT_USD_PER_MILLION", "1")
+    monkeypatch.setenv("AI_OUTPUT_USD_PER_MILLION", "1")
+    monkeypatch.setenv("AI_USD_PLN_RATE", "1")
+    client = RemoteModelClient(ModelConfig(model="test"), BudgetLedger(tmp_path / "budget.db"))
+    client._validate_messages([
+        {"role": "assistant", "content": "", "tool_calls": [{"id": "call-1"}]},
+        {"role": "tool", "tool_call_id": "call-1", "content": "done"},
+    ])
