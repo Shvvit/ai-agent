@@ -121,3 +121,46 @@ def test_private_directory_backup_rejects_windows_separator_filename(tmp_path):
     with pytest.raises(BackupError, match="niebezpieczną ścieżkę"):
         create_directory_backup(source, archive)
     assert not archive.exists()
+
+
+def test_private_directory_backup_restores_atomically(tmp_path):
+    from storage.backup import create_directory_backup, restore_directory_backup
+
+    source = tmp_path / "source"
+    source.mkdir()
+    (source / "nested").mkdir()
+    (source / "nested" / "reference.jpg").write_bytes(b"reference-bytes")
+    archive = create_directory_backup(source, tmp_path / "uploads.zip")
+    destination = tmp_path / "order_uploads"
+    destination.mkdir()
+    (destination / "old.txt").write_text("old")
+    assert restore_directory_backup(archive, destination) == destination
+    assert not (destination / "old.txt").exists()
+    assert (destination / "nested" / "reference.jpg").read_bytes() == b"reference-bytes"
+
+
+def test_private_directory_restore_rejects_zip_slip_and_preserves_target(tmp_path):
+    import zipfile
+    from storage.backup import restore_directory_backup
+
+    archive = tmp_path / "malicious.zip"
+    with zipfile.ZipFile(archive, "w") as stream:
+        stream.writestr("../escape.txt", b"no")
+    destination = tmp_path / "uploads"
+    destination.mkdir()
+    (destination / "keep.txt").write_text("keep")
+    with pytest.raises(BackupError):
+        restore_directory_backup(archive, destination)
+    assert (destination / "keep.txt").read_text() == "keep"
+    assert not (tmp_path / "escape.txt").exists()
+
+
+def test_private_directory_restore_enforces_limits(tmp_path):
+    import zipfile
+    from storage.backup import restore_directory_backup
+
+    archive = tmp_path / "large.zip"
+    with zipfile.ZipFile(archive, "w") as stream:
+        stream.writestr("large.bin", b"x" * 32)
+    with pytest.raises(BackupError, match="zbyt duży"):
+        restore_directory_backup(archive, tmp_path / "uploads", max_file_bytes=16)
