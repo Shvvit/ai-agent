@@ -214,3 +214,76 @@ def test_order_can_be_marked_lost_from_open_status(app):
     assert app.store.mark_lost(body["id"]) is True
     assert app.store.get_by_id(body["id"])["status"] == "lost"
     assert app.store.mark_lost(body["id"]) is False
+
+
+
+def _valid_png():
+    import struct
+    return (
+        b"\\x89PNG\\r\\n\\x1a\\n"
+        + struct.pack(">I", 13) + b"IHDR"
+        + struct.pack(">II", 1, 1)
+        + bytes((8, 6, 0, 0, 0)) + b"\\x00" * 4
+        + b"\\x00\\x00\\x00\\x00IEND\\xaeB\\x60\\x82"
+    )
+
+
+def test_reference_image_is_stored_privately_and_linked_to_order(app, tmp_path):
+    response, body = request(app, valid_payload())
+    assert response["status"] == "201 Created"
+    order_id = body["id"]
+    upload_response, upload_body = request(
+        app, method="POST", path=f"/api/orders/{order_id}/reference",
+        content_type="image/png", raw=_valid_png(),
+    )
+    assert upload_response["status"] == "201 Created"
+    assert upload_body["attachment"]["mime"] == "image/png"
+    order = app.store.get_by_id(order_id)
+    stored = tmp_path / order["attachment_path"]
+    assert stored.is_file()
+    assert stored.read_bytes() == _valid_png()
+    assert order["attachment_bytes"] == len(_valid_png())
+    assert order["attachment_sha256"] == upload_body["attachment"]["sha256"]
+    assert order["attachment_path"].startswith("order_uploads/")
+    if __import__("os").name == "posix":
+        assert stored.stat().st_mode & 0o777 == 0o600
+
+
+def test_reference_upload_rejects_mime_spoofing_and_duplicate_files(app):
+    response, body = request(app, valid_payload())
+    order_id = body["id"]
+    bad_response, _ = request(
+        app, method="POST", path=f"/api/orders/{order_id}/reference",
+        content_type="image/png", raw=b"not a png",
+    )
+    assert bad_response["status"] == "400 Bad Request"
+    good_response, _ = request(
+        app, method="POST", path=f"/api/orders/{order_id}/reference",
+        content_type="image/png", raw=_valid_png(),
+    )
+    assert good_response["status"] == "201 Created"
+    duplicate_response, _ = request(
+        app, method="POST", path=f"/api/orders/{order_id}/reference",
+        content_type="image/png", raw=_valid_png(),
+    )
+    assert duplicate_response["status"] == "400 Bad Request"
+
+
+def test_reference_upload_checks_origin_size_and_has_no_public_read_route(app):
+    response, body = request(app, valid_payload())
+    order_id = body["id"]
+    wrong_origin, _ = request(
+        app, method="POST", path=f"/api/orders/{order_id}/reference",
+        content_type="image/png", raw=_valid_png(), origin="https://attacker.example",
+    )
+    assert wrong_origin["status"] == "403 Forbidden"
+    too_large, _ = request(
+        app, method="POST", path=f"/api/orders/{order_id}/reference",
+        content_type="image/png", raw=b"x" * (5 * 1024 * 1024 + 1),
+    )
+    assert too_large["status"] == "413 Payload Too Large"
+    read_response, _ = request(
+        app, method="GET", path=f"/api/orders/{order_id}/reference",
+        content_type="image/png", raw=b"",
+    )
+    assert read_response["status"] == "405 Method Not Allowed"

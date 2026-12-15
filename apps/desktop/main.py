@@ -116,10 +116,11 @@ class AstraDesktop:
 
         orders = ttk.Frame(self.tabs, padding=10)
         self.tabs.add(orders, text="Zapytania")
-        self.order_list = self._list_view(orders, ("klient", "usługa", "styl", "budżet", "status", "data"), (160, 170, 100, 120, 90, 160))
+        self.order_list = self._list_view(orders, ("klient", "usługa", "styl", "budżet", "plik", "status", "data"), (150, 150, 90, 110, 75, 90, 150))
         order_actions = ttk.Frame(orders)
         order_actions.pack(fill="x", pady=(10, 0))
-        ttk.Button(order_actions, text="Przenieś do CRM", command=self.convert_order_to_lead).pack(side="left")
+        ttk.Button(order_actions, text="Szczegóły", command=self.show_order_details).pack(side="left")
+        ttk.Button(order_actions, text="Przenieś do CRM", command=self.convert_order_to_lead).pack(side="left", padx=(8, 0))
         ttk.Button(order_actions, text="Przesuń etap", command=self.advance_order_status).pack(side="left", padx=(8, 0))
         ttk.Button(order_actions, text="Oznacz jako utracone", command=self.mark_order_lost).pack(side="left", padx=(8, 0))
 
@@ -190,6 +191,44 @@ class AstraDesktop:
         except queue.Empty:
             pass
         self.root.after(150, self._drain_results)
+
+    def show_order_details(self) -> None:
+        selected = self.order_list.selection()
+        if not selected:
+            messagebox.showinfo("Astra AI", "Najpierw wybierz zapytanie.")
+            return
+        order = self.order_store.get_by_id(selected[0])
+        if order is None:
+            messagebox.showerror("Astra AI", "Nie znaleziono zapytania.")
+            return
+        try:
+            requirements = json.loads(order.get("requirements", "{}"))
+        except (TypeError, json.JSONDecodeError):
+            requirements = {}
+        estimate = f"{int(order.get('estimate_min_minor', 0)) // 100}–{int(order.get('estimate_max_minor', 0)) // 100} PLN"
+        attachment = order.get("attachment_path") or "Brak"
+        lines = [
+            f"Klient: {order['name']}",
+            f"E-mail: {order['email']}",
+            f"Usługa: {order['service']} / {order['detail']}",
+            f"Styl: {order['style']}",
+            f"Złożoność: {order.get('complexity', 'standard')}",
+            f"Budżet orientacyjny: {estimate}",
+            f"Status: {order['status']}",
+            f"Opis: {order.get('description') or '—'}",
+            "Wymagania:",
+            *[f"  {key}: {value or '—'}" for key, value in requirements.items()],
+            f"Załącznik: {attachment}",
+            f"SHA-256: {order.get('attachment_sha256') or '—'}",
+        ]
+        window = tk.Toplevel(self.root)
+        window.title("Szczegóły zapytania")
+        window.geometry("680x520")
+        view = tk.Text(window, wrap="word", bg="#20232c", fg="#f4f4f7",
+                       relief="flat", padx=12, pady=10)
+        view.pack(fill="both", expand=True, padx=10, pady=10)
+        view.insert("1.0", "\\n".join(lines))
+        view.configure(state="disabled")
 
     def advance_order_status(self) -> None:
         selected = self.order_list.selection()
@@ -401,7 +440,7 @@ class AstraDesktop:
                 self.lead_list.insert("", "end", iid=lead["id"], values=(lead["company"], lead["status"], lead["need"], lead.get("source", "manual")))
             for order in self.order_store.list_recent(limit=100):
                 service = "{} / {}".format(order["service"], order["detail"])
-                self.order_list.insert("", "end", iid=order["id"], values=(order["name"], service, order["style"], f"{int(order.get('estimate_min_minor', 0)) // 100}–{int(order.get('estimate_max_minor', 0)) // 100} zł", order["status"], order["created_at"][:19]))
+                self.order_list.insert("", "end", iid=order["id"], values=(order["name"], service, order["style"], f"{int(order.get('estimate_min_minor', 0)) // 100}–{int(order.get('estimate_max_minor', 0)) // 100} zł", "Tak" if order.get("attachment_mime") else "—", order["status"], order["created_at"][:19]))
             for product in self.business.list_products():
                 self.product_list.insert("", "end", values=(product["status"], product["title"], product["artifact_path"] or "—"))
         except Exception as exc:

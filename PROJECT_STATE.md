@@ -174,3 +174,5 @@ Complete remote model connector with spending guard; managed computer access and
 - Stage 2 is NOT complete. Final full test suite is intentionally reserved until the implementation scope is finished. CI runs triggered by intermediate commits are not accepted as the final stage verification.
 - Remaining stage work: finish integrated code review and missing tests, verify package contents and cross-platform CI, browser flow and desktop workflow, fault/security checks, and resource checks. Production cloud hosting, customer/admin authentication, image upload, payments, full-stack app generation and outbound communications remain excluded or require a separately approved follow-up.
 - See `docs/STAGE2_ACCEPTANCE.md` for the acceptance checklist and explicit non-goals.
+
+- Stage 2 update: quote requests can include one optional PNG/JPEG/WebP reference image (maximum 5 MiB). The API checks the declared MIME against file signatures, bounds PNG dimensions, writes a generated filename atomically with restrictive local permissions, stores SHA-256 metadata, and exposes no public file-read route. The desktop details view shows attachment metadata and local path.

@@ -22,3 +22,8 @@ def test_desktop_exposes_local_proposal_and_demo_site_actions():
 def test_desktop_exposes_order_stage_actions():
     assert hasattr(AstraDesktop, "advance_order_status")
     assert hasattr(AstraDesktop, "mark_order_lost")
+
+
+
+def test_desktop_exposes_order_detail_view():
+    assert hasattr(AstraDesktop, "show_order_details")

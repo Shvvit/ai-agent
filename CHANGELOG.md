@@ -95,3 +95,5 @@
 - Removed the external Google Fonts import; the storefront now uses system fonts and makes no required third-party asset requests.
 
 - Added Stage 2 scope and acceptance criteria, including explicit local-only limitations and customer-acquisition workflow.
+
+- Added private reference-image upload for quote requests, strict size/type checks, generated storage paths, SHA-256 metadata and desktop order details.
