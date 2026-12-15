@@ -15,3 +15,7 @@ The price is entered in minor currency units (for PLN, grosze). Draft creation d
 
 ## Product lifecycle
 Products move through idea, scoped, building, QA, ready and delivered states. The current generator creates static HTML landing pages. Delivery requires explicit approval; no production hosting or publishing is performed.
+
+
+## CLI lifecycle controls
+Use `/product-advance <id> | <qa_notes>` to move a product through its lifecycle. The command records QA notes when moving into QA, applies the automated artifact gate before `ready`, and asks for an exact `DELIVER` confirmation before delivery. Use `/lead-update <id> | <status> | <notes>` to update a locally tracked lead. These commands do not contact customers or publish products.
