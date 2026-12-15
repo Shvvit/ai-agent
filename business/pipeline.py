@@ -134,6 +134,12 @@ class BusinessPipeline:
                 resolved = resolve_workspace_path(self.workspace, selected_path)
                 if not resolved.is_file():
                     raise FileNotFoundError("Artefakt produktu nie istnieje w workspace.")
+                from business.quality import inspect_static_html
+                report = inspect_static_html(resolved)
+                if not report["passed"]:
+                    failures = "; ".join(report["failures"])
+                    raise ValueError(f"Automatyczna kontrola jakości nie przeszła: {failures}")
+                selected_notes = (selected_notes or "") + "\\nAutomated QA: " + ", ".join(report["passed_checks"])
             db.execute("UPDATE products SET status=?,artifact_path=?,qa_notes=?,updated_at=? WHERE id=?",
                        (next_state, selected_path, selected_notes, datetime.now(timezone.utc).isoformat(), product_id))
             return next_state
