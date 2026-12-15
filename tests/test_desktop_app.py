@@ -33,3 +33,8 @@ def test_desktop_exposes_order_detail_view():
 def test_desktop_exposes_local_csv_scheduling_controls():
     assert hasattr(AstraDesktop, "schedule_csv_report")
     assert hasattr(AstraDesktop, "toggle_job")
+
+
+
+def test_desktop_exposes_project_and_client_views():
+    assert hasattr(AstraDesktop, "create_project")

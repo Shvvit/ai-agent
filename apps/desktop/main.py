@@ -23,6 +23,7 @@ from tools.file_manager import FileManager
 from tools.tool_executor import ToolExecutor
 from storage.task_store import TaskStore
 from security.audit import AuditLog
+from business.projects import ProjectStore
 
 
 class AstraDesktop:
@@ -43,6 +44,7 @@ class AstraDesktop:
         self.proposals = ProposalManager(database, workspace=self.workspace_dir)
         self.scheduler = PersistentScheduler(database)
         self.order_store = OrderStore(get_order_db_path())
+        self.project_store = ProjectStore(database, workspace=self.workspace_dir)
         self.results: queue.Queue[tuple[str, Any]] = queue.Queue(maxsize=20)
         self.busy = False
         self._configure_theme()
@@ -117,6 +119,11 @@ class AstraDesktop:
         self.tabs.add(tasks, text="Zadania")
         self.task_list = self._list_view(tasks, ("status", "title", "created"), (110, 500, 180))
 
+        projects = ttk.Frame(self.tabs, padding=10)
+        self.tabs.add(projects, text="Projekty")
+        self.project_list = self._list_view(projects, ("nazwa", "opis", "katalog", "utworzono"), (180, 300, 260, 180))
+        ttk.Button(projects, text="Nowy projekt", command=self.create_project).pack(anchor="w", pady=(10, 0))
+
         automations = ttk.Frame(self.tabs, padding=10)
         self.tabs.add(automations, text="Automatyzacje")
         self.job_list = self._list_view(automations, ("typ", "interwał", "aktywne", "następne uruchomienie", "błąd"), (130, 100, 90, 230, 250))
@@ -135,6 +142,11 @@ class AstraDesktop:
         ttk.Button(lead_actions, text="Przygotuj szkic kontaktu", command=self.create_outreach_draft).pack(side="left", padx=(8, 0))
         ttk.Button(lead_actions, text="Przygotuj ofertę", command=self.create_proposal).pack(side="left", padx=(8, 0))
 
+        clients = ttk.Frame(self.tabs, padding=10)
+        self.tabs.add(clients, text="Klienci")
+        self.client_list = self._list_view(clients, ("firma / klient", "kontakt", "potrzeba", "status"), (190, 190, 390, 100))
+        ttk.Label(clients, text="Lista pokazuje rekordy CRM oznaczone jako wygrane. Dane pozostają lokalne.").pack(anchor="w", pady=(10, 0))
+
         orders = ttk.Frame(self.tabs, padding=10)
         self.tabs.add(orders, text="Zapytania")
         self.order_list = self._list_view(orders, ("klient", "usługa", "styl", "budżet", "plik", "status", "data"), (150, 150, 90, 110, 75, 90, 150))
@@ -151,7 +163,7 @@ class AstraDesktop:
         ttk.Button(products, text="Utwórz stronę demonstracyjną i paczkę", command=self.create_demo_site).pack(anchor="w", pady=(10, 0))
 
         system = ttk.Frame(self.tabs, padding=14)
-        self.tabs.add(system, text="System")
+        self.tabs.add(system, text="Ustawienia")
         self.health_label = ttk.Label(system, text="Odczyt stanu systemu…", justify="left")
         self.health_label.pack(anchor="w")
         ttk.Label(system, text="Ustawienia modelu (odczyt):").pack(anchor="w", pady=(16, 4))
@@ -320,6 +332,24 @@ class AstraDesktop:
             self.refresh()
         except Exception as exc:
             messagebox.showerror("Astra AI", f"Nie udało się zmienić harmonogramu: {type(exc).__name__}: {exc}")
+
+    def create_project(self) -> None:
+        name = simpledialog.askstring("Nowy projekt", "Nazwa projektu:", parent=self.root)
+        if name is None:
+            return
+        description = simpledialog.askstring("Nowy projekt", "Opis / zakres (opcjonalnie):", parent=self.root)
+        if description is None:
+            description = ""
+        try:
+            project = self.project_store.create(name, description)
+            self.refresh()
+            messagebox.showinfo(
+                "Astra AI",
+                f"Projekt utworzony lokalnie.\\nKatalog: {project['workspace_path']}\\n"
+                "Pliki projektu pozostają w workspace Astry.",
+            )
+        except (TypeError, ValueError, OSError) as exc:
+            messagebox.showerror("Astra AI", f"Nie udało się utworzyć projektu: {exc}")
 
     def add_lead(self) -> None:
         company = simpledialog.askstring("Nowy lead", "Nazwa firmy:", parent=self.root)
@@ -497,11 +527,16 @@ class AstraDesktop:
             self.model_settings.configure(text=f"Aktywacja: {state}\nProvider: {config.provider}\nModel: {config.model or 'nie wybrano'}\nLimit lokalny: {budget} PLN/miesiąc")
         except Exception as exc:
             self.health_label.configure(text=f"Nie udało się odczytać stanu: {type(exc).__name__}")
-        for tree in (self.task_list, self.job_list, self.lead_list, self.order_list, self.product_list):
+        for tree in (self.task_list, self.job_list, self.lead_list, self.client_list, self.project_list, self.order_list, self.product_list):
             tree.delete(*tree.get_children())
         try:
             for task in self.engine.task_store.list_tasks(limit=100):
                 self.task_list.insert("", "end", values=(task.status, task.title, task.created_at))
+            for project in self.project_store.list_projects():
+                self.project_list.insert(
+                    "", "end", iid=project["id"],
+                    values=(project["name"], project["description"] or "—", project["workspace_path"], project["created_at"][:19]),
+                )
             for job in self.scheduler.list():
                 self.job_list.insert(
                     "", "end", iid=job["id"],
@@ -511,6 +546,11 @@ class AstraDesktop:
                 )
             for lead in self.business.list_leads():
                 self.lead_list.insert("", "end", iid=lead["id"], values=(lead["company"], lead["status"], lead["need"], lead.get("source", "manual")))
+            for lead in self.business.list_leads(status="won"):
+                self.client_list.insert(
+                    "", "end", iid=lead["id"],
+                    values=(lead["company"], lead.get("contact") or "—", lead["need"], lead["status"]),
+                )
             for order in self.order_store.list_recent(limit=100):
                 service = "{} / {}".format(order["service"], order["detail"])
                 self.order_list.insert("", "end", iid=order["id"], values=(order["name"], service, order["style"], f"{int(order.get('estimate_min_minor', 0)) // 100}–{int(order.get('estimate_max_minor', 0)) // 100} zł", "Tak" if order.get("attachment_mime") else "—", order["status"], order["created_at"][:19]))
