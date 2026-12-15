@@ -416,7 +416,7 @@ def test_csv_prospect_import_rejects_invalid_encoding(tmp_path):
 def test_csv_prospect_import_rejects_missing_fields_without_crashing(tmp_path):
     pipeline = BusinessPipeline(tmp_path / "crm.db", workspace=tmp_path / "workspace")
     path = tmp_path / "missing.csv"
-    path.write_text("company,need,contact\nSalon A\n,Need,\n", encoding="utf-8")
+    path.write_text("company,need,contact,source,source_url\nSalon A\n,Need,\nSalon B,Need\n", encoding="utf-8")
     result = pipeline.import_leads_csv(path)
     assert result["created"] == 1
     assert result["rejected"] == 2
