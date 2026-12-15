@@ -2,8 +2,9 @@
 
 ## Unreleased — integrated Stage 1 development
 
+- Hardened Linux sandbox timeout handling: executor now starts a dedicated process session and kills the entire process group on timeout, preventing orphaned child processes. Captured output is read from a bounded tail with an explicit truncation marker.
+- Added regression coverage for output truncation, POSIX process-group cleanup, invalid approvals and fail-closed behavior on unsupported platforms.
 - Added a deterministic static HTML quality gate; product readiness now requires structural, responsive metadata and active-content/link safety checks in addition to recorded QA notes.
-
 - Added remote OpenAI-compatible model client with opt-in activation, function calling and local budget reservations.
 - Made budget reservation atomic across multiple processes and reconciled provider usage.
 - Added persistent SQLite scheduler with cross-process leases, expired-lease crash recovery and bounded exponential retry backoff.
@@ -26,19 +27,5 @@
 - Added hash-chained local audit events, common credential-field redaction and task lifecycle audit entries.
 - Added SQLite online backup, integrity validation, atomic restore utility, and `/audit` and `/backup` CLI commands.
 - Added tests for audit tampering/redaction and backup/restore integrity.
-- Added tests for budget concurrency/restart, tool calling, scheduler concurrency/failure, product workflow and sandbox policy.
-- Latest pre-audit CI run #219 passed on Linux/Windows and Python 3.12/3.13; new commits are awaiting CI verification.
+- Expanded CI to Ubuntu, Windows and macOS with Python 3.12/3.13, dependency vulnerability auditing and bytecode compilation.
 - No API credentials, paid requests, external outreach, financial transactions or production deployments were activated.
-
-
-- Hardened scheduler leases with periodic renewal and per-claim fencing tokens to prevent stale workers from overwriting newer job state.
-- Expanded static HTML release QA to check accessibility metadata, heading structure, image alt text, duplicate IDs, URL-bearing attributes, external-link protections, and unsafe inline CSS patterns.
-
-- Hardened remote model configuration and request validation: strict HTTPS endpoint validation, bounded message/tool counts and payload sizes, and conservative usage reconciliation on malformed/unknown provider outcomes.
-- Expanded CI to Ubuntu, Windows and macOS with Python 3.12/3.13, dependency vulnerability auditing, bytecode compilation, pip caching and cancellation of superseded runs.
-
-- Product artifacts are now written atomically, and a SHA-256 identity captured at QA is revalidated immediately before delivery to block post-QA modifications.
-
-- Final code-side verification run #421 passed on Ubuntu, Windows and macOS with Python 3.12/3.13: 119 passed on Ubuntu and 118 passed + 1 Linux-only sandbox skip on Windows/macOS; all six dependency audits reported no known vulnerabilities.
-- Product lifecycle CLI now supports explicit state transitions, CRM lead updates, exact delivery confirmation, atomic artifact writes and SHA-256 artifact integrity verification.
-- Static HTML QA now checks balanced HTML structure, singleton landmarks and strict UTF-8/viewport metadata in addition to URL, CSS, active-content and accessibility checks.
