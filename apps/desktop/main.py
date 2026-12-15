@@ -169,6 +169,9 @@ class AstraDesktop:
         ttk.Label(system, text="Ustawienia modelu (odczyt):").pack(anchor="w", pady=(16, 4))
         self.model_settings = ttk.Label(system, text="", justify="left")
         self.model_settings.pack(anchor="w")
+        ttk.Label(system, text="Lokalne przechowywanie danych:").pack(anchor="w", pady=(16, 4))
+        self.storage_settings = ttk.Label(system, text="", justify="left")
+        self.storage_settings.pack(anchor="w")
         ttk.Label(system, text="Klucze API konfiguruj poza aplikacją. Panel ich nie wyświetla ani nie zapisuje.").pack(anchor="w", pady=(8, 0))
         ttk.Label(system, text="Astra nie wysyła ofert, nie publikuje i nie wykonuje płatności.").pack(anchor="w")
         ttk.Button(system, text="Odśwież dane", command=self.refresh).pack(anchor="w", pady=16)
@@ -525,6 +528,11 @@ class AstraDesktop:
             state = "włączona" if enabled else "wyłączona"
             budget = os.getenv("AI_MONTHLY_BUDGET_PLN", "30")
             self.model_settings.configure(text=f"Aktywacja: {state}\nProvider: {config.provider}\nModel: {config.model or 'nie wybrano'}\nLimit lokalny: {budget} PLN/miesiąc")
+            self.storage_settings.configure(
+                text=f"Dane: {self.data_dir}\\nWorkspace: {self.workspace_dir}\\n"
+                     f"Baza zapytań: {get_order_db_path()}\\n"
+                     "Zmiana lokalizacji: ASTRA_DATA_DIR / ASTRA_WORKSPACE_DIR / ASTRA_ORDER_DB (ścieżki absolutne)."
+            )
         except Exception as exc:
             self.health_label.configure(text=f"Nie udało się odczytać stanu: {type(exc).__name__}")
         for tree in (self.task_list, self.job_list, self.lead_list, self.client_list, self.project_list, self.order_list, self.product_list):

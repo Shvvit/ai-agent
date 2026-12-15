@@ -45,3 +45,5 @@ Workspace znajduje się domyślnie w podkatalogu `workspace`. Można zmienić lo
 ## Desktop workspace
 
 The desktop interface includes separate views for Agent, Tasks, Projects, Automations, CRM, Clients, incoming Orders, Products and Settings. Projects are registered in the local SQLite database and each receives a separate directory under the shared workspace at `projects/<uuid>`. The Clients view filters CRM records to the `won` state; it does not create legal invoices or payment records.
+
+The Settings tab displays the resolved per-user data, workspace and order-database paths. Path overrides are configured through environment variables and must be absolute; API credentials are never displayed by the UI.

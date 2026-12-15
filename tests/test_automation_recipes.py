@@ -24,7 +24,7 @@ def test_csv_report_generates_local_summary_and_group_counts(tmp_path):
         "sum_columns": ["amount"],
     })
     report = (workspace / relative).read_text(encoding="utf-8")
-    assert Path(relative).as_posix() == "reports/summary.md"
+    assert relative == "reports/summary.md"
     assert "Liczba wierszy: 3" in report
     assert "amount" in report and "16.00" in report
     assert "PL: 2" in report

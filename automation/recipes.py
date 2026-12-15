@@ -133,4 +133,4 @@ class CsvReportAutomation:
             if temporary is not None:
                 temporary.unlink(missing_ok=True)
             raise
-        return str(target.relative_to(self.workspace))
+        return target.relative_to(self.workspace).as_posix()

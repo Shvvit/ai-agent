@@ -38,3 +38,9 @@ def test_desktop_exposes_local_csv_scheduling_controls():
 
 def test_desktop_exposes_project_and_client_views():
     assert hasattr(AstraDesktop, "create_project")
+
+
+def test_desktop_settings_show_resolved_local_storage_paths():
+    import inspect
+    assert "storage_settings" in inspect.getsource(AstraDesktop._build)
+    assert "ASTRA_DATA_DIR" in inspect.getsource(AstraDesktop.refresh)
