@@ -22,8 +22,8 @@ Complete remote model connector with spending guard; managed computer access and
 - Informational append-only finance ledger and one-use action-bound approvals; pending approvals are bounded to 1,024 by default, expired entries are pruned on issuance and action labels are size/type checked.
 - Remote OpenAI-compatible HTTPS client with function calling for workspace file tools; disabled unless explicitly enabled.
 - Model configuration rejects non-HTTPS endpoints, credentials in URLs, query/fragment URLs, invalid numeric settings and invalid token limits. Requests are bounded to 100 messages, 32 tools, 256 KiB per message and 1 MiB serialized payload before budget reservation.
-- Persistent monthly pre-request budget reservations, provider usage reconciliation, conservative charging on unknown outcomes, and atomic cross-instance reservations.
-- Persistent SQLite scheduler with transactional cross-process leases, startup crash recovery, bounded retry backoff, renewable heartbeats and per-claim fencing tokens. Stale workers cannot overwrite newer claim state. Delivery remains at-least-once; external side-effect handlers must be idempotent.
+- Persistent monthly pre-request budget reservations, provider usage reconciliation, conservative charging on unknown outcomes, atomic cross-instance reservations, and strict finite-Decimal validation for reservation/settlement amounts.
+- Persistent SQLite scheduler with transactional cross-process leases, startup crash recovery, bounded retry backoff, renewable heartbeats and per-claim fencing tokens. Job names are capped at 120 characters, JSON payloads at 64 KiB, and invalid/non-finite JSON values are rejected before storage. Stale workers cannot overwrite newer claim state. Delivery remains at-least-once; external side-effect handlers must be idempotent.
 - Standalone cross-platform `astra-worker` process with graceful signal shutdown.
 - Python validation performs bounded syntax parsing only. Actual Python execution requires explicit typed CLI confirmation and a one-use approval, then Linux bubblewrap/prlimit sandbox; unsupported hosts fail closed.
 - Linux sandbox now launches a dedicated process session, terminates the entire process group on timeout, waits for cleanup and returns only a bounded output tail with truncation marker.
@@ -33,17 +33,18 @@ Complete remote model connector with spending guard; managed computer access and
 - Product lifecycle with scoped/building/QA/ready/delivered states, static HTML landing-page generation, HTML escaping, CTA validation, workspace artifact checks, QA evidence and explicit delivery approval.
 - Static HTML release gate checks document structure, title/heading, viewport/charset/language metadata, heading hierarchy, image alt text, unique IDs, URL-bearing attributes, external-link protections, embedded active content, inline handlers and unsafe CSS URL patterns. Manual QA notes alone cannot bypass the gate.
 - Linux managed Python execution uses one-use approval, bubblewrap namespaces, network isolation, read-only OS mounts, writable workspace, prlimit CPU/address-space/process/file bounds and timeout. No plain subprocess fallback.
-- Hash-chained SQLite audit log with normalized credential redaction, bounded event payloads, append-only SQL guards and tamper/truncation verification.
+- Hash-chained SQLite audit log with normalized credential redaction, a strict 1,000-value traversal budget, a 64 KiB serialized-detail cap, append-only SQL guards and tamper/truncation verification.
 - SQLite online backup utility with integrity checks and atomic restore.
 - Deterministic offline integration test covers worker → task engine → workspace → CRM/proposal → product lifecycle → audit → backup/restore.
 
 ## Latest verification
-- The latest approval-manager, agent-history, sandbox process cleanup/output bounds and managed process-control changes, including post-confirmation PID identity revalidation, were committed after the previously green CI run. They still require a new CI run and local PC validation; no pass claim is made for these commits.
-- Previous GitHub Actions run #425 completed successfully at commit `a5f0949d60d58b3440afc2896936432ad5d5d284`.
-- Ubuntu Python 3.12/3.13: 119 passed each.
-- Windows and macOS Python 3.12/3.13: 118 passed + 1 Linux-only sandbox skip each.
-- All six jobs succeeded. Bytecode compilation succeeded and dependency audit reported no known vulnerabilities in all six environments.
-- New sandbox process-group and bounded-output tests have been added after run #425; CI for the latest branch head is required before treating those changes as verified.
+- GitHub Actions run #500 tested commit `7475df5b95e043dc151ef0616daf261f3dd242cf` across Ubuntu, macOS and Windows with Python 3.12 and 3.13 (six jobs).
+- All six jobs completed successfully: bytecode compilation, full test suite and dependency audit passed in every environment.
+- Ubuntu Python 3.12 and 3.13 each reported 212 passing tests. The other four platform/version jobs also reported successful test-suite completion; Linux-only sandbox coverage is skipped where unsupported.
+- All six dependency audits reported no known vulnerabilities.
+- The CI run caught and exposed six process-manager test failures (stale username lookup and invalid psutil timeout test construction); both causes were corrected before the successful six-job run.
+- The latest verified commit above contains scheduler payload/type bounds, strict budget amount validation, bounded audit serialization and the process-manager fixes. No local execution on the user's PC has been performed.
+- Full Stage 1 acceptance is still blocked by the remaining scope and limitations below; CI success is not a claim that the complete product is finished.
 
 ## Important limits — Stage 1 is NOT complete
 - Local API budget is a pre-request guard based on configured prices, estimated prompt size and USD/PLN rate. It is not a provider-side spending cap. No provider-side cap is configured. No live paid provider call has been made.
