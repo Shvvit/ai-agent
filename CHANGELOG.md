@@ -2,6 +2,8 @@
 
 ## Unreleased — integrated Stage 1 development
 
+- Added a deterministic static HTML quality gate; product readiness now requires structural, responsive metadata and active-content/link safety checks in addition to recorded QA notes.
+
 - Added remote OpenAI-compatible model client with opt-in activation, function calling and local budget reservations.
 - Made budget reservation atomic across multiple processes and reconciled provider usage.
 - Added persistent SQLite scheduler with cross-process leases, expired-lease crash recovery and bounded exponential retry backoff.
