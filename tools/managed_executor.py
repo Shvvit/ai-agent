@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Callable
 
 from tools.path_security import resolve_workspace_path
+from sandbox.resource_limits import ResourceLimits
 
 
 @dataclass(frozen=True)
@@ -56,16 +57,20 @@ class ManagedExecutor:
 
     def __init__(self, workspace: str | Path = "workspace", *,
                  approval_check: Callable[[str, str], bool] | None = None,
-                 timeout_seconds: int = 30, output_limit: int = 16_384) -> None:
-        if not 1 <= timeout_seconds <= 300:
+                 timeout_seconds: int = 30, output_limit: int = 16_384,
+                 resource_limits: ResourceLimits | None = None) -> None:
+        if isinstance(timeout_seconds, bool) or not isinstance(timeout_seconds, int) or not 1 <= timeout_seconds <= 300:
             raise ValueError("timeout_seconds poza zakresem.")
-        if not 256 <= output_limit <= 1_000_000:
+        if isinstance(output_limit, bool) or not isinstance(output_limit, int) or not 256 <= output_limit <= 1_000_000:
             raise ValueError("output_limit poza zakresem.")
+        if resource_limits is not None and not isinstance(resource_limits, ResourceLimits):
+            raise TypeError("resource_limits musi być obiektem ResourceLimits.")
         self.workspace = Path(workspace).expanduser().resolve()
         self.workspace.mkdir(parents=True, exist_ok=True)
         self.approval_check = approval_check
-        self.timeout_seconds = timeout_seconds
-        self.output_limit = output_limit
+        self.resource_limits = resource_limits or ResourceLimits()
+        self.timeout_seconds = min(timeout_seconds, self.resource_limits.wall_seconds)
+        self.output_limit = min(output_limit, self.resource_limits.output_bytes)
 
     def _sandbox_command(self, bwrap: str, script: Path) -> list[str]:
         command = [bwrap, "--die-with-parent", "--new-session", "--unshare-all"]
@@ -101,9 +106,15 @@ class ManagedExecutor:
         bwrap, prlimit = shutil.which("bwrap"), shutil.which("prlimit")
         if bwrap is None or prlimit is None:
             raise RuntimeError("Wymagane są bubblewrap i prlimit; uruchomienie kodu zablokowane.")
+        limits = self.resource_limits
         command = [
-            prlimit, "--as=536870912", "--cpu=30", "--nproc=32",
-            "--nofile=64", "--fsize=16777216", "--",
+            prlimit,
+            f"--as={limits.memory_bytes}",
+            f"--cpu={limits.cpu_seconds}",
+            f"--nproc={limits.process_count}",
+            f"--nofile={limits.open_files}",
+            f"--fsize={limits.file_bytes}",
+            "--",
             *self._sandbox_command(bwrap, script),
         ]
         with tempfile.TemporaryFile(mode="w+b") as output_stream:
