@@ -15,6 +15,7 @@ from models.budget import BudgetLedger
 from security.audit import AuditLog
 from security.approval import ApprovalManager
 from tools.managed_executor import ManagedExecutor
+from tools.managed_computer import ManagedComputer
 from tools.path_security import resolve_workspace_path
 from storage.backup import create_backup
 from datetime import datetime, timezone
@@ -33,7 +34,7 @@ def _print_status() -> None:
 def main() -> None:
     print("=" * 48)
     print("ASTRA AI — lokalny agent")
-    print("Komendy: /help, /status, /health, /tasks, /budget, /audit, /backup, /jobs, /leads, /products, /product-advance, /lead-update, /schedule, /exit")
+    print("Komendy: /help, /status, /health, /tasks, /budget, /audit, /backup, /jobs, /leads, /products, /product-advance, /lead-update, /schedule, /processes, /process-stop, /exit")
     print("=" * 48)
     logger = configure_logging()
     engine = AgentEngine()
@@ -44,6 +45,7 @@ def main() -> None:
     audit = AuditLog()
     approvals = ApprovalManager()
     managed_executor = ManagedExecutor("workspace", approval_check=approvals.consume)
+    managed_computer = ManagedComputer(approval_check=approvals.consume)
     handlers = {"agent_task": lambda payload: engine.run(payload["task"])}
     while True:
         try:
@@ -58,7 +60,7 @@ def main() -> None:
         if command in {"/exit", "/quit"}:
             break
         elif command == "/help":
-            print("/status /health /tasks /budget /audit /backup /jobs /leads /products")
+            print("/status /health /tasks /budget /audit /backup /jobs /leads /products /processes /process-stop <pid>")
             print("/product-advance <id> | <notatki_QA> — zmiana stanu; dostarczenie wymaga potwierdzenia DELIVER")
             print("/lead-update <id> | <status> | <notatki>")
             print("/schedule <minuty> <zadanie> | /lead-add <firma> | <potrzeba>")
@@ -72,6 +74,28 @@ def main() -> None:
         elif command == "/health":
             h = collect_health()
             print(f"CPU {h.cpu_percent:.1f}% | RAM {h.memory_percent:.1f}% | dysk {h.disk_percent:.1f}%")
+        elif command == "/processes":
+            for proc in managed_computer.list_processes(limit=50):
+                print(f"{proc.pid} | {proc.name} | RAM {proc.memory_percent:.1f}%")
+        elif command.startswith("/process-stop "):
+            try:
+                pid = int(task[len("/process-stop "):].strip())
+                process = next((item for item in managed_computer.list_processes(limit=200) if item.pid == pid), None)
+                if process is None:
+                    raise ValueError("Proces nie istnieje, nie należy do bieżącego użytkownika lub nie jest dostępny.")
+                confirmation = input(
+                    f"Zakończyć proces {process.name} (PID {process.pid})? Wpisz dokładnie STOP: "
+                )
+                if confirmation != "STOP":
+                    print("Anulowano. Proces nie został zakończony.")
+                    continue
+                approval = approvals.issue(f"terminate_process:{process.pid}:{process.create_time:.6f}")
+                audit.append("computer.process_termination_approved", details={"pid": process.pid, "name": process.name})
+                result = managed_computer.terminate_process(process.pid, process.create_time, approval.token)
+                audit.append("computer.process_termination_result", details={"pid": process.pid, "terminated": result.terminated})
+                print(result.message)
+            except (ValueError, RuntimeError, PermissionError) as exc:
+                print(f"Nie można zakończyć procesu: {type(exc).__name__}: {exc}")
         elif command == "/tasks":
             for item in engine.task_store.list_tasks(limit=10):
                 print(f"{item.status.upper()} | {item.title}")
