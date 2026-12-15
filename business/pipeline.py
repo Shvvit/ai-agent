@@ -50,6 +50,11 @@ class BusinessPipeline:
             if "source_url" not in lead_columns:
                 db.execute("ALTER TABLE leads ADD COLUMN source_url TEXT NOT NULL DEFAULT ''")
             db.execute("CREATE INDEX IF NOT EXISTS idx_products_status ON products(status)")
+            db.execute("""CREATE TABLE IF NOT EXISTS lead_events(
+                id TEXT PRIMARY KEY,lead_id TEXT NOT NULL,event_type TEXT NOT NULL,
+                summary TEXT NOT NULL,created_at TEXT NOT NULL,
+                FOREIGN KEY(lead_id) REFERENCES leads(id) ON DELETE CASCADE)""")
+            db.execute("CREATE INDEX IF NOT EXISTS idx_lead_events_lead_time ON lead_events(lead_id, created_at)")
             db.execute("CREATE INDEX IF NOT EXISTS idx_leads_status ON leads(status)")
 
     @contextmanager
@@ -376,13 +381,18 @@ footer{{padding:32px 0 48px;opacity:.8}}
         if not 0 <= estimated_value_minor <= 10**12:
             raise ValueError("Szacowana wartość musi mieścić się w zakresie 0–10^12.")
         identifier = str(uuid.uuid4())
+        now = datetime.now(timezone.utc).isoformat()
         with self._lock, self._connection() as db:
             db.execute(
                 """INSERT INTO leads
                    (id,company,contact,need,status,estimated_value_minor,notes,updated_at,source,source_url)
                    VALUES (?,?,?,?,'new',?,'',?,?,?)""",
                 (identifier, company.strip(), contact, need.strip(), estimated_value_minor,
-                 datetime.now(timezone.utc).isoformat(), source.strip(), source_url.strip()),
+                 now, source.strip(), source_url.strip()),
+            )
+            db.execute(
+                "INSERT INTO lead_events(id,lead_id,event_type,summary,created_at) VALUES (?,?,?,?,?)",
+                (str(uuid.uuid4()), identifier, "lead.created", f"Lead dodany ze źródła: {source.strip()}", now),
             )
         return identifier
 
@@ -477,11 +487,54 @@ footer{{padding:32px 0 48px;opacity:.8}}
             raise ValueError("Nieznany status leada.")
         if not isinstance(notes, str):
             raise TypeError("Notatki leada muszą być tekstem.")
+        normalized_notes = notes[:4000]
+        now = datetime.now(timezone.utc).isoformat()
         with self._lock, self._connection() as db:
-            cur = db.execute("UPDATE leads SET status=?,notes=?,updated_at=? WHERE id=?",
-                             (status, notes[:4000], datetime.now(timezone.utc).isoformat(), lead_id))
-            if cur.rowcount != 1:
+            previous = db.execute("SELECT status,notes FROM leads WHERE id=?", (lead_id,)).fetchone()
+            if previous is None:
                 raise KeyError(lead_id)
+            changes = []
+            if previous["status"] != status:
+                changes.append(f"Status: {previous['status']} → {status}")
+            if previous["notes"] != normalized_notes:
+                changes.append("Zmieniono notatki leada.")
+            if not changes:
+                return
+            db.execute("UPDATE leads SET status=?,notes=?,updated_at=? WHERE id=?",
+                       (status, normalized_notes, now, lead_id))
+            db.execute(
+                "INSERT INTO lead_events(id,lead_id,event_type,summary,created_at) VALUES (?,?,?,?,?)",
+                (str(uuid.uuid4()), lead_id, "lead.updated", "; ".join(changes), now),
+            )
+
+    def record_lead_event(self, lead_id: str, event_type: str, summary: str) -> str:
+        if not isinstance(event_type, str) or not event_type or len(event_type) > 80:
+            raise ValueError("Typ zdarzenia CRM musi mieć 1–80 znaków.")
+        if not event_type[0].isalpha() or any(not (char.isalnum() or char in "._-") for char in event_type):
+            raise ValueError("Typ zdarzenia CRM zawiera niedozwolone znaki.")
+        if not isinstance(summary, str) or not summary.strip() or len(summary) > 2000:
+            raise ValueError("Opis zdarzenia CRM musi mieć 1–2000 znaków.")
+        identifier = str(uuid.uuid4())
+        with self._lock, self._connection() as db:
+            if db.execute("SELECT 1 FROM leads WHERE id=?", (lead_id,)).fetchone() is None:
+                raise KeyError(lead_id)
+            db.execute(
+                "INSERT INTO lead_events(id,lead_id,event_type,summary,created_at) VALUES (?,?,?,?,?)",
+                (identifier, lead_id, event_type, summary.strip(), datetime.now(timezone.utc).isoformat()),
+            )
+        return identifier
+
+    def list_lead_events(self, lead_id: str, limit: int = 100) -> list[dict[str, Any]]:
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 500:
+            raise ValueError("Limit historii CRM musi mieścić się w zakresie 1–500.")
+        with self._lock, self._connection() as db:
+            if db.execute("SELECT 1 FROM leads WHERE id=?", (lead_id,)).fetchone() is None:
+                raise KeyError(lead_id)
+            rows = db.execute(
+                "SELECT id,event_type,summary,created_at FROM lead_events WHERE lead_id=? ORDER BY created_at DESC,id DESC LIMIT ?",
+                (lead_id, limit),
+            ).fetchall()
+        return [dict(row) for row in reversed(rows)]
 
     def list_leads(self, status: str | None = None) -> list[dict[str, Any]]:
         with self._lock, self._connection() as db:
