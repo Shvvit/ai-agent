@@ -17,7 +17,7 @@ Rozbudować fundament Astry do lokalnego, użytecznego środowiska do przyjmowan
 - Generator statycznych stron w czterech motywach, kontrola HTML, manifest SHA-256 i paczka ZIP do przekazania.
 - Deterministyczna automatyzacja raportów CSV, harmonogramowana workerem, bez modelu, shella i sieci.
 - Rejestr projektów z osobnymi katalogami workspace i widok Klienci oparty na wygranych leadach CRM.
-- Rozbudowane testy regresji, bezpieczeństwa wejścia, API, generatora i pakietowania.
+- Rozbudowane testy regresji, bezpieczeństwa wejścia, API, generatora, pakietowania oraz kopii zapasowych prywatnych plików referencyjnych.
 
 ## Ograniczenia świadome
 
@@ -35,7 +35,7 @@ Rozbudować fundament Astry do lokalnego, użytecznego środowiska do przyjmowan
 2. Pełny zestaw testów po zakończeniu implementacji: jednostkowe, integracyjne, regresji, walidacji błędów, bezpieczeństwa i kompatybilności.
 3. CI dla wspieranych wersji Python i systemów zakończone sukcesem; Node syntax check; wheel/sdist smoke test; dependency audit.
 4. Weryfikacja statyczna i ręczna: uruchomienie lokalnego serwera, przejście formularza, zapis i odczyt zapytania w desktopie, konwersja do CRM, szkic oferty/kontaktu, wygenerowanie i kontrola paczki, uruchomienie lokalnego raportu CSV bez AI.
-5. Testy bezpieczeństwa: ograniczenia CSV, deduplikacja leadów, loopback-only bind lokalnego sklepu, port conflict, path traversal, XSS/HTML escaping, walidacja URL, rate limit, limity payloadu, brak publicznego endpointu odczytu zamówień/plików, walidacja sygnatur obrazów, limity uploadu, brak niezamierzonych połączeń zewnętrznych.
+5. Testy kopii zapasowych: spójny snapshot SQLite, ZIP prywatnych uploadów, kontrola CRC i ścieżek archiwum, odrzucanie symlinków/plików specjalnych, limity liczby i rozmiaru plików oraz atomowa publikacja kopii.\n6. Testy bezpieczeństwa: ograniczenia CSV, deduplikacja leadów, loopback-only bind lokalnego sklepu, port conflict, path traversal, XSS/HTML escaping, walidacja URL, rate limit, limity payloadu, brak publicznego endpointu odczytu zamówień/plików, walidacja sygnatur obrazów, limity uploadu, brak niezamierzonych połączeń zewnętrznych.
 6. Testy zasobów: rozmiar paczki, pamięć/CPU i zachowanie przy większej liczbie zapytań.
 7. Aktualizacja dokumentacji i raport z dowodami. Nieukończone lub niemożliwe do sprawdzenia elementy pozostają jawnie oznaczone.
 
