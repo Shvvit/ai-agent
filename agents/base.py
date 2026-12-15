@@ -59,10 +59,11 @@ class BaseAgent:
 
     def _trim_history(self) -> None:
         """Keep a bounded, even number of recent user/assistant messages."""
+        # Drop a dangling final message first, then retain complete recent pairs.
+        if len(self.history) % 2:
+            self.history.pop()
         if len(self.history) > self.max_history_messages:
             self.history[:] = self.history[-self.max_history_messages:]
-        if len(self.history) % 2:
-            self.history.pop(0)
 
     @staticmethod
     def _tool_definitions() -> list[dict[str, Any]]:
