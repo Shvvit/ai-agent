@@ -65,3 +65,5 @@
 - Added a responsive public service storefront with service selection, per-category configurator questions, four live design-style previews, local-only reference-image preview and indicative scope-based price ranges.
 - Added a non-submitting demo completion state. The prototype deliberately does not collect or transmit customer details, store orders, upload files or accept payments until a secure backend and privacy process are implemented.
 - Added storefront documentation and structural/regression tests.
+
+- Applied the Astra dark visual theme to the desktop application, including navigation, tables, controls and chat surfaces.
