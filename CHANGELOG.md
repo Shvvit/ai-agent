@@ -36,3 +36,5 @@
 - Added tests for audit tampering/redaction and backup/restore integrity.
 - Expanded CI to Ubuntu, Windows and macOS with Python 3.12/3.13, dependency vulnerability auditing and bytecode compilation.
 - No API credentials, paid requests, external outreach, financial transactions or production deployments were activated.
+
+- Added a tag-triggered release workflow that waits for the full six-platform/Python CI matrix, builds wheel and source packages, and attaches SHA-256 checksums to a GitHub Release. Added Windows PowerShell and Linux/macOS installers that verify the downloaded wheel digest before creating an isolated virtual environment. This is release infrastructure only; no version tag or public Astra release has been created.
