@@ -142,6 +142,7 @@ class AstraDesktop:
         lead_actions = ttk.Frame(leads)
         lead_actions.pack(fill="x", pady=(10, 0))
         ttk.Button(lead_actions, text="Dodaj lead", command=self.add_lead).pack(side="left")
+        ttk.Button(lead_actions, text="Status / notatka", command=self.update_selected_lead).pack(side="left", padx=(8, 0))
         ttk.Button(lead_actions, text="Importuj CSV", command=self.import_leads_csv).pack(side="left", padx=(8, 0))
         ttk.Button(lead_actions, text="Historia leada", command=self.show_lead_history).pack(side="left", padx=(8, 0))
         ttk.Button(lead_actions, text="Przygotuj szkic kontaktu", command=self.create_outreach_draft).pack(side="left", padx=(8, 0))
@@ -476,6 +477,41 @@ class AstraDesktop:
             messagebox.showinfo("Astra AI", "Lead zapisany lokalnie. Nie wysłano żadnej wiadomości.")
         except Exception as exc:
             messagebox.showerror("Astra AI", f"Nie udało się dodać leada: {type(exc).__name__}: {exc}")
+
+    def update_selected_lead(self) -> None:
+        selected = self.lead_list.selection()
+        if not selected:
+            messagebox.showinfo("CRM", "Najpierw wybierz lead.")
+            return
+        lead = next((item for item in self.business.list_leads() if item["id"] == selected[0]), None)
+        if lead is None:
+            messagebox.showerror("CRM", "Nie znaleziono leada. Odśwież listę.")
+            return
+        statuses = ("new", "qualified", "proposal", "won", "lost")
+        current = lead["status"]
+        status = simpledialog.askstring(
+            "Status leada",
+            "Wybierz status: new, qualified, proposal, won, lost",
+            initialvalue=current, parent=self.root,
+        )
+        if status is None:
+            return
+        status = status.strip().lower()
+        if status not in statuses:
+            messagebox.showerror("CRM", "Nieprawidłowy status. Dozwolone: " + ", ".join(statuses))
+            return
+        notes = simpledialog.askstring(
+            "Notatka CRM", "Notatka do historii (opcjonalnie):",
+            initialvalue=lead.get("notes", ""), parent=self.root,
+        )
+        if notes is None:
+            return
+        try:
+            self.business.update_lead(selected[0], status, notes)
+            self.refresh()
+            messagebox.showinfo("CRM", "Zapisano status i notatkę. Zmiana jest widoczna w historii leada.")
+        except Exception as exc:
+            messagebox.showerror("CRM", f"Nie udało się zaktualizować leada: {type(exc).__name__}: {exc}")
 
     def create_outreach_draft(self) -> None:
         selected = self.lead_list.selection()
