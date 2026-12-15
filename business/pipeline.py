@@ -560,10 +560,10 @@ footer{{padding:32px 0 48px;opacity:.8}}
     def add_lead_task(
         self, lead_id: str, title: str, description: str = "", due_at: str | None = None
     ) -> str:
-        if not isinstance(title, str) or not title.strip() or len(title) > 200:
-            raise ValueError("Tytuł zadania musi mieć 1–200 znaków.")
-        if not isinstance(description, str) or len(description) > 2000:
-            raise ValueError("Opis zadania może mieć maksymalnie 2000 znaków.")
+        if not isinstance(title, str) or not title.strip() or len(title) > 200 or any(ord(char) < 32 for char in title):
+            raise ValueError("Tytuł zadania musi mieć 1–200 znaków i nie może zawierać znaków sterujących.")
+        if not isinstance(description, str) or len(description) > 2000 or any(ord(char) < 32 and char not in "\\n\\r\\t" for char in description):
+            raise ValueError("Opis zadania może mieć maksymalnie 2000 znaków i nie może zawierać niedozwolonych znaków.")
         normalized_due = self._normalize_due_at(due_at)
         identifier = str(uuid.uuid4())
         now = datetime.now(timezone.utc).isoformat()
@@ -584,7 +584,7 @@ footer{{padding:32px 0 48px;opacity:.8}}
         return identifier
 
     def update_lead_task(self, task_id: str, status: str) -> None:
-        if status not in {"open", "done", "cancelled"}:
+        if not isinstance(status, str) or status not in {"open", "done", "cancelled"}:
             raise ValueError("Status zadania musi być open, done lub cancelled.")
         now = datetime.now(timezone.utc).isoformat()
         with self._lock, self._connection() as db:
@@ -610,7 +610,7 @@ footer{{padding:32px 0 48px;opacity:.8}}
     ) -> list[dict[str, Any]]:
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 500:
             raise ValueError("Limit zadań CRM musi mieścić się w zakresie 1–500.")
-        if status is not None and status not in {"open", "done", "cancelled"}:
+        if status is not None and (not isinstance(status, str) or status not in {"open", "done", "cancelled"}):
             raise ValueError("Nieznany status zadania CRM.")
         with self._lock, self._connection() as db:
             if db.execute("SELECT 1 FROM leads WHERE id=?", (lead_id,)).fetchone() is None:
