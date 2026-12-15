@@ -64,13 +64,22 @@ class PersistentScheduler:
 
     def add(self, name: str, interval_seconds: int, payload: dict | None = None,
             *, run_immediately: bool = False) -> str:
-        if not isinstance(name, str) or not name.strip() or not 60 <= interval_seconds <= 31_536_000:
-            raise ValueError("Nazwa jest wymagana, a interwał musi wynosić 60 s–1 rok.")
+        if not isinstance(name, str) or not name.strip() or len(name) > 120:
+            raise ValueError("Nazwa zadania musi mieć 1–120 znaków.")
+        if isinstance(interval_seconds, bool) or not isinstance(interval_seconds, int) or not 60 <= interval_seconds <= 31_536_000:
+            raise ValueError("Interwał musi być liczbą całkowitą z zakresu 60 s–1 rok.")
+        if not isinstance(run_immediately, bool):
+            raise ValueError("run_immediately musi być wartością bool.")
         if payload is not None and not isinstance(payload, dict):
             raise ValueError("payload musi być obiektem.")
+        try:
+            encoded = json.dumps(payload or {}, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+        except (TypeError, ValueError, OverflowError) as exc:
+            raise ValueError("payload musi zawierać wyłącznie dane JSON bez NaN/Infinity.") from exc
+        if len(encoded.encode("utf-8")) > 65_536:
+            raise ValueError("payload zadania przekracza limit 64 KiB.")
         identifier = str(uuid.uuid4())
         due = _now() if run_immediately else _now() + timedelta(seconds=interval_seconds)
-        encoded = json.dumps(payload or {}, ensure_ascii=False, allow_nan=False)
         with self._lock, self._connection() as db:
             db.execute(
                 """INSERT INTO scheduled_jobs
@@ -110,8 +119,10 @@ class PersistentScheduler:
                 continue
 
     def run_due(self, handlers: dict[str, Callable[[dict], None]], *, limit: int = 10) -> int:
-        if not 1 <= limit <= 100:
-            raise ValueError("limit musi wynosić 1–100.")
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 100:
+            raise ValueError("limit musi być liczbą całkowitą z zakresu 1–100.")
+        if not isinstance(handlers, dict):
+            raise ValueError("handlers musi być mapą nazw na funkcje.")
         now_text = _now().isoformat()
         claimed = []
         with self._lock, self._connection() as db:
