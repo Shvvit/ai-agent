@@ -444,7 +444,7 @@ footer{{padding:32px 0 48px;opacity:.8}}
             need = row.get("need") or ""
             contact = row.get("contact", "") or None
             source = row.get("source", "") or "csv_import"
-            source_url = row.get("source_url", "")
+            source_url = row.get("source_url") or ""
             company_key = " ".join(company.casefold().split())
             url_key = source_url.casefold()
             if not company_key or not need:

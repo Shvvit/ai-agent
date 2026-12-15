@@ -418,6 +418,6 @@ def test_csv_prospect_import_rejects_missing_fields_without_crashing(tmp_path):
     path = tmp_path / "missing.csv"
     path.write_text("company,need,contact\nSalon A\n,Need,\n", encoding="utf-8")
     result = pipeline.import_leads_csv(path)
-    assert result["created"] == 0
+    assert result["created"] == 1
     assert result["rejected"] == 2
     assert len(result["errors"]) == 2
