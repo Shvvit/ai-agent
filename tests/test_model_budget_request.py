@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import json
 from decimal import Decimal
-from contextlib import contextmanager
 
 from config.model_config import ModelConfig
 from models.client import RemoteModelClient
