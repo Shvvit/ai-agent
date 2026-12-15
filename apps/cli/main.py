@@ -34,7 +34,7 @@ def _print_status() -> None:
 def main() -> None:
     print("=" * 48)
     print("ASTRA AI — lokalny agent")
-    print("Komendy: /help, /status, /health, /tasks, /budget, /audit, /backup, /jobs, /leads, /products, /product-advance, /product-package, /lead-update, /schedule, /processes, /process-stop, /exit")
+    print("Komendy: /help, /status, /health, /tasks, /budget, /audit, /backup, /jobs, /leads, /products, /product-advance, /product-package, /lead-update, /schedule, /schedule-csv-report, /processes, /process-stop, /exit")
     print("=" * 48)
     logger = configure_logging()
     engine = AgentEngine()
@@ -64,7 +64,7 @@ def main() -> None:
             print("/product-advance <id> | <notatki_QA> — zmiana stanu; dostarczenie wymaga potwierdzenia DELIVER")
             print("/product-package <id> — przygotuj ZIP z zatwierdzonym produktem i instrukcją przekazania")
             print("/lead-update <id> | <status> | <notatki>")
-            print("/schedule <minuty> <zadanie> | /lead-add <firma> | <potrzeba>")
+            print("/schedule <minuty> <zadanie> | /schedule-csv-report <minuty> <plik.csv> <raport.md> [kolumna_grupowania] | /lead-add <firma> | <potrzeba>")
             print("/product-new <nazwa> | <opis> | /product-build <id> | <nagłówek> | <treść>")
             print("/run-python <plik.py> — wykonanie wyłącznie po potwierdzeniu, w sandboxie Linux")
             print("/proposal-new <lead_id> | <tytuł> | <zakres> | <rezultaty> | <cena_grosze> | <waluta>")
@@ -178,6 +178,22 @@ def main() -> None:
                 _, minutes, description = task.split(maxsplit=2)
                 job_id = scheduler.add("agent_task", int(minutes) * 60, {"task": description})
                 print(f"Zapisano harmonogram: {job_id}")
+            except (ValueError, TypeError) as exc:
+                print(f"Błędna składnia: {exc}")
+        elif command.startswith("/schedule-csv-report "):
+            try:
+                parts = task.split(maxsplit=4)
+                if len(parts) not in {4, 5}:
+                    raise ValueError("Użycie: /schedule-csv-report <minuty> <plik.csv> <raport.md> [kolumna_grupowania]")
+                payload = {
+                    "source_path": parts[2],
+                    "output_path": parts[3],
+                    "group_by": parts[4] if len(parts) == 5 else "",
+                    "sum_columns": [],
+                }
+                job_id = scheduler.add("csv_report", int(parts[1]) * 60, payload)
+                print(f"Zapisano lokalny raport CSV: {job_id}")
+                print("Uruchom astra-worker, aby wykonać zaplanowane automatyzacje.")
             except (ValueError, TypeError) as exc:
                 print(f"Błędna składnia: {exc}")
         elif command.startswith("/lead-add "):
