@@ -58,3 +58,18 @@ def test_audit_verification_streams_large_event_history(tmp_path):
     for index in range(1_050):
         audit.append("test.event", details={"index": index})
     assert audit.verify() == (True, 1_050, None)
+
+
+def test_audit_verification_rejects_oversized_tampered_details_before_json_parse(tmp_path):
+    database = tmp_path / "audit.db"
+    audit = AuditLog(database)
+    audit.append("task.started")
+
+    with sqlite3.connect(database) as db:
+        db.execute("DROP TRIGGER audit_events_no_update")
+        db.execute("UPDATE audit_events SET details_json=? WHERE sequence=1", (" " * 65_537,))
+
+    valid, checked, reason = audit.verify()
+    assert not valid
+    assert checked == 0
+    assert "Zbyt duże" in reason
