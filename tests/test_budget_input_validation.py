@@ -4,7 +4,7 @@ from decimal import Decimal
 
 import pytest
 
-from models.budget import BudgetLedger
+from models.budget import BudgetExceededError, BudgetLedger
 
 
 @pytest.mark.parametrize("amount", [1.0, 1, "1.00", True, Decimal("NaN"), Decimal("Infinity"), Decimal("0"), Decimal("-1")])
@@ -49,5 +49,5 @@ def test_budget_constructor_accepts_bounded_decimal_limit(tmp_path):
 
 def test_budget_reserve_rejects_amount_above_limit_before_integer_conversion(tmp_path):
     ledger = BudgetLedger(tmp_path / "astra.db", monthly_limit_pln="30")
-    with pytest.raises(Exception, match="limit"):
+    with pytest.raises(BudgetExceededError, match="limit"):
         ledger.reserve(Decimal("1e100000"))
