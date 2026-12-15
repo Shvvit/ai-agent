@@ -86,7 +86,8 @@ class BusinessPipeline:
         return [dict(row) for row in rows]
 
     def build_static_site(self, product_id: str, *, headline: str, body: str,
-                          cta_label: str = "Contact", cta_url: str = "#contact") -> str:
+                          cta_label: str = "Contact", cta_url: str = "#contact",
+                          style: str = "modern", services: list[str] | tuple[str, ...] | None = None) -> str:
         if not all(isinstance(value, str) and value.strip() for value in (headline, body, cta_label, cta_url)):
             raise ValueError("Treść strony i CTA nie mogą być puste.")
         if (
@@ -112,6 +113,21 @@ class BusinessPipeline:
             raise ValueError("CTA może wskazywać wyłącznie poprawny adres HTTPS lub kotwicę strony.")
         if len(headline) > 200 or len(body) > 10_000 or len(cta_label) > 80:
             raise ValueError("Treść strony przekracza dozwolony rozmiar.")
+        themes = {
+            "modern": ("#f4f6fb", "#ffffff", "#5145cd", "#172033"),
+            "elegant": ("#f3eee7", "#fffaf3", "#8a6741", "#30261f"),
+            "bold": ("#111827", "#1f2937", "#f59e0b", "#f9fafb"),
+            "friendly": ("#effaf6", "#ffffff", "#138a72", "#15332d"),
+        }
+        if style not in themes:
+            raise ValueError("Nieznany styl strony.")
+        if services is None:
+            services = ()
+        if not isinstance(services, (list, tuple)) or len(services) > 10:
+            raise ValueError("Lista usług musi zawierać maksymalnie 10 pozycji.")
+        if any(not isinstance(item, str) or not item.strip() or len(item) > 120 for item in services):
+            raise ValueError("Każda usługa musi być tekstem o długości 1–120 znaków.")
+        background, surface, accent, foreground = themes[style]
         with self._lock, self._connection() as db:
             row = db.execute("SELECT status FROM products WHERE id=?", (product_id,)).fetchone()
             if row is None:
@@ -121,11 +137,56 @@ class BusinessPipeline:
         relative = f"products/{product_id}/index.html"
         target = resolve_workspace_path(self.workspace, relative)
         target.parent.mkdir(parents=True, exist_ok=True)
+        service_cards = "".join(
+            f'<article class="service-card"><h3>{html.escape(item)}</h3></article>'
+            for item in services
+        )
+        services_section = (
+            f'<section id="services" aria-labelledby="services-title"><h2 id="services-title">W czym pomagamy</h2>'
+            f'<div class="service-grid">{service_cards}</div></section>'
+            if services else ""
+        )
         document = f"""<!doctype html>
-<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{html.escape(headline)}</title><meta name="description" content="{html.escape(body[:250], quote=True)}">
-<style>body{{font:16px/1.6 system-ui,sans-serif;max-width:760px;margin:12vh auto;padding:24px;color:#18212b}}h1{{font-size:clamp(2rem,6vw,4rem)}}a{{display:inline-block;padding:12px 20px;background:#18212b;color:white;text-decoration:none;border-radius:8px}}</style>
-</head><body><main><h1>{html.escape(headline)}</h1><p>{html.escape(body)}</p><a href="{html.escape(cta_url, quote=True)}">{html.escape(cta_label)}</a></main></body></html>"""
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="{html.escape(body[:250], quote=True)}">
+<meta name="theme-color" content="{background}">
+<title>{html.escape(headline)}</title>
+<style>
+:root{{--page:{background};--surface:{surface};--accent:{accent};--text:{foreground};}}
+*{{box-sizing:border-box}}
+body{{margin:0;background:var(--page);color:var(--text);font:16px/1.65 system-ui,-apple-system,"Segoe UI",sans-serif}}
+.site-header,main,footer{{width:min(1080px,calc(100% - 40px));margin-inline:auto}}
+.site-header{{padding:28px 0;font-weight:700;letter-spacing:.04em}}
+main{{padding:clamp(48px,10vw,112px) 0}}
+.hero{{max-width:780px;padding:clamp(28px,6vw,64px);background:var(--surface);border-radius:24px;box-shadow:0 18px 60px rgba(0,0,0,.08)}}
+h1{{font-size:clamp(2.4rem,7vw,5.2rem);line-height:1.04;letter-spacing:-.045em;margin:0 0 24px}}
+h2{{font-size:clamp(1.7rem,4vw,2.5rem);line-height:1.15}}
+p{{max-width:68ch}}
+.cta{{display:inline-block;margin-top:22px;padding:13px 22px;border-radius:999px;background:var(--accent);color:#fff;text-decoration:none;font-weight:700}}
+.service-grid{{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px}}
+.service-card{{padding:22px;background:var(--surface);border-radius:16px}}
+.service-card h3{{margin:0;font-size:1.1rem}}
+footer{{padding:32px 0 48px;opacity:.8}}
+@media(max-width:600px){{.site-header,main,footer{{width:min(100% - 28px,1080px)}}.hero{{border-radius:16px}}}}
+@media(prefers-reduced-motion:reduce){{*{{scroll-behavior:auto!important;transition:none!important}}}}
+</style>
+</head>
+<body>
+<header class="site-header">{html.escape(headline)}</header>
+<main>
+<section class="hero" aria-labelledby="hero-title">
+<h1 id="hero-title">{html.escape(headline)}</h1>
+<p>{html.escape(body)}</p>
+<a class="cta" href="{html.escape(cta_url, quote=True)}">{html.escape(cta_label)}</a>
+</section>
+{services_section}
+</main>
+<footer id="contact">Informacje i kontakt — zgodnie z ustaleniami projektu.</footer>
+</body>
+</html>"""
         temporary_path: Path | None = None
         try:
             with tempfile.NamedTemporaryFile(

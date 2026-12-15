@@ -7,6 +7,7 @@ import zipfile
 import pytest
 
 from business.pipeline import BusinessPipeline
+from business.quality import inspect_static_html
 
 
 def _ready_product(tmp_path):
@@ -78,3 +79,38 @@ def test_delivery_package_rechecks_static_qa_even_if_digest_was_rewritten(tmp_pa
         db.execute("UPDATE products SET artifact_sha256=? WHERE id=?", (hashlib.sha256(malicious).hexdigest(), product_id))
     with pytest.raises(ValueError, match="kontroli QA"):
         business.create_delivery_package(product_id)
+
+
+
+def test_static_site_generator_supports_styles_services_and_escapes_content(tmp_path):
+    business = BusinessPipeline(tmp_path / "astra.db", workspace=tmp_path / "workspace")
+    product_id = business.create_product("Demo", "Description")
+    business.advance_product(product_id)
+    business.advance_product(product_id)
+    relative = business.build_static_site(
+        product_id,
+        headline="<Oferta & strona>",
+        body="Opis <bezpieczny>",
+        style="elegant",
+        services=["Strony internetowe", "Automatyzacje <B2B>"],
+    )
+    html_text = (tmp_path / "workspace" / relative).read_text(encoding="utf-8")
+    assert "lang=\"pl\"" in html_text
+    assert "--accent:#8a6741" in html_text
+    assert "&lt;Oferta &amp; strona&gt;" in html_text
+    assert "&lt;bezpieczny&gt;" in html_text
+    assert "Strony internetowe" in html_text
+    assert "Automatyzacje &lt;B2B&gt;" in html_text
+    assert "<script" not in html_text.lower()
+    assert inspect_static_html(tmp_path / "workspace" / relative)["passed"] is True
+
+
+def test_static_site_generator_rejects_unknown_style_and_unbounded_services(tmp_path):
+    business = BusinessPipeline(tmp_path / "astra.db", workspace=tmp_path / "workspace")
+    product_id = business.create_product("Demo", "Description")
+    business.advance_product(product_id)
+    business.advance_product(product_id)
+    with pytest.raises(ValueError):
+        business.build_static_site(product_id, headline="Title", body="Body", style="custom")
+    with pytest.raises(ValueError):
+        business.build_static_site(product_id, headline="Title", body="Body", services=["x"] * 11)
