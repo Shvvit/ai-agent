@@ -13,17 +13,30 @@ _GENESIS = "0" * 64
 _SENSITIVE_KEYS = {"authorization", "api_key", "token", "password", "secret", "credential"}
 
 
-def _safe(value: Any, *, key: str = "") -> Any:
-    lowered = key.lower()
-    if lowered in _SENSITIVE_KEYS or any(part in lowered for part in ("password", "secret", "api_key", "token", "authorization", "credential")):
+def _safe(value: Any, *, key: str = "", depth: int = 0) -> Any:
+    normalized_key = "".join(character for character in key.lower() if character.isalnum())
+    sensitive_markers = ("authorization", "apikey", "token", "password", "secret",
+                         "credential", "privatekey", "bearer")
+    if any(marker in normalized_key for marker in sensitive_markers):
         return "[REDACTED]"
-    if value is None or isinstance(value, (str, int, float, bool)):
+    if depth > 8:
+        return "[TRUNCATED: nesting limit]"
+    if value is None or isinstance(value, (int, float, bool)):
         return value
+    if isinstance(value, str):
+        return value[:2_000]
     if isinstance(value, dict):
-        return {str(k): _safe(v, key=str(k)) for k, v in value.items()}
+        items = list(value.items())[:50]
+        result = {str(k)[:120]: _safe(v, key=str(k), depth=depth + 1) for k, v in items}
+        if len(value) > len(items):
+            result["_truncated_items"] = len(value) - len(items)
+        return result
     if isinstance(value, (list, tuple)):
-        return [_safe(item) for item in value]
-    return str(value)[:1000]
+        items = [_safe(item, depth=depth + 1) for item in value[:100]]
+        if len(value) > len(items):
+            items.append(f"[TRUNCATED: {len(value) - len(items)} more items]")
+        return items
+    return str(value)[:2_000]
 
 
 def _canonical(value: dict[str, Any]) -> str:
