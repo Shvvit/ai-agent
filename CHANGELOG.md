@@ -128,3 +128,5 @@
 - Added persistent per-lead CRM activity history and a desktop timeline view; record lead creation, updates, proposal/outreach drafts and storefront-order conversion without sending messages.
 
 - Added a desktop CRM editor for lead status and notes, with validation and persistent activity-history recording; covered successful updates and invalid statuses with UI-controller tests.
+
+- Added per-lead CRM tasks with validated optional timezone-aware deadlines, UTC normalization, open/done/cancelled states, activity history integration and desktop controls to add and complete tasks.
