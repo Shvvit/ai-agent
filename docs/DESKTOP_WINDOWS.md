@@ -1,0 +1,32 @@
+# Astra AI — aplikacja desktopowa Windows
+
+## Wymagania
+- Windows 10/11 64-bit.
+- Python 3.12 lub 3.13 z Python Launcher i Tkinter.
+- Dostęp do Internetu podczas instalacji pakietu i zależności.
+
+Python 3.14 nie jest obecnie obsługiwany przez ograniczenie `requires-python` projektu.
+
+## Instalacja
+1. Pobierz i rozpakuj ZIP gałęzi `work/pc-first-no-model`.
+2. Otwórz PowerShell w głównym katalogu rozpakowanego repozytorium.
+3. Uruchom:
+
+   `Set-ExecutionPolicy -Scope Process Bypass`
+
+   `./scripts/install-windows.ps1 -CreateDesktopShortcut`
+
+Instalator tworzy prywatne środowisko `.venv` w `%LOCALAPPDATA%\Programs\AstraAI`, instaluje aplikację i dodaje skrót do menu Start. Uprawnienia administratora nie są wymagane. Instalator nie pobiera ani nie uruchamia lokalnych modeli.
+
+## Uruchamianie
+Wybierz **Astra AI** z menu Start lub skrót na pulpicie. Aplikacja udostępnia widok agenta, lokalnych zadań, CRM, produktów i stanu systemu. Wysyłanie zadania wymaga skonfigurowanego zdalnego modelu; przy domyślnych ustawieniach aplikacja pozostaje offline i nie wysyła żądań API.
+
+## Odinstalowanie
+Z katalogu repozytorium uruchom:
+
+`./scripts/uninstall-windows.ps1`
+
+Odinstalator wymaga wpisania `REMOVE`. Usuwa środowisko aplikacji i utworzone skróty, ale zachowuje workspace, bazę danych, produkty, kopie zapasowe i inne dane.
+
+## Ograniczenia
+To jest desktopowy interfejs do istniejących funkcji Astra, a nie deklaracja ukończenia pełnej autonomii, GUI control lub automatyzacji przeglądarki. Nie publikuje stron, nie wysyła ofert i nie wykonuje transakcji.
