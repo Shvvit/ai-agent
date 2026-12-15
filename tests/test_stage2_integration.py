@@ -88,24 +88,26 @@ def test_stage2_order_intake_resource_smoke_for_many_distinct_clients(tmp_path):
     store = OrderStore(tmp_path / "orders.db")
     api = OrderIntakeApp(store)
     tracemalloc.start()
-    started = time.perf_counter()
-    for index in range(100):
-        status, receipt = _submit_order(api, {
-            "name": f"Firma testowa {index}",
-            "email": f"client-{index}@example.test",
-            "service": "website",
-            "detail": "business",
-            "style": "modern",
-            "description": "Strona usług lokalnej firmy",
-            "complexity": "standard",
-            "requirements": {"pages": "Start, Oferta, Kontakt"},
-            "consent": True,
-        }, remote_addr=f"127.0.0.{index + 1}")
-        assert status == "201 Created"
-        assert receipt["status"] == "received"
-    elapsed = time.perf_counter() - started
-    _, peak_bytes = tracemalloc.get_traced_memory()
-    tracemalloc.stop()
+    try:
+        started = time.perf_counter()
+        for index in range(100):
+            status, receipt = _submit_order(api, {
+                "name": f"Firma testowa {index}",
+                "email": f"client-{index}@example.test",
+                "service": "website",
+                "detail": "business",
+                "style": "modern",
+                "description": "Strona usług lokalnej firmy",
+                "complexity": "standard",
+                "requirements": {"pages": "Start, Oferta, Kontakt"},
+                "consent": True,
+            }, remote_addr=f"127.0.0.{index + 1}")
+            assert status == "201 Created"
+            assert receipt["status"] == "received"
+        elapsed = time.perf_counter() - started
+        _, peak_bytes = tracemalloc.get_traced_memory()
+    finally:
+        tracemalloc.stop()
 
     assert len(store.list_recent(limit=100)) == 100
     assert elapsed < 20.0
