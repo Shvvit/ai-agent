@@ -30,7 +30,7 @@
 - Added fail-closed Linux bubblewrap/prlimit execution; unsupported hosts have no insecure fallback.
 - Integrated model selection, budget, scheduler, leads and products into the CLI.
 - Added hash-chained local audit events, common credential-field redaction and task lifecycle audit entries.
-- Added SQLite online backup, integrity validation, atomic restore utility, and `/audit` and `/backup` CLI commands.
+- Added SQLite online backup, integrity validation, atomic restore utility that refuses targets with SQLite sidecars, and `/audit` and `/backup` CLI commands.
 - Added tests for audit tampering/redaction and backup/restore integrity.
 - Expanded CI to Ubuntu, Windows and macOS with Python 3.12/3.13, dependency vulnerability auditing and bytecode compilation.
 - No API credentials, paid requests, external outreach, financial transactions or production deployments were activated.
