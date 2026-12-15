@@ -28,9 +28,10 @@ def test_backup_is_consistent_and_restorable(tmp_path):
 
 
 def test_backup_and_restore_escape_reserved_uri_path_characters(tmp_path):
-    original = tmp_path / "astra ? # 100%.db"
-    backup = tmp_path / "backup ? # 100%.db"
-    restored = tmp_path / "restored ? # 100%.db"
+    # '#' and '%' are legal on Windows and must be escaped in SQLite file URIs.
+    original = tmp_path / "astra # 100%.db"
+    backup = tmp_path / "backup # 100%.db"
+    restored = tmp_path / "restored # 100%.db"
     _database(original, "path-safe")
     _database(restored, "placeholder")
 
