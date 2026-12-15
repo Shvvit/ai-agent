@@ -292,3 +292,25 @@ def test_stale_scheduler_worker_cannot_overwrite_new_claim(tmp_path):
     row = second.list()[0]
     assert row["lease_token"] is None
     assert row["last_error"] is None
+
+
+def test_product_delivery_rejects_artifact_modified_after_qa(tmp_path):
+    import pytest
+    from business.pipeline import BusinessPipeline
+
+    workspace = tmp_path / "workspace"
+    pipeline = BusinessPipeline(tmp_path / "business.db", workspace=workspace)
+    product = pipeline.create_product("Integrity", "Check artifact hash")
+    pipeline.advance_product(product)
+    pipeline.advance_product(product)
+    artifact = pipeline.build_static_site(product, headline="Integrity", body="Safe page")
+    pipeline.advance_product(product, qa_notes="Manual review completed")
+    pipeline.advance_product(product, artifact_path=artifact, qa_notes="Automated QA completed")
+    path = workspace / artifact
+    original = path.read_text(encoding="utf-8")
+    path.write_text(original.replace("Safe page", "Changed after QA"), encoding="utf-8")
+    with pytest.raises(ValueError, match="zmienił się"):
+        pipeline.advance_product(product, approved_delivery=True)
+    assert pipeline.list_products()[0]["status"] == "ready"
+    path.write_text(original, encoding="utf-8")
+    assert pipeline.advance_product(product, approved_delivery=True) == "delivered"
