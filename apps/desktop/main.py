@@ -117,7 +117,11 @@ class AstraDesktop:
         orders = ttk.Frame(self.tabs, padding=10)
         self.tabs.add(orders, text="Zapytania")
         self.order_list = self._list_view(orders, ("klient", "usługa", "styl", "budżet", "status", "data"), (160, 170, 100, 120, 90, 160))
-        ttk.Button(orders, text="Przenieś wybrane zapytanie do CRM", command=self.convert_order_to_lead).pack(anchor="w", pady=(10, 0))
+        order_actions = ttk.Frame(orders)
+        order_actions.pack(fill="x", pady=(10, 0))
+        ttk.Button(order_actions, text="Przenieś do CRM", command=self.convert_order_to_lead).pack(side="left")
+        ttk.Button(order_actions, text="Przesuń etap", command=self.advance_order_status).pack(side="left", padx=(8, 0))
+        ttk.Button(order_actions, text="Oznacz jako utracone", command=self.mark_order_lost).pack(side="left", padx=(8, 0))
 
         products = ttk.Frame(self.tabs, padding=10)
         self.tabs.add(products, text="Produkty")
@@ -186,6 +190,31 @@ class AstraDesktop:
         except queue.Empty:
             pass
         self.root.after(150, self._drain_results)
+
+    def advance_order_status(self) -> None:
+        selected = self.order_list.selection()
+        if not selected:
+            messagebox.showinfo("Astra AI", "Najpierw wybierz zapytanie.")
+            return
+        try:
+            status = self.order_store.advance_status(selected[0])
+            self.refresh()
+            messagebox.showinfo("Astra AI", f"Zmieniono etap zapytania na: {status}. Nie wysłano wiadomości.")
+        except Exception as exc:
+            messagebox.showerror("Astra AI", f"Nie udało się zmienić etapu: {type(exc).__name__}: {exc}")
+
+    def mark_order_lost(self) -> None:
+        selected = self.order_list.selection()
+        if not selected:
+            messagebox.showinfo("Astra AI", "Najpierw wybierz zapytanie.")
+            return
+        if not messagebox.askyesno("Zamknij zapytanie", "Oznaczyć wybrane zapytanie jako utracone?"):
+            return
+        if self.order_store.mark_lost(selected[0]):
+            self.refresh()
+            messagebox.showinfo("Astra AI", "Zapytanie zamknięte lokalnie.")
+        else:
+            messagebox.showwarning("Astra AI", "Nie można zamknąć zapytania o tym statusie. Odśwież listę.")
 
     def add_lead(self) -> None:
         company = simpledialog.askstring("Nowy lead", "Nazwa firmy:", parent=self.root)

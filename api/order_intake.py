@@ -131,6 +131,31 @@ class OrderStore:
             )
         return cursor.rowcount == 1
 
+    def advance_status(self, order_id: str) -> str:
+        transitions = {"new": "reviewed", "reviewed": "proposal", "proposal": "won"}
+        with self._connection() as db:
+            row = db.execute("SELECT status FROM order_requests WHERE id=?", (order_id,)).fetchone()
+            if row is None:
+                raise KeyError(order_id)
+            next_status = transitions.get(row["status"])
+            if next_status is None:
+                raise ValueError("Zapytanie ma już status końcowy.")
+            cursor = db.execute(
+                "UPDATE order_requests SET status=? WHERE id=? AND status=?",
+                (next_status, order_id, row["status"]),
+            )
+            if cursor.rowcount != 1:
+                raise RuntimeError("Status zapytania zmienił się równolegle.")
+        return next_status
+
+    def mark_lost(self, order_id: str) -> bool:
+        with self._connection() as db:
+            cursor = db.execute(
+                "UPDATE order_requests SET status='lost' WHERE id=? AND status IN ('new','reviewed','proposal')",
+                (order_id,),
+            )
+        return cursor.rowcount == 1
+
     def create(self, payload: dict[str, Any]) -> str:
         identifier = str(uuid.uuid4())
         created_at = datetime.now(timezone.utc).isoformat()

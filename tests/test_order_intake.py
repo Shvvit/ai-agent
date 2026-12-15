@@ -193,3 +193,24 @@ def test_order_response_returns_complexity_adjusted_server_estimate(app, complex
     response, body = request(app, valid_payload(complexity=complexity))
     assert response["status"] == "201 Created"
     assert body["estimate"] == expected
+
+
+
+def test_order_status_workflow_has_guarded_transitions(app):
+    response, body = request(app, valid_payload())
+    assert response["status"] == "201 Created"
+    order_id = body["id"]
+    assert app.store.advance_status(order_id) == "reviewed"
+    assert app.store.advance_status(order_id) == "proposal"
+    assert app.store.advance_status(order_id) == "won"
+    with pytest.raises(ValueError):
+        app.store.advance_status(order_id)
+    assert app.store.mark_lost(order_id) is False
+
+
+def test_order_can_be_marked_lost_from_open_status(app):
+    response, body = request(app, valid_payload())
+    assert response["status"] == "201 Created"
+    assert app.store.mark_lost(body["id"]) is True
+    assert app.store.get_by_id(body["id"])["status"] == "lost"
+    assert app.store.mark_lost(body["id"]) is False
