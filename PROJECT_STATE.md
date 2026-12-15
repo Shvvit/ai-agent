@@ -188,3 +188,5 @@ Complete remote model connector with spending guard; managed computer access and
 - Stage 2 update: desktop, local web server, CLI and scheduler worker now use a shared per-user data directory independent of current working directory. Workspace, task/audit/business/scheduler DBs are shared by the entry points; the order DB path is shared through `get_order_db_path()`. Data and workspace directories use restrictive POSIX permissions where supported.
 
 - Stage 2 desktop update: added a local project registry with per-project workspace directories, a dedicated Projects view, a Clients view based on won CRM leads, and renamed the System panel to Settings.
+
+- Stage 2 update: the desktop project registry and Clients view are integrated. The development web server now selects an IPv6-capable WSGI server for `::1`; IPv6 loopback URLs are formatted correctly. Public/wildcard binds remain rejected.

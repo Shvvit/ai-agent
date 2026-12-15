@@ -109,3 +109,5 @@
 - Centralized per-user data/workspace paths across desktop, local API, CLI and worker so they share the same local state regardless of launch directory.
 
 - Added isolated local project records/directories and dedicated Projects and Clients views in the desktop app; renamed System to Settings.
+
+- Added IPv6 loopback server binding support while keeping public interfaces blocked; updated Stage 2 acceptance for Projects and Clients views.

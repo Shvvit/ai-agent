@@ -16,6 +16,7 @@ Rozbudować fundament Astry do lokalnego, użytecznego środowiska do przyjmowan
 - Ręczne dodawanie leadów, lokalne szkice kontaktu i ofert. Żadne wiadomości nie są wysyłane.
 - Generator statycznych stron w czterech motywach, kontrola HTML, manifest SHA-256 i paczka ZIP do przekazania.
 - Deterministyczna automatyzacja raportów CSV, harmonogramowana workerem, bez modelu, shella i sieci.
+- Rejestr projektów z osobnymi katalogami workspace i widok Klienci oparty na wygranych leadach CRM.
 - Rozbudowane testy regresji, bezpieczeństwa wejścia, API, generatora i pakietowania.
 
 ## Ograniczenia świadome

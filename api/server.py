@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import ipaddress
 import os
-from pathlib import Path
-from wsgiref.simple_server import make_server
+import socket
+from wsgiref.simple_server import WSGIServer, make_server
 
 from api.order_intake import OrderIntakeApp, OrderStore
 from api.web_app import AstraWebApp
@@ -23,6 +23,16 @@ def validate_bind_host(host: str) -> str:
     return host
 
 
+class IPv6WSGIServer(WSGIServer):
+    address_family = socket.AF_INET6
+
+
+def create_server(host: str, port: int, app):
+    validate_bind_host(host)
+    server_class = IPv6WSGIServer if ":" in host else WSGIServer
+    return make_server(host, port, app, server_class=server_class)
+
+
 def main() -> None:
     host = os.environ.get("ASTRA_API_HOST", "127.0.0.1")
     try:
@@ -40,8 +50,9 @@ def main() -> None:
     db_path = get_order_db_path()
     api_app = OrderIntakeApp(OrderStore(db_path))
     app = AstraWebApp(api_app)
-    print(f"Astra Web + API nasłuchuje na http://{host}:{port} (Ctrl+C kończy pracę)")
-    with make_server(host, port, app) as server:
+    display_host = f"[{host}]" if ":" in host else host
+    print(f"Astra Web + API nasłuchuje na http://{display_host}:{port} (Ctrl+C kończy pracę)")
+    with create_server(host, port, app) as server:
         try:
             server.serve_forever()
         except KeyboardInterrupt:

@@ -13,14 +13,13 @@ Use Python 3.12 or 3.13 from the project root:
 ```powershell
 $env:ASTRA_API_HOST = "127.0.0.1"
 $env:ASTRA_API_PORT = "8765"
-$env:ASTRA_ORDER_DB = "data/orders.db"
 py -3.12 -m api.server
 ```
 
 The same command serves the storefront and API from one origin: open `http://127.0.0.1:8765/` in a browser. Static routes are allowlisted to `index.html`, `app.js` and `styles.css`; `/api/*` is delegated to the order-intake API. The built-in WSGI server is for local development only, not public production traffic.
 
 Environment:
-- `ASTRA_API_HOST`: defaults to `127.0.0.1`; only `localhost`, `127.0.0.1` and `::1` are accepted. Public and wildcard binds are rejected because this development server has no authentication or TLS.
+- `ASTRA_API_HOST`: defaults to `127.0.0.1`; only loopback addresses (`127.0.0.0/8`, `::1`) and `localhost` are accepted. Public and wildcard binds are rejected because this development server has no authentication or TLS.
 - `ASTRA_API_PORT`: defaults to `8765`.
 - `ASTRA_ORDER_DB`: defaults to `<Astra user data directory>/orders.db`; an override must be an absolute path and is shared by the desktop app and local web server.
 - `ASTRA_DATA_DIR`: optional absolute per-user data directory override; contains `astra.db`, `orders.db` and `workspace/` by default.
