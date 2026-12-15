@@ -179,3 +179,20 @@ def test_private_directory_restore_rejects_symlink_entries(tmp_path):
     with pytest.raises(BackupError):
         restore_directory_backup(archive, tmp_path / "uploads")
     assert not (tmp_path / "outside").exists()
+
+def test_private_directory_restore_rejects_windows_and_duplicate_paths(tmp_path):
+    import zipfile
+    from storage.backup import restore_directory_backup
+
+    archive = tmp_path / "unsafe.zip"
+    with zipfile.ZipFile(archive, "w") as stream:
+        stream.writestr("folder\\\\escape.txt", b"bad")
+    with pytest.raises(BackupError):
+        restore_directory_backup(archive, tmp_path / "uploads")
+
+    duplicate = tmp_path / "duplicate.zip"
+    with zipfile.ZipFile(duplicate, "w") as stream:
+        stream.writestr("same.txt", b"one")
+        stream.writestr("same.txt", b"two")
+    with pytest.raises(BackupError, match="zduplikowane"):
+        restore_directory_backup(duplicate, tmp_path / "uploads")
