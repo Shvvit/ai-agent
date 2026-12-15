@@ -14,11 +14,17 @@
     automation:[["workflow","Automatyzacja procesu"],["integration","Integracja usług"],["reports","Raporty i zestawienia"],["custom","Inne zadanie"]]
   };
   const ranges = {website:{landing:[200,400],business:[350,800],portfolio:[250,600],store:[900,1800]},app:{dashboard:[500,1000],booking:[600,1300],client:[700,1500],custom:[500,1800]},automation:{workflow:[100,300],integration:[150,450],reports:[100,350],custom:[150,700]}};
+  const requirementFields = {
+    website:[["pages","Jakie podstrony lub sekcje są potrzebne?","Np. Start, O nas, Oferta, Cennik, Kontakt"],["features","Jakie funkcje ma mieć strona?","Np. formularz, galeria, mapa, blog, rezerwacje"]],
+    app:[["users","Kto będzie korzystać z aplikacji?","Np. administrator, pracownik, klient"],["workflow","Jakie zadanie ma wykonywać aplikacja?","Opisz najważniejszy proces krok po kroku"]],
+    automation:[["current_tools","Jakich programów lub usług teraz używasz?","Np. arkusz, poczta, CRM, system faktur"],["trigger","Co uruchamia automatyzację i jaki ma być efekt?","Np. nowy formularz → wpis w CRM → powiadomienie"]]
+  };
   let step = 0, service = "website", detail = "landing", style = "modern", imageUrl = null;
   const price = (range) => range.map(v => v.toLocaleString("pl-PL") + " zł").join("–");
   function renderOptions() {
     document.getElementById("details-title").textContent = titles[service];
     serviceOptions.replaceChildren();
+    renderRequirementFields();
     for (const [value,label] of options[service]) {
       const button = document.createElement("button");
       button.type = "button";
@@ -30,9 +36,28 @@
     }
     updateEstimate();
   }
+  function renderRequirementFields() {
+    const host = document.getElementById("service-extra-fields");
+    host.replaceChildren();
+    for (const [key,label,placeholder] of requirementFields[service]) {
+      const field = document.createElement("div");
+      const title = document.createElement("label");
+      title.className = "field-label";
+      title.htmlFor = "requirement-" + key;
+      title.textContent = label;
+      const input = document.createElement("textarea");
+      input.id = "requirement-" + key;
+      input.name = key;
+      input.maxLength = 500;
+      input.placeholder = placeholder;
+      field.append(title, input);
+      host.append(field);
+    }
+  }
   function updateEstimate() {
-    const range = ranges[service][detail] || [200,500];
-    document.getElementById("estimate-value").textContent = price(range);
+    const base = ranges[service][detail] || [200,500];
+    const factor = {simple:0.8,standard:1,advanced:1.5}[document.getElementById("project-complexity").value] || 1;
+    document.getElementById("estimate-value").textContent = price(base.map(value => Math.round(value * factor / 10) * 10));
   }
   function showStep() {
     steps.forEach((item,index) => item.classList.toggle("active", index === step));
@@ -111,6 +136,8 @@
       detail,
       style,
       description: document.getElementById("project-description").value.trim(),
+      complexity: document.getElementById("project-complexity").value,
+      requirements: Object.fromEntries([...document.querySelectorAll("#service-extra-fields textarea")].map(field => [field.name, field.value.trim()])),
       consent: document.getElementById("privacy-consent").checked
     };
     try {
@@ -159,5 +186,6 @@
     imageUrl = null;
     renderOptions(); showStep();
   });
+  document.getElementById("project-complexity").addEventListener("change", updateEstimate);
   renderOptions(); showStep();
 })();

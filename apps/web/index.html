@@ -63,7 +63,10 @@
           <section class="form-step" data-step="1">
             <h3 id="details-title">Jaki rodzaj strony?</h3><p class="step-help">Wybierz najbliższą opcję. Szczegóły dopiszesz później.</p>
             <div id="service-options" class="option-grid"></div>
-            <label class="field-label" for="project-description">Opisz krótko swój pomysł <span>(opcjonalnie)</span></label><textarea id="project-description" name="description" maxlength="1500" placeholder="Np. strona dla salonu fryzjerskiego z cennikiem i formularzem kontaktowym…"></textarea>
+            <div id="service-extra-fields" class="service-extra-fields" aria-live="polite"></div>
+            <label class="field-label" for="project-description">Dodatkowy opis projektu <span>(opcjonalnie)</span></label><textarea id="project-description" name="description" maxlength="1500" placeholder="Dopisz szczegóły, których nie obejmują pytania…"></textarea>
+            <label class="field-label" for="project-complexity">Złożoność projektu</label>
+            <select id="project-complexity" name="complexity"><option value="simple">Prosty — podstawowy zakres</option><option value="standard" selected>Standardowy — typowy zakres</option><option value="advanced">Zaawansowany — więcej funkcji i integracji</option></select>
           </section>
           <section class="form-step" data-step="2">
             <h3>Jaki styl Ci się podoba?</h3><p class="step-help">Wybierz styl. Kliknij, aby zobaczyć jego przykładowy podgląd.</p>
