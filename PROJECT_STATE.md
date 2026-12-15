@@ -1,6 +1,6 @@
 # Astra AI — Project State
 
-Updated: 2026-12-15
+Updated: 2026-12-15 (release tooling added)
 
 ## Repository rules
 - Repository: `Shvvit/ai-agent`.
@@ -57,3 +57,10 @@ Complete remote model connector with spending guard; managed computer access and
 - No production API server, multi-user authentication/authorization or production deployment is enabled.
 - Backup restore drills, off-device backup configuration, adversarial security, fault injection, quantitative resource benchmarks and actual user-PC runtime verification remain outstanding.
 - The complete Stage 1 scope still requires full managed-computer functionality and real-world integration validation. Do not mark Stage 1 complete or start Stage 2 until these limits are implemented and verified or explicitly resolved by the user.
+
+
+## Release and installer tooling
+- Added `.github/workflows/release.yml`: explicit `v*` tags trigger the full Ubuntu/Windows/macOS × Python 3.12/3.13 verification matrix; only after all six jobs pass does the workflow build wheel/sdist, generate SHA256SUMS and publish a GitHub Release.
+- Added `scripts/install.ps1` and `scripts/install.sh` for Python 3.12/3.13. Both retrieve a wheel from a selected release, verify SHA-256 against the release checksum asset, create an isolated virtual environment and install without administrator privileges.
+- Added `docs/RELEASING.md`. No Astra version tag has been created and no release has been published. The existing `desktop-latest` release is an older WlasneAI executable and is not an Astra installer.
+- Commit `5ddbaa72ac370f86a93531b623d922e4e93592f5` adds this tooling. CI run #551 (`49611291885`) was queued at the time of this update; installer scripts and release workflow have not yet been executed by CI.
