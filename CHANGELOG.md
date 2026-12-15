@@ -33,3 +33,6 @@
 
 - Hardened scheduler leases with periodic renewal and per-claim fencing tokens to prevent stale workers from overwriting newer job state.
 - Expanded static HTML release QA to check accessibility metadata, heading structure, image alt text, duplicate IDs, URL-bearing attributes, external-link protections, and unsafe inline CSS patterns.
+
+- Hardened remote model configuration and request validation: strict HTTPS endpoint validation, bounded message/tool counts and payload sizes, and conservative usage reconciliation on malformed/unknown provider outcomes.
+- Expanded CI to Ubuntu, Windows and macOS with Python 3.12/3.13, dependency vulnerability auditing, bytecode compilation, pip caching and cancellation of superseded runs.
