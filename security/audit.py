@@ -160,11 +160,13 @@ class AuditLog:
                 if prev_hash != previous:
                     return False, checked, f"Nieprawidłowy łańcuch przy zdarzeniu {sequence}."
                 try:
+                    if not isinstance(details_json, str) or len(details_json) > 65_536:
+                        return False, checked, f"Zbyt duże lub nieprawidłowe dane zdarzenia {sequence}."
                     details = json.loads(details_json)
                     event = {"created_at": created, "actor": actor, "action": action,
                              "details": details, "previous_hash": prev_hash}
                     calculated = hashlib.sha256(_canonical(event).encode("utf-8")).hexdigest()
-                except (TypeError, ValueError):
+                except (TypeError, ValueError, RecursionError):
                     return False, checked, f"Nieprawidłowe dane zdarzenia {sequence}."
                 if calculated != stored_hash:
                     return False, checked, f"Uszkodzony hash zdarzenia {sequence}."
