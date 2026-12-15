@@ -17,7 +17,7 @@ Complete remote model connector with spending guard; managed computer access and
 ## Implemented
 - Offline-first CLI, task engine, SQLite task persistence, atomic task claiming and startup crash recovery.
 - Agent conversation history is bounded to 40 messages by default, preserving complete user/assistant pairs; individual task input is capped at 256 KiB.
-- Cross-platform process manager lists same-user processes, supports direct bounded-by-OS PID lookup (not limited to the top 200 memory-ranked processes), and permits graceful termination only after interactive confirmation, action-bound one-use approval and PID creation-time revalidation both before and after confirmation; known system processes are protected and forced kill is never used.
+- Cross-platform process manager derives the current account from OS process identity, preserves Windows domain distinctions, lists same-user processes, supports direct PID lookup and permits graceful termination only after interactive confirmation, action-bound one-use approval and PID creation-time revalidation both before and after confirmation; known system processes are protected and forced kill is never used.
 - Local project metadata and project-scoped text memory.
 - Informational append-only finance ledger and one-use action-bound approvals; pending approvals are bounded to 1,024 by default, expired entries are pruned on issuance and action labels are size/type checked.
 - Remote OpenAI-compatible HTTPS client with function calling for workspace file tools; disabled unless explicitly enabled.
