@@ -9,7 +9,7 @@ import tkinter as tk
 from tkinter import messagebox, simpledialog, ttk
 from typing import Any
 
-from agents.base import ModelNotConfiguredError
+from agents.base import BaseAgent, ModelNotConfiguredError
 from api.order_intake import OrderStore
 from business.pipeline import BusinessPipeline
 from business.outreach import OutreachManager
@@ -19,6 +19,8 @@ from core.engine import AgentEngine
 from core.paths import get_data_dir, get_workspace_dir, get_order_db_path
 from core.health import collect_health
 from tools.path_security import resolve_workspace_path
+from tools.file_manager import FileManager
+from tools.tool_executor import ToolExecutor
 from storage.task_store import TaskStore
 from security.audit import AuditLog
 
@@ -35,7 +37,7 @@ class AstraDesktop:
         self.workspace_dir = get_workspace_dir()
         database = self.data_dir / "astra.db"
         audit = AuditLog(database)
-        self.engine = AgentEngine(task_store=TaskStore(database), audit=audit)
+        self.engine = AgentEngine(agent=BaseAgent(tools=ToolExecutor(FileManager(self.workspace_dir))), task_store=TaskStore(database), audit=audit)
         self.business = BusinessPipeline(database, workspace=self.workspace_dir)
         self.outreach = OutreachManager(database, workspace=self.workspace_dir)
         self.proposals = ProposalManager(database, workspace=self.workspace_dir)

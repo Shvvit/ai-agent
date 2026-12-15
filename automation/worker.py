@@ -11,6 +11,9 @@ from typing import Any
 from automation.scheduler import PersistentScheduler
 from automation.recipes import CsvReportAutomation
 from core.paths import get_data_dir, get_workspace_dir
+from agents.base import BaseAgent
+from tools.file_manager import FileManager
+from tools.tool_executor import ToolExecutor
 from storage.task_store import TaskStore
 from security.audit import AuditLog
 from core.engine import AgentEngine
@@ -50,7 +53,8 @@ class SchedulerWorker:
             raise ValueError("Zaplanowane zadanie ma nieprawidłową treść.")
         if self.engine is None:
             database = get_data_dir() / "astra.db"
-            self.engine = AgentEngine(task_store=TaskStore(database), audit=AuditLog(database))
+            workspace = get_workspace_dir()
+            self.engine = AgentEngine(agent=BaseAgent(tools=ToolExecutor(FileManager(workspace))), task_store=TaskStore(database), audit=AuditLog(database))
         result = self.engine.run(task)
         if not getattr(result, "success", True):
             raise RuntimeError("Agent nie potwierdził poprawnego wykonania zadania.")

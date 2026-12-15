@@ -3,7 +3,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from agents.base import ModelNotConfiguredError
+from agents.base import BaseAgent, ModelNotConfiguredError
 from config.model_config import ModelConfig
 from core.engine import AgentEngine
 from core.paths import get_data_dir, get_workspace_dir
@@ -19,6 +19,8 @@ from security.approval import ApprovalManager
 from tools.managed_executor import ManagedExecutor
 from tools.managed_computer import ManagedComputer
 from tools.path_security import resolve_workspace_path
+from tools.file_manager import FileManager
+from tools.tool_executor import ToolExecutor
 from storage.backup import create_backup
 from datetime import datetime, timezone
 
@@ -43,7 +45,7 @@ def main() -> None:
     workspace = get_workspace_dir()
     database = data_dir / "astra.db"
     audit = AuditLog(database)
-    engine = AgentEngine(task_store=TaskStore(database), audit=audit)
+    engine = AgentEngine(agent=BaseAgent(tools=ToolExecutor(FileManager(workspace))), task_store=TaskStore(database), audit=audit)
     scheduler = PersistentScheduler(database)
     business = BusinessPipeline(database, workspace=workspace)
     proposals = ProposalManager(database, workspace=workspace)
