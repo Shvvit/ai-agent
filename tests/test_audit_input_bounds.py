@@ -28,3 +28,10 @@ def test_audit_keeps_secret_redaction_with_size_budget(tmp_path):
     audit.append("test.redaction", details={"api_key": "do-not-store", "safe": "ok"})
     valid, count, reason = audit.verify()
     assert (valid, count, reason) == (True, 1, None)
+
+
+@pytest.mark.parametrize("details", [[], "", "invalid", 0])
+def test_audit_rejects_non_object_details_even_when_empty_or_falsey(tmp_path, details):
+    audit = AuditLog(tmp_path / "astra.db")
+    with pytest.raises(ValueError, match="obiektem"):
+        audit.append("test.invalid", details=details)
