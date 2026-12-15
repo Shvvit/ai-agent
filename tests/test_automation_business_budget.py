@@ -324,3 +324,34 @@ def test_product_builder_rejects_invalid_port_and_backslash_cta(tmp_path):
     for url in ("https://example.com:invalid/path", r"https://example.com\\@evil.example/"):
         with pytest.raises(ValueError):
             pipeline.build_static_site(product, headline="Title", body="Text", cta_url=url)
+
+
+def test_product_schema_migrates_existing_database_without_artifact_hash(tmp_path):
+    import sqlite3
+    from datetime import datetime, timezone
+
+    database = tmp_path / "legacy-business.db"
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    artifact = workspace / "legacy.html"
+    artifact.write_text(
+        '<!doctype html><html lang="pl"><head><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width"><title>Legacy</title>'
+        '</head><body><main><h1>Legacy</h1><a href="#x">x</a></main></body></html>',
+        encoding="utf-8",
+    )
+    product_id = "legacy-product"
+    with sqlite3.connect(database) as db:
+        db.execute("""CREATE TABLE products(
+            id TEXT PRIMARY KEY,title TEXT NOT NULL,description TEXT NOT NULL,
+            status TEXT NOT NULL,artifact_path TEXT,qa_notes TEXT,updated_at TEXT NOT NULL
+        )""")
+        db.execute(
+            "INSERT INTO products VALUES (?,?,?,'ready',?,?,?)",
+            (product_id, "Legacy", "Existing record", "legacy.html", "Previously QA'd",
+             datetime.now(timezone.utc).isoformat()),
+        )
+    pipeline = BusinessPipeline(database, workspace=workspace)
+    assert pipeline.advance_product(product_id, approved_delivery=True) == "delivered"
+    row = pipeline.list_products()[0]
+    assert len(row["artifact_sha256"]) == 64
