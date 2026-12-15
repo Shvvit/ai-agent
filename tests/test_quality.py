@@ -89,3 +89,31 @@ def test_static_html_quality_rejects_invalid_port_and_backslash_url(tmp_path):
     report = inspect_static_html(page)
     assert report["passed"] is False
     assert any("unsafe URL" in item for item in report["failures"])
+
+
+def test_static_html_quality_rejects_unbalanced_or_duplicate_document_structure(tmp_path):
+    page = tmp_path / "index.html"
+    page.write_text(
+        '<!doctype html><html lang="pl"><head><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width"><title>x</title>'
+        '</head><body><main><h1>x</h1><a href="#x">x</a></main><main></body></html>',
+        encoding="utf-8",
+    )
+    report = inspect_static_html(page)
+    assert report["passed"] is False
+    assert any("multiple <main>" in item for item in report["failures"])
+    assert any("unbalanced HTML" in item for item in report["failures"])
+
+
+def test_static_html_quality_rejects_unclosed_elements_and_bad_viewport(tmp_path):
+    page = tmp_path / "index.html"
+    page.write_text(
+        '<!doctype html><html lang="pl"><head><meta charset="utf-8">'
+        '<meta name="viewport" content="initial-scale=1"><title>x</title>'
+        '</head><body><main><h1>x</h1><a href="#x">x</a></main>',
+        encoding="utf-8",
+    )
+    report = inspect_static_html(page)
+    assert report["passed"] is False
+    assert any("unclosed HTML elements" in item for item in report["failures"])
+    assert any("width=device-width" in item for item in report["failures"])
