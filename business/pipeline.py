@@ -81,10 +81,16 @@ class BusinessPipeline:
                           cta_label: str = "Contact", cta_url: str = "#contact") -> str:
         if not all(isinstance(value, str) and value.strip() for value in (headline, body, cta_label, cta_url)):
             raise ValueError("Treść strony i CTA nie mogą być puste.")
-        if any(ord(character) < 32 for character in cta_url) or len(cta_url) > 2048:
+        if (
+            cta_url != cta_url.strip()
+            or any(ord(character) < 33 or character.isspace() for character in cta_url)
+            or "\\" in cta_url
+            or len(cta_url) > 2048
+        ):
             raise ValueError("Adres CTA zawiera niedozwolone znaki lub jest zbyt długi.")
         try:
             parsed = urlparse(cta_url)
+            _ = parsed.port
             safe_https = (
                 parsed.scheme == "https"
                 and bool(parsed.hostname)
