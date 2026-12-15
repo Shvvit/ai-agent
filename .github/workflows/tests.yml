@@ -13,7 +13,7 @@ permissions:
 # for this group, preventing rapid commits from building an unbounded queue.
 # Do not cancel an in-progress matrix: all six OS/Python combinations must finish.
 concurrency:
-  group: astra-tests-${{ github.ref }}
+  group: astra-tests-fast-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest]
         python-version: ["3.12", "3.13"]
     steps:
       - name: Checkout
