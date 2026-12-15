@@ -40,7 +40,7 @@ release_json="$(mktemp)"
 checksum_file="$(mktemp)"
 trap 'rm -f "$release_json" "$checksum_file"' EXIT
 
-curl --fail --location --silent --show-error \
+curl --fail --location --silent --show-error --max-time 60 \
   "https://api.github.com/repos/$REPO/releases/tags/$VERSION_TAG" \
   -H "Accept: application/vnd.github+json" -o "$release_json"
 
@@ -64,8 +64,8 @@ wheel_url="$(printf '%s' "$asset_json" | "$PYTHON_BIN" -c 'import json,sys; prin
 checksum_url="$(printf '%s' "$asset_json" | "$PYTHON_BIN" -c 'import json,sys; print(json.load(sys.stdin)["checksums"]["browser_download_url"])')"
 wheel_path="$INSTALL_DIR/$wheel_name"
 
-curl --fail --location --silent --show-error "$wheel_url" -o "$wheel_path"
-curl --fail --location --silent --show-error "$checksum_url" -o "$checksum_file"
+curl --fail --location --silent --show-error --max-time 120 "$wheel_url" -o "$wheel_path"
+curl --fail --location --silent --show-error --max-time 120 "$checksum_url" -o "$checksum_file"
 test -s "$wheel_path"
 
 expected_hash="$(awk -v file="$wheel_name" '$2 == file || $2 == "*"file {print $1}' "$checksum_file")"
