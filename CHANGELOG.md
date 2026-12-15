@@ -126,3 +126,5 @@
 - Added safe restore for private upload ZIP archives, including traversal/symlink/duplicate/size checks, staging extraction and rollback-safe directory replacement; documented the procedure.
 
 - Added persistent per-lead CRM activity history and a desktop timeline view; record lead creation, updates, proposal/outreach drafts and storefront-order conversion without sending messages.
+
+- Added a desktop CRM editor for lead status and notes, with validation and persistent activity-history recording; covered successful updates and invalid statuses with UI-controller tests.
