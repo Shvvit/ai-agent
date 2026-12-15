@@ -182,3 +182,29 @@ def test_two_scheduler_instances_cannot_run_same_due_job_twice(tmp_path):
         counts = list(pool.map(run, [first, second]))
     assert sum(counts) == 1
     assert observed == ["ran"]
+
+
+
+@pytest.mark.parametrize(
+    "cta_url",
+    ["https:example.com", "https://user:pass@example.com", "https://", "//evil.example", "#\n<script>"],
+)
+def test_product_builder_rejects_malformed_or_credentialed_cta(tmp_path, cta_url):
+    pipeline = BusinessPipeline(tmp_path / "business.db", workspace=tmp_path / "workspace")
+    product = pipeline.create_product("Site", "Description")
+    pipeline.advance_product(product)
+    pipeline.advance_product(product)
+    with pytest.raises(ValueError):
+        pipeline.build_static_site(product, headline="Title", body="Text", cta_url=cta_url)
+
+
+def test_crm_rejects_invalid_or_unbounded_lead_values(tmp_path):
+    pipeline = BusinessPipeline(tmp_path / "business.db")
+    with pytest.raises(TypeError):
+        pipeline.add_lead("Acme", "Need", estimated_value_minor=True)
+    with pytest.raises(ValueError):
+        pipeline.add_lead("Acme", "Need", estimated_value_minor=10**13)
+    with pytest.raises(ValueError):
+        pipeline.add_lead("x" * 201, "Need")
+    with pytest.raises(TypeError):
+        pipeline.update_lead("missing", "new", notes=[])
