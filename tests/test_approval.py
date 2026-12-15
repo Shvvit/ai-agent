@@ -27,7 +27,7 @@ def test_approval_rejects_malformed_inputs():
     assert approvals.consume(issued.token, "backup")
 
 
-@pytest.mark.parametrize("value", ["", "  ", "x" * 513, "bad\\naction", "bad\\x00action", None, 42])
+@pytest.mark.parametrize("value", ["", "  ", "x" * 513, "bad\naction", "bad\x00action", None, 42])
 def test_issue_rejects_invalid_action(value):
     with pytest.raises(ValueError):
         ApprovalManager().issue(value)
