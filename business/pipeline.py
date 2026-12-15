@@ -562,7 +562,7 @@ footer{{padding:32px 0 48px;opacity:.8}}
     ) -> str:
         if not isinstance(title, str) or not title.strip() or len(title) > 200 or any(ord(char) < 32 for char in title):
             raise ValueError("Tytuł zadania musi mieć 1–200 znaków i nie może zawierać znaków sterujących.")
-        if not isinstance(description, str) or len(description) > 2000 or any(ord(char) < 32 and char not in "\\n\\r\\t" for char in description):
+        if not isinstance(description, str) or len(description) > 2000 or any(ord(char) < 32 and char not in "\n\r\t" for char in description):
             raise ValueError("Opis zadania może mieć maksymalnie 2000 znaków i nie może zawierać niedozwolonych znaków.")
         normalized_due = self._normalize_due_at(due_at)
         identifier = str(uuid.uuid4())
