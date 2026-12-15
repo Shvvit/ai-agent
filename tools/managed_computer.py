@@ -1,0 +1,112 @@
+from __future__ import annotations
+
+import getpass
+import math
+import os
+from dataclasses import dataclass
+
+import psutil
+
+
+@dataclass(frozen=True)
+class ProcessInfo:
+    pid: int
+    name: str
+    username: str
+    create_time: float
+    memory_percent: float
+
+
+@dataclass(frozen=True)
+class ProcessStopResult:
+    pid: int
+    terminated: bool
+    message: str
+
+
+_PROTECTED_NAMES = {
+    "system", "system idle process", "registry", "smss.exe", "csrss.exe",
+    "wininit.exe", "services.exe", "lsass.exe", "svchost.exe",
+    "launchd", "kernel_task", "systemd", "init",
+}
+
+
+def _same_user(process_username: str, current_username: str) -> bool:
+    def normalize(value: str) -> str:
+        return value.replace("/", "\\\\").rsplit("\\\\", 1)[-1].casefold()
+    return normalize(process_username) == normalize(current_username)
+
+
+class ManagedComputer:
+    """Small cross-platform process manager; no shell, command execution or forced kills."""
+
+    def __init__(self, *, approval_check, wait_seconds: float = 3.0) -> None:
+        if not callable(approval_check):
+            raise ValueError("Wymagana jest kontrola jednorazowych zgód.")
+        if isinstance(wait_seconds, bool) or not isinstance(wait_seconds, (int, float)):
+            raise ValueError("wait_seconds musi być liczbą.")
+        if not math.isfinite(float(wait_seconds)) or not 0.1 <= wait_seconds <= 10:
+            raise ValueError("wait_seconds musi mieścić się w zakresie 0.1–10.")
+        self.approval_check = approval_check
+        self.wait_seconds = float(wait_seconds)
+
+    def list_processes(self, limit: int = 50) -> list[ProcessInfo]:
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 200:
+            raise ValueError("Limit procesów musi mieścić się w zakresie 1–200.")
+        current_user = getpass.getuser()
+        items: list[ProcessInfo] = []
+        for proc in psutil.process_iter(["pid", "name", "username", "create_time", "memory_percent"]):
+            try:
+                info = proc.info
+                name = info.get("name") or "unknown"
+                username = info.get("username") or ""
+                created = float(info.get("create_time"))
+                memory = float(info.get("memory_percent") or 0.0)
+                if not math.isfinite(created) or not math.isfinite(memory):
+                    continue
+                if not username or not _same_user(username, current_user):
+                    continue
+                items.append(ProcessInfo(
+                    pid=int(info["pid"]), name=str(name)[:160],
+                    username=str(username)[:160], create_time=created,
+                    memory_percent=max(0.0, memory),
+                ))
+            except (psutil.AccessDenied, psutil.NoSuchProcess, psutil.ZombieProcess, KeyError, TypeError, ValueError):
+                continue
+        items.sort(key=lambda item: (item.memory_percent, item.pid), reverse=True)
+        return items[:limit]
+
+    def terminate_process(
+        self, pid: int, expected_create_time: float, approval_token: str
+    ) -> ProcessStopResult:
+        if isinstance(pid, bool) or not isinstance(pid, int) or pid <= 4:
+            raise ValueError("PID jest nieprawidłowy lub chroniony.")
+        if isinstance(expected_create_time, bool) or not isinstance(expected_create_time, (int, float)):
+            raise ValueError("Nieprawidłowy znacznik czasu procesu.")
+        expected = float(expected_create_time)
+        if not math.isfinite(expected) or expected <= 0:
+            raise ValueError("Nieprawidłowy znacznik czasu procesu.")
+        try:
+            process = psutil.Process(pid)
+            created = process.create_time()
+            if abs(created - expected) > 0.001:
+                raise RuntimeError("Proces zakończył się lub PID został ponownie użyty; odśwież listę.")
+            if process.pid == os.getpid():
+                raise PermissionError("Astra nie może zakończyć własnego procesu.")
+            name = (process.name() or "").casefold()
+            if name in _PROTECTED_NAMES:
+                raise PermissionError("Proces systemowy jest chroniony.")
+            username = process.username()
+            if not _same_user(username, getpass.getuser()):
+                raise PermissionError("Można kończyć wyłącznie procesy bieżącego użytkownika.")
+            action = f"terminate_process:{pid}:{created:.6f}"
+            if not self.approval_check(approval_token, action):
+                raise PermissionError("Brak ważnej jednorazowej zgody na zakończenie procesu.")
+            process.terminate()
+            try:
+                process.wait(timeout=self.wait_seconds)
+                return ProcessStopResult(pid, True, "Proces zakończono.")
+            except psutil.TimeoutExpired:
+                return ProcessStopResult(pid, False, "Proces nie zakończył się w limicie; nie wymuszono zabicia.")
+        except (psutil.NoSuchProcess, psutil.ZombieProcess) as exc:
+            raise RuntimeError("Proces już nie istnieje.") from exc
