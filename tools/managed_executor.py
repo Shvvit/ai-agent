@@ -29,7 +29,7 @@ def _read_limited_output(stream, limit: int) -> str:
     data = stream.read(limit)
     text = data.decode("utf-8", errors="replace")
     if size > limit:
-        text = f"[... obcięto wcześniejsze {size - limit} bajtów ...]\\n{text}"
+        text = f"[... obcięto wcześniejsze {size - limit} bajtów ...]\n{text}"
     return text
 
 
