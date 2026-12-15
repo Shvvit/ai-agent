@@ -180,3 +180,5 @@ Complete remote model connector with spending guard; managed computer access and
 - Stage 2 update: corrected the earlier Stage 2 note about reference images; they are now uploaded to private local storage, not merely previewed in the browser. The public read path remains disabled and no antivirus scanning is claimed.
 
 - Stage 2 update: added a deterministic offline CSV report automation recipe, schedulable through the persistent worker. It supports bounded CSV parsing, optional grouping and numeric sums, safe workspace-only paths and atomic Markdown output; it does not require or invoke an AI model.
+
+- Stage 2 update: the persistent worker now supports the deterministic `csv_report` job. The CLI can schedule it with `/schedule-csv-report`; the worker runs it without invoking a model, shell or network connection.

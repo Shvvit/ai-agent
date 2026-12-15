@@ -15,7 +15,7 @@ W `apps/web/` znajduje się responsywny, lokalny storefront obsługiwany przez w
 - walidacja podstawowych pól kontaktowych;
 - układ mobilny, semantyczne sekcje i ograniczenie animacji dla `prefers-reduced-motion`.
 
-## Granice prototypu
+## Granice obecnej wersji
 
 - Formularz wysyła dane tekstowe do lokalnego endpointu same-origin i opcjonalnie osobny plik referencyjny. Zapytania trafiają do SQLite, a obrazy do prywatnego katalogu poza statycznym web root. Formularz nie przyjmuje płatności.
 - Ceny są przykładowymi widełkami, nie ofertą handlową ani gwarantowaną wyceną.

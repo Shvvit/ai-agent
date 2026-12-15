@@ -101,3 +101,5 @@
 - Updated storefront and API documentation for private reference-image upload and corrected outdated preview-only notes.
 
 - Added a deterministic scheduled CSV reporting recipe that runs locally without AI inference, shell commands or network access.
+
+- Documented and integrated the offline CSV reporting recipe into the Stage 2 acceptance checklist.
