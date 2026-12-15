@@ -152,3 +152,84 @@ def create_directory_backup(directory: str | Path, destination: str | Path) -> P
     except Exception:
         temporary.unlink(missing_ok=True)
         raise
+
+
+def restore_directory_backup(
+    backup: str | Path,
+    directory: str | Path,
+    *,
+    max_files: int = 1000,
+    max_file_bytes: int = 5 * 1024 * 1024,
+    max_total_bytes: int = 500 * 1024 * 1024,
+) -> Path:
+    """Safely restore a bounded ZIP into a directory using a same-filesystem swap."""
+    import shutil
+    import stat
+    import zipfile
+
+    source = Path(backup).expanduser().resolve(strict=True)
+    target = Path(directory).expanduser().absolute()
+    if target.exists() and (target.is_symlink() or not target.is_dir()):
+        raise BackupError("Cel przywracania musi być zwykłym katalogiem.")
+    if not 1 <= max_files <= 10000 or not 1 <= max_file_bytes <= 50 * 1024 * 1024:
+        raise ValueError("Nieprawidłowe limity przywracania katalogu.")
+    if not 1 <= max_total_bytes <= 2 * 1024 * 1024 * 1024:
+        raise ValueError("Nieprawidłowy limit całkowitego rozmiaru przywracania.")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    staging = Path(tempfile.mkdtemp(prefix="." + target.name + ".restore-", dir=target.parent))
+    previous = target.with_name("." + target.name + ".previous-" + next(tempfile._get_candidate_names()))
+    moved_previous = False
+    try:
+        with zipfile.ZipFile(source, "r") as archive:
+            infos = archive.infolist()
+            if len(infos) > max_files:
+                raise BackupError("Archiwum przekracza limit liczby plików.")
+            seen = set()
+            total = 0
+            for info in infos:
+                name = info.filename
+                parts = Path(name).parts
+                mode = (info.external_attr >> 16) & 0xFFFF
+                if (not name or name.startswith(("/", "\\\\")) or "\\\\" in name
+                    or ":" in name or ".." in parts or info.is_dir()
+                    or stat.S_ISLNK(mode) or stat.S_ISREG(mode) is False):
+                    raise BackupError("Archiwum zawiera niedozwoloną ścieżkę lub typ pliku.")
+                if name in seen:
+                    raise BackupError("Archiwum zawiera zduplikowane ścieżki.")
+                seen.add(name)
+                if info.flag_bits & 0x1 or info.file_size > max_file_bytes:
+                    raise BackupError("Archiwum zawiera zaszyfrowany lub zbyt duży plik.")
+                total += info.file_size
+                if total > max_total_bytes:
+                    raise BackupError("Archiwum przekracza limit całkowitego rozmiaru.")
+                output = staging.joinpath(*parts)
+                output.parent.mkdir(parents=True, exist_ok=True)
+                written = 0
+                with archive.open(info, "r") as reader, output.open("xb") as writer:
+                    while chunk := reader.read(64 * 1024):
+                        written += len(chunk)
+                        if written > max_file_bytes or written > info.file_size:
+                            raise BackupError("Rozpakowany plik przekracza zadeklarowany rozmiar.")
+                        writer.write(chunk)
+                if written != info.file_size:
+                    raise BackupError("Rozmiar pliku w archiwum jest niezgodny.")
+                if os.name == "posix":
+                    output.chmod(0o600)
+        if target.exists():
+            os.replace(target, previous)
+            moved_previous = True
+        try:
+            os.replace(staging, target)
+        except Exception:
+            if moved_previous:
+                os.replace(previous, target)
+                moved_previous = False
+            raise
+        if moved_previous:
+            shutil.rmtree(previous)
+        if os.name == "posix":
+            target.chmod(0o700)
+        return target
+    except Exception:
+        shutil.rmtree(staging, ignore_errors=True)
+        raise
