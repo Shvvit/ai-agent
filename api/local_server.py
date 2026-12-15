@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import socket
 import threading
 from pathlib import Path
 from wsgiref.simple_server import WSGIServer, make_server
@@ -14,6 +15,10 @@ from core.paths import get_order_db_path
 class _ExclusiveLoopbackWSGIServer(WSGIServer):
     # Windows SO_REUSEADDR permits duplicate active binds; keep one owner per port.
     allow_reuse_address = os.name != "nt"
+
+
+class _IPv6ExclusiveLoopbackWSGIServer(_ExclusiveLoopbackWSGIServer):
+    address_family = socket.AF_INET6
 
 
 class LocalStorefrontServer:
@@ -65,7 +70,8 @@ class LocalStorefrontServer:
                 self._thread = None
 
             api = OrderIntakeApp(OrderStore(self.database_path))
-            server = make_server(self.host, self.port, AstraWebApp(api), server_class=_ExclusiveLoopbackWSGIServer)
+            server_class = _IPv6ExclusiveLoopbackWSGIServer if ":" in self.host else _ExclusiveLoopbackWSGIServer
+            server = make_server(self.host, self.port, AstraWebApp(api), server_class=server_class)
             thread = threading.Thread(
                 target=server.serve_forever,
                 name="astra-local-storefront",
