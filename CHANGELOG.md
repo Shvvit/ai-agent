@@ -2,6 +2,9 @@
 
 ## Unreleased — integrated Stage 1 development
 
+- Bounded the in-memory one-use approval registry, validated action labels and expired-entry cleanup to prevent unbounded memory growth from pending approvals.
+- Bounded agent conversation history to 40 messages by default, preserving complete user/assistant pairs, and capped individual task input at 256 KiB.
+
 - Hardened Linux sandbox timeout handling: executor now starts a dedicated process session and kills the entire process group on timeout, preventing orphaned child processes. Captured output is read from a bounded tail with an explicit truncation marker.
 - Added regression coverage for output truncation, POSIX process-group cleanup, invalid approvals and fail-closed behavior on unsupported platforms.
 - Added a deterministic static HTML quality gate; product readiness now requires structural, responsive metadata and active-content/link safety checks in addition to recorded QA notes.
