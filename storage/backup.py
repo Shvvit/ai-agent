@@ -4,7 +4,7 @@ import os
 import sqlite3
 import tempfile
 from contextlib import closing
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 
 
 class BackupError(RuntimeError):
@@ -89,6 +89,21 @@ def restore_backup(backup: str | Path, database: str | Path) -> Path:
         raise
 
 
+
+def _safe_archive_name(name: str) -> bool:
+    """Reject ZIP entry names that may escape on POSIX or Windows extractors."""
+    if not name or "\\" in name:
+        return False
+    posix = PurePosixPath(name)
+    windows = PureWindowsPath(name)
+    return (
+        not posix.is_absolute()
+        and not windows.is_absolute()
+        and not windows.drive
+        and all(part not in {"", ".", ".."} for part in posix.parts)
+    )
+
+
 def create_directory_backup(directory: str | Path, destination: str | Path) -> Path:
     """Create and verify an atomic ZIP snapshot of a bounded private directory."""
     import zipfile
@@ -110,7 +125,10 @@ def create_directory_backup(directory: str | Path, destination: str | Path) -> P
         total += size
         if size > 5 * 1024 * 1024 or total > 500 * 1024 * 1024 or len(files) >= 1000:
             raise BackupError("Katalog kopii przekracza dozwolone limity.")
-        files.append((item, item.relative_to(source).as_posix(), size))
+        relative = item.relative_to(source).as_posix()
+        if not _safe_archive_name(relative):
+            raise BackupError("Kopia katalogu zawiera niebezpieczną ścieżkę.")
+        files.append((item, relative, size))
     target.parent.mkdir(parents=True, exist_ok=True)
     fd, temporary_name = tempfile.mkstemp(prefix="." + target.name + ".", suffix=".tmp", dir=target.parent)
     os.close(fd)
@@ -125,7 +143,7 @@ def create_directory_backup(directory: str | Path, destination: str | Path) -> P
             names = archive.namelist()
             if archive.testzip() is not None or len(names) != len(files):
                 raise BackupError("Archiwum kopii nie przeszło weryfikacji.")
-            if any(name.startswith("/") or ".." in Path(name).parts for name in names):
+            if any(not _safe_archive_name(name) for name in names):
                 raise BackupError("Archiwum kopii zawiera niebezpieczną ścieżkę.")
         os.replace(temporary, target)
         if os.name == "posix":

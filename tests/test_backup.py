@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import sqlite3
 from contextlib import closing
 
@@ -107,3 +108,16 @@ def test_private_directory_backup_rejects_symlink_and_size_overflow(tmp_path):
     (source / "large.bin").write_bytes(b"x" * (5 * 1024 * 1024 + 1))
     with pytest.raises(BackupError, match="limity"):
         create_directory_backup(source, tmp_path / "large.zip")
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Windows does not permit backslashes in filenames.")
+def test_private_directory_backup_rejects_windows_separator_filename(tmp_path):
+    from storage.backup import create_directory_backup
+
+    source = tmp_path / "uploads"
+    source.mkdir()
+    (source / r"..\\escape.txt").write_text("private", encoding="utf-8")
+    archive = tmp_path / "unsafe.zip"
+    with pytest.raises(BackupError, match="niebezpieczną ścieżkę"):
+        create_directory_backup(source, archive)
+    assert not archive.exists()
