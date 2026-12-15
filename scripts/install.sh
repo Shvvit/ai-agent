@@ -36,6 +36,11 @@ fi
 
 mkdir -p "$INSTALL_DIR"
 INSTALL_DIR="$(cd "$INSTALL_DIR" && pwd)"
+venv_dir="$INSTALL_DIR/.venv"
+if [[ -e "$venv_dir" ]]; then
+  echo "Installation target already contains .venv; refusing to overwrite it." >&2
+  exit 1
+fi
 release_json="$(mktemp)"
 checksum_file="$(mktemp)"
 trap 'rm -f "$release_json" "$checksum_file"' EXIT
@@ -79,11 +84,6 @@ if [[ "$actual_hash" != "$expected_hash" ]]; then
   exit 1
 fi
 
-venv_dir="$INSTALL_DIR/.venv"
-if [[ -e "$venv_dir" ]]; then
-  echo "Installation target already contains .venv; refusing to overwrite it." >&2
-  exit 1
-fi
 "$PYTHON_BIN" -m venv "$venv_dir"
 "$venv_dir/bin/python" -m pip install "$wheel_path"
 
