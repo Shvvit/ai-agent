@@ -60,3 +60,7 @@ An optional reference image can be uploaded after order creation using `POST /ap
 ## Local request lifecycle
 
 The desktop app can advance a request through `new → reviewed → proposal → won`, or mark an open request as `lost`. Terminal states cannot be advanced again. This is an internal local workflow only; it does not send offers, confirm payments or change a customer's external account.
+
+
+## Local backup of private reference uploads
+The CLI `/backup` command creates a separate `order-uploads-<timestamp>.zip` beside the order database snapshot. It rejects symlinks and special files, enforces per-file/count/total-size limits, verifies the ZIP CRC and relative archive paths, and publishes the archive atomically. Keep this archive private because it may contain customer-provided reference images. Database restore does not automatically extract this ZIP; restore files manually into the configured `order_uploads` directory while all Astra processes are stopped.
