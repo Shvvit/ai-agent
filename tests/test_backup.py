@@ -101,7 +101,7 @@ def test_private_directory_backup_rejects_symlink_and_size_overflow(tmp_path):
         link.symlink_to(target)
     except (OSError, NotImplementedError):
         pytest.skip("Symlinks are unavailable for this account/platform.")
-    with pytest.raises(BackupError, match="symboliczne"):
+    with pytest.raises(BackupError, match="symbolicznych"):
         create_directory_backup(source, tmp_path / "bad.zip")
     link.unlink()
     (source / "large.bin").write_bytes(b"x" * (5 * 1024 * 1024 + 1))
