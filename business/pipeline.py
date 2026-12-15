@@ -412,7 +412,7 @@ footer{{padding:32px 0 48px;opacity:.8}}
                     raise ValueError("CSV musi zawierać kolumny company i need.")
                 rows = []
                 for row_number, raw in enumerate(reader, start=2):
-                    if row_number > 502:
+                    if row_number > 501:
                         raise ValueError("CSV przekracza limit 500 rekordów.")
                     if None in raw:
                         rows.append((row_number, None))
