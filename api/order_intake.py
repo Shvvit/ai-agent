@@ -200,18 +200,19 @@ class OrderStore:
             if os.name == "posix":
                 target.chmod(0o600)
             with self._connection() as db:
-                row = db.execute(
-                    "SELECT attachment_path FROM order_requests WHERE id=?", (order_id,)
-                ).fetchone()
-                if row is None:
-                    raise KeyError(order_id)
-                if row["attachment_path"]:
-                    raise OrderValidationError("Do tego zapytania dodano już plik referencyjny.")
-                db.execute(
+                cursor = db.execute(
                     """UPDATE order_requests SET attachment_path=?,attachment_mime=?,
-                       attachment_sha256=?,attachment_bytes=? WHERE id=?""",
+                       attachment_sha256=?,attachment_bytes=?
+                       WHERE id=? AND attachment_path IS NULL""",
                     (relative, mime, digest, len(raw), order_id),
                 )
+                if cursor.rowcount != 1:
+                    exists = db.execute(
+                        "SELECT 1 FROM order_requests WHERE id=?", (order_id,)
+                    ).fetchone()
+                    if exists is None:
+                        raise KeyError(order_id)
+                    raise OrderValidationError("Do tego zapytania dodano już plik referencyjny.")
         except Exception:
             if temporary is not None:
                 temporary.unlink(missing_ok=True)

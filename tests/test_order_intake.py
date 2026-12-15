@@ -321,3 +321,28 @@ def test_order_store_migrates_existing_stage_one_database(tmp_path):
             "estimate_max_minor", "attachment_path", "attachment_mime",
             "attachment_sha256", "attachment_bytes"} <= columns
     assert store.list_recent() == []
+
+
+
+def test_concurrent_reference_uploads_are_atomic_and_leave_no_orphan_files(app):
+    from concurrent.futures import ThreadPoolExecutor
+
+    response, body = request(app, valid_payload())
+    assert response["status"] == "201 Created"
+    order_id = body["id"]
+
+    def upload():
+        try:
+            return app.store.attach_reference(order_id, _valid_png(), "image/png")
+        except ValueError:
+            return None
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(lambda _: upload(), range(2)))
+
+    assert sum(result is not None for result in results) == 1
+    order = app.store.get_by_id(order_id)
+    assert order["attachment_path"] is not None
+    files = list(app.store.upload_dir.glob("*.png"))
+    assert len(files) == 1
+    assert files[0].name in order["attachment_path"]
