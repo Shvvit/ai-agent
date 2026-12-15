@@ -51,3 +51,10 @@ def test_audit_verification_detects_modified_event_after_trigger_bypass(tmp_path
     assert not valid
     assert checked == 0
     assert "hash" in reason
+
+
+def test_audit_verification_streams_large_event_history(tmp_path):
+    audit = AuditLog(tmp_path / "audit.db")
+    for index in range(1_050):
+        audit.append("test.event", details={"index": index})
+    assert audit.verify() == (True, 1_050, None)
