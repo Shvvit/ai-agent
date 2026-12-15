@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import getpass
 
 import psutil
 import pytest
@@ -12,7 +11,7 @@ class FakeProcess:
     def __init__(self, pid=2222, *, name="editor.exe", username=None, created=1234.5, wait_error=None):
         self.pid = pid
         self._name = name
-        self._username = username or getpass.getuser()
+        self._username = username or "current-user"
         self._created = created
         self.wait_error = wait_error
         self.terminated = False
@@ -68,7 +67,7 @@ def test_process_termination_rejects_protected_system_process(monkeypatch):
 
 
 def test_process_termination_rejects_other_users_process(monkeypatch):
-    monkeypatch.setattr("tools.managed_computer.getpass.getuser", lambda: "current-user")
+    monkeypatch.setattr("tools.managed_computer._current_username", lambda: "current-user")
     process = FakeProcess(username="another-user")
     monkeypatch.setattr("tools.managed_computer.psutil.Process", lambda pid: process)
     computer = ManagedComputer(approval_check=lambda token, action: True)
@@ -166,3 +165,12 @@ def test_get_process_rejects_invalid_pid():
     computer = ManagedComputer(approval_check=lambda token, action: True)
     with pytest.raises(ValueError):
         computer.get_process(True)
+
+
+def test_process_manager_does_not_collapse_windows_domains(monkeypatch):
+    monkeypatch.setattr("tools.managed_computer._current_username", lambda: r"DOMAIN_A\\operator")
+    process = FakeProcess(username=r"DOMAIN_B\\operator")
+    monkeypatch.setattr("tools.managed_computer.psutil.Process", lambda pid: process)
+    computer = ManagedComputer(approval_check=lambda token, action: True)
+    with pytest.raises(PermissionError, match="bieżącego użytkownika"):
+        computer.get_process(9876)
