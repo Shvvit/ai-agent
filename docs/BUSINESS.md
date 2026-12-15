@@ -22,3 +22,6 @@ Use `/product-advance <id> | <qa_notes>` to move a product through its lifecycle
 
 ## Delivery package
 After a product reaches `ready` (or `delivered`), `/product-package <id>` creates a local ZIP under `workspace/products/<id>/delivery-package.zip`. It contains the HTML artifact, a handover guide and a JSON manifest with the artifact SHA-256 and QA evidence. The command rechecks the artifact fingerprint and static HTML gate before packaging. The ZIP is not uploaded, emailed, hosted or published; browser/device acceptance and deployment remain manual responsibilities.
+
+## CRM activity history
+Every lead has a local, persistent activity timeline. Lead creation, status/note changes, storefront-order conversion, proposal drafts and outreach drafts are recorded with UTC timestamps. The desktop CRM exposes the timeline for the selected lead. Event summaries are bounded, the event type is validated, and foreign keys keep events tied to an existing lead. Recording an outreach draft does not send it.
