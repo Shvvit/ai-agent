@@ -3,7 +3,8 @@ param([string]$InstallDirectory = (Join-Path $env:LOCALAPPDATA "Programs\AstraAI
 $ErrorActionPreference = "Stop"
 $resolved = (Resolve-Path -LiteralPath $InstallDirectory -ErrorAction Stop).Path
 $expectedRoot = (Resolve-Path -LiteralPath (Join-Path $env:LOCALAPPDATA "Programs")).Path
-if (-not $resolved.StartsWith($expectedRoot, [System.StringComparison]::OrdinalIgnoreCase)) {
+$expectedPrefix = $expectedRoot.TrimEnd([System.IO.Path]::DirectorySeparatorChar) + [System.IO.Path]::DirectorySeparatorChar
+if (-not $resolved.StartsWith($expectedPrefix, [System.StringComparison]::OrdinalIgnoreCase)) {
     throw "Dla bezpieczeństwa odinstalator działa wyłącznie w katalogu Programs bieżącego użytkownika."
 }
 $confirmation = Read-Host "To usunie aplikację Astra AI z $resolved. Dane workspace i bazy pozostaną. Wpisz REMOVE"
