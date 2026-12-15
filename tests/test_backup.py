@@ -210,3 +210,26 @@ def test_private_directory_restore_enforces_total_size_and_rejects_root_target(t
         restore_directory_backup(archive, tmp_path / "uploads", max_total_bytes=12)
     with pytest.raises(ValueError, match="konkretny katalog"):
         restore_directory_backup(archive, tmp_path / "..")
+
+def test_private_directory_backup_and_restore_reject_symlink_sources(tmp_path):
+    from storage.backup import create_directory_backup, restore_directory_backup
+
+    real = tmp_path / "real"
+    real.mkdir()
+    (real / "file.txt").write_text("private")
+    alias = tmp_path / "alias"
+    try:
+        alias.symlink_to(real, target_is_directory=True)
+    except (OSError, NotImplementedError):
+        pytest.skip("Directory symlinks are unavailable for this account/platform.")
+    with pytest.raises(BackupError, match="dowiązaniem symbolicznym"):
+        create_directory_backup(alias, tmp_path / "backup.zip")
+
+    archive = create_directory_backup(real, tmp_path / "valid.zip")
+    archive_alias = tmp_path / "alias.zip"
+    try:
+        archive_alias.symlink_to(archive)
+    except (OSError, NotImplementedError):
+        pytest.skip("File symlinks are unavailable for this account/platform.")
+    with pytest.raises(BackupError, match="dowiązaniem symbolicznym"):
+        restore_directory_backup(archive_alias, tmp_path / "restored")
