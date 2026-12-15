@@ -106,3 +106,9 @@ Complete remote model connector with spending guard; managed computer access and
 - Release workflow now validates an existing version tag before publication; only stable semantic version tags `vMAJOR.MINOR.PATCH` are accepted. It does not create missing tags automatically.
 - CI run #573 (run ID `49615017148`) for commit `c2f17c732f513f8c98e1e769a97108677263c30c`: Ubuntu Python 3.12 and 3.13 passed all 274 tests, Windows Python 3.12 and 3.13 completed successfully, while macOS was still queued at the time. This was not a full matrix pass.
 - Added `scripts/ci_package_smoke.py` and a six-platform CI step to build wheel/sdist, install the wheel into a fresh isolated virtual environment, start the installed CLI and worker entry points, and verify uninstall. This verifies package build/install behavior in CI; it does not yet test the interactive shell uninstallers or in-place upgrades.
+
+## CI runner queue investigation — 2026-12-15
+- Run #578 completed successfully across all six OS/Python combinations.
+- Run #579 on commit 20ef0f90 completed Ubuntu and Windows (4/6 jobs), while both macOS jobs remained queued for more than one hour. This confirms the remaining delay is macOS runner allocation, not a test process hang.
+- To prevent macOS runner scarcity from holding the primary CI gate and its concurrency group, the fast workflow now covers Ubuntu/Windows (Python 3.12/3.13), while a separate macOS workflow runs the same compile, pytest, package smoke and pip-audit checks independently on Python 3.12/3.13.
+- This separation does not make macOS capacity faster; macOS compatibility remains unverified until the separate macOS workflow completes. Do not treat the fast workflow alone as full cross-platform verification.
