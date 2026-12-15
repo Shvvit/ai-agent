@@ -17,3 +17,5 @@
 - CRM and product inputs are type-checked and size-bounded. CTA URLs are restricted to valid HTTPS destinations without embedded credentials or same-page anchors.
 - CRM does not send communications or scrape personal information. Proposal drafts are local-only; delivery/publishing is not automatic and requires explicit approval.
 - Financial ledger is informational only; it cannot move money.
+
+- Static HTML product release checks reject malformed/unbalanced documents, unsafe URL attributes/ports, embedded active content and risky CSS URL patterns. The SHA-256 digest recorded at QA is rechecked before delivery to detect post-QA artifact modification. These deterministic checks do not replace browser, penetration or accessibility audits.
