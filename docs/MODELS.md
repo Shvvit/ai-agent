@@ -12,6 +12,6 @@ Required environment:
 - Optional `AI_MONTHLY_BUDGET_PLN` (defaults to 30 PLN)
 - Optional `AI_MAX_OUTPUT_TOKENS` (defaults to 2048)
 
-Before each call Astra reserves a conservative estimate based on UTF-8 prompt bytes, per-message overhead and the configured maximum output tokens. A persistent SQLite ledger rejects requests that would exceed the monthly local limit. Successful provider usage is reconciled; uncertain outcomes consume the reservation.
+Before each call Astra validates a bounded message/tool schema (up to 100 messages, 32 tools, 256 KiB per message and 1 MiB serialized request), then reserves a conservative estimate based on UTF-8 prompt bytes, per-message overhead and the configured maximum output tokens. Model endpoints are validated as HTTPS URLs without embedded credentials, query strings or fragments. A persistent SQLite ledger rejects requests that would exceed the monthly local limit. Successful provider usage is reconciled; uncertain outcomes consume the reservation.
 
 **Important:** this is a local guard, not a provider-side account limit. Incorrect or stale prices, FX rates, or provider usage can cause an invoice to differ. Configure a spending cap in the provider account as an additional independent safeguard. Live paid calls have not been tested and remain disabled in the repository's default configuration.
