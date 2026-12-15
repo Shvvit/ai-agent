@@ -36,3 +36,5 @@
 
 - Hardened remote model configuration and request validation: strict HTTPS endpoint validation, bounded message/tool counts and payload sizes, and conservative usage reconciliation on malformed/unknown provider outcomes.
 - Expanded CI to Ubuntu, Windows and macOS with Python 3.12/3.13, dependency vulnerability auditing, bytecode compilation, pip caching and cancellation of superseded runs.
+
+- Product artifacts are now written atomically, and a SHA-256 identity captured at QA is revalidated immediately before delivery to block post-QA modifications.
