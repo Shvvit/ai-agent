@@ -117,3 +117,25 @@ def test_static_html_quality_rejects_unclosed_elements_and_bad_viewport(tmp_path
     assert report["passed"] is False
     assert any("unclosed HTML elements" in item for item in report["failures"])
     assert any("width=device-width" in item for item in report["failures"])
+
+
+
+def test_quality_allows_scroll_behavior_but_rejects_legacy_behavior_property(tmp_path):
+    safe = tmp_path / "safe.html"
+    safe.write_text(
+        '<!doctype html><html lang="pl"><head><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width,initial-scale=1"><title>Demo</title>'
+        '<style>.x{scroll-behavior:auto}</style></head><body><main><h1>Demo</h1>'
+        '<a href="#end">Go</a><p id="end">End</p></main></body></html>',
+        encoding="utf-8",
+    )
+    assert inspect_static_html(safe)["passed"] is True
+    unsafe = tmp_path / "unsafe.html"
+    unsafe.write_text(
+        '<!doctype html><html lang="pl"><head><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width,initial-scale=1"><title>Demo</title>'
+        '<style>.x{behavior:none}</style></head><body><main><h1>Demo</h1>'
+        '<a href="#end">Go</a><p id="end">End</p></main></body></html>',
+        encoding="utf-8",
+    )
+    assert inspect_static_html(unsafe)["passed"] is False

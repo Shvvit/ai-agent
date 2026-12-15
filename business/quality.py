@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from html.parser import HTMLParser
 from pathlib import Path
+import re
 from urllib.parse import urlparse
 
 
@@ -141,7 +142,9 @@ class _StaticHTMLInspector(HTMLParser):
     def handle_data(self, data: str) -> None:
         if self._in_style:
             lowered = "".join(data.lower().split())
-            if "\\" in data or any(pattern in lowered for pattern in ("url(", "@import", "expression(", "behavior:", "-moz-binding")):
+            if ("\\" in data
+                    or any(pattern in lowered for pattern in ("url(", "@import", "expression(", "-moz-binding"))
+                    or re.search(r"(?:^|[;{])behavior\\s*:", lowered)):
                 self.failures.append("unsafe CSS in style element")
         if self._capture == "title":
             self.title_text.append(data)
