@@ -114,3 +114,12 @@ def test_process_termination_rejects_invalid_timestamp(monkeypatch):
 def test_process_manager_requires_bounded_wait():
     with pytest.raises(ValueError):
         ManagedComputer(approval_check=lambda token, action: True, wait_seconds=0)
+
+
+def test_process_manager_converts_os_access_denied(monkeypatch):
+    process = FakeProcess()
+    process.terminate = lambda: (_ for _ in ()).throw(psutil.AccessDenied(pid=2222))
+    monkeypatch.setattr("tools.managed_computer.psutil.Process", lambda pid: process)
+    computer = ManagedComputer(approval_check=lambda token, action: True)
+    with pytest.raises(PermissionError, match="System odmówił"):
+        computer.terminate_process(2222, 1234.5, "ok")
