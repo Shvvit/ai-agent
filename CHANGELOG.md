@@ -59,3 +59,9 @@
 - Added cross-platform package smoke testing: build wheel/sdist, install into a fresh virtual environment, launch installed CLI/worker entry points and verify package uninstall.
 
 - Added a lightweight Tkinter desktop application with agent task submission, local task history, CRM/product views and system health display. Added a Windows per-user installer with Python 3.12/3.13 and Tkinter checks, isolated virtual environment, Start Menu/optional desktop shortcuts, and a conservative uninstaller that preserves workspace and user data. CI now parses both Windows desktop installer scripts. These additions await CI and user-PC acceptance testing; they do not complete the remaining Stage 1 scope or create a published release.
+
+
+## Unreleased — Astra Web storefront prototype
+- Added a responsive public service storefront with service selection, per-category configurator questions, four live design-style previews, local-only reference-image preview and indicative scope-based price ranges.
+- Added a non-submitting demo completion state. The prototype deliberately does not collect or transmit customer details, store orders, upload files or accept payments until a secure backend and privacy process are implemented.
+- Added storefront documentation and structural/regression tests.
