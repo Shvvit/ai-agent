@@ -72,3 +72,38 @@ def test_restore_refuses_target_with_sqlite_sidecars(tmp_path):
     assert sidecar.read_bytes() == b"uncheckpointed state"
     with closing(sqlite3.connect(target)) as db:
         assert db.execute("SELECT value FROM sample").fetchone()[0] == "live"
+
+
+def test_private_directory_backup_is_verified_and_excludes_symlinks(tmp_path):
+    import zipfile
+    from storage.backup import create_directory_backup
+
+    source = tmp_path / "order_uploads"
+    source.mkdir()
+    (source / "nested").mkdir()
+    (source / "nested" / "reference.webp").write_bytes(b"image-data")
+    archive_path = create_directory_backup(source, tmp_path / "uploads.zip")
+    with zipfile.ZipFile(archive_path) as archive:
+        assert archive.testzip() is None
+        assert archive.namelist() == ["nested/reference.webp"]
+        assert archive.read("nested/reference.webp") == b"image-data"
+
+
+def test_private_directory_backup_rejects_symlink_and_size_overflow(tmp_path):
+    from storage.backup import create_directory_backup
+
+    source = tmp_path / "uploads"
+    source.mkdir()
+    target = tmp_path / "outside.txt"
+    target.write_text("private")
+    link = source / "link.txt"
+    try:
+        link.symlink_to(target)
+    except (OSError, NotImplementedError):
+        pytest.skip("Symlinks are unavailable for this account/platform.")
+    with pytest.raises(BackupError, match="symboliczne"):
+        create_directory_backup(source, tmp_path / "bad.zip")
+    link.unlink()
+    (source / "large.bin").write_bytes(b"x" * 32)
+    with pytest.raises(BackupError, match="limity"):
+        create_directory_backup(source, tmp_path / "large.zip", max_file_bytes=16)
