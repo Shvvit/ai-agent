@@ -55,6 +55,12 @@ class BusinessPipeline:
                 summary TEXT NOT NULL,created_at TEXT NOT NULL,
                 FOREIGN KEY(lead_id) REFERENCES leads(id) ON DELETE CASCADE)""")
             db.execute("CREATE INDEX IF NOT EXISTS idx_lead_events_lead_time ON lead_events(lead_id, created_at)")
+            db.execute("""CREATE TABLE IF NOT EXISTS lead_tasks(
+                id TEXT PRIMARY KEY,lead_id TEXT NOT NULL,title TEXT NOT NULL,
+                description TEXT NOT NULL DEFAULT '',due_at TEXT,status TEXT NOT NULL DEFAULT 'open',
+                created_at TEXT NOT NULL,updated_at TEXT NOT NULL,
+                FOREIGN KEY(lead_id) REFERENCES leads(id) ON DELETE CASCADE)""")
+            db.execute("CREATE INDEX IF NOT EXISTS idx_lead_tasks_lead_status_due ON lead_tasks(lead_id,status,due_at)")
             db.execute("CREATE INDEX IF NOT EXISTS idx_leads_status ON leads(status)")
 
     @contextmanager
@@ -536,6 +542,88 @@ footer{{padding:32px 0 48px;opacity:.8}}
                 (lead_id, limit),
             ).fetchall()
         return [dict(row) for row in reversed(rows)]
+
+    @staticmethod
+    def _normalize_due_at(due_at: str | None) -> str | None:
+        if due_at is None or due_at == "":
+            return None
+        if not isinstance(due_at, str) or len(due_at) > 64:
+            raise ValueError("Termin zadania musi być tekstem ISO 8601 z przesunięciem strefy.")
+        try:
+            parsed = datetime.fromisoformat(due_at.replace("Z", "+00:00"))
+        except ValueError as exc:
+            raise ValueError("Termin zadania musi być poprawną datą ISO 8601.") from exc
+        if parsed.tzinfo is None:
+            raise ValueError("Termin zadania musi zawierać strefę czasową, np. +01:00 lub Z.")
+        return parsed.astimezone(timezone.utc).isoformat()
+
+    def add_lead_task(
+        self, lead_id: str, title: str, description: str = "", due_at: str | None = None
+    ) -> str:
+        if not isinstance(title, str) or not title.strip() or len(title) > 200:
+            raise ValueError("Tytuł zadania musi mieć 1–200 znaków.")
+        if not isinstance(description, str) or len(description) > 2000:
+            raise ValueError("Opis zadania może mieć maksymalnie 2000 znaków.")
+        normalized_due = self._normalize_due_at(due_at)
+        identifier = str(uuid.uuid4())
+        now = datetime.now(timezone.utc).isoformat()
+        with self._lock, self._connection() as db:
+            if db.execute("SELECT 1 FROM leads WHERE id=?", (lead_id,)).fetchone() is None:
+                raise KeyError(lead_id)
+            db.execute(
+                "INSERT INTO lead_tasks(id,lead_id,title,description,due_at,status,created_at,updated_at) VALUES (?,?,?,?,?,'open',?,?)",
+                (identifier, lead_id, title.strip(), description.strip(), normalized_due, now, now),
+            )
+            summary = f"Dodano zadanie CRM: {title.strip()}"
+            if normalized_due:
+                summary += f" (termin UTC: {normalized_due})"
+            db.execute(
+                "INSERT INTO lead_events(id,lead_id,event_type,summary,created_at) VALUES (?,?,?,?,?)",
+                (str(uuid.uuid4()), lead_id, "task.created", summary, now),
+            )
+        return identifier
+
+    def update_lead_task(self, task_id: str, status: str) -> None:
+        if status not in {"open", "done", "cancelled"}:
+            raise ValueError("Status zadania musi być open, done lub cancelled.")
+        now = datetime.now(timezone.utc).isoformat()
+        with self._lock, self._connection() as db:
+            task = db.execute(
+                "SELECT lead_id,title,status FROM lead_tasks WHERE id=?", (task_id,)
+            ).fetchone()
+            if task is None:
+                raise KeyError(task_id)
+            if task["status"] == status:
+                return
+            db.execute(
+                "UPDATE lead_tasks SET status=?,updated_at=? WHERE id=?",
+                (status, now, task_id),
+            )
+            db.execute(
+                "INSERT INTO lead_events(id,lead_id,event_type,summary,created_at) VALUES (?,?,?,?,?)",
+                (str(uuid.uuid4()), task["lead_id"], "task.updated",
+                 f"Zadanie CRM „{task['title']}”: {task['status']} → {status}", now),
+            )
+
+    def list_lead_tasks(
+        self, lead_id: str, *, status: str | None = None, limit: int = 100
+    ) -> list[dict[str, Any]]:
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 500:
+            raise ValueError("Limit zadań CRM musi mieścić się w zakresie 1–500.")
+        if status is not None and status not in {"open", "done", "cancelled"}:
+            raise ValueError("Nieznany status zadania CRM.")
+        with self._lock, self._connection() as db:
+            if db.execute("SELECT 1 FROM leads WHERE id=?", (lead_id,)).fetchone() is None:
+                raise KeyError(lead_id)
+            query = "SELECT * FROM lead_tasks WHERE lead_id=?"
+            params: list[Any] = [lead_id]
+            if status is not None:
+                query += " AND status=?"
+                params.append(status)
+            query += " ORDER BY CASE WHEN due_at IS NULL THEN 1 ELSE 0 END,due_at,created_at LIMIT ?"
+            params.append(limit)
+            rows = db.execute(query, tuple(params)).fetchall()
+        return [dict(row) for row in rows]
 
     def list_leads(self, status: str | None = None) -> list[dict[str, Any]]:
         with self._lock, self._connection() as db:
