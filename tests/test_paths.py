@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import os
+import sys
+
 import pytest
 
 from core.paths import get_data_dir, get_db_path, get_order_db_path, get_workspace_dir
@@ -49,6 +52,8 @@ def test_relative_environment_paths_are_rejected(tmp_path, monkeypatch):
 
 
 def test_relative_xdg_data_home_is_rejected(tmp_path, monkeypatch):
+    if os.name == "nt" or sys.platform == "darwin":
+        pytest.skip("XDG_DATA_HOME is used only on Linux/Unix.")
     monkeypatch.delenv("ASTRA_DATA_DIR", raising=False)
     monkeypatch.setenv("XDG_DATA_HOME", "relative-xdg")
     with pytest.raises(ValueError):
