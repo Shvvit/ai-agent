@@ -26,6 +26,7 @@ class _StaticHTMLInspector(HTMLParser):
         self.ids: set[str] = set()
         self.heading_levels: list[int] = []
         self._in_style = False
+        self._stack: list[str] = []
 
     @staticmethod
     def _safe_url(value: str, *, allow_anchor: bool = False) -> bool:
@@ -72,11 +73,17 @@ class _StaticHTMLInspector(HTMLParser):
             name = (values.get("name") or "").lower()
             equiv = (values.get("http-equiv") or "").lower()
             if name == "viewport":
-                self.has_viewport = True
+                viewport = (values.get("content") or "").lower().replace(" ", "")
+                if "width=device-width" in viewport:
+                    self.has_viewport = True
+                else:
+                    self.failures.append("viewport metadata must set width=device-width")
             if equiv == "refresh":
                 self.failures.append("meta refresh is not allowed")
-            if values.get("charset"):
+            if isinstance(values.get("charset"), str) and values["charset"].lower() == "utf-8":
                 self.has_charset = True
+            elif values.get("charset"):
+                self.failures.append("document charset must be UTF-8")
         if tag == "html" and isinstance(values.get("lang"), str) and values["lang"].strip():
             self.has_language = True
         identifier = values.get("id")
@@ -100,6 +107,8 @@ class _StaticHTMLInspector(HTMLParser):
         self.tags[tag] = self.tags.get(tag, 0) + 1
         if tag in _FORBIDDEN_TAGS:
             self.failures.append(f"forbidden element: <{tag}>")
+        if tag not in _VOID_TAGS:
+            self._stack.append(tag)
         self._inspect_attrs(tag, attrs)
         if tag == "style":
             self._in_style = True
@@ -109,13 +118,24 @@ class _StaticHTMLInspector(HTMLParser):
             self._capture = "h1"
 
     def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        self.handle_starttag(tag, attrs)
-        self.handle_endtag(tag)
+        normalized = tag.lower()
+        if normalized not in _VOID_TAGS:
+            self.failures.append(f"self-closing non-void element: <{normalized}/>")
+            self.handle_starttag(normalized, attrs)
+            return
+        self.handle_starttag(normalized, attrs)
 
     def handle_endtag(self, tag: str) -> None:
-        if tag.lower() == self._capture:
+        normalized = tag.lower()
+        if normalized in _VOID_TAGS:
+            self.failures.append(f"void element has closing tag: </{normalized}>")
+        elif not self._stack or self._stack[-1] != normalized:
+            self.failures.append(f"unbalanced HTML closing tag: </{normalized}>")
+        else:
+            self._stack.pop()
+        if normalized == self._capture:
             self._capture = None
-        if tag.lower() == "style":
+        if normalized == "style":
             self._in_style = False
 
     def handle_data(self, data: str) -> None:
@@ -154,8 +174,13 @@ def inspect_static_html(path: str | Path) -> dict[str, object]:
     except Exception:
         failures.append("HTML parser rejected the document")
     for tag in ("html", "head", "body", "main", "h1", "title"):
-        if parser.tags.get(tag, 0) < 1:
+        count = parser.tags.get(tag, 0)
+        if count < 1:
             failures.append(f"missing <{tag}> element")
+        elif count > 1:
+            failures.append(f"multiple <{tag}> elements")
+    if parser._stack:
+        failures.append("unclosed HTML elements: " + ", ".join(parser._stack[-8:]))
     if all(parser.tags.get(tag, 0) for tag in ("html", "head", "body", "main")):
         passed.append("document landmarks")
     if "".join(parser.title_text).strip() and "".join(parser.h1_text).strip():
