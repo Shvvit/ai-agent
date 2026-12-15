@@ -16,8 +16,11 @@ from business.outreach import OutreachManager
 from business.proposals import ProposalManager
 from automation.scheduler import PersistentScheduler
 from core.engine import AgentEngine
+from core.paths import get_data_dir, get_workspace_dir
 from core.health import collect_health
 from tools.path_security import resolve_workspace_path
+from storage.task_store import TaskStore
+from security.audit import AuditLog
 
 
 class AstraDesktop:
@@ -28,12 +31,16 @@ class AstraDesktop:
         self.root.title("Astra AI")
         self.root.geometry("980x680")
         self.root.minsize(760, 520)
-        self.engine = AgentEngine()
-        self.business = BusinessPipeline()
-        self.outreach = OutreachManager()
-        self.proposals = ProposalManager()
-        self.scheduler = PersistentScheduler()
-        self.order_store = OrderStore(os.environ.get("ASTRA_ORDER_DB", "data/orders.db"))
+        self.data_dir = get_data_dir()
+        self.workspace_dir = get_workspace_dir()
+        database = self.data_dir / "astra.db"
+        audit = AuditLog(database)
+        self.engine = AgentEngine(task_store=TaskStore(database), audit=audit)
+        self.business = BusinessPipeline(database, workspace=self.workspace_dir)
+        self.outreach = OutreachManager(database, workspace=self.workspace_dir)
+        self.proposals = ProposalManager(database, workspace=self.workspace_dir)
+        self.scheduler = PersistentScheduler(database)
+        self.order_store = OrderStore(os.environ.get("ASTRA_ORDER_DB", str(self.data_dir / "orders.db")))
         self.results: queue.Queue[tuple[str, Any]] = queue.Queue(maxsize=20)
         self.busy = False
         self._configure_theme()
@@ -284,8 +291,8 @@ class AstraDesktop:
             minutes = int(minutes_text)
             if not source.strip() or not output.strip():
                 raise ValueError("Ścieżka źródła i raportu są wymagane.")
-            source_path = resolve_workspace_path("workspace", source.strip())
-            output_path = resolve_workspace_path("workspace", output.strip())
+            source_path = resolve_workspace_path(self.workspace_dir, source.strip())
+            output_path = resolve_workspace_path(self.workspace_dir, output.strip())
             if source_path == output_path or not source_path.is_file():
                 raise ValueError("Wybierz istniejący plik CSV i inną ścieżkę raportu w workspace.")
             job_id = self.scheduler.add(

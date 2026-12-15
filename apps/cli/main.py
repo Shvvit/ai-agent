@@ -6,6 +6,8 @@ from pathlib import Path
 from agents.base import ModelNotConfiguredError
 from config.model_config import ModelConfig
 from core.engine import AgentEngine
+from core.paths import get_data_dir, get_workspace_dir
+from storage.task_store import TaskStore
 from core.health import collect_health
 from core.logging_config import configure_logging
 from automation.scheduler import PersistentScheduler
@@ -28,7 +30,7 @@ def _print_status() -> None:
     print(f"Tryb modelu: {'zdalny' if os.getenv('AI_ENABLED','false').lower() in {'1','true','yes'} else 'offline'}")
     print(f"Provider: {config.provider} | model: {config.model or 'nie wybrano'}")
     print(f"Klucz API: {'ustawiony' if key_present else 'brak'}")
-    print(f"Workspace: {Path('workspace').resolve()}")
+    print(f"Workspace: {get_workspace_dir()}")
 
 
 def main() -> None:
@@ -37,14 +39,17 @@ def main() -> None:
     print("Komendy: /help, /status, /health, /tasks, /budget, /audit, /backup, /jobs, /leads, /products, /product-advance, /product-package, /lead-update, /schedule, /schedule-csv-report, /processes, /process-stop, /exit")
     print("=" * 48)
     logger = configure_logging()
-    engine = AgentEngine()
-    scheduler = PersistentScheduler()
-    business = BusinessPipeline()
-    proposals = ProposalManager()
+    data_dir = get_data_dir()
+    workspace = get_workspace_dir()
+    database = data_dir / "astra.db"
+    audit = AuditLog(database)
+    engine = AgentEngine(task_store=TaskStore(database), audit=audit)
+    scheduler = PersistentScheduler(database)
+    business = BusinessPipeline(database, workspace=workspace)
+    proposals = ProposalManager(database, workspace=workspace)
     budget = BudgetLedger(monthly_limit_pln=os.getenv("AI_MONTHLY_BUDGET_PLN", "30"))
-    audit = AuditLog()
     approvals = ApprovalManager()
-    managed_executor = ManagedExecutor("workspace", approval_check=approvals.consume)
+    managed_executor = ManagedExecutor(workspace, approval_check=approvals.consume)
     managed_computer = ManagedComputer(approval_check=approvals.consume)
     handlers = {"agent_task": lambda payload: engine.run(payload["task"])}
     while True:

@@ -10,6 +10,9 @@ from typing import Any
 
 from automation.scheduler import PersistentScheduler
 from automation.recipes import CsvReportAutomation
+from core.paths import get_data_dir, get_workspace_dir
+from storage.task_store import TaskStore
+from security.audit import AuditLog
 from core.engine import AgentEngine
 
 
@@ -46,7 +49,8 @@ class SchedulerWorker:
         if not isinstance(task, str) or not task.strip() or len(task) > 20_000:
             raise ValueError("Zaplanowane zadanie ma nieprawidłową treść.")
         if self.engine is None:
-            self.engine = AgentEngine()
+            database = get_data_dir() / "astra.db"
+            self.engine = AgentEngine(task_store=TaskStore(database), audit=AuditLog(database))
         result = self.engine.run(task)
         if not getattr(result, "success", True):
             raise RuntimeError("Agent nie potwierdził poprawnego wykonania zadania.")
@@ -87,7 +91,12 @@ def main() -> None:
     if hasattr(signal, "SIGTERM"):
         signal.signal(signal.SIGTERM, request_stop)
 
-    worker = SchedulerWorker(poll_seconds=args.poll_seconds, batch_size=args.batch_size)
+    scheduler = PersistentScheduler(get_data_dir() / "astra.db")
+    csv_automation = CsvReportAutomation(get_workspace_dir())
+    worker = SchedulerWorker(
+        scheduler, poll_seconds=args.poll_seconds, batch_size=args.batch_size,
+        csv_automation=csv_automation,
+    )
     try:
         worker.run_forever(stop_event)
     except KeyboardInterrupt:
