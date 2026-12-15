@@ -4,7 +4,7 @@
 
 The storefront can submit a customer quote request to `POST /api/orders`. The API validates the service/detail/style combination, contact fields, consent, category-specific requirements and complexity. A shared server-side pricing module calculates a non-binding PLN estimate and stores the range in grosz alongside the request. The response includes the estimate and a generated request ID. `GET /api/health` is a minimal health check.
 
-The API intentionally has no public endpoint for listing or reading customer requests. The local desktop app can read requests from the same SQLite store and convert a selected request into a CRM lead after explicit confirmation; the link is recorded to prevent duplicate conversion. There is no payment processing, automatic email, external outreach, account system, image upload or production deployment.
+The API intentionally has no public endpoint for listing or reading customer requests. The local desktop app can read requests from the same SQLite store and convert a selected request into a CRM lead after explicit confirmation; the link is recorded to prevent duplicate conversion. There is no payment processing, automatic email, external outreach, customer account system or production deployment.
 
 ## Run locally
 
@@ -37,7 +37,7 @@ Allowed services/details:
 
 Allowed styles: `modern`, `elegant`, `bold`, `friendly`.
 
-Maximum request body: 16 KiB. Maximum five requests per client address in a 15-minute window per process. The in-memory limiter is a local-development safeguard only; it is not distributed across workers or instances.
+Maximum JSON request body: 16 KiB. Maximum five order submissions and five reference uploads per client address in separate 15-minute windows per process. The in-memory limiter is a local-development safeguard only; it is not distributed across workers or instances.
 
 ## Privacy and production blockers
 

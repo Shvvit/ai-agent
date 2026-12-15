@@ -287,3 +287,17 @@ def test_reference_upload_checks_origin_size_and_has_no_public_read_route(app):
         content_type="image/png", raw=b"",
     )
     assert read_response["status"] == "405 Method Not Allowed"
+
+
+
+def test_order_and_reference_upload_have_separate_rate_limit_buckets(app):
+    order_ids = []
+    for _ in range(5):
+        response, body = request(app, valid_payload())
+        assert response["status"] == "201 Created"
+        order_ids.append(body["id"])
+    upload_response, _ = request(
+        app, method="POST", path=f"/api/orders/{order_ids[0]}/reference",
+        content_type="image/png", raw=_valid_png(),
+    )
+    assert upload_response["status"] == "201 Created"

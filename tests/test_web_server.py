@@ -22,6 +22,8 @@ def test_storefront_serves_only_allowlisted_assets_with_security_headers(tmp_pat
     (root / "app.js").write_text("console.log('ok')", encoding="utf-8")
     (root / "styles.css").write_text("body{}", encoding="utf-8")
     (root / "secret.txt").write_text("private", encoding="utf-8")
+    (root / "order_uploads").mkdir()
+    (root / "order_uploads" / "secret.png").write_bytes(b"private")
     app = AstraWebApp(lambda env, start: [], web_root=root)
     response, body = _request(app)
     assert response["status"] == "200 OK"
@@ -32,6 +34,8 @@ def test_storefront_serves_only_allowlisted_assets_with_security_headers(tmp_pat
     assert response["status"] == "200 OK"
     assert b"console.log" in body
     response, _ = _request(app, "/secret.txt")
+    assert response["status"] == "404 Not Found"
+    response, _ = _request(app, "/order_uploads/secret.png")
     assert response["status"] == "404 Not Found"
 
 
