@@ -34,4 +34,4 @@ W `apps/web/` znajduje się responsywny, lokalny storefront obsługiwany przez w
 
 ## Weryfikacja
 
-Testy `tests/test_web_storefront.py` sprawdzają obecność zasobów, usług, stylów, responsywności, ograniczenia uploadu i brak wywołań sieciowych z formularza demonstracyjnego. Nie zastępują testów przeglądarkowych, dostępności, bezpieczeństwa backendu ani testów wdrożenia.
+Testy `tests/test_web_storefront.py` sprawdzają obecność zasobów, usług, stylów, responsywności, wysyłanie zapytania i opcjonalnego pliku do same-origin API oraz brak wymaganych zewnętrznych zasobów. Nie zastępują testów przeglądarkowych, dostępności, bezpieczeństwa backendu ani testów wdrożenia.
