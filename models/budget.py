@@ -30,9 +30,16 @@ class BudgetLedger:
     def __init__(self, path: str | Path = "data/astra.db", *, monthly_limit_pln: str = "30") -> None:
         self.path = Path(path).expanduser().resolve()
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        self.limit = Decimal(monthly_limit_pln)
-        if not self.limit.is_finite() or self.limit <= 0:
-            raise ValueError("Miesięczny limit musi być dodatni.")
+        if isinstance(monthly_limit_pln, bool) or not isinstance(monthly_limit_pln, (str, int, Decimal)):
+            raise ValueError("Miesięczny limit musi być tekstem, liczbą całkowitą lub Decimal.")
+        if isinstance(monthly_limit_pln, str) and len(monthly_limit_pln) > 64:
+            raise ValueError("Miesięczny limit ma zbyt długi zapis.")
+        try:
+            self.limit = Decimal(monthly_limit_pln)
+        except (InvalidOperation, TypeError, ValueError) as exc:
+            raise ValueError("Miesięczny limit musi być prawidłową liczbą dziesiętną.") from exc
+        if not self.limit.is_finite() or self.limit <= 0 or self.limit > Decimal("1000000000"):
+            raise ValueError("Miesięczny limit musi być dodatni i nie może przekraczać 1 000 000 000 PLN.")
         self._lock = threading.RLock()
         with self._connection() as db:
             db.execute("""CREATE TABLE IF NOT EXISTS model_budget (
@@ -59,6 +66,8 @@ class BudgetLedger:
     def reserve(self, maximum_cost_pln: Decimal) -> str:
         if not isinstance(maximum_cost_pln, Decimal) or not maximum_cost_pln.is_finite() or maximum_cost_pln <= 0:
             raise ValueError("Rezerwowana kwota musi być skończoną dodatnią wartością Decimal.")
+        if maximum_cost_pln > self.limit:
+            raise BudgetExceededError("Rezerwacja przekracza skonfigurowany limit miesięczny.")
         amount = _micro(maximum_cost_pln)
         month = _month()
         with self._lock, self._connection() as db:
