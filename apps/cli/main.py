@@ -80,9 +80,7 @@ def main() -> None:
         elif command.startswith("/process-stop "):
             try:
                 pid = int(task[len("/process-stop "):].strip())
-                process = next((item for item in managed_computer.list_processes(limit=200) if item.pid == pid), None)
-                if process is None:
-                    raise ValueError("Proces nie istnieje, nie należy do bieżącego użytkownika lub nie jest dostępny.")
+                process = managed_computer.get_process(pid)
                 confirmation = input(
                     f"Zakończyć proces {process.name} (PID {process.pid})? Wpisz dokładnie STOP: "
                 )
