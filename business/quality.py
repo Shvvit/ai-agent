@@ -6,7 +6,7 @@ from urllib.parse import urlparse
 
 
 _MAX_HTML_BYTES = 2 * 1024 * 1024
-_FORBIDDEN_TAGS = {"script", "iframe", "object", "embed", "base", "applet"}
+_FORBIDDEN_TAGS = {"script", "iframe", "object", "embed", "base", "applet", "foreignobject"}
 _URL_ATTRIBUTES = {"href", "src", "action", "formaction", "xlink:href", "poster"}
 _VOID_TAGS = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}
 
@@ -25,6 +25,7 @@ class _StaticHTMLInspector(HTMLParser):
         self.has_language = False
         self.ids: set[str] = set()
         self.heading_levels: list[int] = []
+        self._in_style = False
 
     @staticmethod
     def _safe_url(value: str, *, allow_anchor: bool = False) -> bool:
@@ -50,8 +51,12 @@ class _StaticHTMLInspector(HTMLParser):
             if normalized in values:
                 self.failures.append(f"duplicate attribute: {normalized}")
             values[normalized] = value
+            if normalized == "srcdoc":
+                self.failures.append("embedded srcdoc content is not allowed")
             if normalized.startswith("on"):
                 self.failures.append(f"inline event handler: {normalized}")
+            if normalized == "srcset":
+                self.failures.append("srcset is not allowed in static release artifacts")
             if normalized in _URL_ATTRIBUTES:
                 allow_anchor = tag == "a" and normalized == "href"
                 if not isinstance(value, str) or not self._safe_url(value, allow_anchor=allow_anchor):
@@ -93,6 +98,8 @@ class _StaticHTMLInspector(HTMLParser):
         if tag in _FORBIDDEN_TAGS:
             self.failures.append(f"forbidden element: <{tag}>")
         self._inspect_attrs(tag, attrs)
+        if tag == "style":
+            self._in_style = True
         if tag == "title":
             self._capture = "title"
         elif tag == "h1":
@@ -105,8 +112,14 @@ class _StaticHTMLInspector(HTMLParser):
     def handle_endtag(self, tag: str) -> None:
         if tag.lower() == self._capture:
             self._capture = None
+        if tag.lower() == "style":
+            self._in_style = False
 
     def handle_data(self, data: str) -> None:
+        if self._in_style:
+            lowered = data.lower().replace(" ", "")
+            if any(pattern in lowered for pattern in ("url(", "@import", "expression(", "behavior:", "-moz-binding")):
+                self.failures.append("unsafe CSS in style element")
         if self._capture == "title":
             self.title_text.append(data)
         elif self._capture == "h1":
