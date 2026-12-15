@@ -115,7 +115,7 @@ class BusinessPipeline:
         temporary_path: Path | None = None
         try:
             with tempfile.NamedTemporaryFile(
-                mode="w", encoding="utf-8", newline="\\n", dir=target.parent,
+                mode="w", encoding="utf-8", newline="\n", dir=target.parent,
                 prefix=".index.", suffix=".tmp", delete=False,
             ) as stream:
                 temporary_path = Path(stream.name)
