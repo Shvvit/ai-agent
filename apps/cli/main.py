@@ -38,7 +38,7 @@ def _print_status() -> None:
 def main() -> None:
     print("=" * 48)
     print("ASTRA AI — lokalny agent")
-    print("Komendy: /help, /status, /health, /tasks, /budget, /audit, /backup, /jobs, /leads, /products, /product-advance, /product-package, /lead-update, /schedule, /schedule-csv-report, /processes, /process-stop, /exit")
+    print("Komendy: /help, /status, /health, /tasks, /budget, /audit, /backup, /jobs, /leads, /lead-history, /products, /product-advance, /product-package, /lead-update, /schedule, /schedule-csv-report, /processes, /process-stop, /exit")
     print("=" * 48)
     logger = configure_logging()
     data_dir = get_data_dir()
@@ -166,6 +166,15 @@ def main() -> None:
                 print(f"Produkt {product_id}: {status}")
             except (ValueError, KeyError, TypeError, PermissionError) as exc:
                 print(f"Nie można zmienić stanu produktu: {type(exc).__name__}: {exc}")
+        elif command.startswith("/lead-history "):
+            try:
+                lead_id = task[len("/lead-history "):].strip()
+                if not lead_id:
+                    raise ValueError("Podaj identyfikator leada.")
+                for event in business.list_lead_events(lead_id, limit=200):
+                    print(f"{event['created_at']} | {event['event_type']} | {event['summary']}")
+            except (ValueError, KeyError) as exc:
+                print(f"Nie można odczytać historii CRM: {type(exc).__name__}: {exc}")
         elif command.startswith("/lead-update "):
             try:
                 parts = [part.strip() for part in task[len("/lead-update "):].split("|", 2)]
@@ -187,6 +196,7 @@ def main() -> None:
                     parts[0], title=parts[1], scope=parts[2], deliverables=parts[3],
                     price_minor=int(parts[4]), currency=parts[5],
                 )
+                business.record_lead_event(parts[0], "proposal.created", f"Utworzono lokalny szkic oferty: {parts[1]}")
                 print(f"Utworzono wersję roboczą oferty {proposal_id}: {Path('workspace') / artifact}")
                 print("Oferta nie została wysłana. Przed wysłaniem sprawdź zakres, cenę i warunki.")
             except (ValueError, KeyError) as exc:
