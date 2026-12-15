@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import sqlite3
 import time
@@ -47,6 +48,11 @@ class OrderStore:
                 )
             """)
             db.execute("CREATE INDEX IF NOT EXISTS idx_order_requests_created ON order_requests(created_at)")
+        if os.name == "posix":
+            try:
+                self.path.chmod(0o600)
+            except OSError:
+                pass
 
     def _connect(self) -> sqlite3.Connection:
         db = sqlite3.connect(self.path, timeout=5)
@@ -164,6 +170,8 @@ class OrderIntakeApp:
             return self._response(start_response, "413 Payload Too Large", {"error": "Nieprawidłowy rozmiar zapytania."})
 
         client = environ.get("REMOTE_ADDR", "unknown")[:64]
+        if client not in self._attempts and len(self._attempts) >= 4096:
+            self._attempts.pop(next(iter(self._attempts)))
         now = self.clock()
         attempts = self._attempts[client]
         while attempts and now - attempts[0] >= self.window_seconds:

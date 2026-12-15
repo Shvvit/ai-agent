@@ -55,3 +55,7 @@ See [PROJECT_STATE.md](PROJECT_STATE.md), [docs/AUTOMATION.md](docs/AUTOMATION.m
 ## Windows desktop application
 
 Astra includes a lightweight Tk desktop interface. On Windows, with Python 3.12 or 3.13 installed, extract the repository ZIP and run `Set-ExecutionPolicy -Scope Process Bypass` followed by `./scripts/install-windows.ps1 -CreateDesktopShortcut` in PowerShell from the repository root. See [Windows desktop installation](docs/DESKTOP_WINDOWS.md). The desktop command is `astra-desktop`; the existing CLI remains available as `astra`. Python 3.14 is not supported by the current package metadata.
+
+
+### Local order-intake API (Stage 2)
+The storefront can submit quote requests to the local API. Start it from the repository root with `py -3.12 -m api.server` (or `astra-api` after package installation). It listens on `127.0.0.1:8765` by default and stores requests in `data/orders.db`. The API is a local-development foundation, not a production hosting configuration. See [docs/ORDER_INTAKE_API.md](docs/ORDER_INTAKE_API.md) for request fields, limitations and security requirements. Payments and reference-image uploads are not enabled.

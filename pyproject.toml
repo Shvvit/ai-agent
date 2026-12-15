@@ -23,6 +23,7 @@ dev = ["pytest>=8.0", "pytest-asyncio>=0.23"]
 astra = "apps.cli.main:main"
 astra-worker = "automation.worker:main"
 astra-desktop = "apps.desktop.main:main"
+astra-api = "api.server:main"
 
 [tool.setuptools]
 include-package-data = true

@@ -40,11 +40,13 @@ class StorefrontTests(unittest.TestCase):
         self.assertIn("URL.createObjectURL(file)", self.js)
         self.assertIn("URL.revokeObjectURL(imageUrl)", self.js)
         self.assertIn("file.size > 5 * 1024 * 1024", self.js)
-        self.assertIn("Nie jest wysyłany na serwer", self.html)
+        self.assertIn("nie zostanie dołączone do zapytania", self.html)
+        self.assertIn("Zdjęcie jest tylko lokalnym podglądem", self.html)
 
-    def test_demo_does_not_collect_or_send_orders(self):
-        self.assertIn("Formularz nie wysyła danych", self.html)
-        self.assertNotRegex(self.js, r"\b(fetch|XMLHttpRequest|sendBeacon)\s*\(")
+    def test_form_submits_quote_request_without_payments_or_uploads(self):
+        self.assertIn('fetch("/api/orders"', self.js)
+        self.assertIn('credentials: "same-origin"', self.js)
+        self.assertIn("reference-image", self.html)
         self.assertNotIn("checkout", self.html.lower())
         self.assertIn("nie przyjmuje płatności", self.html)
 

@@ -94,6 +94,12 @@ def test_wrong_content_type_is_rejected(app):
     assert response["status"] == "415 Unsupported Media Type"
 
 
+def test_oversized_body_is_rejected(app):
+    body = b"x" * (16 * 1024 + 1)
+    response, _ = request(app, raw=body)
+    assert response["status"] == "413 Payload Too Large"
+
+
 def test_invalid_json_is_rejected(app):
     response, _ = request(app, raw=b"{")
     assert response["status"] == "400 Bad Request"
