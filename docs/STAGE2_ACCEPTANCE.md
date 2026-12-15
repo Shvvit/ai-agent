@@ -36,7 +36,7 @@ Rozbudować fundament Astry do lokalnego, użytecznego środowiska do przyjmowan
 3. CI dla wspieranych wersji Python i systemów zakończone sukcesem; Node syntax check; wheel/sdist smoke test; dependency audit.
 4. Weryfikacja statyczna i ręczna: uruchomienie lokalnego serwera, przejście formularza, zapis i odczyt zapytania w desktopie, konwersja do CRM, szkic oferty/kontaktu, wygenerowanie i kontrola paczki, uruchomienie lokalnego raportu CSV bez AI.
 5. Testy kopii zapasowych: spójny snapshot SQLite, ZIP prywatnych uploadów, kontrola CRC i ścieżek archiwum, odrzucanie symlinków/plików specjalnych, limity liczby i rozmiaru plików oraz atomowa publikacja kopii.
-6. Testy bezpieczeństwa: ograniczenia CSV, deduplikacja leadów, loopback-only bind lokalnego sklepu, port conflict, path traversal, XSS/HTML escaping, walidacja URL, rate limit, limity payloadu, brak publicznego endpointu odczytu zamówień/plików, walidacja sygnatur obrazów, limity uploadu, brak niezamierzonych połączeń zewnętrznych.
+6. Testy bezpieczeństwa: ograniczenia CSV, deduplikacja leadów, IPv4/IPv6 loopback-only bind lokalnego sklepu, port conflict, path traversal, XSS/HTML escaping, walidacja URL, rate limit, limity payloadu, brak publicznego endpointu odczytu zamówień/plików, walidacja sygnatur obrazów, limity uploadu, brak niezamierzonych połączeń zewnętrznych.
 6. Testy zasobów: rozmiar paczki, pamięć/CPU i zachowanie przy większej liczbie zapytań.
 7. Aktualizacja dokumentacji i raport z dowodami. Nieukończone lub niemożliwe do sprawdzenia elementy pozostają jawnie oznaczone.
 
