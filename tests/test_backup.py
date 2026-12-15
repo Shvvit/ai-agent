@@ -41,3 +41,19 @@ def test_restore_rejects_corrupt_backup(tmp_path):
     backup.write_bytes(b"not sqlite")
     with pytest.raises(BackupError):
         restore_backup(backup, tmp_path / "target.db")
+
+
+def test_restore_refuses_target_with_sqlite_sidecars(tmp_path):
+    backup = tmp_path / "backup.db"
+    target = tmp_path / "target.db"
+    _database(backup, "backup")
+    _database(target, "live")
+    sidecar = tmp_path / "target.db-wal"
+    sidecar.write_bytes(b"uncheckpointed state")
+
+    with pytest.raises(BackupError, match="sidecar"):
+        restore_backup(backup, target)
+
+    with closing(sqlite3.connect(target)) as db:
+        assert db.execute("SELECT value FROM sample").fetchone()[0] == "live"
+    assert sidecar.read_bytes() == b"uncheckpointed state"
