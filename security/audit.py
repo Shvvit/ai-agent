@@ -13,7 +13,12 @@ _GENESIS = "0" * 64
 _SENSITIVE_KEYS = {"authorization", "api_key", "token", "password", "secret", "credential"}
 
 
-def _safe(value: Any, *, key: str = "", depth: int = 0) -> Any:
+def _safe(value: Any, *, key: str = "", depth: int = 0, budget: list[int] | None = None) -> Any:
+    if budget is None:
+        budget = [0]
+    budget[0] += 1
+    if budget[0] > 1_000:
+        return "[TRUNCATED: item budget]"
     normalized_key = "".join(character for character in key.lower() if character.isalnum())
     sensitive_markers = ("authorization", "apikey", "token", "password", "secret",
                          "credential", "privatekey", "bearer")
@@ -27,12 +32,12 @@ def _safe(value: Any, *, key: str = "", depth: int = 0) -> Any:
         return value[:2_000]
     if isinstance(value, dict):
         items = list(value.items())[:50]
-        result = {str(k)[:120]: _safe(v, key=str(k), depth=depth + 1) for k, v in items}
+        result = {str(k)[:120]: _safe(v, key=str(k), depth=depth + 1, budget=budget) for k, v in items}
         if len(value) > len(items):
             result["_truncated_items"] = len(value) - len(items)
         return result
     if isinstance(value, (list, tuple)):
-        items = [_safe(item, depth=depth + 1) for item in value[:100]]
+        items = [_safe(item, depth=depth + 1, budget=budget) for item in value[:100]]
         if len(value) > len(items):
             items.append(f"[TRUNCATED: {len(value) - len(items)} more items]")
         return items
@@ -98,6 +103,9 @@ class AuditLog:
         clean = _safe(details or {})
         if not isinstance(clean, dict):
             raise ValueError("Szczegóły audytu muszą być obiektem.")
+        details_json = _canonical(clean)
+        if len(details_json.encode("utf-8")) > 65_536:
+            raise ValueError("Szczegóły audytu przekraczają limit 64 KiB.")
         created = datetime.now(timezone.utc).isoformat()
         with self._lock, self._connection() as db:
             previous = db.execute("SELECT sequence,event_hash FROM audit_events ORDER BY sequence DESC LIMIT 1").fetchone()
@@ -108,7 +116,7 @@ class AuditLog:
             cursor = db.execute(
                 """INSERT INTO audit_events(created_at,actor,action,details_json,previous_hash,event_hash)
                    VALUES (?,?,?,?,?,?)""",
-                (created, actor.strip(), action.strip(), _canonical(clean), prev_hash, digest),
+                (created, actor.strip(), action.strip(), details_json, prev_hash, digest),
             )
             return int(cursor.lastrowid)
 
