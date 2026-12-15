@@ -28,7 +28,7 @@ class CsvReportAutomation:
 
     @staticmethod
     def _safe_markdown(value: str) -> str:
-        cleaned = "".join(char for char in value if ord(char) >= 32 or char == "\\t")
+        cleaned = "".join(char for char in value if ord(char) >= 32)
         return (cleaned.replace("\\", "\\\\").replace("`", "\\`")
                 .replace("|", "\\|").replace("<", "&lt;").replace(">", "&gt;")
                 .replace("\r", " ").replace("\n", " "))
@@ -88,8 +88,7 @@ class CsvReportAutomation:
                     raw_value = (row.get(column) or "").strip()
                     if not raw_value:
                         continue
-                    try:
-                        if len(raw_value) > 64:
+                    if len(raw_value) > 64:
                         raise ValueError(f"Kolumna {column} zawiera zbyt długą wartość liczbową.")
                     try:
                         value = Decimal(raw_value)
