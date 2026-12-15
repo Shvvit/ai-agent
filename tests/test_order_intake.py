@@ -174,3 +174,10 @@ def test_service_specific_requirements_are_accepted_for_app_and_automation():
                                         requirements={"current_tools": "Arkusz i poczta", "trigger": "Nowy formularz"})
     assert validate_order(app_payload)["requirements"]["users"]
     assert validate_order(automation_payload)["requirements"]["trigger"]
+
+
+
+def test_requirements_reject_control_characters():
+    payload = valid_payload(requirements={"pages": "Start\\x00", "features": ""})
+    with pytest.raises(ValueError):
+        validate_order(payload)

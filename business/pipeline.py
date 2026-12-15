@@ -119,7 +119,7 @@ class BusinessPipeline:
             "bold": ("#111827", "#1f2937", "#f59e0b", "#f9fafb"),
             "friendly": ("#effaf6", "#ffffff", "#138a72", "#15332d"),
         }
-        if style not in themes:
+        if not isinstance(style, str) or style not in themes:
             raise ValueError("Nieznany styl strony.")
         if services is None:
             services = ()

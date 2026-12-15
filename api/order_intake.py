@@ -123,7 +123,7 @@ class OrderStore:
             )
         return cursor.rowcount == 1
 
-    def create(self, payload: dict[str, str]) -> str:
+    def create(self, payload: dict[str, Any]) -> str:
         identifier = str(uuid.uuid4())
         created_at = datetime.now(timezone.utc).isoformat()
         with self._connection() as db:
@@ -138,7 +138,7 @@ class OrderStore:
         return identifier
 
 
-def validate_order(data: Any) -> dict[str, str]:
+def validate_order(data: Any) -> dict[str, Any]:
     if not isinstance(data, dict):
         raise OrderValidationError("Treść zapytania musi być obiektem JSON.")
 

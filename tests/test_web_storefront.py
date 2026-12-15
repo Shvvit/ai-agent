@@ -26,6 +26,12 @@ class StorefrontTests(unittest.TestCase):
             self.assertIn(f'value="{service}"', self.html)
         self.assertIn('id="order-form"', self.html)
         self.assertIn('id="service-options"', self.html)
+        self.assertIn('id="service-extra-fields"', self.html)
+        for key in ("pages", "features", "users", "workflow", "current_tools", "trigger"):
+            self.assertIn(key, self.js)
+        self.assertIn('id="project-complexity"', self.html)
+        self.assertIn('advanced:1.5', self.js)
+        self.assertIn('Wyślij zapytanie', self.js)
 
     def test_multiple_design_styles_and_preview_exist(self):
         for style in ("modern", "elegant", "bold", "friendly"):
