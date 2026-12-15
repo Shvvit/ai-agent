@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import csv
 import hashlib
 import html
 import json
@@ -384,6 +385,92 @@ footer{{padding:32px 0 48px;opacity:.8}}
                  datetime.now(timezone.utc).isoformat(), source.strip(), source_url.strip()),
             )
         return identifier
+
+
+    def import_leads_csv(self, file_path: str | Path) -> dict[str, Any]:
+        """Import a user-selected CSV of manually reviewed public business prospects.
+
+        Required columns: company, need. Optional: contact, source, source_url.
+        This only creates local CRM records; it never fetches URLs or contacts anyone.
+        """
+        path = Path(file_path).expanduser().resolve()
+        if not path.is_file():
+            raise FileNotFoundError("Nie znaleziono pliku CSV.")
+        if path.stat().st_size <= 0 or path.stat().st_size > 5 * 1024 * 1024:
+            raise ValueError("Plik CSV musi mieć rozmiar od 1 bajta do 5 MiB.")
+
+        try:
+            with path.open("r", encoding="utf-8-sig", newline="") as stream:
+                reader = csv.DictReader(stream)
+                if not reader.fieldnames:
+                    raise ValueError("CSV musi zawierać nagłówek.")
+                original_headers = reader.fieldnames
+                normalized_headers = [header.strip().casefold() if header else "" for header in original_headers]
+                if any(not header for header in normalized_headers) or len(set(normalized_headers)) != len(normalized_headers):
+                    raise ValueError("Nagłówki CSV muszą być niepuste i unikalne.")
+                if not {"company", "need"} <= set(normalized_headers):
+                    raise ValueError("CSV musi zawierać kolumny company i need.")
+                rows = []
+                for row_number, raw in enumerate(reader, start=2):
+                    if row_number > 502:
+                        raise ValueError("CSV przekracza limit 500 rekordów.")
+                    if None in raw:
+                        rows.append((row_number, None))
+                        continue
+                    rows.append((row_number, {
+                        normalized_headers[index]: (raw.get(original_headers[index]) or "").strip()
+                        for index in range(len(original_headers))
+                    }))
+        except UnicodeDecodeError as exc:
+            raise ValueError("CSV musi być zapisany w UTF-8 lub UTF-8 BOM.") from exc
+        except csv.Error as exc:
+            raise ValueError("Nieprawidłowa struktura pliku CSV.") from exc
+
+        existing_by_company: dict[str, set[str]] = {}
+        for lead in self.list_leads():
+            company_key = " ".join(lead["company"].casefold().split())
+            existing_by_company.setdefault(company_key, set()).add((lead.get("source_url") or "").strip().casefold())
+
+        seen_in_file: set[tuple[str, str]] = set()
+        created = duplicates = rejected = 0
+        errors: list[str] = []
+        for row_number, row in rows:
+            if row is None:
+                rejected += 1
+                if len(errors) < 20:
+                    errors.append(f"Wiersz {row_number}: za dużo pól.")
+                continue
+            company = row.get("company", "")
+            need = row.get("need", "")
+            contact = row.get("contact", "") or None
+            source = row.get("source", "") or "csv_import"
+            source_url = row.get("source_url", "")
+            company_key = " ".join(company.casefold().split())
+            url_key = source_url.casefold()
+            if not company_key or not need:
+                rejected += 1
+                if len(errors) < 20:
+                    errors.append(f"Wiersz {row_number}: wymagane są company i need.")
+                continue
+            existing_urls = existing_by_company.get(company_key, set())
+            if (company_key, url_key) in seen_in_file or (
+                company_key in existing_by_company
+                and (not url_key or "" in existing_urls or url_key in existing_urls)
+            ):
+                duplicates += 1
+                continue
+            try:
+                self.add_lead(company, need, contact, source=source, source_url=source_url)
+            except (TypeError, ValueError) as exc:
+                rejected += 1
+                if len(errors) < 20:
+                    errors.append(f"Wiersz {row_number}: {exc}")
+                continue
+            created += 1
+            seen_in_file.add((company_key, url_key))
+            existing_by_company.setdefault(company_key, set()).add(url_key)
+
+        return {"created": created, "duplicates": duplicates, "rejected": rejected, "errors": errors}
 
     def update_lead(self, lead_id: str, status: str, notes: str = "") -> None:
         if status not in _LEAD_STATES:

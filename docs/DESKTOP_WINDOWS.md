@@ -49,3 +49,8 @@ The desktop interface includes separate views for Agent, Tasks, Projects, Automa
 The Settings tab displays the resolved per-user data, workspace and order-database paths. Path overrides are configured through environment variables and must be absolute; API credentials are never displayed by the UI.
 
 The desktop Settings tab can start and stop a local storefront preview and open it in the browser. The preview binds only to loopback and is intended for local testing; it is not publicly reachable and is not a production hosting service.
+
+
+## Import leadów z CSV
+
+W zakładce CRM można zaimportować ręcznie zebrane, publiczne dane firm z pliku CSV. Wymagane kolumny: \`company\`, \`need\`; opcjonalne: \`contact\`, \`source\`, \`source_url\`. Limit pliku to 5 MiB i 500 rekordów. Import pomija duplikaty, odrzuca niepoprawne rekordy i zapisuje je lokalnie. Nie pobiera wskazanych stron, nie scrapuje danych i nie wysyła wiadomości.

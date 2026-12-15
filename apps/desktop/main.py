@@ -7,7 +7,7 @@ import queue
 import threading
 import tkinter as tk
 import webbrowser
-from tkinter import messagebox, simpledialog, ttk
+from tkinter import filedialog, messagebox, simpledialog, ttk
 from typing import Any
 
 from agents.base import BaseAgent, ModelNotConfiguredError
@@ -142,6 +142,7 @@ class AstraDesktop:
         lead_actions = ttk.Frame(leads)
         lead_actions.pack(fill="x", pady=(10, 0))
         ttk.Button(lead_actions, text="Dodaj lead", command=self.add_lead).pack(side="left")
+        ttk.Button(lead_actions, text="Importuj CSV", command=self.import_leads_csv).pack(side="left", padx=(8, 0))
         ttk.Button(lead_actions, text="Przygotuj szkic kontaktu", command=self.create_outreach_draft).pack(side="left", padx=(8, 0))
         ttk.Button(lead_actions, text="Przygotuj ofertę", command=self.create_proposal).pack(side="left", padx=(8, 0))
 
@@ -387,6 +388,28 @@ class AstraDesktop:
             )
         except (TypeError, ValueError, OSError) as exc:
             messagebox.showerror("Astra AI", f"Nie udało się utworzyć projektu: {exc}")
+
+    def import_leads_csv(self) -> None:
+        selected = filedialog.askopenfilename(
+            parent=self.root,
+            title="Import leadów z CSV",
+            filetypes=[("Pliki CSV", "*.csv"), ("Wszystkie pliki", "*.*")],
+        )
+        if not selected:
+            return
+        try:
+            result = self.business.import_leads_csv(selected)
+            self.refresh()
+            message = (
+                f"Dodano: {result['created']}\nDuplikaty pominięte: {result['duplicates']}\n"
+                f"Odrzucone rekordy: {result['rejected']}"
+            )
+            if result["errors"]:
+                message += "\n\nBłędy (maks. 20):\n" + "\n".join(result["errors"])
+            message += "\n\nImport zapisuje dane lokalnie. Nie pobiera stron i nie wysyła wiadomości."
+            messagebox.showinfo("Import CRM", message)
+        except (OSError, ValueError) as exc:
+            messagebox.showerror("Import CRM", f"Nie udało się zaimportować CSV: {exc}")
 
     def add_lead(self) -> None:
         company = simpledialog.askstring("Nowy lead", "Nazwa firmy:", parent=self.root)

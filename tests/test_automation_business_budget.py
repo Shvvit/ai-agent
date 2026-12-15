@@ -355,3 +355,58 @@ def test_product_schema_migrates_existing_database_without_artifact_hash(tmp_pat
     assert pipeline.advance_product(product_id, approved_delivery=True) == "delivered"
     row = pipeline.list_products()[0]
     assert len(row["artifact_sha256"]) == 64
+
+
+
+def test_csv_prospect_import_adds_valid_rows_skips_duplicates_and_rejects_bad_urls(tmp_path):
+    pipeline = BusinessPipeline(tmp_path / "crm.db", workspace=tmp_path / "workspace")
+    csv_path = tmp_path / "prospects.csv"
+    csv_path.write_text(
+        "company,need,contact,source,source_url\n"
+        "Salon A,Nowa strona,owner@example.com,katalog,https://example.com/salon-a\n"
+        "Salon A,Duplikat,owner@example.com,katalog,https://example.com/salon-a\n"
+        "Salon B,Automatyzacja,,,\n"
+        "Salon C,Nowa aplikacja,,katalog,http://insecure.example\n",
+        encoding="utf-8",
+    )
+    result = pipeline.import_leads_csv(csv_path)
+    assert result["created"] == 2
+    assert result["duplicates"] == 1
+    assert result["rejected"] == 1
+    assert len(result["errors"]) == 1
+    assert len(pipeline.list_leads()) == 2
+    assert all(lead["status"] == "new" for lead in pipeline.list_leads())
+
+
+def test_csv_prospect_import_deduplicates_against_existing_crm(tmp_path):
+    pipeline = BusinessPipeline(tmp_path / "crm.db", workspace=tmp_path / "workspace")
+    pipeline.add_lead("Salon A", "Nowa strona", source="manual")
+    csv_path = tmp_path / "prospects.csv"
+    csv_path.write_text("company,need\nSalon A,Inny zakres\nSalon B,Nowa strona\n", encoding="utf-8")
+    result = pipeline.import_leads_csv(csv_path)
+    assert result["created"] == 1
+    assert result["duplicates"] == 1
+
+
+def test_csv_prospect_import_enforces_file_size_headers_and_row_limit(tmp_path):
+    pipeline = BusinessPipeline(tmp_path / "crm.db", workspace=tmp_path / "workspace")
+    empty = tmp_path / "empty.csv"
+    empty.write_text("name,contact\nA,B\n", encoding="utf-8")
+    with pytest.raises(ValueError):
+        pipeline.import_leads_csv(empty)
+    too_many = tmp_path / "too-many.csv"
+    too_many.write_text("company,need\n" + "A,Need\n" * 501, encoding="utf-8")
+    with pytest.raises(ValueError):
+        pipeline.import_leads_csv(too_many)
+    too_large = tmp_path / "too-large.csv"
+    too_large.write_bytes(b"x" * (5 * 1024 * 1024 + 1))
+    with pytest.raises(ValueError):
+        pipeline.import_leads_csv(too_large)
+
+
+def test_csv_prospect_import_rejects_invalid_encoding(tmp_path):
+    pipeline = BusinessPipeline(tmp_path / "crm.db", workspace=tmp_path / "workspace")
+    path = tmp_path / "invalid.csv"
+    path.write_bytes(b"company,need\n\xff")
+    with pytest.raises(ValueError):
+        pipeline.import_leads_csv(path)

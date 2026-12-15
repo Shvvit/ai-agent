@@ -13,7 +13,7 @@ Rozbudować fundament Astry do lokalnego, użytecznego środowiska do przyjmowan
 - Wspólny lokalny serwer WSGI dla statycznego sklepu i API same-origin.
 - SQLite dla zapytań, walidacja wejścia, limity rozmiaru, ochrona Origin, throttling i brak publicznego odczytu zamówień.
 - Aplikacja desktopowa: lista zapytań, konwersja do CRM, etapy zapytania, rejestrowanie źródeł leadów, osobne widoki projektów i klientów, lokalny podgląd sklepu startowany z UI.
-- Ręczne dodawanie leadów, lokalne szkice kontaktu i ofert. Żadne wiadomości nie są wysyłane.
+- Ręczne dodawanie leadów oraz import ręcznie zebranych danych firm z ograniczonego CSV z deduplikacją, lokalne szkice kontaktu i ofert. Żadne wiadomości nie są wysyłane.
 - Generator statycznych stron w czterech motywach, kontrola HTML, manifest SHA-256 i paczka ZIP do przekazania.
 - Deterministyczna automatyzacja raportów CSV, harmonogramowana workerem, bez modelu, shella i sieci.
 - Rejestr projektów z osobnymi katalogami workspace i widok Klienci oparty na wygranych leadach CRM.
@@ -35,7 +35,7 @@ Rozbudować fundament Astry do lokalnego, użytecznego środowiska do przyjmowan
 2. Pełny zestaw testów po zakończeniu implementacji: jednostkowe, integracyjne, regresji, walidacji błędów, bezpieczeństwa i kompatybilności.
 3. CI dla wspieranych wersji Python i systemów zakończone sukcesem; Node syntax check; wheel/sdist smoke test; dependency audit.
 4. Weryfikacja statyczna i ręczna: uruchomienie lokalnego serwera, przejście formularza, zapis i odczyt zapytania w desktopie, konwersja do CRM, szkic oferty/kontaktu, wygenerowanie i kontrola paczki, uruchomienie lokalnego raportu CSV bez AI.
-5. Testy bezpieczeństwa: loopback-only bind lokalnego sklepu, port conflict, path traversal, XSS/HTML escaping, walidacja URL, rate limit, limity payloadu, brak publicznego endpointu odczytu zamówień/plików, walidacja sygnatur obrazów, limity uploadu, brak niezamierzonych połączeń zewnętrznych.
+5. Testy bezpieczeństwa: ograniczenia CSV, deduplikacja leadów, loopback-only bind lokalnego sklepu, port conflict, path traversal, XSS/HTML escaping, walidacja URL, rate limit, limity payloadu, brak publicznego endpointu odczytu zamówień/plików, walidacja sygnatur obrazów, limity uploadu, brak niezamierzonych połączeń zewnętrznych.
 6. Testy zasobów: rozmiar paczki, pamięć/CPU i zachowanie przy większej liczbie zapytań.
 7. Aktualizacja dokumentacji i raport z dowodami. Nieukończone lub niemożliwe do sprawdzenia elementy pozostają jawnie oznaczone.
 
