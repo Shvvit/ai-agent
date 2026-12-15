@@ -36,7 +36,12 @@ def _safe(value: Any, *, key: str = "", depth: int = 0, budget: list[int] | None
         for key_name, item_value in value.items():
             if processed >= 50 or budget[0] >= 1_000:
                 break
-            key_text = str(key_name)[:120]
+            if isinstance(key_name, str):
+                key_text = key_name[:120]
+            elif key_name is None or isinstance(key_name, (int, float, bool)):
+                key_text = str(key_name)[:120]
+            else:
+                key_text = f"[key:{type(key_name).__name__[:80]}]"
             result[key_text] = _safe(item_value, key=key_text, depth=depth + 1, budget=budget)
             processed += 1
         if len(value) > processed:
@@ -52,7 +57,7 @@ def _safe(value: Any, *, key: str = "", depth: int = 0, budget: list[int] | None
         if len(value) > len(items) and budget[0] < 1_000:
             items.append(f"[TRUNCATED: {len(value) - len(items)} more items]")
         return items
-    return str(value)[:2_000]
+    return f"[UNSUPPORTED: {type(value).__name__[:80]}]"
 
 
 def _canonical(value: dict[str, Any]) -> str:
