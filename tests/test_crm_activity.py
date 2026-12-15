@@ -59,3 +59,42 @@ def test_csv_import_records_lead_creation_events(tmp_path):
     events = pipeline.list_lead_events(lead["id"])
     assert [event["event_type"] for event in events] == ["lead.created"]
     assert "csv_import" in events[0]["summary"]
+
+
+def test_lead_tasks_support_deadlines_status_and_activity_history(tmp_path):
+    pipeline = BusinessPipeline(tmp_path / "astra.db", workspace=tmp_path / "workspace")
+    lead_id = pipeline.add_lead("Firma D", "Automatyzacja")
+    task_id = pipeline.add_lead_task(
+        lead_id,
+        "Przygotować wycenę",
+        "Sprawdzić wymagania i zakres.",
+        "2027-01-10T12:00:00+01:00",
+    )
+    task = pipeline.list_lead_tasks(lead_id)[0]
+    assert task["id"] == task_id
+    assert task["status"] == "open"
+    assert task["due_at"] == "2027-01-10T11:00:00+00:00"
+    assert pipeline.list_lead_tasks(lead_id, status="done") == []
+
+    pipeline.update_lead_task(task_id, "done")
+    pipeline.update_lead_task(task_id, "done")
+    assert pipeline.list_lead_tasks(lead_id, status="done")[0]["status"] == "done"
+    events = pipeline.list_lead_events(lead_id)
+    assert [event["event_type"] for event in events][-2:] == ["task.created", "task.updated"]
+
+
+def test_lead_tasks_reject_invalid_dates_statuses_and_unknown_leads(tmp_path):
+    pipeline = BusinessPipeline(tmp_path / "astra.db", workspace=tmp_path / "workspace")
+    lead_id = pipeline.add_lead("Firma E", "Strona")
+    with pytest.raises(ValueError):
+        pipeline.add_lead_task(lead_id, "Zadanie", due_at="2027-01-10T12:00:00")
+    with pytest.raises(ValueError):
+        pipeline.add_lead_task(lead_id, " " * 201)
+    with pytest.raises(ValueError):
+        pipeline.update_lead_task("missing", "done")
+    with pytest.raises(ValueError):
+        pipeline.update_lead_task("missing", "invalid")
+    with pytest.raises(KeyError):
+        pipeline.add_lead_task("missing", "Zadanie")
+    with pytest.raises(ValueError):
+        pipeline.list_lead_tasks(lead_id, status="unknown")
