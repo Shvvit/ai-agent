@@ -43,6 +43,8 @@ def valid_payload(**overrides):
         "detail": "landing",
         "style": "modern",
         "description": "Strona dla małej firmy",
+        "complexity": "standard",
+        "requirements": {"pages": "Start, Oferta", "features": "Formularz"},
         "consent": True,
     }
     data.update(overrides)
@@ -69,6 +71,8 @@ def test_order_can_be_loaded_and_linked_to_crm_once(app):
     order = app.store.get_by_id(body["id"])
     assert order["email"] == "jan@example.com"
     assert order["lead_id"] is None
+    assert order["complexity"] == "standard"
+    assert json.loads(order["requirements"]) == {"pages": "Start, Oferta", "features": "Formularz"}
     lead_id = "12345678-1234-4234-8234-123456789abc"
     assert app.store.link_lead(body["id"], lead_id) is True
     assert app.store.link_lead(body["id"], "22345678-1234-4234-8234-123456789abc") is False
@@ -147,3 +151,26 @@ def test_unknown_path_and_method_are_rejected(app):
     assert response["status"] == "405 Method Not Allowed"
     response, _ = request(app, method="GET", path="/private")
     assert response["status"] == "404 Not Found"
+
+
+
+@pytest.mark.parametrize("changes", [
+    {"complexity": "extreme"},
+    {"requirements": "not-an-object"},
+    {"requirements": {"users": "administrator"}},
+    {"requirements": {"pages": "x" * 501}},
+])
+def test_service_requirements_and_complexity_are_strictly_validated(changes):
+    payload = valid_payload()
+    payload.update(changes)
+    with pytest.raises(ValueError):
+        validate_order(payload)
+
+
+def test_service_specific_requirements_are_accepted_for_app_and_automation():
+    app_payload = valid_payload(service="app", detail="booking",
+                                requirements={"users": "Klient i administrator", "workflow": "Rezerwacja terminu"})
+    automation_payload = valid_payload(service="automation", detail="integration",
+                                        requirements={"current_tools": "Arkusz i poczta", "trigger": "Nowy formularz"})
+    assert validate_order(app_payload)["requirements"]["users"]
+    assert validate_order(automation_payload)["requirements"]["trigger"]

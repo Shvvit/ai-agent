@@ -21,6 +21,12 @@ SERVICES = {
     "automation": {"workflow", "integration", "reports", "custom"},
 }
 STYLES = {"modern", "elegant", "bold", "friendly"}
+COMPLEXITIES = {"simple", "standard", "advanced"}
+REQUIREMENT_FIELDS = {
+    "website": {"pages", "features"},
+    "app": {"users", "workflow"},
+    "automation": {"current_tools", "trigger"},
+}
 EMAIL_RE = re.compile(r"^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$")
 MAX_BODY_BYTES = 16 * 1024
 
@@ -49,12 +55,18 @@ class OrderStore:
                     description TEXT NOT NULL,
                     status TEXT NOT NULL DEFAULT 'new',
                     created_at TEXT NOT NULL,
-                    lead_id TEXT
+                    lead_id TEXT,
+                    complexity TEXT NOT NULL DEFAULT 'standard',
+                    requirements TEXT NOT NULL DEFAULT '{}'
                 )
             """)
             columns = {row["name"] for row in db.execute("PRAGMA table_info(order_requests)")}
             if "lead_id" not in columns:
                 db.execute("ALTER TABLE order_requests ADD COLUMN lead_id TEXT")
+            if "complexity" not in columns:
+                db.execute("ALTER TABLE order_requests ADD COLUMN complexity TEXT NOT NULL DEFAULT 'standard'")
+            if "requirements" not in columns:
+                db.execute("ALTER TABLE order_requests ADD COLUMN requirements TEXT NOT NULL DEFAULT '{}'")
             db.execute("CREATE INDEX IF NOT EXISTS idx_order_requests_created ON order_requests(created_at)")
             db.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_order_requests_lead ON order_requests(lead_id) WHERE lead_id IS NOT NULL")
         if os.name == "posix":
@@ -117,10 +129,11 @@ class OrderStore:
         with self._connect() as db:
             db.execute(
                 """INSERT INTO order_requests
-                   (id,name,email,service,detail,style,description,created_at)
-                   VALUES (?,?,?,?,?,?,?,?)""",
+                   (id,name,email,service,detail,style,description,created_at,complexity,requirements)
+                   VALUES (?,?,?,?,?,?,?,?,?,?)""",
                 (identifier, payload["name"], payload["email"], payload["service"],
-                 payload["detail"], payload["style"], payload["description"], created_at),
+                 payload["detail"], payload["style"], payload["description"], created_at,
+                 payload["complexity"], json.dumps(payload["requirements"], ensure_ascii=False)),
             )
         return identifier
 
@@ -161,6 +174,7 @@ def validate_order(data: Any) -> dict[str, str]:
     return {
         "name": name, "email": email, "service": service,
         "detail": detail, "style": style, "description": description,
+        "complexity": complexity, "requirements": requirements,
     }
 
 
