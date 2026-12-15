@@ -227,7 +227,7 @@ class AstraDesktop:
         view = tk.Text(window, wrap="word", bg="#20232c", fg="#f4f4f7",
                        relief="flat", padx=12, pady=10)
         view.pack(fill="both", expand=True, padx=10, pady=10)
-        view.insert("1.0", "\\n".join(lines))
+        view.insert("1.0", "\n".join(lines))
         view.configure(state="disabled")
 
     def advance_order_status(self) -> None:

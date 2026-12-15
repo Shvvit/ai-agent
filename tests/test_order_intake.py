@@ -220,11 +220,11 @@ def test_order_can_be_marked_lost_from_open_status(app):
 def _valid_png():
     import struct
     return (
-        b"\\x89PNG\\r\\n\\x1a\\n"
+        bytes.fromhex("89504e470d0a1a0a")
         + struct.pack(">I", 13) + b"IHDR"
         + struct.pack(">II", 1, 1)
-        + bytes((8, 6, 0, 0, 0)) + b"\\x00" * 4
-        + b"\\x00\\x00\\x00\\x00IEND\\xaeB\\x60\\x82"
+        + bytes((8, 6, 0, 0, 0)) + bytes(4)
+        + bytes.fromhex("0000000049454e44ae426082")
     )
 
 

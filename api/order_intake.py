@@ -36,6 +36,10 @@ EMAIL_RE = re.compile(r"^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$")
 MAX_BODY_BYTES = 16 * 1024
 MAX_REFERENCE_BYTES = 5 * 1024 * 1024
 REFERENCE_TYPES = {"image/png": "png", "image/jpeg": "jpg", "image/webp": "webp"}
+_PNG_SIGNATURE = bytes.fromhex("89504e470d0a1a0a")
+_PNG_END = bytes.fromhex("0000000049454e44ae426082")
+_JPEG_START = bytes.fromhex("ffd8ff")
+_JPEG_END = bytes.fromhex("ffd9")
 
 
 class OrderValidationError(ValueError):
@@ -167,11 +171,11 @@ class OrderStore:
         if mime not in REFERENCE_TYPES:
             raise OrderValidationError("Dozwolone są wyłącznie pliki PNG, JPEG i WebP.")
         detected = None
-        if raw.startswith(b"\\x89PNG\\r\\n\\x1a\\n") and len(raw) >= 45 and raw[12:16] == b"IHDR":
+        if raw.startswith(_PNG_SIGNATURE) and len(raw) >= 45 and raw[12:16] == b"IHDR":
             width, height = struct.unpack(">II", raw[16:24])
-            if 1 <= width <= 20000 and 1 <= height <= 20000 and raw.endswith(b"\\x00\\x00\\x00\\x00IEND\\xaeB\\x60\\x82"):
+            if 1 <= width <= 20000 and 1 <= height <= 20000 and raw.endswith(_PNG_END):
                 detected = "image/png"
-        elif raw.startswith(b"\\xff\\xd8\\xff") and raw.endswith(b"\\xff\\xd9"):
+        elif raw.startswith(_JPEG_START) and raw.endswith(_JPEG_END):
             detected = "image/jpeg"
         elif len(raw) >= 30 and raw[:4] == b"RIFF" and raw[8:12] == b"WEBP":
             if int.from_bytes(raw[4:8], "little") + 8 == len(raw):
