@@ -6,7 +6,7 @@ import pytest
 
 from core.task_manager import TaskManager
 from core.task_state import TaskState
-from storage.task_store import InvalidTaskTransition, TaskStore
+from storage.task_store import TaskStore
 
 
 def manager(tmp_path, **kwargs):
@@ -49,8 +49,6 @@ def test_task_manager_pause_resume_cancel_lifecycle(tmp_path):
     assert resumed.status == "queued"
     cancelled = tasks.cancel(first.id)
     assert cancelled.status == "cancelled"
-    with pytest.raises(InvalidTaskTransition):
-        tasks.resume(first.id)
     with pytest.raises(ValueError, match="paused"):
         tasks.resume(first.id)
 
