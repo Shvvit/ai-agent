@@ -50,7 +50,7 @@ with open(sys.argv[1], encoding="utf-8") as stream:
     release = json.load(stream)
 wheels = [
     asset for asset in release.get("assets", [])
-    if re.fullmatch(r"astra_ai-.*-py3-none-any\\.whl", asset.get("name", ""))
+    if re.fullmatch(r"astra_ai-.*-py3-none-any\.whl", asset.get("name", ""))
 ]
 checksums = [asset for asset in release.get("assets", []) if asset.get("name") == "SHA256SUMS"]
 if len(wheels) != 1 or len(checksums) != 1:
