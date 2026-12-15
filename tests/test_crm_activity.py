@@ -90,7 +90,7 @@ def test_lead_tasks_reject_invalid_dates_statuses_and_unknown_leads(tmp_path):
         pipeline.add_lead_task(lead_id, "Zadanie", due_at="2027-01-10T12:00:00")
     with pytest.raises(ValueError):
         pipeline.add_lead_task(lead_id, " " * 201)
-    with pytest.raises(ValueError):
+    with pytest.raises(KeyError):
         pipeline.update_lead_task("missing", "done")
     with pytest.raises(ValueError):
         pipeline.update_lead_task("missing", "invalid")
