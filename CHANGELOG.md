@@ -115,3 +115,5 @@
 - Added resolved local storage paths to desktop Settings and normalized CSV report paths for cross-platform output consistency.
 
 - Added explicit local storefront start/stop/open controls to desktop Settings, backed by a loopback-only server controller with lifecycle and port-conflict tests.
+
+- Added bounded CSV import for manually reviewed prospect records, CRM deduplication and explicit no-scraping/no-outreach behavior.

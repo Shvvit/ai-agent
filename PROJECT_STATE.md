@@ -194,3 +194,5 @@ Complete remote model connector with spending guard; managed computer access and
 - Stage 2 update: the desktop Settings view now displays the resolved per-user data, workspace and order-database paths. CSV automation returns workspace-relative paths in POSIX form consistently across operating systems.
 
 - Stage 2 update: the desktop Settings panel can explicitly start/stop the same-origin storefront on loopback and open it in a browser. It never binds to public/wildcard interfaces; the UI labels this as a local preview, not public hosting.
+
+- Stage 2 update: CRM can import up to 500 manually reviewed public-business records from a UTF-8 CSV (5 MiB cap), validate fields and HTTPS source URLs, skip duplicates against existing CRM and within the file, and report rejected rows. Import is local-only; it does not fetch websites, scrape contacts or send outreach.
