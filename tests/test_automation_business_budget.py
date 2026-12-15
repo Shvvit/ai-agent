@@ -208,3 +208,33 @@ def test_crm_rejects_invalid_or_unbounded_lead_values(tmp_path):
         pipeline.add_lead("x" * 201, "Need")
     with pytest.raises(TypeError):
         pipeline.update_lead("missing", "new", notes=[])
+
+
+def test_scheduler_lease_heartbeat_and_token_migration(tmp_path):
+    import sqlite3
+
+    database = tmp_path / "legacy-scheduler.db"
+    db = sqlite3.connect(database)
+    db.execute("""CREATE TABLE scheduled_jobs(
+        id TEXT PRIMARY KEY,name TEXT NOT NULL,interval_seconds INTEGER NOT NULL,
+        payload_json TEXT NOT NULL,next_run TEXT NOT NULL,enabled INTEGER NOT NULL DEFAULT 1,
+        last_error TEXT,lease_until TEXT,attempts INTEGER NOT NULL DEFAULT 0,last_started TEXT
+    )""")
+    db.commit()
+    db.close()
+    scheduler = PersistentScheduler(database, lease_seconds=30)
+    columns = {row["name"] for row in sqlite3.connect(database).execute("PRAGMA table_info(scheduled_jobs)")}
+    assert "lease_token" in columns
+    job_id = scheduler.add("long", 60, run_immediately=True)
+    observed = []
+    assert scheduler.run_due({"long": lambda _: observed.append("done")}) == 1
+    assert observed == ["done"]
+    assert scheduler.list()[0]["lease_token"] is None
+    assert scheduler.list()[0]["lease_until"] is None
+
+
+def test_scheduler_rejects_non_boolean_enable_flag(tmp_path):
+    scheduler = PersistentScheduler(tmp_path / "scheduler.db")
+    job_id = scheduler.add("job", 60)
+    with pytest.raises(TypeError):
+        scheduler.set_enabled(job_id, 1)
