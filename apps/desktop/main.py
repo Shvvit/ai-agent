@@ -143,6 +143,7 @@ class AstraDesktop:
         lead_actions.pack(fill="x", pady=(10, 0))
         ttk.Button(lead_actions, text="Dodaj lead", command=self.add_lead).pack(side="left")
         ttk.Button(lead_actions, text="Importuj CSV", command=self.import_leads_csv).pack(side="left", padx=(8, 0))
+        ttk.Button(lead_actions, text="Historia leada", command=self.show_lead_history).pack(side="left", padx=(8, 0))
         ttk.Button(lead_actions, text="Przygotuj szkic kontaktu", command=self.create_outreach_draft).pack(side="left", padx=(8, 0))
         ttk.Button(lead_actions, text="Przygotuj ofertę", command=self.create_proposal).pack(side="left", padx=(8, 0))
 
@@ -411,6 +412,48 @@ class AstraDesktop:
         except (OSError, ValueError) as exc:
             messagebox.showerror("Import CRM", f"Nie udało się zaimportować CSV: {exc}")
 
+    def show_lead_history(self) -> None:
+        selected = self.lead_list.selection()
+        if not selected:
+            messagebox.showinfo("Historia CRM", "Najpierw wybierz lead.")
+            return
+        try:
+            events = self.business.list_lead_events(selected[0], limit=200)
+            leads = self.business.list_leads()
+            lead = next((item for item in leads if item["id"] == selected[0]), None)
+            if lead is None:
+                raise KeyError(selected[0])
+            window = tk.Toplevel(self.root)
+            window.title(f"Historia CRM — {lead['company']}")
+            window.geometry("860x480")
+            view = ttk.Treeview(window, columns=("date", "event", "summary"), show="headings")
+            view.heading("date", text="Data")
+            view.heading("event", text="Zdarzenie")
+            view.heading("summary", text="Szczegóły")
+            view.column("date", width=170, stretch=False)
+            view.column("event", width=180, stretch=False)
+            view.column("summary", width=470, stretch=True)
+            view.pack(fill="both", expand=True, padx=10, pady=10)
+            labels = {
+                "lead.created": "Dodano lead",
+                "lead.updated": "Aktualizacja leada",
+                "proposal.created": "Utworzono ofertę",
+                "outreach.draft_created": "Szkic kontaktu",
+                "order.converted": "Zapytanie w CRM",
+            }
+            for event in events:
+                view.insert(
+                    "",
+                    "end",
+                    values=(
+                        event["created_at"].replace("T", " ").replace("+00:00", " UTC"),
+                        labels.get(event["event_type"], event["event_type"]),
+                        event["summary"],
+                    ),
+                )
+        except Exception as exc:
+            messagebox.showerror("Historia CRM", f"Nie udało się odczytać historii: {type(exc).__name__}: {exc}")
+
     def add_lead(self) -> None:
         company = simpledialog.askstring("Nowy lead", "Nazwa firmy:", parent=self.root)
         if company is None:
@@ -448,6 +491,7 @@ class AstraDesktop:
             return
         try:
             relative, draft = self.outreach.create_draft(selected[0], offer.strip())
+            self.business.record_lead_event(selected[0], "outreach.draft_created", "Utworzono lokalny szkic kontaktu; nie został wysłany.")
             window = tk.Toplevel(self.root)
             window.title("Szkic kontaktu — nie wysłano")
             window.geometry("720x560")
@@ -491,10 +535,11 @@ class AstraDesktop:
             if not value.is_finite() or value < 0 or value > Decimal("10000000000"):
                 raise ValueError("Cena poza zakresem.")
             price_minor = int((value * 100).quantize(Decimal("1")))
-            _, relative = self.proposals.create(
+            proposal_id, relative = self.proposals.create(
                 selected[0], title=title, scope=scope, deliverables=deliverables,
                 price_minor=price_minor,
             )
+            self.business.record_lead_event(selected[0], "proposal.created", f"Utworzono lokalny szkic oferty: {title}")
             messagebox.showinfo("Astra AI", f"Zapisano szkic oferty: {relative}\nOferta nie została wysłana.")
         except (InvalidOperation, ValueError, KeyError) as exc:
             messagebox.showerror("Astra AI", f"Nie udało się utworzyć oferty: {exc}")
