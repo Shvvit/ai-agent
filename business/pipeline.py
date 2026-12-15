@@ -139,7 +139,7 @@ class BusinessPipeline:
                 if not report["passed"]:
                     failures = "; ".join(report["failures"])
                     raise ValueError(f"Automatyczna kontrola jakości nie przeszła: {failures}")
-                selected_notes = (selected_notes or "") + "\\nAutomated QA: " + ", ".join(report["passed_checks"])
+                selected_notes = (selected_notes or "") + "\nAutomated QA: " + ", ".join(report["passed_checks"])
             db.execute("UPDATE products SET status=?,artifact_path=?,qa_notes=?,updated_at=? WHERE id=?",
                        (next_state, selected_path, selected_notes, datetime.now(timezone.utc).isoformat(), product_id))
             return next_state
