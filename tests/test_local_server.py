@@ -30,8 +30,9 @@ def test_desktop_local_server_serves_storefront_and_health_then_stops(tmp_path):
 
 
 def test_desktop_local_server_rejects_public_bind_and_invalid_ports(tmp_path):
-    with pytest.raises(ValueError):
-        LocalStorefrontServer(host="0.0.0.0", database_path=tmp_path / "orders.db")
+    for host in ("0.0.0.0", "::", "192.0.2.1"):
+        with pytest.raises(ValueError):
+            LocalStorefrontServer(host=host, database_path=tmp_path / "orders.db")
     for port in (-1, 65536, True, "8765"):
         with pytest.raises(ValueError):
             LocalStorefrontServer(port=port, database_path=tmp_path / "orders.db")
