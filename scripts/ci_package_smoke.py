@@ -35,11 +35,13 @@ def main() -> None:
             scripts = environment / "Scripts"
             astra = scripts / "astra.exe"
             worker = scripts / "astra-worker.exe"
+            api_entry = scripts / "astra-api.exe"
         else:
             python = environment / "bin" / "python"
             scripts = environment / "bin"
             astra = scripts / "astra"
             worker = scripts / "astra-worker"
+            api_entry = scripts / "astra-api"
 
         run([str(python), "-m", "pip", "install", str(wheel)], cwd=root, timeout=180)
         version = run(
@@ -50,6 +52,15 @@ def main() -> None:
             raise SystemExit("Installed distribution metadata is missing.")
 
         run([str(worker), "--help"], cwd=root)
+        if not api_entry.is_file():
+            raise SystemExit("Installed Astra API entry point is missing.")
+        assets = run(
+            [str(python), "-c",
+             "from pathlib import Path; import api.web_app; "
+             "p=Path(api.web_app.__file__).resolve().parents[1]/'apps'/'web'; "
+             "assert all((p/n).is_file() for n in ('index.html','app.js','styles.css'))"],
+            cwd=root,
+        )
         cli = run([str(astra)], cwd=root, input_text="/exit\n", timeout=30)
         if "ASTRA AI" not in cli.stdout:
             raise SystemExit("Installed CLI did not start or did not show its startup banner.")
