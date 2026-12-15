@@ -17,7 +17,7 @@ Complete remote model connector with spending guard; managed computer access and
 ## Implemented
 - Offline-first CLI, task engine, SQLite task persistence, atomic task claiming and startup crash recovery.
 - Agent conversation history is bounded to 40 messages by default, preserving complete user/assistant pairs; individual task input is capped at 256 KiB.
-- Cross-platform process manager derives the current account from OS process identity, preserves Windows domain distinctions, lists same-user processes with O(limit) top-N memory, supports direct PID lookup and permits graceful termination only after interactive confirmation, action-bound one-use approval and PID creation-time revalidation both before and after confirmation; known system processes are protected and forced kill is never used.
+- Cross-platform process manager derives the current account from OS process identity, preserves Windows domain distinctions, lists same-user processes with O(limit) heap, supports direct PID lookup and permits graceful termination only after interactive confirmation, action-bound one-use approval and PID creation-time revalidation both before and after confirmation; known system processes are protected and forced kill is never used.
 - Local project metadata and project-scoped text memory.
 - Informational append-only finance ledger and one-use action-bound approvals; pending approvals are bounded to 1,024 by default, expired entries are pruned on issuance and action labels are size/type checked.
 - Remote OpenAI-compatible HTTPS client with function calling for workspace file tools; disabled unless explicitly enabled.
@@ -35,13 +35,13 @@ Complete remote model connector with spending guard; managed computer access and
 - Linux managed Python execution uses one-use approval, bubblewrap namespaces, network isolation, read-only OS mounts, writable workspace, prlimit CPU/address-space/process/file bounds and timeout. No plain subprocess fallback.
 - Hash-chained SQLite audit log with normalized credential redaction, a strict 1,000-value traversal budget, a 64 KiB serialized-detail cap, append-only SQL guards and tamper/truncation verification.
 - SQLite online backup utility with integrity checks and atomic restore; restore refuses to replace a target when WAL/SHM/journal sidecar files are present.
-- SQLite backup/restore now builds read-only file URIs with `Path.as_uri()`, escaping reserved path characters (spaces, `?`, `#`, `%`) instead of interpolating raw filesystem paths into URI syntax.
+- SQLite backup/restore uses escaped file URIs generated from filesystem paths, including reserved URI characters.
 - Deterministic offline integration test covers worker → task engine → workspace → CRM/proposal → product lifecycle → audit → backup/restore.
 
 ## Latest verification
-- GitHub Actions run #542 passed all six OS/Python combinations (Ubuntu, Windows and macOS with Python 3.12 and 3.13), including compilation, full pytest suite and pip-audit. The tested commit was `5cf1e22ed486b774972dcf0e9e1f58f8397ed670`.
-- After that successful run, SQLite backup/restore URI handling was hardened and a regression test was added for filenames containing spaces, question marks, fragments and percent signs.
-- The backup hardening, changelog and project-state updates are committed on the shared branch; the CI run for the newest documentation/code head must complete before this newest change is considered verified.
+- GitHub Actions run #547 (run ID `49527527527`) passed all six OS/Python combinations on commit `0179dd39f00edd627543ebfda74ed1c884821754`: Ubuntu, Windows and macOS with Python 3.12 and 3.13.
+- All six jobs completed compilation, the full pytest suite and dependency vulnerability audit successfully.
+- This verifies the current branch head's CI suite; it does not replace local execution on the user's PC, browser/visual QA, production checks or the remaining Stage 1 scope review.
 - No local execution on the user's PC has been performed. CI success is not a claim that the complete product is finished.
 
 ## Important limits — Stage 1 is NOT complete
