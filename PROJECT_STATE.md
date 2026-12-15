@@ -199,3 +199,5 @@ Complete remote model connector with spending guard; managed computer access and
 
 
 - Stage 2 update: `/backup` now includes an integrity-checked SQLite snapshot of incoming orders and a separately verified ZIP of private reference uploads. The archive rejects symlinks/special files, limits files to 5 MiB each, 500 MiB total and 1,000 entries, checks ZIP CRC/path safety, publishes atomically and applies restrictive POSIX permissions. The CLI's shared order-database path import was also corrected.
+
+- Stage 2 update: the desktop-owned loopback storefront server now selects an IPv6-capable WSGI server for `::1`, matching the standalone development server. Added a conditional IPv6 health-check regression test; IPv6-unavailable runners skip it explicitly.
