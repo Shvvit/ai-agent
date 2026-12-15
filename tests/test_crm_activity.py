@@ -67,12 +67,13 @@ def test_lead_tasks_support_deadlines_status_and_activity_history(tmp_path):
     task_id = pipeline.add_lead_task(
         lead_id,
         "Przygotować wycenę",
-        "Sprawdzić wymagania i zakres.",
+        "Sprawdzić wymagania i zakres.\nDruga linia.",
         "2027-01-10T12:00:00+01:00",
     )
     task = pipeline.list_lead_tasks(lead_id)[0]
     assert task["id"] == task_id
     assert task["status"] == "open"
+    assert task["description"] == "Sprawdzić wymagania i zakres.\\nDruga linia."
     assert task["due_at"] == "2027-01-10T11:00:00+00:00"
     assert pipeline.list_lead_tasks(lead_id, status="done") == []
 
