@@ -27,3 +27,9 @@ def test_desktop_exposes_order_stage_actions():
 
 def test_desktop_exposes_order_detail_view():
     assert hasattr(AstraDesktop, "show_order_details")
+
+
+
+def test_desktop_exposes_local_csv_scheduling_controls():
+    assert hasattr(AstraDesktop, "schedule_csv_report")
+    assert hasattr(AstraDesktop, "toggle_job")

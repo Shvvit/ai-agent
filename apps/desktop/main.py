@@ -14,6 +14,7 @@ from api.order_intake import OrderStore
 from business.pipeline import BusinessPipeline
 from business.outreach import OutreachManager
 from business.proposals import ProposalManager
+from automation.scheduler import PersistentScheduler
 from core.engine import AgentEngine
 from core.health import collect_health
 
@@ -30,6 +31,7 @@ class AstraDesktop:
         self.business = BusinessPipeline()
         self.outreach = OutreachManager()
         self.proposals = ProposalManager()
+        self.scheduler = PersistentScheduler()
         self.order_store = OrderStore(os.environ.get("ASTRA_ORDER_DB", "data/orders.db"))
         self.results: queue.Queue[tuple[str, Any]] = queue.Queue(maxsize=20)
         self.busy = False
@@ -104,6 +106,15 @@ class AstraDesktop:
         tasks = ttk.Frame(self.tabs, padding=10)
         self.tabs.add(tasks, text="Zadania")
         self.task_list = self._list_view(tasks, ("status", "title", "created"), (110, 500, 180))
+
+        automations = ttk.Frame(self.tabs, padding=10)
+        self.tabs.add(automations, text="Automatyzacje")
+        self.job_list = self._list_view(automations, ("typ", "interwał", "aktywne", "następne uruchomienie", "błąd"), (130, 100, 90, 230, 250))
+        automation_actions = ttk.Frame(automations)
+        automation_actions.pack(fill="x", pady=(10, 0))
+        ttk.Button(automation_actions, text="Zaplanuj raport CSV", command=self.schedule_csv_report).pack(side="left")
+        ttk.Button(automation_actions, text="Włącz / wyłącz", command=self.toggle_job).pack(side="left", padx=(8, 0))
+        ttk.Label(automations, text="Aby harmonogram działał w tle, uruchom osobno: py -3.12 -m automation.worker").pack(anchor="w", pady=(10, 0))
 
         leads = ttk.Frame(self.tabs, padding=10)
         self.tabs.add(leads, text="CRM")
@@ -254,6 +265,45 @@ class AstraDesktop:
             messagebox.showinfo("Astra AI", "Zapytanie zamknięte lokalnie.")
         else:
             messagebox.showwarning("Astra AI", "Nie można zamknąć zapytania o tym statusie. Odśwież listę.")
+
+    def schedule_csv_report(self) -> None:
+        minutes_text = simpledialog.askstring("Raport CSV", "Co ile minut uruchamiać raport? (minimum 1)", parent=self.root)
+        if minutes_text is None:
+            return
+        source = simpledialog.askstring("Raport CSV", "Ścieżka pliku CSV wewnątrz workspace:", parent=self.root)
+        if source is None:
+            return
+        output = simpledialog.askstring("Raport CSV", "Ścieżka raportu Markdown wewnątrz workspace:", parent=self.root)
+        if output is None:
+            return
+        group_by = simpledialog.askstring("Raport CSV", "Kolumna grupowania (opcjonalnie):", parent=self.root)
+        if group_by is None:
+            group_by = ""
+        try:
+            minutes = int(minutes_text)
+            job_id = self.scheduler.add(
+                "csv_report", minutes * 60,
+                {"source_path": source.strip(), "output_path": output.strip(),
+                 "group_by": group_by.strip(), "sum_columns": []},
+            )
+            self.refresh()
+            messagebox.showinfo("Astra AI", f"Zapisano harmonogram {job_id}. Uruchom osobno astra-worker, aby wykonywać zadania.")
+        except Exception as exc:
+            messagebox.showerror("Astra AI", f"Nie udało się zaplanować raportu: {type(exc).__name__}: {exc}")
+
+    def toggle_job(self) -> None:
+        selected = self.job_list.selection()
+        if not selected:
+            messagebox.showinfo("Astra AI", "Najpierw wybierz harmonogram.")
+            return
+        try:
+            job = next((item for item in self.scheduler.list() if item["id"] == selected[0]), None)
+            if job is None:
+                raise KeyError(selected[0])
+            self.scheduler.set_enabled(selected[0], not bool(job["enabled"]))
+            self.refresh()
+        except Exception as exc:
+            messagebox.showerror("Astra AI", f"Nie udało się zmienić harmonogramu: {type(exc).__name__}: {exc}")
 
     def add_lead(self) -> None:
         company = simpledialog.askstring("Nowy lead", "Nazwa firmy:", parent=self.root)
@@ -431,11 +481,18 @@ class AstraDesktop:
             self.model_settings.configure(text=f"Aktywacja: {state}\nProvider: {config.provider}\nModel: {config.model or 'nie wybrano'}\nLimit lokalny: {budget} PLN/miesiąc")
         except Exception as exc:
             self.health_label.configure(text=f"Nie udało się odczytać stanu: {type(exc).__name__}")
-        for tree in (self.task_list, self.lead_list, self.order_list, self.product_list):
+        for tree in (self.task_list, self.job_list, self.lead_list, self.order_list, self.product_list):
             tree.delete(*tree.get_children())
         try:
             for task in self.engine.task_store.list_tasks(limit=100):
                 self.task_list.insert("", "end", values=(task.status, task.title, task.created_at))
+            for job in self.scheduler.list():
+                self.job_list.insert(
+                    "", "end", iid=job["id"],
+                    values=(job["name"], f"{int(job['interval_seconds']) // 60} min",
+                            "Tak" if job["enabled"] else "Nie", job["next_run"][:19],
+                            job.get("last_error") or "—"),
+                )
             for lead in self.business.list_leads():
                 self.lead_list.insert("", "end", iid=lead["id"], values=(lead["company"], lead["status"], lead["need"], lead.get("source", "manual")))
             for order in self.order_store.list_recent(limit=100):

@@ -182,3 +182,5 @@ Complete remote model connector with spending guard; managed computer access and
 - Stage 2 update: added a deterministic offline CSV report automation recipe, schedulable through the persistent worker. It supports bounded CSV parsing, optional grouping and numeric sums, safe workspace-only paths and atomic Markdown output; it does not require or invoke an AI model.
 
 - Stage 2 update: the persistent worker now supports the deterministic `csv_report` job. The CLI can schedule it with `/schedule-csv-report`; the worker runs it without invoking a model, shell or network connection.
+
+- Stage 2 update: the desktop app now lists persistent automation jobs, allows scheduling a CSV report and toggling a selected job. The UI explicitly instructs the operator to run the separate `astra-worker` process; scheduling alone does not execute jobs.

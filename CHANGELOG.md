@@ -103,3 +103,5 @@
 - Added a deterministic scheduled CSV reporting recipe that runs locally without AI inference, shell commands or network access.
 
 - Documented and integrated the offline CSV reporting recipe into the Stage 2 acceptance checklist.
+
+- Added desktop scheduling controls for offline CSV reports and enable/disable management of persistent jobs.
