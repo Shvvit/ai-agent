@@ -10,8 +10,8 @@ import tempfile
 import time
 import uuid
 from collections import defaultdict, deque
-from contextlib import contextmanager
 import threading
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
@@ -247,6 +247,7 @@ class OrderStore:
     def create(self, payload: dict[str, Any]) -> str:
         identifier = str(uuid.uuid4())
         created_at = datetime.now(timezone.utc).isoformat()
+        estimate = estimate_project(payload["service"], payload["detail"], payload["complexity"])
         with self._connection() as db:
             db.execute(
                 """INSERT INTO order_requests
@@ -256,8 +257,7 @@ class OrderStore:
                 (identifier, payload["name"], payload["email"], payload["service"],
                  payload["detail"], payload["style"], payload["description"], created_at,
                  payload["complexity"], json.dumps(payload["requirements"], ensure_ascii=False),
-                 estimate_project(payload["service"], payload["detail"], payload["complexity"]).min_minor,
-                 estimate_project(payload["service"], payload["detail"], payload["complexity"]).max_minor),
+                 estimate.min_minor, estimate.max_minor),
             )
         return identifier
 
@@ -319,7 +319,7 @@ def validate_order(data: Any) -> dict[str, Any]:
 
 
 class OrderIntakeApp:
-    """Minimal WSGI API for same-origin order requests; no payments or file uploads."""
+    """Same-origin order intake with private local image storage; no payment processing."""
 
     def __init__(
         self,
@@ -372,10 +372,10 @@ class OrderIntakeApp:
 
     def _check_rate_limit(self, environ, scope: str = "orders") -> bool:
         client = (environ.get("REMOTE_ADDR", "unknown")[:64] + ":" + scope)[:80]
-        if client not in self._attempts and len(self._attempts) >= 4096:
-            self._attempts.pop(next(iter(self._attempts)))
         now = self.clock()
         with self._rate_lock:
+            if client not in self._attempts and len(self._attempts) >= 4096:
+                self._attempts.pop(next(iter(self._attempts)))
             attempts = self._attempts[client]
             while attempts and now - attempts[0] >= self.window_seconds:
                 attempts.popleft()
