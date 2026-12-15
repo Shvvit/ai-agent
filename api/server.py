@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import ipaddress
 import os
 from pathlib import Path
 from wsgiref.simple_server import make_server
@@ -9,8 +10,25 @@ from api.web_app import AstraWebApp
 from core.paths import get_order_db_path
 
 
+def validate_bind_host(host: str) -> str:
+    """Reject non-loopback binds: this development server has no admin auth or TLS."""
+    if host == "localhost":
+        return host
+    try:
+        address = ipaddress.ip_address(host)
+    except ValueError as exc:
+        raise ValueError("Serwer developerski może nasłuchiwać wyłącznie na localhost lub adresie loopback.") from exc
+    if not address.is_loopback:
+        raise ValueError("Publiczny interfejs sieciowy jest zablokowany dla serwera developerskiego.")
+    return host
+
+
 def main() -> None:
     host = os.environ.get("ASTRA_API_HOST", "127.0.0.1")
+    try:
+        validate_bind_host(host)
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from exc
     port_text = os.environ.get("ASTRA_API_PORT", "8765")
     try:
         port = int(port_text)

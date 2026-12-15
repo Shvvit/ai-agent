@@ -20,7 +20,7 @@ py -3.12 -m api.server
 The same command serves the storefront and API from one origin: open `http://127.0.0.1:8765/` in a browser. Static routes are allowlisted to `index.html`, `app.js` and `styles.css`; `/api/*` is delegated to the order-intake API. The built-in WSGI server is for local development only, not public production traffic.
 
 Environment:
-- `ASTRA_API_HOST`: defaults to `127.0.0.1`; do not expose it publicly without a hardened deployment.
+- `ASTRA_API_HOST`: defaults to `127.0.0.1`; only `localhost`, `127.0.0.1` and `::1` are accepted. Public and wildcard binds are rejected because this development server has no authentication or TLS.
 - `ASTRA_API_PORT`: defaults to `8765`.
 - `ASTRA_ORDER_DB`: defaults to `<Astra user data directory>/orders.db`; an override must be an absolute path and is shared by the desktop app and local web server.
 - `ASTRA_DATA_DIR`: optional absolute per-user data directory override; contains `astra.db`, `orders.db` and `workspace/` by default.
@@ -45,14 +45,14 @@ Maximum JSON request body: 16 KiB. Maximum five order submissions and five refer
 
 The API stores name, email, selected service/style, project description, service-specific requirements, complexity and a server-calculated estimate. Do not expose it publicly until a clear privacy notice, lawful processing basis, retention/deletion policy, access-controlled admin interface, TLS reverse proxy, durable abuse protection, backup policy, monitoring and security review are in place.
 
-An optional reference image can be uploaded after order creation using `POST /api/orders/{uuid}/reference` with the raw image body and its `image/png`, `image/jpeg` or `image/webp` content type. Maximum size is 5 MiB. The server checks file signatures (and PNG dimensions), generates a random filename, stores it under `data/order_uploads/` with restrictive local permissions and records SHA-256 metadata. Files are outside the static web root and there is no public read endpoint. This is not antivirus scanning; do not expose the development server publicly. No card data or payment data is collected. Production payments remain out of scope until the owner has a compliant legal/payment arrangement.
+An optional reference image can be uploaded after order creation using `POST /api/orders/{uuid}/reference` with the raw image body and its `image/png`, `image/jpeg` or `image/webp` content type. Maximum size is 5 MiB. The server checks basic file signatures (and PNG dimensions), generates a random filename, stores it under `data/order_uploads/` with restrictive local permissions and records SHA-256 metadata. Files are outside the static web root and there is no public read endpoint. This is not antivirus scanning; do not expose the development server publicly. No card data or payment data is collected. Production payments remain out of scope until the owner has a compliant legal/payment arrangement.
 
 ## Security model and known limits
 
 - No CORS headers are emitted; browser requests are intended to be same-origin.
 - When an Origin header is present, scheme and authority must match the request host.
 - The API has no public read route for orders or attachments and no administrative route.
-- The development WSGI server is single-process and loopback-bound by default.
+- The development WSGI server is single-process and strictly loopback-only; attempts to bind a public or wildcard address are rejected.
 - SQLite data is stored locally at the configured path; operators must protect the file and backups.
 - The process-local rate limiter resets on restart and can be bypassed across multiple processes. It must be replaced or supplemented before a public multi-instance launch.
 - This module is not a substitute for production authentication, privacy/legal review, penetration testing or deployment hardening.
