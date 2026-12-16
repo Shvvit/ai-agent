@@ -1,0 +1,78 @@
+from __future__ import annotations
+
+from html.parser import HTMLParser
+from pathlib import Path
+from urllib.parse import urlparse
+
+
+SITE = Path(__file__).resolve().parents[1] / "web" / "index.html"
+
+
+class SiteAuditParser(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.ids: list[str] = []
+        self.duplicate_ids: set[str] = set()
+        self.title_text = ""
+        self.in_title = False
+        self.lang = ""
+        self.forms = 0
+        self.scripts = 0
+        self.unsafe_attributes: list[str] = []
+        self.external_assets: list[str] = []
+        self.images_without_alt = 0
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        values = dict(attrs)
+        if tag == "html":
+            self.lang = values.get("lang", "") or ""
+        if tag == "title":
+            self.in_title = True
+        if tag == "form":
+            self.forms += 1
+        if tag == "script":
+            self.scripts += 1
+        if tag == "img" and "alt" not in values:
+            self.images_without_alt += 1
+        element_id = values.get("id")
+        if element_id:
+            if element_id in self.ids:
+                self.duplicate_ids.add(element_id)
+            self.ids.append(element_id)
+        for name, value in attrs:
+            if name.lower().startswith("on"):
+                self.unsafe_attributes.append(name)
+            if name.lower() in {"src", "href"} and value:
+                parsed = urlparse(value.strip())
+                if parsed.scheme in {"javascript", "data", "vbscript"}:
+                    self.unsafe_attributes.append(f"{name}={value}")
+                if name.lower() == "src" and parsed.scheme in {"http", "https"}:
+                    self.external_assets.append(value)
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "title":
+            self.in_title = False
+
+    def handle_data(self, data: str) -> None:
+        if self.in_title:
+            self.title_text += data
+
+
+def test_public_site_is_self_contained_and_minimal() -> None:
+    html = SITE.read_text(encoding="utf-8")
+    parser = SiteAuditParser()
+    parser.feed(html)
+    parser.close()
+
+    assert parser.lang == "pl"
+    assert parser.title_text.strip()
+    assert '<meta charset="utf-8">' in html.lower()
+    assert 'name="viewport"' in html.lower()
+    assert parser.duplicate_ids == set()
+    assert parser.images_without_alt == 0
+    assert parser.forms == 0
+    assert parser.scripts == 0
+    assert parser.unsafe_attributes == []
+    assert parser.external_assets == []
+    assert "Kanał kontaktowy zostanie skonfigurowany" in html
+    assert "Skontaktuj się z nami" in html
