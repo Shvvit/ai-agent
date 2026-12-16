@@ -1,0 +1,97 @@
+name: Astra Windows installer
+
+on:
+  push:
+    branches:
+      - work/pc-first-no-model
+    paths:
+      - "apps/**"
+      - "agents/**"
+      - "api/**"
+      - "automation/**"
+      - "business/**"
+      - "config/**"
+      - "core/**"
+      - "memory/**"
+      - "models/**"
+      - "sandbox/**"
+      - "security/**"
+      - "storage/**"
+      - "tools/**"
+      - "packaging/windows/**"
+      - "scripts/build-windows-installer.ps1"
+      - "tests/**"
+      - "pyproject.toml"
+      - ".github/workflows/windows-installer.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: astra-windows-installer-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Install project and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+      - name: Compile Python modules
+        run: python -m compileall -q agents apps automation business config core memory models sandbox security storage tools
+      - name: Run full test suite
+        run: python -m pytest -q
+      - name: Validate PowerShell build script
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PWD "scripts/build-windows-installer.ps1"), [ref]$tokens, [ref]$errors) | Out-Null
+          if ($errors.Count -gt 0) { $errors | ForEach-Object { Write-Error $_ }; exit 1 }
+
+  build:
+    needs: verify
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Install application dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install .
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup --yes --no-progress
+      - name: Build installer
+        shell: pwsh
+        run: ./scripts/build-windows-installer.ps1 -Version "0.2.0"
+      - name: Smoke-test packaged executable
+        shell: pwsh
+        run: |
+          $exe = Join-Path $PWD "dist/desktop/AstraAI/AstraAI.exe"
+          if (-not (Test-Path -LiteralPath $exe)) { throw "Packaged desktop executable missing." }
+          if ((Get-Item -LiteralPath $exe).Length -lt 100000) { throw "Packaged executable is unexpectedly small." }
+          $installer = Join-Path $PWD "dist/AstraAI-Setup.exe"
+          if (-not (Test-Path -LiteralPath $installer)) { throw "Setup executable missing." }
+          Get-FileHash -LiteralPath $installer -Algorithm SHA256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AstraAI-Windows-Setup-${{ github.sha }}
+          path: |
+            dist/AstraAI-Setup.exe
+            dist/AstraAI-Setup.exe.sha256
+          if-no-files-found: error
+          retention-days: 14
