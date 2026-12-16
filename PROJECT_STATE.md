@@ -242,3 +242,7 @@ Complete remote model connector with spending guard; managed computer access and
 - Added regression tests for installer configuration and offline-by-default model behavior.
 - Implementation commits: see branch history beginning with `0dd524ed5bd993c82b214d5d9c27f85f9684b5f6`; subsequent fixes include `fddd0e2ee82854fe559423fff7fb13db59e838c7` and `b661480c3a1e83df98b1a99e032fec7cff9d4d38`.
 - Important: the Windows workflow must complete successfully before an EXE is considered build-verified. No installer binary has yet been downloaded, installed, or tested on the user's PC.
+
+
+## Windows installer path correction — 2026-12-16
+- GitHub Actions confirmed the full test job passed, but the Windows packaging job failed before PyInstaller analysis: `SPECPATH` is the directory containing the spec file, so `parents[2]` resolved one directory above the repository. Corrected the repository-root calculation to `parents[1]` in the spec and its regression test. The installer remains unverified until a subsequent Windows build creates and smoke-tests `AstraAI-Setup.exe`.
