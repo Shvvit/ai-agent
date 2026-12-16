@@ -31,7 +31,7 @@ permissions:
 # A newer commit supersedes an older installer build. This prevents a stale
 # run from occupying the packaging slot after a fix has already been pushed.
 concurrency:
-  group: astra-windows-installer-\${{ github.ref }}
+  group: astra-windows-installer-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -123,7 +123,7 @@ jobs:
           Remove-Item -LiteralPath $marker -Force
       - uses: actions/upload-artifact@v4
         with:
-          name: AstraAI-Windows-Setup-\${{ github.sha }}
+          name: AstraAI-Windows-Setup-${{ github.sha }}
           path: |
             dist/AstraAI-Setup.exe
             dist/AstraAI-Setup.exe.sha256
