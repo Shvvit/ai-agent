@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import os
 from decimal import Decimal, InvalidOperation
+from datetime import datetime, timezone
 import queue
 import threading
 import tkinter as tk
@@ -26,6 +27,7 @@ from tools.tool_executor import ToolExecutor
 from storage.task_store import TaskStore
 from security.audit import AuditLog
 from business.projects import ProjectStore
+from business.treasury import TreasuryStore
 
 
 class AstraDesktop:
@@ -47,6 +49,7 @@ class AstraDesktop:
         self.scheduler = PersistentScheduler(database)
         self.order_store = OrderStore(get_order_db_path())
         self.project_store = ProjectStore(database, workspace=self.workspace_dir)
+        self.treasury = TreasuryStore(database)
         self.storefront_server = LocalStorefrontServer(database_path=get_order_db_path())
         self.results: queue.Queue[tuple[str, Any]] = queue.Queue(maxsize=20)
         self.busy = False
@@ -163,6 +166,21 @@ class AstraDesktop:
         ttk.Button(order_actions, text="Przenieś do CRM", command=self.convert_order_to_lead).pack(side="left", padx=(8, 0))
         ttk.Button(order_actions, text="Przesuń etap", command=self.advance_order_status).pack(side="left", padx=(8, 0))
         ttk.Button(order_actions, text="Oznacz jako utracone", command=self.mark_order_lost).pack(side="left", padx=(8, 0))
+
+        treasury = ttk.Frame(self.tabs, padding=14)
+        self.tabs.add(treasury, text="Skarbonka")
+        self.treasury_summary = ttk.Label(treasury, text="", justify="left")
+        self.treasury_summary.pack(anchor="w", pady=(0, 12))
+        self.treasury_allocations = self._list_view(
+            treasury, ("miesiąc", "zysk netto", "właściciel", "rezerwa", "rozwój", "operacje"),
+            (110, 120, 120, 110, 110, 110),
+        )
+        treasury_actions = ttk.Frame(treasury)
+        treasury_actions.pack(fill="x", pady=(10, 0))
+        ttk.Button(treasury_actions, text="Podgląd podziału", command=self.preview_treasury).pack(side="left")
+        ttk.Button(treasury_actions, text="Zmień procenty", command=self.edit_treasury_split).pack(side="left", padx=(8, 0))
+        ttk.Button(treasury_actions, text="Zapisz rozliczenie miesiąca", command=self.allocate_treasury).pack(side="left", padx=(8, 0))
+        ttk.Label(treasury, text="Podział dotyczy zapisanego zysku netto. To lokalny zapis księgowy — Astra nie wykonuje przelewów ani wypłat.").pack(anchor="w", pady=(10, 0))
 
         products = ttk.Frame(self.tabs, padding=10)
         self.tabs.add(products, text="Produkty")
@@ -764,8 +782,80 @@ class AstraDesktop:
                 self.order_list.insert("", "end", iid=order["id"], values=(order["name"], service, order["style"], f"{int(order.get('estimate_min_minor', 0)) // 100}–{int(order.get('estimate_max_minor', 0)) // 100} zł", "Tak" if order.get("attachment_mime") else "—", order["status"], order["created_at"][:19]))
             for product in self.business.list_products():
                 self.product_list.insert("", "end", values=(product["status"], product["title"], product["artifact_path"] or "—"))
+            self.refresh_treasury()
         except Exception as exc:
             self._write("System", f"Odświeżenie danych nie powiodło się: {type(exc).__name__}: {exc}")
+
+    def _current_finance_month(self) -> str:
+        return datetime.now(timezone.utc).strftime("%Y-%m")
+
+    def refresh_treasury(self) -> None:
+        preview = self.treasury.preview(self._current_finance_month(), "PLN")
+        split, shares = preview["split_bps"], preview["shares_minor"]
+        fmt = lambda amount: f"{int(amount) / 100:.2f} zł"
+        self.treasury_summary.configure(text=(
+            f"Zysk netto zapisany w tym miesiącu: {fmt(preview['net_profit_minor'])}\n"
+            f"Podział: właściciel {split['owner'] / 100:.0f}% ({fmt(shares['owner'])}) • "
+            f"rezerwa {split['reserve'] / 100:.0f}% ({fmt(shares['reserve'])}) • "
+            f"rozwój {split['growth'] / 100:.0f}% ({fmt(shares['growth'])}) • "
+            f"operacje {split['operations'] / 100:.0f}% ({fmt(shares['operations'])})\n"
+            f"Status: {'miesiąc już rozliczony' if preview['already_allocated'] else 'podgląd — bez zapisu'}"
+        ))
+        self.treasury_allocations.delete(*self.treasury_allocations.get_children())
+        for item in self.treasury.list_allocations(limit=24):
+            self.treasury_allocations.insert("", "end", values=(
+                item.month, fmt(item.net_profit_minor), fmt(item.shares_minor["owner"]),
+                fmt(item.shares_minor["reserve"]), fmt(item.shares_minor["growth"]),
+                fmt(item.shares_minor["operations"]),
+            ))
+
+    def preview_treasury(self) -> None:
+        try:
+            self.refresh_treasury()
+            messagebox.showinfo("Skarbonka Astry", "Odświeżono podgląd. Nie zapisano rozliczenia i nie wykonano przelewu.")
+        except Exception as exc:
+            messagebox.showerror("Skarbonka Astry", f"Nie udało się obliczyć podziału: {type(exc).__name__}: {exc}")
+
+    def edit_treasury_split(self) -> None:
+        current = self.treasury.get_split("PLN")
+        default = ",".join(str(current[key] // 100) for key in ("owner", "reserve", "growth", "operations"))
+        answer = simpledialog.askstring(
+            "Podział zysku",
+            "Podaj udziały procentowe: właściciel,rezerwa,rozwój,operacje. Suma musi wynosić 100.\nPrzykład: 60,15,15,10",
+            initialvalue=default, parent=self.root,
+        )
+        if answer is None:
+            return
+        try:
+            parts = [int(value.strip()) for value in answer.split(",")]
+            if len(parts) != 4:
+                raise ValueError("Podaj dokładnie cztery liczby.")
+            split = dict(zip(("owner", "reserve", "growth", "operations"), (value * 100 for value in parts)))
+            self.treasury.set_split(split, "PLN")
+            self.refresh_treasury()
+            messagebox.showinfo("Skarbonka Astry", "Zapisano nowy podział. Wcześniejsze rozliczenia pozostają niezmienione.")
+        except (ValueError, TypeError) as exc:
+            messagebox.showerror("Skarbonka Astry", f"Nieprawidłowy podział: {exc}")
+
+    def allocate_treasury(self) -> None:
+        month = self._current_finance_month()
+        try:
+            preview = self.treasury.preview(month, "PLN")
+            if preview["already_allocated"]:
+                raise ValueError("Ten miesiąc został już rozliczony.")
+            if int(preview["net_profit_minor"]) <= 0:
+                raise ValueError("Brak dodatniego zysku netto do podziału.")
+            if not messagebox.askyesno(
+                "Zapisz rozliczenie",
+                f"Zapisać niezmienny podział zysku netto {int(preview['net_profit_minor']) / 100:.2f} zł za {month}?\n"
+                "To wyłącznie zapis księgowy. Nie wykona przelewów ani wypłat.",
+            ):
+                return
+            self.treasury.allocate(month, "PLN")
+            self.refresh_treasury()
+            messagebox.showinfo("Skarbonka Astry", "Zapisano rozliczenie miesiąca. Nie wykonano żadnych transakcji.")
+        except Exception as exc:
+            messagebox.showerror("Skarbonka Astry", f"Nie można zapisać rozliczenia: {type(exc).__name__}: {exc}")
 
     def close(self) -> None:
         if self.busy and not messagebox.askyesno("Astra AI", "Zadanie jest w toku. Zamknąć okno?"):

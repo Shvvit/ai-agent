@@ -17,7 +17,7 @@ DEFAULT_SPLIT_BPS = {
     "operations": 1000,
 }
 _BUCKETS = ("owner", "reserve", "growth", "operations")
-_MONTH_RE = re.compile(r"^\\d{4}-(0[1-9]|1[0-2])$")
+_MONTH_RE = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
 
 
 @dataclass(frozen=True)
