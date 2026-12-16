@@ -224,3 +224,11 @@ Complete remote model connector with spending guard; managed computer access and
 - The CI workflow results verify the automated matrix only. They do not prove interactive desktop usability, browser visual quality or correct installation/runtime on the user's physical PC.
 - Stage 2 remains pending final operator acceptance on the user's PC: install using the documented Windows installer, launch Astra Desktop, start the local storefront, submit a test request, confirm it appears in Desktop, convert it to a CRM lead, create a proposal draft, generate and inspect a static-site delivery ZIP, run a CSV report through the worker, and verify backup/restore using disposable test data.
 - No production deployment, public hosting, real payments, external outreach or model/API activation has been performed. Do not mark Stage 2 complete until the user-PC acceptance checklist is executed and its result recorded.
+
+## Public website foundation — 2026-12-16
+- Added an isolated, dependency-free Polish marketing website in `web/index.html`; it is static-only and does not expose the desktop agent, local storefront API, CRM, filesystem tools, scheduler, model connector, secrets or customer data.
+- Added `web/README.md` with local preview and Render Free Static Site configuration: Root Directory `web`, empty Build Command, Publish Directory `.`.
+- Added `tests/test_public_site.py` regression checks for Polish document metadata, unique IDs, no forms/scripts, no inline event handlers, no unsafe URL schemes and no external network assets.
+- The page currently contains no working contact channel, form, analytics, cookies, payment flow or personal-data collection. Business contact details and legally required disclosures must be configured before real customer enquiries are accepted.
+- Deployment has NOT been performed. Use Render **New → Static Site**, not Web Service. Do not deploy the existing Python agent as a public web service. No paid resources were selected or purchased.
+- Automated regression test is added to the existing pytest suite but has not yet been executed by CI on this commit. No browser visual test or local PC test has been performed; this work is not marked complete until CI and manual review pass.
