@@ -154,3 +154,8 @@
 - Added a reproducible PowerShell build script with Python version checks and SHA-256 output.
 - Added a Windows Actions workflow that runs the full test suite before packaging and uploads the setup executable as a short-lived artifact.
 - Added regression checks for installer configuration; actual Windows packaging and PC installation remain pending CI and user acceptance.
+
+
+## 2026-12-16 — Windows installer path fix
+- Corrected the PyInstaller spec root calculation: `SPECPATH` points to the spec directory, so the repository root is `parents[1]`, not `parents[2]`.
+- Updated the regression test and documented the previous CI failure. A successful build and executable smoke test are still required before an installer can be distributed.
