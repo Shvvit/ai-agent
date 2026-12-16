@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — public website foundation (2026-12-16)
+
+- Added an isolated, dependency-free Polish marketing site under `web/`, designed for free static hosting. It does not expose the Astra desktop app or local-only backend.
+- Added Render Free Static Site deployment instructions: root directory `web`, no build command, publish directory `.`.
+- Added pytest regression checks for document metadata, duplicate IDs, absence of forms/scripts/inline handlers, unsafe URL schemes and external asset dependencies.
+- Contact channel remains an explicit pre-launch placeholder; no customer data is collected. Public deployment and production sales are not yet enabled.
+
 ## Unreleased — integrated Stage 1 development
 
 - Split macOS compatibility checks into an independent workflow after run #579 showed Ubuntu/Windows completing while both macOS jobs remained queued for over an hour. The primary CI gate now runs Ubuntu/Windows without being held by macOS runner allocation; macOS retains the full Python 3.12/3.13 compile, pytest, package smoke and dependency audit checks in a separate workflow. This isolates queue delays but does not guarantee macOS runner availability.
