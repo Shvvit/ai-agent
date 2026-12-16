@@ -135,3 +135,8 @@
 - Hardened task text and status validation and added regression tests for invalid types, control characters, deadlines and transitions.
 
 - Added a resource smoke test that submits 100 valid storefront requests from distinct loopback clients, verifies all records are persisted, and bounds elapsed time and traced Python allocations; the delivery ZIP is also size-checked.
+
+## 2026-12-16 — Stage 2 CI verification
+- Confirmed the final automated CI matrix on commit `d6ceb71236d17323f6414f82093ebc83cb8edaf0`: Ubuntu, Windows and macOS with Python 3.12 and 3.13 all passed (6/6 jobs).
+- Confirmed package build/install smoke tests and dependency audits passed in all six jobs.
+- Recorded the remaining manual acceptance gate: installation and end-to-end desktop/storefront/CRM/product/worker/backup-restore checks on the user's PC. Stage 2 is not marked complete until this is performed and documented.
