@@ -271,3 +271,5 @@ Complete remote model connector with spending guard; managed computer access and
 - Stage 2 physical-PC acceptance checklist remains unconfirmed. This is recorded as a separate operator acceptance item; no false claim of local installation or browser testing is made.
 - First Stage 3 implementation slice: added `business.treasury.TreasuryStore`, an editable default profit split of owner 60%, reserve 15%, growth/server 15%, operations 10%, monthly net-profit preview, one-time immutable allocation snapshots and exact grosz rounding. Allocations use only recorded ledger income minus recorded expenses. No bank transfer or automatic payment is possible.
 - Treasury regression tests and `docs/TREASURY.md` added. This is not completion of Stage 3; full agent orchestration, safe execution, autonomous operations, desktop integration and full stage verification remain in scope.
+
+- Extended the treasury module with manual income/expense entry in Desktop and CLI, monthly preview, editable percentage configuration and explicit typed confirmation before saving an allocation snapshot. Financial entries and allocations are audit logged. No bank transfer capability was added.

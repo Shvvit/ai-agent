@@ -2,6 +2,8 @@
 
 ## Unreleased — Stage 3 foundation: treasury and profit allocation
 
+- Added manual income/expense entry in Desktop and CLI, plus explicit CLI commands to preview, edit and confirm a monthly profit allocation. Financial events are audit logged; no transfers are made.
+
 - Added a persistent local treasury planner with editable owner/reserve/growth/operations percentages; initial default is 60/15/15/10.
 - Monthly allocations are calculated from recorded net income after recorded expenses, use integer grosz and largest-remainder rounding, and preserve immutable one-time monthly snapshots.
 - Added validation, duplicate-allocation protection, currency/month scoping and regression tests. The treasury records plans only and never moves money.

@@ -28,6 +28,7 @@ from storage.task_store import TaskStore
 from security.audit import AuditLog
 from business.projects import ProjectStore
 from business.treasury import TreasuryStore
+from storage.finance_store import FinanceStore
 
 
 class AstraDesktop:
@@ -50,6 +51,7 @@ class AstraDesktop:
         self.order_store = OrderStore(get_order_db_path())
         self.project_store = ProjectStore(database, workspace=self.workspace_dir)
         self.treasury = TreasuryStore(database)
+        self.finance = FinanceStore(database)
         self.storefront_server = LocalStorefrontServer(database_path=get_order_db_path())
         self.results: queue.Queue[tuple[str, Any]] = queue.Queue(maxsize=20)
         self.busy = False
@@ -177,6 +179,8 @@ class AstraDesktop:
         )
         treasury_actions = ttk.Frame(treasury)
         treasury_actions.pack(fill="x", pady=(10, 0))
+        ttk.Button(treasury_actions, text="Dodaj przychód", command=lambda: self.add_finance_entry("income")).pack(side="left")
+        ttk.Button(treasury_actions, text="Dodaj koszt", command=lambda: self.add_finance_entry("expense")).pack(side="left", padx=(8, 0))
         ttk.Button(treasury_actions, text="Podgląd podziału", command=self.preview_treasury).pack(side="left")
         ttk.Button(treasury_actions, text="Zmień procenty", command=self.edit_treasury_split).pack(side="left", padx=(8, 0))
         ttk.Button(treasury_actions, text="Zapisz rozliczenie miesiąca", command=self.allocate_treasury).pack(side="left", padx=(8, 0))
@@ -808,6 +812,22 @@ class AstraDesktop:
                 fmt(item.shares_minor["reserve"]), fmt(item.shares_minor["growth"]),
                 fmt(item.shares_minor["operations"]),
             ))
+
+    def add_finance_entry(self, kind: str) -> None:
+        label = "przychód" if kind == "income" else "koszt"
+        amount = simpledialog.askstring("Skarbonka Astry", f"Kwota {label} w PLN:", parent=self.root)
+        if amount is None:
+            return
+        category = simpledialog.askstring("Skarbonka Astry", "Kategoria (np. zlecenie, hosting, podatek):", parent=self.root)
+        if category is None:
+            return
+        description = simpledialog.askstring("Skarbonka Astry", "Opis (opcjonalnie):", parent=self.root) or ""
+        try:
+            self.finance.add_entry(kind, amount, "PLN", category, description)
+            self.refresh_treasury()
+            messagebox.showinfo("Skarbonka Astry", f"Zapisano {label} w lokalnym rejestrze. Nie wykonano transakcji.")
+        except (ValueError, TypeError) as exc:
+            messagebox.showerror("Skarbonka Astry", f"Nieprawidłowy wpis: {exc}")
 
     def preview_treasury(self) -> None:
         try:

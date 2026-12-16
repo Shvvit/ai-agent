@@ -36,3 +36,7 @@
 - Audit integrity can be checked with `/audit`.
 - Audit hash chains are tamper-evident, not tamper-proof against an administrator with full database access.
 - Scheduled job delivery is at-least-once. Handler side effects must be idempotent.
+
+## Treasury
+- FinanceStore records manually entered income and expenses in an append-only local ledger.
+- TreasuryStore previews net monthly profit and snapshots an editable allocation (default 60/15/15/10). Allocation is explicit, one-time per month and rounded in integer grosz. Desktop and CLI expose the planner; all actions are local accounting records only and never transfer funds.

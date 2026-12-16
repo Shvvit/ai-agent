@@ -13,6 +13,8 @@ from core.logging_config import configure_logging
 from automation.scheduler import PersistentScheduler
 from business.pipeline import BusinessPipeline
 from business.proposals import ProposalManager
+from business.treasury import TreasuryStore
+from storage.finance_store import FinanceStore
 from models.budget import BudgetLedger
 from security.audit import AuditLog
 from security.approval import ApprovalManager
@@ -49,6 +51,8 @@ def main() -> None:
     scheduler = PersistentScheduler(database)
     business = BusinessPipeline(database, workspace=workspace)
     proposals = ProposalManager(database, workspace=workspace)
+    finance = FinanceStore(database)
+    treasury = TreasuryStore(database)
     budget = BudgetLedger(database, monthly_limit_pln=os.getenv("AI_MONTHLY_BUDGET_PLN", "30"))
     approvals = ApprovalManager()
     managed_executor = ManagedExecutor(workspace, approval_check=approvals.consume)
@@ -78,6 +82,9 @@ def main() -> None:
             print("/run-python <plik.py> — wykonanie wyłącznie po potwierdzeniu, w sandboxie Linux")
             print("/proposal-new <lead_id> | <tytuł> | <zakres> | <rezultaty> | <cena_grosze> | <waluta>")
             print("/proposals")
+            print("/finance-add income|expense | kwota_PLN | kategoria | opis")
+            print("/treasury — podgląd miesięcznego zysku i podziału; /treasury-split właściciel,rezerwa,rozwój,operacje (procenty)")
+            print("/treasury-allocate — zapisuje jednorazowy podział miesiąca po wpisaniu ALLOCATE")
             print("/clear /exit")
         elif command == "/status":
             _print_status()
@@ -110,6 +117,55 @@ def main() -> None:
         elif command == "/tasks":
             for item in engine.task_store.list_tasks(limit=10):
                 print(f"{item.status.upper()} | {item.title}")
+        elif command.startswith("/finance-add "):
+            try:
+                parts = task[len("/finance-add "):].split("|", 3)
+                if len(parts) != 4:
+                    raise ValueError("Użyj: /finance-add income|expense | kwota | kategoria | opis")
+                kind, amount, category, description = (part.strip() for part in parts)
+                entry = finance.add_entry(kind, amount, "PLN", category, description)
+                audit.append("finance.entry_recorded", details={"entry_id": entry.id, "kind": entry.kind, "amount_minor": entry.amount_minor, "currency": entry.currency, "category": entry.category})
+                print(f"Zapisano {entry.kind}: {entry.amount_minor / 100:.2f} PLN. To wpis księgowy, nie przelew.")
+            except (ValueError, TypeError) as exc:
+                print(f"Nieprawidłowy wpis finansowy: {exc}")
+        elif command == "/treasury":
+            try:
+                month = datetime.now(timezone.utc).strftime("%Y-%m")
+                preview = treasury.preview(month, "PLN")
+                split, shares = preview["split_bps"], preview["shares_minor"]
+                print(f"Zysk netto {month}: {preview['net_profit_minor'] / 100:.2f} PLN")
+                for key, label in (("owner", "Właściciel"), ("reserve", "Rezerwa"), ("growth", "Rozwój/serwer"), ("operations", "Operacje")):
+                    print(f"{label}: {split[key] / 100:.0f}% — {shares[key] / 100:.2f} PLN")
+                print("Status: już rozliczono" if preview["already_allocated"] else "Podgląd — bez zapisu.")
+                for item in treasury.list_allocations(limit=12):
+                    print(f"Historia {item.month}: {item.net_profit_minor / 100:.2f} PLN")
+            except Exception as exc:
+                print(f"Nie można odczytać skarbonki: {type(exc).__name__}: {exc}")
+        elif command.startswith("/treasury-split "):
+            try:
+                parts = [int(value.strip()) for value in task[len("/treasury-split "):].split(",")]
+                if len(parts) != 4:
+                    raise ValueError("Podaj cztery udziały procentowe.")
+                split = dict(zip(("owner", "reserve", "growth", "operations"), (value * 100 for value in parts)))
+                treasury.set_split(split, "PLN")
+                print("Zapisano podział. Suma musi wynosić 100%; historyczne rozliczenia nie zmieniają się.")
+            except (ValueError, TypeError) as exc:
+                print(f"Nieprawidłowy podział: {exc}")
+        elif command == "/treasury-allocate":
+            try:
+                month = datetime.now(timezone.utc).strftime("%Y-%m")
+                preview = treasury.preview(month, "PLN")
+                if preview["already_allocated"] or int(preview["net_profit_minor"]) <= 0:
+                    raise ValueError("Brak dodatniego zysku do podziału albo miesiąc już rozliczono.")
+                confirmation = input(f"Zapisać podział {preview['net_profit_minor'] / 100:.2f} PLN za {month}? Wpisz ALLOCATE: ")
+                if confirmation != "ALLOCATE":
+                    print("Anulowano. Nie zapisano rozliczenia.")
+                    continue
+                allocation = treasury.allocate(month, "PLN")
+                audit.append("finance.profit_allocated", details={"month": month, "currency": "PLN", "net_profit_minor": allocation.net_profit_minor, "shares_minor": dict(allocation.shares_minor)})
+                print("Zapisano rozliczenie księgowe. Nie wykonano przelewów ani wypłat.")
+            except Exception as exc:
+                print(f"Nie można rozliczyć zysku: {type(exc).__name__}: {exc}")
         elif command == "/budget":
             print(budget.status())
         elif command == "/audit":
