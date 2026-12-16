@@ -71,3 +71,7 @@ python -m pip install .
 ./scripts/build-windows-installer.ps1 -Version 0.2.0
 ```
 Wynik: `dist/AstraAI-Setup.exe` oraz plik SHA-256. GitHub Actions buduje ten sam artefakt po przejściu pełnego zestawu testów i udostępnia go jako artefakt workflow przez 14 dni. To nie jest GitHub Release i nie publikuje instalatora publicznie.
+
+
+### Build status note — 2026-12-16
+The first automated packaging attempt exposed an incorrect `SPECPATH` parent calculation. The spec now resolves the repository root from `Path(SPECPATH).resolve().parents[1]`. Do not treat the installer as available until the Windows workflow succeeds and uploads the smoke-tested setup executable.
