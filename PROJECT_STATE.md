@@ -214,3 +214,13 @@ Complete remote model connector with spending guard; managed computer access and
 - Stage 2 update: CRM lead tasks are persisted per lead, support optional timezone-aware ISO 8601 deadlines normalized to UTC, bounded descriptions and open/done/cancelled states. Desktop and CLI can create/list/update tasks; task changes append activity events. Validation and regression coverage include malformed status types, control characters, naive timestamps and missing leads.
 
 - Stage 2 update: added a resource regression smoke test for 100 valid storefront requests from distinct loopback clients, with persistence verification, a 20-second CI bound and a 64 MiB tracemalloc allocation bound; delivery-package size is checked against 2 MiB. These are broad regression guards, not production capacity claims.
+
+
+## Stage 2 final CI verification update — 2026-12-16
+- Verified the latest branch head `d6ceb71236d17323f6414f82093ebc83cb8edaf0` against both final GitHub Actions workflows.
+- Main Astra tests run `49672553894` completed successfully: Ubuntu Python 3.12/3.13 and Windows Python 3.12/3.13 (4/4 jobs).
+- macOS compatibility run `49672554090` completed successfully: macOS Python 3.12 and 3.13 (2/2 jobs). The previously queued macOS Python 3.13 job is no longer pending.
+- All six supported OS/Python jobs completed compilation, test suite, package build/install smoke test and dependency audit successfully. Platform-specific installer syntax checks also passed where applicable; non-applicable checks were skipped by workflow conditions.
+- The CI workflow results verify the automated matrix only. They do not prove interactive desktop usability, browser visual quality or correct installation/runtime on the user's physical PC.
+- Stage 2 remains pending final operator acceptance on the user's PC: install using the documented Windows installer, launch Astra Desktop, start the local storefront, submit a test request, confirm it appears in Desktop, convert it to a CRM lead, create a proposal draft, generate and inspect a static-site delivery ZIP, run a CSV report through the worker, and verify backup/restore using disposable test data.
+- No production deployment, public hosting, real payments, external outreach or model/API activation has been performed. Do not mark Stage 2 complete until the user-PC acceptance checklist is executed and its result recorded.
