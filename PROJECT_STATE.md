@@ -279,3 +279,5 @@ Complete remote model connector with spending guard; managed computer access and
 - CI for desktop background-worker addition exposed one failing new CSV-worker test: the fixture encoded literal backslash-n sequences instead of newline characters. Corrected the fixture to join rows with actual LF characters. The failed run is not counted as a pass; the corrected head requires a fresh full CI rerun.
 
 - Added safe agent workspace tools: bounded one-level file listing; read/write denial for common secrets, private keys, credentials, SQLite/database files and sensitive credential directories (safe `.env.example` templates remain allowed); syntax-only Python validation; deterministic static HTML QA. Expanded BaseAgent's registered function tools and added regression tests. No shell, browser networking or arbitrary code execution was enabled.
+
+- The first CI run for expanded agent tools found a test-fixture issue: the static HTML QA correctly rejected a minimal page with no navigation/CTA links. Updated the positive fixture to include a safe same-page CTA; the production QA rule remains unchanged. The failing run is not counted as a pass; rerun required.

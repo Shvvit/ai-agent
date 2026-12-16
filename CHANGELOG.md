@@ -2,6 +2,8 @@
 
 ## Unreleased — Stage 3: safer and more capable workspace tools
 
+- Adjusted the positive static-HTML QA test fixture to include a safe CTA link required by the existing quality gate; no production validation rule was weakened.
+
 - Added bounded workspace directory listing that omits secret files, private key material, local databases, sensitive credential directories and symlinks.
 - Restricted agent file reads/writes from common secret and database paths while allowing inert .env.example/.env.sample/.env.template files.
 - Expanded the single-model agent's tool set with directory listing, Python syntax-only validation and deterministic static-HTML QA; no shell or arbitrary code execution was exposed.

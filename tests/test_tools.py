@@ -159,7 +159,7 @@ def test_tool_executor_exposes_safe_inspection_tools(tmp_path):
     assert syntax["passed"] is True
     files.write_file(
         "index.html",
-        "<!doctype html><html lang='pl'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Test</title></head><body><main><h1>Test</h1></main></body></html>",
+        "<!doctype html><html lang='pl'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Test</title></head><body><main><h1>Test</h1><a href='#contact'>Contact</a><section id='contact'>Contact</section></main></body></html>",
     )
     html_result = json.loads(executor.execute("validate_static_html", {"path": "index.html"}))
     assert html_result["passed"] is True
