@@ -76,6 +76,8 @@ class AgentEngine:
         plan = Planner(self.agent).create_plan(task)
         answer = self.agent.run(
             "Wykonaj zadanie za pomocą dostępnych narzędzi. "
+            "Przeglądaj workspace przez list_files/read_file. "
+            "Dla Python użyj validate_python_syntax, a dla statycznego HTML validate_static_html. "
             "Jeśli tworzysz kod, zapisz go w workspace i sprawdź składnię bez uruchamiania. "
             "Nie uruchamiaj kodu bez jawnej zgody i izolowanego executora. "
             "Nie twierdź, że coś działa, dopóki tego nie sprawdzisz.\n\n"
@@ -98,6 +100,34 @@ class AgentEngine:
         file_result = self.verifier.file_exists(relative_path)
         if not file_result.success:
             return TaskResult(task, plan, answer, False, file_result.message)
+
+        if relative_path.lower().endswith((".html", ".htm")):
+            html_result = self.verifier.static_html(relative_path)
+            if html_result.success:
+                return TaskResult(task, plan, answer, True, html_result.message)
+            file_manager = self.agent.tools.files
+            last_message = html_result.message
+            for attempt in range(self.max_repair_attempts):
+                current_html = file_manager.read_file(relative_path)
+                if len(current_html.encode("utf-8")) > 120_000:
+                    last_message = "HTML przekracza bezpieczny limit 120 KB dla automatycznej poprawki; wymagana jest ręczna kontrola."
+                    break
+                answer = self.agent.run(
+                    "Popraw statyczny HTML tak, aby przeszedł kontrolę jakości. "
+                    "Zapisz poprawiony plik pod tą samą ścieżką i użyj validate_static_html. "
+                    "Nie dodawaj skryptów, zewnętrznych zasobów ani niebezpiecznych URL.\n\n"
+                    f"PLIK: {relative_path}\nKOD:\n{current_html}"
+                    f"\n\nWYNIK KONTROLI:\n{last_message}"
+                )
+                html_result = self.verifier.static_html(relative_path)
+                if html_result.success:
+                    return TaskResult(task, plan, answer, True, html_result.message, attempts=attempt + 1)
+                last_message = html_result.message
+            return TaskResult(
+                task, plan, answer, False,
+                f"Statyczny HTML nie przeszedł kontroli po {self.max_repair_attempts} próbach: {last_message}",
+                attempts=self.max_repair_attempts,
+            )
 
         if relative_path.endswith(".py"):
             file_manager = self.agent.tools.files

@@ -3,6 +3,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
+from business.quality import inspect_static_html
+from tools.path_security import resolve_workspace_path
+
 
 @dataclass
 class VerificationResult:
@@ -23,6 +26,19 @@ class Verifier:
         if not path.is_file():
             return VerificationResult(False, f"Plik nie istnieje: {relative_path}")
         return VerificationResult(True, f"Potwierdzono istnienie pliku: {relative_path}")
+
+    def static_html(self, relative_path: str) -> VerificationResult:
+        """Validate an HTML deliverable using the deterministic static quality gate."""
+        try:
+            path = resolve_workspace_path(self.workspace, relative_path)
+            result = inspect_static_html(path)
+        except (ValueError, PermissionError) as exc:
+            return VerificationResult(False, f"Niebezpieczna ścieżka HTML: {exc}")
+        if result.get("passed") is True:
+            checks = ", ".join(str(item) for item in result.get("passed_checks", []))
+            return VerificationResult(True, f"Statyczny HTML przeszedł kontrolę: {checks}")
+        failures = "; ".join(str(item) for item in result.get("failures", []))
+        return VerificationResult(False, f"Kontrola statycznego HTML nie przeszła: {failures or 'nieznany błąd'}")
 
     def file_contains(self, relative_path: str, expected_text: str) -> VerificationResult:
         result = self.file_exists(relative_path)

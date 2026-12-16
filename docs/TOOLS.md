@@ -9,3 +9,5 @@ The agent receives only explicitly registered function tools. Current tools:
 - `validate_static_html(path)`: runs deterministic structural, accessibility and active-content checks on static HTML.
 
 No shell, arbitrary process execution, browser network access or automatic code execution is exposed to model tool calling. Actual Python execution remains a separate, explicit approval-gated Linux sandbox operation.
+
+The engine also runs the static-HTML quality gate after an HTML deliverable is created. If the gate fails, it asks the same configured model to repair the file, with a bounded 120 KB repair context and a finite retry limit. Oversized files are not sent back for automatic repair.

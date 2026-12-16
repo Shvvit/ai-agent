@@ -40,3 +40,6 @@
 ## Treasury
 - FinanceStore records manually entered income and expenses in an append-only local ledger.
 - TreasuryStore previews net monthly profit and snapshots an editable allocation (default 60/15/15/10). Allocation is explicit, one-time per month and rounded in integer grosz. Desktop and CLI expose the planner; all actions are local accounting records only and never transfer funds.
+
+## Deliverable verification
+- Python deliverables are syntax-parsed without execution. HTML deliverables are checked with the deterministic static quality gate for document landmarks, metadata, headings, CTA/navigation links and unsafe active content. The engine can request bounded repairs from the same configured model, with finite attempts and a 120 KB prompt cap.

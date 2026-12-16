@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — Stage 3: automatic static HTML quality verification
+
+- Added static-HTML verification to the core task engine. HTML deliverables are checked after creation; failed checks can trigger bounded repairs through the same configured model and are re-verified.
+- Added safe-path enforcement, a 120 KB repair-context limit and finite retry handling. No code execution or extra model was introduced.
+- Added integration tests for valid/invalid HTML and automatic repair of a failed quality check.
+
 ## Unreleased — Stage 3: safer and more capable workspace tools
 
 - Adjusted the positive static-HTML QA test fixture to include a safe CTA link required by the existing quality gate; no production validation rule was weakened.

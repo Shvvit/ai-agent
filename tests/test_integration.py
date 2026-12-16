@@ -107,3 +107,67 @@ def test_offline_worker_engine_business_audit_and_backup_flow(tmp_path, monkeypa
         assert db.execute("SELECT COUNT(*) FROM audit_events").fetchone()[0] == 2
         assert db.execute("SELECT COUNT(*) FROM proposals WHERE status='draft'").fetchone()[0] == 1
         assert db.execute("SELECT COUNT(*) FROM products WHERE status='delivered'").fetchone()[0] == 1
+
+
+
+_VALID_HTML = (
+    "<!doctype html><html lang='pl'><head><meta charset='utf-8'>"
+    "<meta name='viewport' content='width=device-width,initial-scale=1'>"
+    "<title>Astra test</title></head><body><main><h1>Astra test</h1>"
+    "<a href='#contact'>Kontakt</a><section id='contact'>Kontakt</section>"
+    "</main></body></html>"
+)
+
+
+class HtmlRepairAgent:
+    def __init__(self, workspace):
+        files = FileManager(workspace)
+        self.tools = ToolExecutor(files, TestRunner(workspace=workspace))
+        self.repair_calls = 0
+
+    def run(self, prompt: str) -> str:
+        if prompt.startswith("Przygotuj plan realizacji"):
+            return "1. Utwórz stronę. 2. Sprawdź jakość HTML."
+        if "Wykonaj zadanie za pomocą dostępnych narzędzi." in prompt:
+            self.tools.files.write_file(
+                "index.html",
+                "<!doctype html><html lang='pl'><head><meta charset='utf-8'>"
+                "<meta name='viewport' content='width=device-width,initial-scale=1'>"
+                "<title>Test</title></head><body><main><h1>Test</h1></main></body></html>",
+            )
+            return "Utworzono wstępny plik HTML."
+        if prompt.startswith("Popraw statyczny HTML"):
+            self.repair_calls += 1
+            self.tools.files.write_file("index.html", _VALID_HTML)
+            return "Poprawiono HTML i dodano bezpieczne CTA."
+        raise AssertionError("Unexpected HTML agent prompt")
+
+
+def test_verifier_static_html_checks_quality_gate(tmp_path):
+    verifier = Verifier(tmp_path / "workspace")
+    files = FileManager(tmp_path / "workspace")
+    files.write_file("index.html", _VALID_HTML)
+    assert verifier.static_html("index.html").success
+    files.write_file("broken.html", "<html><body>broken</body></html>")
+    result = verifier.static_html("broken.html")
+    assert not result.success
+    assert "missing HTML5 doctype" in result.message
+
+
+def test_agent_engine_repairs_html_until_static_quality_gate_passes(tmp_path):
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    database = tmp_path / "astra.db"
+    agent = HtmlRepairAgent(workspace)
+    engine = AgentEngine(
+        agent=agent,
+        verifier=Verifier(workspace),
+        task_store=TaskStore(database),
+        audit=AuditLog(database),
+        max_repair_attempts=2,
+    )
+    result = engine.run("utwórz plik index.html")
+    assert result.success
+    assert result.attempts == 1
+    assert agent.repair_calls == 1
+    assert Verifier(workspace).static_html("index.html").success
