@@ -147,3 +147,10 @@
 - Confirmed the final automated CI matrix on commit `d6ceb71236d17323f6414f82093ebc83cb8edaf0`: Ubuntu, Windows and macOS with Python 3.12 and 3.13 all passed (6/6 jobs).
 - Confirmed package build/install smoke tests and dependency audits passed in all six jobs.
 - Recorded the remaining manual acceptance gate: installation and end-to-end desktop/storefront/CRM/product/worker/backup-restore checks on the user's PC. Stage 2 is not marked complete until this is performed and documented.
+
+## Unreleased — Windows EXE installer build
+
+- Added PyInstaller packaging for the desktop application and Inno Setup configuration for a per-user Windows setup executable.
+- Added a reproducible PowerShell build script with Python version checks and SHA-256 output.
+- Added a Windows Actions workflow that runs the full test suite before packaging and uploads the setup executable as a short-lived artifact.
+- Added regression checks for installer configuration; actual Windows packaging and PC installation remain pending CI and user acceptance.
