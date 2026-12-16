@@ -262,3 +262,12 @@ Complete remote model connector with spending guard; managed computer access and
 - PyInstaller successfully produced `dist/desktop/AstraAI/AstraAI.exe`; the build then failed while invoking Inno Setup: PowerShell reported `The term 'C' is not recognized`. The installer smoke test and artifact upload were skipped; no setup artifact exists for this run.
 - Updated the build script to resolve the compiler executable to a scalar path and invoke it with a splatted argument array, avoiding ambiguous parsing of the Windows drive-letter path. Added regression assertions for this invocation and updated installer documentation.
 - The next workflow must pass the complete build, checksum, silent install, application startup, uninstall and user-data preservation checks before the installer is considered ready. No EXE is yet available to the user.
+
+## Stage 3 — agent completion (in progress, 2026-12-16)
+
+- Stage 3 is the final agent-build stage before Stage 4 hosting and public customer interfaces. It must deliver a usable, safely bounded agent and desktop workflow; Stage 4 is reserved for public hosting, customer portal and storefront improvements.
+- Confirmed current working branch: `work/pc-first-no-model`, head before Stage 3 work: `76bedf4067a986f3d88de2dfffecffe8584af3b2`. `master` remains untouched.
+- Verified existing CI for that head: Astra tests run `49887597502` passed Ubuntu/Windows Python 3.12/3.13 (4/4); macOS run `49887597515` passed Python 3.12/3.13 (2/2); Windows installer run `49887597522` passed verify and build jobs. Artifact build success does not replace physical-PC installation acceptance.
+- Stage 2 physical-PC acceptance checklist remains unconfirmed. This is recorded as a separate operator acceptance item; no false claim of local installation or browser testing is made.
+- First Stage 3 implementation slice: added `business.treasury.TreasuryStore`, an editable default profit split of owner 60%, reserve 15%, growth/server 15%, operations 10%, monthly net-profit preview, one-time immutable allocation snapshots and exact grosz rounding. Allocations use only recorded ledger income minus recorded expenses. No bank transfer or automatic payment is possible.
+- Treasury regression tests and `docs/TREASURY.md` added. This is not completion of Stage 3; full agent orchestration, safe execution, autonomous operations, desktop integration and full stage verification remain in scope.

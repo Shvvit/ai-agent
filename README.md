@@ -59,3 +59,7 @@ Astra includes a lightweight Tk desktop interface. On Windows, with Python 3.12 
 
 ### Local order-intake API (Stage 2)
 The storefront can submit quote requests to the local API. Start it from the repository root with `py -3.12 -m api.server` (or `astra-api` after package installation). It serves the storefront at `http://127.0.0.1:8765/` and listens on `127.0.0.1:8765` by default, storing requests in the shared per-user Astra data directory (`orders.db`). The API is a local-development foundation, not a production hosting configuration. See [docs/ORDER_INTAKE_API.md](docs/ORDER_INTAKE_API.md) for request fields, limitations and security requirements. Payments are not enabled; optional reference images are stored only in private local storage. A deterministic offline CSV report automation is also available through `astra-worker`.
+
+## Local treasury and profit allocation
+
+Astra includes a local accounting planner with an editable default net-profit split (owner 60%, reserve 15%, growth/server 15%, operating fund 10%). It allocates only recorded income less recorded expenses, preserves one immutable allocation snapshot per month and never moves money. See [Treasury](docs/TREASURY.md).

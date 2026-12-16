@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — Stage 3 foundation: treasury and profit allocation
+
+- Added a persistent local treasury planner with editable owner/reserve/growth/operations percentages; initial default is 60/15/15/10.
+- Monthly allocations are calculated from recorded net income after recorded expenses, use integer grosz and largest-remainder rounding, and preserve immutable one-time monthly snapshots.
+- Added validation, duplicate-allocation protection, currency/month scoping and regression tests. The treasury records plans only and never moves money.
+
 ## Unreleased — public website foundation (2026-12-16)
 
 - Added an isolated, dependency-free Polish marketing site under `web/`, designed for free static hosting. It does not expose the Astra desktop app or local-only backend.
