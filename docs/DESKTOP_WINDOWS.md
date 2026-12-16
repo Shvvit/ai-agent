@@ -54,3 +54,20 @@ The desktop Settings tab can start and stop a local storefront preview and open 
 ## Import leadów z CSV
 
 W zakładce CRM można zaimportować ręcznie zebrane, publiczne dane firm z pliku CSV. Wymagane kolumny: \`company\`, \`need\`; opcjonalne: \`contact\`, \`source\`, \`source_url\`. Limit pliku to 5 MiB i 500 rekordów. Import pomija duplikaty, odrzuca niepoprawne rekordy i zapisuje je lokalnie. Nie pobiera wskazanych stron, nie scrapuje danych i nie wysyła wiadomości.
+
+
+## Samodzielny instalator EXE
+
+Gałąź zawiera teraz konfigurację budowania natywnego instalatora Windows:
+- PyInstaller pakuje aplikację Tkinter i jej zależności do katalogu aplikacji, bez wymagania instalacji Pythona na komputerze klienta.
+- Inno Setup tworzy pojedynczy `AstraAI-Setup.exe`, instalowany per-user w `%LOCALAPPDATA%\\Programs\\AstraAI`, bez uprawnień administratora.
+- Skrót menu Start jest tworzony domyślnie; skrót pulpitu jest opcjonalny.
+- Dane użytkownika pozostają poza katalogiem instalacji i nie są usuwane przez deinstalator.
+- Model API pozostaje wyłączony domyślnie; instalator nie konfiguruje kluczy ani płatnych usług.
+
+Build lokalny (Windows, Python 3.12/3.13, Inno Setup 6):
+```powershell
+python -m pip install .
+./scripts/build-windows-installer.ps1 -Version 0.2.0
+```
+Wynik: `dist/AstraAI-Setup.exe` oraz plik SHA-256. GitHub Actions buduje ten sam artefakt po przejściu pełnego zestawu testów i udostępnia go jako artefakt workflow przez 14 dni. To nie jest GitHub Release i nie publikuje instalatora publicznie.
