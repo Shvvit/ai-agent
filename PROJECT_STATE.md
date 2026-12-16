@@ -283,3 +283,16 @@ Complete remote model connector with spending guard; managed computer access and
 - The first CI run for expanded agent tools found a test-fixture issue: the static HTML QA correctly rejected a minimal page with no navigation/CTA links. Updated the positive fixture to include a safe same-page CTA; the production QA rule remains unchanged. The failing run is not counted as a pass; rerun required.
 
 - Added automatic HTML deliverable QA to AgentEngine: it validates generated HTML using the static quality gate and can request bounded repairs from the same configured model (maximum 120 KB repair context and configured finite retry count). Added safe path handling and offline integration tests for pass/fail/repair. Python remains syntax-only and is never executed automatically.
+
+
+## Stage 3 — automated verification snapshot (2026-12-16)
+
+Code head verified: `e0b2cb0a3f7efeadc17a2e8221962be8c132c778` on `work/pc-first-no-model`. All three CI workflows for this exact head completed successfully:
+
+- Astra tests run `49921618080`: Ubuntu Python 3.12 and 3.13 — 430 passed each; Windows Python 3.12 and 3.13 — 426 passed, 4 skipped each.
+- macOS compatibility run `49921618064`: Python 3.12 and 3.13 — 428 passed, 2 skipped each.
+- Windows installer run `49921618067`: verify and build/smoke-test succeeded. Artifact `17056731874`, `AstraAI-Windows-Setup-e0b2cb0a3f7efeadc17a2e8221962be8c132c778`, 20,180,429 bytes, SHA-256 `096bc7a83d4c19f5c2664d9af58c1bf173941a50907e0698af204a84e25e4e4a`, expires 2026-12-30.
+- These results verify CI and the Windows package smoke test, not installation/operation on the user's physical PC. The Stage 2/desktop manual acceptance checklist remains pending.
+- The model API remains disabled by default. No API spend, external model, production deployment, customer outreach or payment action was performed.
+- Desktop scheduler runs while Astra Desktop is open; it is not an always-on service when the PC is off or the app is closed. Stage 4 hosting is needed for hosted 24/7 operation.
+- Stage 3 code changes are implemented and automated verification passed. Final operational acceptance still requires the user's PC test and, when authorized, remote API configuration within the agreed hard budget.

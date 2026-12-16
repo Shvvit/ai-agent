@@ -201,3 +201,10 @@
 ## 2026-12-16 — Windows installer PowerShell invocation fix
 - Fixed the Inno Setup compiler invocation by storing the resolved executable path as a scalar and splatting a separate argument array; added regression checks for the exact invocation pattern.
 - Documented run #19: full verification passed and PyInstaller built the desktop executable, but compiler invocation failed before installer generation, so no smoke test or artifact upload occurred.
+
+
+## Stage 3 verification — 2026-12-16
+
+- Full CI matrix passed on the verified Stage 3 code head: Ubuntu/Windows Python 3.12 and 3.13, macOS Python 3.12 and 3.13.
+- Windows installer build and smoke test passed; the generated artifact is recorded in `PROJECT_STATE.md`.
+- Physical-PC acceptance, remote API activation and business launch remain separate, not-yet-performed actions.
