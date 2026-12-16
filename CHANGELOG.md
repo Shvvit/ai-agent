@@ -166,3 +166,8 @@
 - Ustalono, że poprzedni workflow uruchomił się na pośrednim commicie przed aktualizacją testu regresyjnego. Powiązane pliki są teraz publikowane jednym atomowym commitem.
 - Wzmocniono test obliczania root repozytorium na podstawie rzeczywistej semantyki pathlib.
 - Workflow anuluje przestarzałe buildy po nadejściu nowego commita oraz testuje sumę kontrolną, instalację, uruchomienie aplikacji, odinstalowanie i zachowanie danych użytkownika.
+
+
+## 2026-12-16 — Windows installer PowerShell invocation fix
+- Fixed the Inno Setup compiler invocation by storing the resolved executable path as a scalar and splatting a separate argument array; added regression checks for the exact invocation pattern.
+- Documented run #19: full verification passed and PyInstaller built the desktop executable, but compiler invocation failed before installer generation, so no smoke test or artifact upload occurred.

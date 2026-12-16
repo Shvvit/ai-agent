@@ -255,3 +255,10 @@ Complete remote model connector with spending guard; managed computer access and
 - Test ścieżki sprawdza teraz również rzeczywistą semantykę `Path`: katalog `packaging/windows` musi wskazywać root repozytorium przez `parents[1]`, a `parents[2]` musi być innym katalogiem.
 - Workflow instalatora anuluje starszy run po nadejściu nowszego commita. Po kompilacji weryfikuje SHA-256, cichą instalację, start zainstalowanej aplikacji, ciche odinstalowanie i zachowanie danych użytkownika.
 - Run #16 zakończył się niepowodzeniem na przestarzałym snapshotcie: 399 passed, 1 failed, 4 skipped; build job został pominięty i artefaktów nie utworzono. Nie jest to dowód niepowodzenia aktualnego head `40ab1ec`; aktualny zestaw wymaga nowego pełnego runa.
+
+
+## Windows installer compiler invocation failure — 2026-12-16
+- Run #19 (`49886439629`) passed the full `verify` job, including compileall, pytest and PowerShell parser validation.
+- PyInstaller successfully produced `dist/desktop/AstraAI/AstraAI.exe`; the build then failed while invoking Inno Setup: PowerShell reported `The term 'C' is not recognized`. The installer smoke test and artifact upload were skipped; no setup artifact exists for this run.
+- Updated the build script to resolve the compiler executable to a scalar path and invoke it with a splatted argument array, avoiding ambiguous parsing of the Windows drive-letter path. Added regression assertions for this invocation and updated installer documentation.
+- The next workflow must pass the complete build, checksum, silent install, application startup, uninstall and user-data preservation checks before the installer is considered ready. No EXE is yet available to the user.

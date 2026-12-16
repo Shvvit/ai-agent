@@ -33,7 +33,16 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "PyInstaller failed." }
     $appExe = Join-Path $desktopDist "AstraAI\AstraAI.exe"
     if (-not (Test-Path -LiteralPath $appExe)) { throw "PyInstaller did not produce AstraAI.exe." }
-    & $compilers[0] $iss "/DAppVersion=$Version" "/DSourceDir=$desktopDist\AstraAI" "/DOutputDir=$distRoot"
+    # Keep the executable path in a scalar variable before invoking it. This avoids
+    # PowerShell interpreting a drive-letter path as a separate command token.
+    $compilerPath = [string]($compilers | Select-Object -First 1)
+    $compilerArguments = @(
+        $iss,
+        "/DAppVersion=$Version",
+        "/DSourceDir=$desktopDist\AstraAI",
+        "/DOutputDir=$distRoot"
+    )
+    & "$compilerPath" @compilerArguments
     if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed." }
     $installer = Join-Path $distRoot "AstraAI-Setup.exe"
     if (-not (Test-Path -LiteralPath $installer)) { throw "Installer output is missing." }

@@ -80,3 +80,8 @@ The first automated packaging attempt exposed an incorrect `SPECPATH` parent cal
 ### Weryfikacja instalatora — dodatkowe zabezpieczenia CI
 
 Workflow Windows weryfikuje sumę SHA-256, wykonuje cichą instalację, uruchamia zainstalowaną aplikację przez krótki test startowy, wykonuje ciche odinstalowanie i sprawdza, czy dane użytkownika poza katalogiem aplikacji pozostały nienaruszone. Nowszy commit anuluje przestarzały build, aby wynik starej wersji nie blokował aktualnej.
+
+
+### Windows installer compiler invocation fix — 2026-12-16
+
+The first packaging run built `AstraAI.exe` successfully but PowerShell failed when invoking Inno Setup from a drive-letter path containing spaces. The build script now resolves the selected compiler into a scalar path and invokes it with a splatted argument array. The installer remains unverified until the subsequent workflow completes its install, launch, uninstall and data-preservation smoke tests and uploads the artifact.

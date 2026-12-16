@@ -25,6 +25,9 @@ def test_windows_installer_sources_exist_and_reference_desktop_entrypoint():
     assert "AstraAI.exe" in iss
     assert "3.12" in builder and "3.13" in builder
     assert "Get-FileHash" in builder
+    assert "$compilerPath = [string]($compilers | Select-Object -First 1)" in builder
+    assert '& "$compilerPath" @compilerArguments' in builder
+    assert "$compilerArguments = @(" in builder
 
 
 def test_installer_keeps_model_opt_in_and_excludes_test_frameworks():
