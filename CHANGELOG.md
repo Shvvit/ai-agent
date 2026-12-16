@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — Stage 3: desktop background automation
+
+- Desktop now starts the persistent scheduler worker automatically while the application is open, sharing the existing SQLite leases and local workspace. It performs a graceful stop on close and documents lease recovery for tasks that outlive the shutdown window.
+- Added regression coverage for worker thread shutdown and offline CSV report execution through the worker.
+
 ## Unreleased — Stage 3 foundation: treasury and profit allocation
 
 - Added manual income/expense entry in Desktop and CLI, plus explicit CLI commands to preview, edit and confirm a monthly profit allocation. Financial events are audit logged; no transfers are made.

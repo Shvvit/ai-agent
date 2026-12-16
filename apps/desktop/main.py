@@ -18,6 +18,8 @@ from business.pipeline import BusinessPipeline
 from business.outreach import OutreachManager
 from business.proposals import ProposalManager
 from automation.scheduler import PersistentScheduler
+from automation.recipes import CsvReportAutomation
+from automation.worker import SchedulerWorker
 from core.engine import AgentEngine
 from core.paths import get_data_dir, get_workspace_dir, get_order_db_path
 from core.health import collect_health
@@ -48,6 +50,16 @@ class AstraDesktop:
         self.outreach = OutreachManager(database, workspace=self.workspace_dir)
         self.proposals = ProposalManager(database, workspace=self.workspace_dir)
         self.scheduler = PersistentScheduler(database)
+        worker_engine = AgentEngine(
+            agent=BaseAgent(tools=ToolExecutor(FileManager(self.workspace_dir))),
+            task_store=TaskStore(database),
+            audit=AuditLog(database),
+        )
+        self.scheduler_worker = SchedulerWorker(
+            self.scheduler, engine=worker_engine, poll_seconds=2.0, batch_size=5,
+            csv_automation=CsvReportAutomation(self.workspace_dir),
+        )
+        self.worker_stop_event = threading.Event()
         self.order_store = OrderStore(get_order_db_path())
         self.project_store = ProjectStore(database, workspace=self.workspace_dir)
         self.treasury = TreasuryStore(database)
@@ -58,6 +70,11 @@ class AstraDesktop:
         self._configure_theme()
         self._build()
         self.refresh()
+        self.worker_thread = threading.Thread(
+            target=self.scheduler_worker.run_forever, args=(self.worker_stop_event,),
+            name="astra-desktop-worker", daemon=True,
+        )
+        self.worker_thread.start()
         self.root.after(150, self._drain_results)
         self.root.protocol("WM_DELETE_WINDOW", self.close)
 
@@ -139,7 +156,7 @@ class AstraDesktop:
         automation_actions.pack(fill="x", pady=(10, 0))
         ttk.Button(automation_actions, text="Zaplanuj raport CSV", command=self.schedule_csv_report).pack(side="left")
         ttk.Button(automation_actions, text="Włącz / wyłącz", command=self.toggle_job).pack(side="left", padx=(8, 0))
-        ttk.Label(automations, text="Aby harmonogram działał w tle, uruchom osobno: py -3.12 -m automation.worker").pack(anchor="w", pady=(10, 0))
+        ttk.Label(automations, text="Astra Desktop uruchamia automatyzacje automatycznie, gdy aplikacja jest otwarta. Alternatywnie: py -3.12 -m automation.worker").pack(anchor="w", pady=(10, 0))
 
         leads = ttk.Frame(self.tabs, padding=10)
         self.tabs.add(leads, text="CRM")
@@ -880,6 +897,16 @@ class AstraDesktop:
     def close(self) -> None:
         if self.busy and not messagebox.askyesno("Astra AI", "Zadanie jest w toku. Zamknąć okno?"):
             return
+        self.worker_stop_event.set()
+        self.worker_thread.join(timeout=10)
+        if self.worker_thread.is_alive():
+            if not messagebox.askyesno(
+                "Automatyzacja w toku",
+                "Worker nadal wykonuje zadanie. Zamknąć aplikację mimo to?\n"
+                "Niedokończona praca zostanie odzyskana po wygaśnięciu blokady.",
+            ):
+                self.worker_stop_event.clear()
+                return
         try:
             self.storefront_server.stop()
         except Exception as exc:

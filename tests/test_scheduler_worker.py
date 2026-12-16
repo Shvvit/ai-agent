@@ -129,3 +129,35 @@ def test_disabling_job_does_not_release_active_worker_lease(tmp_path):
     assert row["enabled"] == 0
     assert row["lease_until"] is not None
     assert scheduler.run_due({"task": lambda _: pytest.fail("disabled job was claimed")}) == 0
+
+def test_worker_background_thread_stops_after_signal(tmp_path):
+    from threading import Thread
+
+    stop = Event()
+    worker = SchedulerWorker(
+        PersistentScheduler(tmp_path / "threaded.db"),
+        poll_seconds=0.2,
+    )
+    thread = Thread(target=worker.run_forever, args=(stop,), daemon=True)
+    thread.start()
+    stop.set()
+    thread.join(timeout=2)
+    assert not thread.is_alive()
+
+
+def test_desktop_worker_executes_csv_automation_without_ai(tmp_path):
+    from automation.recipes import CsvReportAutomation
+
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    (workspace / "sales.csv").write_text("status,amount\\npaid,10\\npending,5\\n", encoding="utf-8")
+    scheduler = PersistentScheduler(tmp_path / "csv-worker.db")
+    scheduler.add(
+        "csv_report", 60,
+        {"source_path": "sales.csv", "output_path": "reports/sales.md", "group_by": "status", "sum_columns": ["amount"]},
+        run_immediately=True,
+    )
+    worker = SchedulerWorker(scheduler, csv_automation=CsvReportAutomation(workspace))
+    assert worker.run_once() == 1
+    report = (workspace / "reports" / "sales.md").read_text(encoding="utf-8")
+    assert "paid" in report and "pending" in report

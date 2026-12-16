@@ -6,6 +6,10 @@ Jobs are stored in SQLite and reference registered handler names; serialized job
 
 The scheduler uses transactional cross-process leases. A worker crash leaves a lease that expires, after which another worker can retry the job. Failed handlers use bounded exponential retry backoff. Successful jobs are rescheduled using their configured interval. This is **at-least-once** delivery: if a process crashes after performing an external side effect but before recording completion, the task can run again. Handlers that perform side effects must be idempotent.
 
+## Desktop background worker
+
+Astra Desktop starts the scheduler worker automatically while the desktop application is open. It uses the same SQLite scheduler and cross-process leases as the standalone worker. On closing Desktop, it requests a graceful stop; a running task is allowed up to 10 seconds to finish. If the operator confirms closing while a task is still running, its lease expires and the scheduler can recover the task after restart. The worker does not install an OS service and does not run while the PC or Desktop is off.
+
 ## Run as a separate worker
 
 Install Astra in a virtual environment, then start the standalone worker:

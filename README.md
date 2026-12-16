@@ -54,7 +54,7 @@ See [PROJECT_STATE.md](PROJECT_STATE.md), [docs/AUTOMATION.md](docs/AUTOMATION.m
 
 ## Windows desktop application
 
-Astra includes a lightweight Tk desktop interface. On Windows, with Python 3.12 or 3.13 installed, extract the repository ZIP and run `Set-ExecutionPolicy -Scope Process Bypass` followed by `./scripts/install-windows.ps1 -CreateDesktopShortcut` in PowerShell from the repository root. See [Windows desktop installation](docs/DESKTOP_WINDOWS.md). The desktop command is `astra-desktop`; the existing CLI remains available as `astra`. Python 3.14 is not supported by the current package metadata.
+Astra includes a lightweight Tk desktop interface. On Windows, with Python 3.12 or 3.13 installed, extract the repository ZIP and run `Set-ExecutionPolicy -Scope Process Bypass` followed by `./scripts/install-windows.ps1 -CreateDesktopShortcut` in PowerShell from the repository root. See [Windows desktop installation](docs/DESKTOP_WINDOWS.md). The desktop command is `astra-desktop`; it runs scheduled automation in the background while the window is open. The standalone `astra-worker` remains available for independent operation. The existing CLI remains available as `astra`. Python 3.14 is not supported by the current package metadata.
 
 
 ### Local order-intake API (Stage 2)
