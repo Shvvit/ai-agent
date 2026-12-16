@@ -150,7 +150,7 @@ def test_desktop_worker_executes_csv_automation_without_ai(tmp_path):
 
     workspace = tmp_path / "workspace"
     workspace.mkdir()
-    (workspace / "sales.csv").write_text("status,amount\\npaid,10\\npending,5\\n", encoding="utf-8")
+    (workspace / "sales.csv").write_text(chr(10).join(["status,amount", "paid,10", "pending,5"]) + chr(10), encoding="utf-8")
     scheduler = PersistentScheduler(tmp_path / "csv-worker.db")
     scheduler.add(
         "csv_report", 60,

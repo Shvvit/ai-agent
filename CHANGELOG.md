@@ -2,6 +2,8 @@
 
 ## Unreleased — Stage 3: desktop background automation
 
+- Corrected the CSV-worker regression fixture to use actual line separators after CI exposed a malformed test CSV; full CI rerun is required.
+
 - Desktop now starts the persistent scheduler worker automatically while the application is open, sharing the existing SQLite leases and local workspace. It performs a graceful stop on close and documents lease recovery for tasks that outlive the shutdown window.
 - Added regression coverage for worker thread shutdown and offline CSV report execution through the worker.
 

@@ -275,3 +275,5 @@ Complete remote model connector with spending guard; managed computer access and
 - Extended the treasury module with manual income/expense entry in Desktop and CLI, monthly preview, editable percentage configuration and explicit typed confirmation before saving an allocation snapshot. Financial entries and allocations are audit logged. No bank transfer capability was added.
 
 - Added automatic background scheduler execution inside Astra Desktop while the app is open. It shares the persistent scheduler and cross-process leases, uses the user's resolved workspace for CSV reports, and requests graceful shutdown when the window closes. The standalone `astra-worker` remains supported; no OS service is installed and no work runs while the PC/Desktop is off. Added background-thread and offline CSV-worker tests.
+
+- CI for desktop background-worker addition exposed one failing new CSV-worker test: the fixture encoded literal backslash-n sequences instead of newline characters. Corrected the fixture to join rows with actual LF characters. The failed run is not counted as a pass; the corrected head requires a fresh full CI rerun.
