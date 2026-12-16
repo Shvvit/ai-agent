@@ -69,12 +69,25 @@ class BaseAgent:
     def _tool_definitions() -> list[dict[str, Any]]:
         return [
             {"type": "function", "function": {
-                "name": "write_file", "description": "Zapisuje tekstowy plik wewnątrz workspace.",
+                "name": "list_files", "description": "Listuje ograniczoną liczbę elementów katalogu wewnątrz workspace; pomija pliki sekretów i bazy danych.",
+                "parameters": {"type": "object", "properties": {
+                    "path": {"type": "string"}, "limit": {"type": "integer", "minimum": 1, "maximum": 200}},
+                    "required": ["path"], "additionalProperties": False}}},
+            {"type": "function", "function": {
+                "name": "read_file", "description": "Odczytuje tekstowy plik z workspace; dostęp do plików sekretów i baz danych jest zablokowany.",
+                "parameters": {"type": "object", "properties": {"path": {"type": "string"}},
+                    "required": ["path"], "additionalProperties": False}}},
+            {"type": "function", "function": {
+                "name": "write_file", "description": "Zapisuje tekstowy plik wewnątrz workspace; ścieżki sekretów są zablokowane.",
                 "parameters": {"type": "object", "properties": {
                     "path": {"type": "string"}, "content": {"type": "string"}},
                     "required": ["path", "content"], "additionalProperties": False}}},
             {"type": "function", "function": {
-                "name": "read_file", "description": "Odczytuje tekstowy plik z workspace.",
+                "name": "validate_python_syntax", "description": "Sprawdza składnię Python bez wykonywania kodu.",
+                "parameters": {"type": "object", "properties": {"path": {"type": "string"}},
+                    "required": ["path"], "additionalProperties": False}}},
+            {"type": "function", "function": {
+                "name": "validate_static_html", "description": "Uruchamia deterministyczną kontrolę struktury, dostępności i bezpieczeństwa statycznego HTML.",
                 "parameters": {"type": "object", "properties": {"path": {"type": "string"}},
                     "required": ["path"], "additionalProperties": False}}},
         ]

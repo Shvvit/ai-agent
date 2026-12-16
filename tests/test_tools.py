@@ -115,3 +115,53 @@ def test_file_manager_rejects_oversized_existing_file(tmp_path):
     (files.workspace / "large.txt").write_bytes(b"x" * 9)
     with pytest.raises(ValueError, match="przekracza limit"):
         files.read_file("large.txt")
+
+
+
+@pytest.mark.parametrize(
+    "path",
+    [".env", ".env.production", "credentials.json", "secrets.json", "id_rsa", "private.pem", "data.db", ".ssh/id_ed25519", ".git/config"],
+)
+def test_file_manager_blocks_secret_and_database_paths(tmp_path, path):
+    files = FileManager(tmp_path / "workspace")
+    with pytest.raises(PermissionError):
+        files.read_file(path)
+    with pytest.raises(PermissionError):
+        files.write_file(path, "secret")
+
+
+def test_file_manager_allows_env_example_template(tmp_path):
+    files = FileManager(tmp_path / "workspace")
+    files.write_file(".env.example", "AI_ENABLED=false")
+    assert files.read_file(".env.example") == "AI_ENABLED=false"
+
+
+def test_file_listing_is_bounded_and_hides_secrets(tmp_path):
+    files = FileManager(tmp_path / "workspace")
+    files.write_file("app.py", "print('ok')")
+    (files.workspace / ".env").write_text("API_KEY=secret", encoding="utf-8")
+    (files.workspace / "nested").mkdir()
+    result = files.list_files(".", limit=10)
+    names = {item["name"] for item in result["entries"]}
+    assert "app.py" in names and "nested" in names
+    assert ".env" not in names
+    assert result["truncated"] is False
+
+
+def test_tool_executor_exposes_safe_inspection_tools(tmp_path):
+    import json
+
+    files = FileManager(tmp_path / "workspace")
+    runner = TestRunner(workspace=files.workspace)
+    executor = ToolExecutor(file_manager=files, test_runner=runner)
+    files.write_file("check.py", "value = 1" + chr(10))
+    syntax = json.loads(executor.execute("validate_python_syntax", {"path": "check.py"}))
+    assert syntax["passed"] is True
+    files.write_file(
+        "index.html",
+        "<!doctype html><html lang='pl'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Test</title></head><body><main><h1>Test</h1></main></body></html>",
+    )
+    html_result = json.loads(executor.execute("validate_static_html", {"path": "index.html"}))
+    assert html_result["passed"] is True
+    listing = json.loads(executor.execute("list_files", {"path": ".", "limit": 10}))
+    assert any(item["name"] == "index.html" for item in listing["entries"])

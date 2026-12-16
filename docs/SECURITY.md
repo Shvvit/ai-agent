@@ -22,3 +22,9 @@
 - CRM does not send communications or scrape personal information. Proposal drafts are local-only; delivery/publishing is not automatic and requires explicit approval.
 - Financial ledger is informational only; it cannot move money.
 - Static HTML product release checks reject malformed/unbalanced documents, unsafe URL attributes/ports, embedded active content and risky CSS URL patterns. The SHA-256 digest recorded at QA is rechecked before delivery to detect post-QA artifact modification. These deterministic checks do not replace browser, penetration or accessibility audits.
+
+
+## Remote-agent workspace file boundary
+- Agent file tools deny common secret stores and local database/key material, including .env files (except inert example/sample/template files), credential/token files, private keys, certificate bundles, SQLite/database files and sensitive credential directories such as .ssh/.aws/.azure/.kube/.gnupg/.git.
+- Workspace directory listing is single-level, bounded to at most 200 returned entries and 1,000 scanned directory entries, and omits sensitive paths and symlinks.
+- Agent tools include bounded directory listing, Python syntax validation (parse only; never executes code) and deterministic static-HTML QA. No shell, browser network or arbitrary code execution was added.

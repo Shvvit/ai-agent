@@ -145,7 +145,7 @@ def test_agent_executes_only_registered_file_tool_calls(tmp_path):
 
         def generate_with_tools(self, messages, tools):
             names = {item["function"]["name"] for item in tools}
-            assert names == {"read_file", "write_file"}
+            assert names == {"list_files", "read_file", "write_file", "validate_python_syntax", "validate_static_html"}
             self.calls += 1
             if self.calls == 1:
                 return {"content": None, "tool_calls": [{
