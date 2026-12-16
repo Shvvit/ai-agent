@@ -232,3 +232,13 @@ Complete remote model connector with spending guard; managed computer access and
 - The page currently contains no working contact channel, form, analytics, cookies, payment flow or personal-data collection. Business contact details and legally required disclosures must be configured before real customer enquiries are accepted.
 - Deployment has NOT been performed. Use Render **New → Static Site**, not Web Service. Do not deploy the existing Python agent as a public web service. No paid resources were selected or purchased.
 - Automated regression test is added to the existing pytest suite but has not yet been executed by CI on this commit. No browser visual test or local PC test has been performed; this work is not marked complete until CI and manual review pass.
+
+## Windows desktop installer — implementation added (2026-12-16)
+
+- Added PyInstaller spec for the Tkinter desktop entry point, including required runtime package resources and excluding test/scientific-computing packages.
+- Added Inno Setup definition for a single per-user `AstraAI-Setup.exe`, Start Menu shortcut, optional desktop shortcut, no administrator requirement, and user-data preservation.
+- Added a guarded PowerShell build script requiring Python 3.12/3.13 and Inno Setup 6; it emits a SHA-256 checksum.
+- Added Windows GitHub Actions workflow: full pytest + compile + PowerShell parser validation first, then build, packaged-executable smoke checks, and 14-day artifact upload. It does not create a tag or GitHub Release.
+- Added regression tests for installer configuration and offline-by-default model behavior.
+- Implementation commits: see branch history beginning with `0dd524ed5bd993c82b214d5d9c27f85f9684b5f6`; subsequent fixes include `fddd0e2ee82854fe559423fff7fb13db59e838c7` and `b661480c3a1e83df98b1a99e032fec7cff9d4d38`.
+- Important: the Windows workflow must complete successfully before an EXE is considered build-verified. No installer binary has yet been downloaded, installed, or tested on the user's PC.
