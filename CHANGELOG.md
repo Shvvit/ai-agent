@@ -159,3 +159,10 @@
 ## 2026-12-16 — Windows installer path fix
 - Corrected the PyInstaller spec root calculation: `SPECPATH` points to the spec directory, so the repository root is `parents[1]`, not `parents[2]`.
 - Updated the regression test and documented the previous CI failure. A successful build and executable smoke test are still required before an installer can be distributed.
+
+
+## 2026-12-16 — Windows installer: atomowe poprawki i pełniejszy smoke test
+
+- Ustalono, że poprzedni workflow uruchomił się na pośrednim commicie przed aktualizacją testu regresyjnego. Powiązane pliki są teraz publikowane jednym atomowym commitem.
+- Wzmocniono test obliczania root repozytorium na podstawie rzeczywistej semantyki pathlib.
+- Workflow anuluje przestarzałe buildy po nadejściu nowego commita oraz testuje sumę kontrolną, instalację, uruchomienie aplikacji, odinstalowanie i zachowanie danych użytkownika.

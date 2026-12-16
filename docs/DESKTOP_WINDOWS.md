@@ -75,3 +75,8 @@ Wynik: `dist/AstraAI-Setup.exe` oraz plik SHA-256. GitHub Actions buduje ten sam
 
 ### Build status note — 2026-12-16
 The first automated packaging attempt exposed an incorrect `SPECPATH` parent calculation. The spec now resolves the repository root from `Path(SPECPATH).resolve().parents[1]`. Do not treat the installer as available until the Windows workflow succeeds and uploads the smoke-tested setup executable.
+
+
+### Weryfikacja instalatora — dodatkowe zabezpieczenia CI
+
+Workflow Windows weryfikuje sumę SHA-256, wykonuje cichą instalację, uruchamia zainstalowaną aplikację przez krótki test startowy, wykonuje ciche odinstalowanie i sprawdza, czy dane użytkownika poza katalogiem aplikacji pozostały nienaruszone. Nowszy commit anuluje przestarzały build, aby wynik starej wersji nie blokował aktualnej.

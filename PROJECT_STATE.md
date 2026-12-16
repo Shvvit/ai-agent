@@ -246,3 +246,12 @@ Complete remote model connector with spending guard; managed computer access and
 
 ## Windows installer path correction — 2026-12-16
 - GitHub Actions confirmed the full test job passed, but the Windows packaging job failed before PyInstaller analysis: `SPECPATH` is the directory containing the spec file, so `parents[2]` resolved one directory above the repository. Corrected the repository-root calculation to `parents[1]` in the spec and its regression test. The installer remains unverified until a subsequent Windows build creates and smoke-tests `AstraAI-Setup.exe`.
+
+
+## Windows installer — analiza powtarzających się błędów (2026-12-16)
+
+- Run #16 (`49884958871`) nie testował aktualnego zestawu plików: został uruchomiony na commicie `e800f086`, który zmieniał wyłącznie spec PyInstallera. Test regresyjny został poprawiony dopiero w następnym commicie `061f7055`; zatem błąd `parents[2]` w logu dotyczył nieaktualnego snapshotu, a nie aktualnej wersji testu.
+- Przyczyna procesowa: aktualizacje plików były wysyłane jako osobne commity. Każdy push uruchamiał workflow, więc CI mogło pobrać pośredni stan repozytorium. Zmiany powiązane z buildem należy teraz publikować jako jeden atomowy commit (Git tree + commit + fast-forward ref update).
+- Test ścieżki sprawdza teraz również rzeczywistą semantykę `Path`: katalog `packaging/windows` musi wskazywać root repozytorium przez `parents[1]`, a `parents[2]` musi być innym katalogiem.
+- Workflow instalatora anuluje starszy run po nadejściu nowszego commita. Po kompilacji weryfikuje SHA-256, cichą instalację, start zainstalowanej aplikacji, ciche odinstalowanie i zachowanie danych użytkownika.
+- Run #16 zakończył się niepowodzeniem na przestarzałym snapshotcie: 399 passed, 1 failed, 4 skipped; build job został pominięty i artefaktów nie utworzono. Nie jest to dowód niepowodzenia aktualnego head `40ab1ec`; aktualny zestaw wymaga nowego pełnego runa.
