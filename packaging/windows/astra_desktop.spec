@@ -4,7 +4,7 @@ from PyInstaller.utils.hooks import collect_all, collect_data_files
 
 # PyInstaller resolves relative paths against the .spec file's directory.
 # Anchor every application path to the repository root instead.
-REPO_ROOT = Path(SPECPATH).resolve().parents[2]
+REPO_ROOT = Path(SPECPATH).resolve().parents[1]
 ENTRY_POINT = REPO_ROOT / "apps" / "desktop" / "main.py"
 if not ENTRY_POINT.is_file():
     raise FileNotFoundError(f"Astra Desktop entry point not found: {ENTRY_POINT}")
