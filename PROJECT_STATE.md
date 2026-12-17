@@ -1,13 +1,13 @@
 # Astra AI — Project State
 
-Updated: 2026-12-18 (Astra multi-page marketing-site navigation; Stage 4 still in progress)
+Updated: 2026-12-18 (public inquiry email handoff; Stage 4 still in progress)
 
 
 ## CURRENT PROJECT SNAPSHOT — authoritative status (2026-12-17)
 
 **Current active stage: Stage 4 — customer portal and hosting. Status: NOT COMPLETE.**
 
-- Public marketing site `web/index.html` has been redesigned as a responsive premium-style studio site with services, explicitly labelled demo concepts, delivery process, FAQ and a local-only downloadable project brief. The existing Render Static Site remains on this branch and may publish branch updates automatically. The brief builder does not transmit data or create an order.
+- Public marketing site `web/index.html` is a responsive English-language studio site with services, explicitly labelled demo concepts, delivery process, FAQ and a dedicated project brief page. The brief page requires a client name and reply-to email and offers a `mailto:` inquiry addressed to `platonkindrat@gmail.com`, plus a local downloadable copy. The visitor's email app opens with a prepared message; the visitor must review and send it manually. No form data is uploaded to Astra, no server-side lead/order is created, and no email is sent automatically. The existing Render Static Site remains on this branch and may publish branch updates automatically.
 - `web/cloud-index.html` uses the matching design and points to the cloud-only `/zamowienie/` and `/panel/` routes; this cloud Web Service is still not deployed.
 - Marketing site navigation has been refactored into independent static pages: Home (`web/index.html`), Oferta (`web/oferta.html`), Realizacje (`web/realizacje.html`), Jak pracujemy (`web/proces.html`), Wycena i brief (`web/wycena.html`) and FAQ (`web/faq.html`). Each page shares the same left-aligned top navigation and responsive mobile menu; Home is a focused landing page and the local brief builder exists only on Wycena i brief.
 - Matching cloud-page variants (`web/cloud-*.html`) use separate cloud navigation targets and preserve the cloud order/panel route distinctions. `CloudSite` now serves only the five explicit cloud marketing-page filenames through its static allowlist; matching route tests were added. The cloud API remains undeployed.
