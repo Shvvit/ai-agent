@@ -61,7 +61,7 @@ def test_postgres_order_enqueues_and_worker_completes_review(store):
     }
     order_id = store.create_order(customer, payload, (10000, 20000))
     worker_id = "pytest-cloud-worker"
-    job = store.claim_job(worker_id, lease_seconds=60)
+    job = store.claim_job(worker_id, lease_seconds=60, order_id=order_id)
     assert job is not None
     assert job["job_type"] == "order_intake_review"
     assert str(job["order_id"]) == order_id
@@ -79,7 +79,7 @@ def test_postgres_cloud_job_claim_is_exclusive(store):
         "complexity": "simple",
     }
     store.create_order(customer, payload, (10000, 20000))
-    first = store.claim_job("worker-a", lease_seconds=60)
-    second = store.claim_job("worker-b", lease_seconds=60)
+    first = store.claim_job("worker-a", lease_seconds=60, order_id=order_id)
+    second = store.claim_job("worker-b", lease_seconds=60, order_id=order_id)
     assert first is not None
     assert second is None
