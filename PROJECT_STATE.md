@@ -1,11 +1,15 @@
 # Astra AI — Project State
 
-Updated: 2026-12-17 (Stage 4 code and cross-platform verification)
+Updated: 2026-12-17 (Astra marketing-site redesign; Stage 4 still in progress)
 
 
 ## CURRENT PROJECT SNAPSHOT — authoritative status (2026-12-17)
 
 **Current active stage: Stage 4 — customer portal and hosting. Status: NOT COMPLETE.**
+
+- Public marketing site `web/index.html` has been redesigned as a responsive premium-style studio site with services, explicitly labelled demo concepts, delivery process, FAQ and a local-only downloadable project brief. The existing Render Static Site remains on this branch and may publish branch updates automatically. The brief builder does not transmit data or create an order.
+- `web/cloud-index.html` uses the matching design and points to the cloud-only `/zamowienie/` and `/panel/` routes; this cloud Web Service is still not deployed.
+- Added `tests/test_marketing_site.py` to check navigation anchors, responsive/accessibility hooks, demo disclosures, local-only brief generation and cloud route links. CI for this change is pending.
 
 - Repository: Shvvit/ai-agent
 - Shared working branch: work/pc-first-no-model
