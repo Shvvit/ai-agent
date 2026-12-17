@@ -459,3 +459,7 @@ This section supersedes earlier Stage 4 snapshots above where they conflict.
 
 
 - CI exposed one stale audit expectation: the public page intentionally has two inline scripts (accessible mobile navigation and local brief generation), while `tests/test_public_site.py` still expected one. Updated the assertion to match the actual two documented behaviors. Previous run: 481 passed, 6 skipped, 1 failed solely on this outdated count. Rerun on the new test commit is pending.
+
+
+### Mobile menu button alignment — 2026-12-18
+- Shifted the complete mobile menu button 8px left consistently across all six public pages and their six cloud counterparts. Only visual positioning changed; menu functionality and desktop layout remain unchanged.
