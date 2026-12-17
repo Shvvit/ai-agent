@@ -27,6 +27,7 @@ class PageParser(HTMLParser):
     def __init__(self):
         super().__init__()
         self.ids: set[str] = set()
+        self.duplicate_ids: set[str] = set()
         self.links: list[str] = []
         self.tags: list[str] = []
         self.current_nav = 0
@@ -35,6 +36,8 @@ class PageParser(HTMLParser):
         self.tags.append(tag)
         values = dict(attrs)
         if values.get("id"):
+            if values["id"] in self.ids:
+                self.duplicate_ids.add(values["id"])
             self.ids.add(values["id"])
         if tag == "a" and values.get("href"):
             self.links.append(values["href"])
@@ -60,6 +63,7 @@ def test_every_public_page_is_standalone_and_links_to_existing_pages():
         source, page = inspect(WEB / filename)
         assert '<html lang="pl">' in source
         assert 'id="main-content"' in source
+        assert page.duplicate_ids == set()
         assert 'class="navlinks"' in source
         assert 'class="mobile-panel"' in source
         assert 'aria-current="page"' in source
