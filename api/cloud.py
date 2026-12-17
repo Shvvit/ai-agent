@@ -45,6 +45,9 @@ CREATE INDEX IF NOT EXISTS cloud_sessions_expiry_idx ON cloud_sessions(expires_a
 CREATE TABLE IF NOT EXISTS cloud_orders(id UUID PRIMARY KEY,tenant_id UUID NOT NULL REFERENCES cloud_tenants(id) ON DELETE CASCADE,customer_id UUID NOT NULL REFERENCES cloud_users(id) ON DELETE CASCADE,name TEXT NOT NULL,email TEXT NOT NULL,service TEXT NOT NULL,detail TEXT NOT NULL,style TEXT NOT NULL,description TEXT NOT NULL,requirements JSONB NOT NULL,complexity TEXT NOT NULL,estimate_min_minor BIGINT NOT NULL,estimate_max_minor BIGINT NOT NULL,status TEXT NOT NULL DEFAULT 'new' CHECK(status IN ('new','reviewed','proposal','won','lost')),created_at TIMESTAMPTZ NOT NULL DEFAULT now());
 CREATE INDEX IF NOT EXISTS cloud_orders_tenant_created_idx ON cloud_orders(tenant_id,created_at DESC);
 CREATE TABLE IF NOT EXISTS cloud_messages(id UUID PRIMARY KEY,tenant_id UUID NOT NULL REFERENCES cloud_tenants(id) ON DELETE CASCADE,order_id UUID NOT NULL REFERENCES cloud_orders(id) ON DELETE CASCADE,author_id UUID NOT NULL REFERENCES cloud_users(id) ON DELETE CASCADE,body TEXT NOT NULL CHECK(length(body) BETWEEN 1 AND 4000),created_at TIMESTAMPTZ NOT NULL DEFAULT now());
+CREATE TABLE IF NOT EXISTS cloud_jobs(id UUID PRIMARY KEY,tenant_id UUID NOT NULL REFERENCES cloud_tenants(id) ON DELETE CASCADE,order_id UUID NOT NULL REFERENCES cloud_orders(id) ON DELETE CASCADE,job_type TEXT NOT NULL CHECK(job_type IN ('order_intake_review')),payload JSONB NOT NULL,status TEXT NOT NULL DEFAULT 'queued' CHECK(status IN ('queued','running','succeeded','failed')),attempts INTEGER NOT NULL DEFAULT 0 CHECK(attempts>=0 AND attempts<=10),available_at TIMESTAMPTZ NOT NULL DEFAULT now(),lease_owner TEXT,lease_until TIMESTAMPTZ,result JSONB,last_error TEXT,created_at TIMESTAMPTZ NOT NULL DEFAULT now(),updated_at TIMESTAMPTZ NOT NULL DEFAULT now());
+CREATE INDEX IF NOT EXISTS cloud_jobs_claim_idx ON cloud_jobs(status,available_at,created_at);
+CREATE INDEX IF NOT EXISTS cloud_jobs_order_idx ON cloud_jobs(order_id,created_at DESC);
 """
 
 class CloudStore:
@@ -96,9 +99,12 @@ class CloudStore:
     def create_order(self,user,payload,estimate):
         oid=uuid.uuid4()
         with self.connect() as db:
+            tenant_id=uuid.UUID(str(user["tenant_id"]))
             db.execute("""INSERT INTO cloud_orders(id,tenant_id,customer_id,name,email,service,detail,style,description,requirements,complexity,estimate_min_minor,estimate_max_minor)
             VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s::jsonb,%s,%s,%s)""",
-            (oid,uuid.UUID(str(user["tenant_id"])),uuid.UUID(str(user["id"])),payload["name"],user["email"],payload["service"],payload["detail"],payload["style"],payload["description"],json.dumps(payload["requirements"]),payload["complexity"],estimate[0],estimate[1]))
+            (oid,tenant_id,uuid.UUID(str(user["id"])),payload["name"],user["email"],payload["service"],payload["detail"],payload["style"],payload["description"],json.dumps(payload["requirements"]),payload["complexity"],estimate[0],estimate[1]))
+            job_payload={"service":payload["service"],"detail":payload["detail"],"style":payload["style"],"description":payload["description"],"requirements":payload["requirements"],"complexity":payload["complexity"],"estimate_min_minor":estimate[0],"estimate_max_minor":estimate[1]}
+            db.execute("INSERT INTO cloud_jobs(id,tenant_id,order_id,job_type,payload) VALUES(%s,%s,%s,'order_intake_review',%s::jsonb)",(uuid.uuid4(),tenant_id,oid,json.dumps(job_payload)))
         return str(oid)
     def list_orders(self,user):
         with self.connect() as db:
@@ -107,6 +113,51 @@ class CloudStore:
             else:
                 rows=db.execute("SELECT id,name,email,service,detail,style,description,requirements,complexity,estimate_min_minor,estimate_max_minor,status,created_at FROM cloud_orders WHERE tenant_id=%s AND customer_id=%s ORDER BY created_at DESC LIMIT 100",(uuid.UUID(str(user["tenant_id"])),uuid.UUID(str(user["id"])))).fetchall()
         return [dict(row) for row in rows]
+    def claim_job(self,worker_id,lease_seconds=300):
+        if not isinstance(worker_id,str) or not worker_id or len(worker_id)>120: raise ValueError("invalid_worker_id")
+        lease_seconds=max(30,min(900,int(lease_seconds)))
+        with self.connect() as db:
+            row=db.execute("""WITH candidate AS (
+                SELECT id FROM cloud_jobs
+                WHERE status='queued' AND available_at<=now()
+                ORDER BY created_at,id FOR UPDATE SKIP LOCKED LIMIT 1
+            )
+            UPDATE cloud_jobs AS j SET status='running',attempts=j.attempts+1,
+                lease_owner=%s,lease_until=now()+(%s * interval '1 second'),updated_at=now()
+            FROM candidate WHERE j.id=candidate.id
+            RETURNING j.id,j.tenant_id,j.order_id,j.job_type,j.payload,j.attempts""",(worker_id,lease_seconds)).fetchone()
+        return dict(row) if row else None
+
+    def recover_expired_jobs(self):
+        with self.connect() as db:
+            rows=db.execute("""UPDATE cloud_jobs SET status=CASE WHEN attempts>=5 THEN 'failed' ELSE 'queued' END,
+                available_at=now()+interval '30 seconds',lease_owner=NULL,lease_until=NULL,
+                last_error='worker_lease_expired',updated_at=now()
+                WHERE status='running' AND lease_until<now() RETURNING id""").fetchall()
+        return len(rows)
+
+    def complete_job(self,job_id,worker_id,result):
+        encoded=json.dumps(result,ensure_ascii=False,separators=(",",":"))
+        if len(encoded.encode("utf-8"))>65536: raise ValueError("job_result_too_large")
+        with self.connect() as db:
+            row=db.execute("""UPDATE cloud_jobs SET status='succeeded',result=%s::jsonb,
+                lease_owner=NULL,lease_until=NULL,last_error=NULL,updated_at=now()
+                WHERE id=%s AND status='running' AND lease_owner=%s RETURNING order_id""",
+                (encoded,uuid.UUID(str(job_id)),worker_id)).fetchone()
+            if row:
+                db.execute("UPDATE cloud_orders SET status='reviewed' WHERE id=%s AND status='new'",(row["order_id"],))
+        return row is not None
+
+    def fail_job(self,job_id,worker_id,error):
+        safe_error=re.sub(r"[^a-zA-Z0-9_.:-]","_",str(error))[:120] or "worker_error"
+        with self.connect() as db:
+            row=db.execute("""UPDATE cloud_jobs SET status=CASE WHEN attempts>=5 THEN 'failed' ELSE 'queued' END,
+                available_at=now()+((LEAST(300,POWER(2,attempts)::int)) * interval '1 second'),
+                lease_owner=NULL,lease_until=NULL,last_error=%s,updated_at=now()
+                WHERE id=%s AND status='running' AND lease_owner=%s RETURNING id""",
+                (safe_error,uuid.UUID(str(job_id)),worker_id)).fetchone()
+        return row is not None
+
     def update_status(self,user,order_id,status):
         if user.get("role") != "admin": return False
         if status not in {"new","reviewed","proposal","won","lost"}: raise ValueError("invalid_status")
