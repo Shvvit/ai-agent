@@ -1,13 +1,13 @@
 <!doctype html>
-<html lang="pl">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#090d18">
   <meta name="description" content="Astra — jak pracujemy. Strony internetowe, aplikacje webowe i automatyzacje dla firm.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Astra — cyfrowe produkty, które robią różnicę">
-  <meta property="og:description" content="Strony internetowe, aplikacje i automatyzacje projektowane z myślą o Twoim biznesie.">
+  <meta property="og:title" content="Astra — digital products that make a difference">
+  <meta property="og:description" content="Websites, apps and automations designed around your business.">
   <title>Astra® — Process | strony, aplikacje i automatyzacje</title>
   <link rel="canonical" href="https://astr-5fzi.onrender.com/proces.html">
   <style>
@@ -107,7 +107,7 @@
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to content</a>
-  <header class="topbar"><div class="wrap nav"><a class="brand" href="index.html" aria-label="Astra — strona główna"><span class="brandmark">A</span> ASTRA<span style="color:var(--mint)">®</span></a><nav class="navlinks" aria-label="Nawigacja główna"><a href="index.html">Home</a><a href="oferta.html">Services</a><a href="realizacje.html">Our work</a><a href="proces.html" aria-current="page">Process</a><a href="wycena.html">Project brief</a><a href="faq.html">FAQ</a></nav><button class="menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-navigation" aria-label="Open menu"><span></span><span></span><span></span></button><a class="navcta" href="wycena.html">Start a project <span aria-hidden="true">↗</span></a></div><div class="mobile-panel" id="mobile-navigation" hidden><a href="index.html">Home</a><a href="oferta.html">Services</a><a href="realizacje.html">Our work</a><a href="proces.html" aria-current="page">Process</a><a href="wycena.html">Project brief</a><a href="faq.html">FAQ</a></div></header>
+  <header class="topbar"><div class="wrap nav"><a class="brand" href="index.html" aria-label="Astra home page"><span class="brandmark">A</span> ASTRA<span style="color:var(--mint)">®</span></a><nav class="navlinks" aria-label="Main navigation"><a href="index.html">Home</a><a href="oferta.html">Services</a><a href="realizacje.html">Our work</a><a href="proces.html" aria-current="page">Process</a><a href="wycena.html">Project brief</a><a href="faq.html">FAQ</a></nav><button class="menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-navigation" aria-label="Open menu"><span></span><span></span><span></span></button><a class="navcta" href="wycena.html">Start a project <span aria-hidden="true">↗</span></a></div><div class="mobile-panel" id="mobile-navigation" hidden><a href="index.html">Home</a><a href="oferta.html">Services</a><a href="realizacje.html">Our work</a><a href="proces.html" aria-current="page">Process</a><a href="wycena.html">Project brief</a><a href="faq.html">FAQ</a></div></header>
   <main id="main-content"><section id="proces"><div class="wrap">
       <div class="sectionhead"><div class="kicker">A clear, organized process</div><h2>Jasny plan. Konkretne decyzje. Sprawdzony rezultat.</h2><p>You know what is being built, why it matters and what comes next.</p></div>
       <div class="process">
@@ -129,7 +129,7 @@
       if (!form || !status || !hint) return;
       form.addEventListener("input", () => {
         status.textContent = "Brief aktualny";
-        hint.textContent = "Pobierz podsumowanie, gdy opis będzie gotowy.";
+        hint.textContent = "Complete the details to prepare your project brief.";
       });
       form.addEventListener("submit", (event) => {
         event.preventDefault();
@@ -140,7 +140,7 @@
           ["Timeline", "deadline"], ["Etap", "stage"],
           ["Opis potrzeb", "description"], ["Funkcje i inspiracje", "features"]
         ];
-        const lines = ["ASTRA — BRIEF PROJEKTOWY", "Wygenerowano lokalnie w przeglądarce.", "", ...fields.map(([label, key]) => label + ":\n" + (String(values.get(key) || "").trim() || "Not provided")), "", "Note: This is an initial brief, not an order or binding quote."];
+        const lines = ["ASTRA — PROJECT BRIEF", "Generated locally in your browser.", "", ...fields.map(([label, key]) => label + ":\n" + (String(values.get(key) || "").trim() || "Not provided")), "", "Note: This is an initial brief, not an order or binding quote."];
         const blob = new Blob([lines.join("\n\n")], {type:"text/plain;charset=utf-8"});
         const url = URL.createObjectURL(blob);
         const link = document.createElement("a");
