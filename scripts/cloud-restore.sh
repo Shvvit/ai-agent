@@ -19,7 +19,33 @@ db_name="$(python -c 'import os; from urllib.parse import urlsplit; print(urlspl
   exit 1
 }
 
-(cd -- "$(dirname -- "$backup")" && sha256sum --check --status "$(basename -- "$backup").sha256") || { echo "Backup checksum mismatch." >&2; exit 1; }
+python - "$backup" "$backup.sha256" <<'PY'
+import hashlib
+import hmac
+import string
+import sys
+from pathlib import Path
+
+backup = Path(sys.argv[1])
+sidecar = Path(sys.argv[2])
+try:
+    fields = sidecar.read_text(encoding="ascii").strip().split(maxsplit=1)
+    if len(fields) != 2 or len(fields[0]) != 64:
+        raise ValueError
+    if any(char not in string.hexdigits for char in fields[0]):
+        raise ValueError
+    if fields[1].lstrip("*") != backup.name:
+        raise ValueError
+    digest = hashlib.sha256()
+    with backup.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    if not hmac.compare_digest(digest.hexdigest(), fields[0].lower()):
+        raise ValueError
+except (OSError, UnicodeError, ValueError):
+    print("Backup checksum mismatch or malformed checksum file.", file=sys.stderr)
+    raise SystemExit(1)
+PY
 pg_restore --list "$backup" >/dev/null
 echo "Restoring into the explicitly confirmed database: $db_name"
 pg_restore --clean --if-exists --no-owner --no-acl --exit-on-error --dbname "$DATABASE_URL" "$backup"
