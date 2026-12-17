@@ -296,3 +296,6 @@
 
 
 - Final pass: aligned mobile navigation labels and the public CTA with the actual local brief workflow; corrected the mobile-navigation ID test regex. Full CI for the final branch head remains pending verification.
+
+
+- Updated the public-site structural audit to expect the two intentional inline scripts: accessible mobile navigation and local-only brief generation. This corrects an outdated assertion; full CI rerun pending.
