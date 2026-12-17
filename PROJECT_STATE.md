@@ -428,3 +428,10 @@ This section supersedes earlier Stage 4 snapshots above where they conflict.
 - Added a keyboard-accessible mobile navigation panel to both public and cloud marketing pages, with Escape-to-close, focusable controls, responsive behavior and a skip-to-content link.
 - Fixed the marketing-site accessibility test regex so it actually detects form controls and associated labels instead of matching literal backslash sequences.
 - Automated deployment remains tied to the existing Render Static Site branch; no production backend, order submission, contact channel or payments were activated.
+
+
+## 2026-12-18 — Visual polish pass
+- Refined both public and cloud marketing pages with a restrained background grid and softer ambient lighting, clearer visual hierarchy, more consistent rounded surfaces, improved card depth, button states, form focus states and responsive spacing.
+- Added subtle hover feedback for service and concept cards; respects reduced-motion preferences.
+- No new third-party assets, fonts, trackers or runtime dependencies added. No customer claims, testimonials or completed portfolio items fabricated.
+- Public Render Static Site auto-deploys from the shared work branch. Full CI for this visual pass is pending; verify current workflow runs before marking this refinement complete.
