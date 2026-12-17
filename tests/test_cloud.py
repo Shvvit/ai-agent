@@ -43,7 +43,7 @@ def test_auth_attempts_are_bounded_per_ip_and_account():
 def test_cloud_site_serves_marketing_configurator_and_panel():
     from api.cloud_server import CloudSite
     app=CloudSite(lambda env,start: [])
-    for path in ("/","/panel/","/panel/panel.js","/zamowienie/","/app.js","/styles.css"):
+    for path in ("/","/panel/","/panel/panel.js","/zamowienie/","/app.js","/styles.css","/cloud-oferta.html","/cloud-realizacje.html","/cloud-proces.html","/cloud-wycena.html","/cloud-faq.html"):
         status={}
         def start(value,headers): status["value"]=value
         body=app({"PATH_INFO":path,"REQUEST_METHOD":"GET"},start)
