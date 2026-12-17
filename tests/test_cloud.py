@@ -92,8 +92,8 @@ def test_cloud_worker_builds_bounded_deterministic_review_brief():
 
 @pytest.mark.parametrize("payload", [
     {"service": "unknown", "detail": "x", "style": "x", "description": "", "requirements": {}, "complexity": "simple", "estimate_min_minor": 0, "estimate_max_minor": 0},
-    {"service": "website", "detail": "x", "style": "x", "description": "", "requirements": [], "complexity": "simple", "estimate_min_minor": 0, "estimate_max_minor": 0},
-    {"service": "website", "detail": "x", "style": "x", "description": "", "requirements": {}, "complexity": "simple", "estimate_min_minor": 20, "estimate_max_minor": 10},
+    {"service": "website", "detail": "landing", "style": "modern", "description": "", "requirements": [], "complexity": "simple", "estimate_min_minor": 0, "estimate_max_minor": 0},
+    {"service": "website", "detail": "landing", "style": "modern", "description": "", "requirements": {"pages": "Start", "features": "Form"}, "complexity": "simple", "estimate_min_minor": 20, "estimate_max_minor": 10},
 ])
 def test_cloud_worker_rejects_invalid_review_payloads(payload):
     from api.cloud_worker import review_order
