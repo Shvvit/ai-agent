@@ -99,3 +99,28 @@ def test_cloud_worker_rejects_invalid_review_payloads(payload):
     from api.cloud_worker import review_order
     with pytest.raises(ValueError):
         review_order(payload)
+
+
+def test_cloud_worker_run_once_completes_only_claimed_jobs():
+    from api.cloud_worker import run_once
+    class FakeStore:
+        def __init__(self):
+            self.completed = None
+            self.failed = None
+        def claim_job(self, worker_id):
+            return {"id": "job-1", "job_type": "order_intake_review", "payload": {
+                "service": "website", "detail": "landing", "style": "modern",
+                "description": "A landing page", "requirements": {"pages": 1, "features": ["contact"]},
+                "complexity": "simple", "estimate_min_minor": 100, "estimate_max_minor": 200,
+            }}
+        def complete_job(self, job_id, worker_id, result):
+            self.completed = (job_id, worker_id, result)
+            return True
+        def fail_job(self, job_id, worker_id, error):
+            self.failed = (job_id, worker_id, error)
+            return True
+    store = FakeStore()
+    assert run_once(store, "worker-test") is True
+    assert store.completed[0:2] == ("job-1", "worker-test")
+    assert store.completed[2]["kind"] == "order_intake_review"
+    assert store.failed is None
