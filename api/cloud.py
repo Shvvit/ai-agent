@@ -242,6 +242,9 @@ class CloudApp:
                 user={"id":str(row["id"]),"tenant_id":str(row["tenant_id"]),"email":row["email"],"role":row["role"]}
                 return self.response(start,"200 OK",{"user":user,"csrf":csrf},[self.cookie(token)])
             user,token=self.user(env)
+            if user and path!="/api/cloud/logout":
+                from api.cloud_worker import process_pending_job
+                process_pending_job(self.store,"request-"+uuid.uuid4().hex)
             if path=="/api/cloud/logout" and method=="POST":
                 if user: self.csrf(env,user); self.store.session_delete(token)
                 return self.response(start,"200 OK",{"ok":True},[self.cookie("",True)])
