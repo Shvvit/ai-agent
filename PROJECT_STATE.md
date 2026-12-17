@@ -1,6 +1,6 @@
 # Astra AI — Project State
 
-Updated: 2026-12-17 (Astra marketing-site redesign; Stage 4 still in progress)
+Updated: 2026-12-18 (Astra multi-page marketing-site navigation; Stage 4 still in progress)
 
 
 ## CURRENT PROJECT SNAPSHOT — authoritative status (2026-12-17)
@@ -9,7 +9,9 @@ Updated: 2026-12-17 (Astra marketing-site redesign; Stage 4 still in progress)
 
 - Public marketing site `web/index.html` has been redesigned as a responsive premium-style studio site with services, explicitly labelled demo concepts, delivery process, FAQ and a local-only downloadable project brief. The existing Render Static Site remains on this branch and may publish branch updates automatically. The brief builder does not transmit data or create an order.
 - `web/cloud-index.html` uses the matching design and points to the cloud-only `/zamowienie/` and `/panel/` routes; this cloud Web Service is still not deployed.
-- Added `tests/test_marketing_site.py` to check navigation anchors, responsive/accessibility hooks, demo disclosures, local-only brief generation and cloud route links. CI for the initial site update exposed two stale/regression assertions; both were fixed in the test suite and the cloud logo anchor was corrected. CI rerun is pending.
+- Marketing site navigation has been refactored into independent static pages: Home (`web/index.html`), Oferta (`web/oferta.html`), Realizacje (`web/realizacje.html`), Jak pracujemy (`web/proces.html`), Wycena i brief (`web/wycena.html`) and FAQ (`web/faq.html`). Each page shares the same left-aligned top navigation and responsive mobile menu; Home is a focused landing page and the local brief builder exists only on Wycena i brief.
+- Matching cloud-page variants (`web/cloud-*.html`) use separate cloud navigation targets and preserve the cloud order/panel route distinctions. The static Render site still does not gain a backend from these HTML pages; the cloud API remains undeployed.
+- Updated marketing-site regression tests to check that each page exists, internal page links resolve, navigation is left-aligned and keyboard accessible, demo concepts remain disclosed, and the brief generator stays local-only. Cross-platform CI for these latest changes is awaiting verification.
 
 - Repository: Shvvit/ai-agent
 - Shared working branch: work/pc-first-no-model
