@@ -75,7 +75,13 @@ class CloudStore:
         email=valid_email(email)
         if not isinstance(password,str) or len(password)<16: raise CloudConfigError("Admin password must contain at least 16 characters")
         with self.connect() as db:
-            if db.execute("SELECT 1 FROM cloud_users WHERE email=%s",(email,)).fetchone(): return
+            existing=db.execute("SELECT role,password_hash FROM cloud_users WHERE email=%s",(email,)).fetchone()
+            if existing:
+                if existing["role"] != "admin":
+                    raise CloudConfigError("Configured administrator email already belongs to a non-admin account")
+                if not password_verify(password,existing["password_hash"]):
+                    raise CloudConfigError("Configured administrator password does not match the existing admin account")
+                return
             tenant=uuid.uuid4(); user=uuid.uuid4()
             db.execute("INSERT INTO cloud_tenants(id,name) VALUES(%s,%s)",(tenant,"Astra Administration"))
             db.execute("INSERT INTO cloud_users(id,tenant_id,email,password_hash,role) VALUES(%s,%s,%s,%s,'admin')",(user,tenant,email,password_hash(password)))
@@ -91,7 +97,13 @@ class CloudStore:
         with self.connect() as db: return db.execute("SELECT id,tenant_id,email,password_hash,role FROM cloud_users WHERE email=%s",(email,)).fetchone()
     def session_create(self,token,csrf,user_id):
         user_id=uuid.UUID(str(user_id))
-        with self.connect() as db: db.execute("INSERT INTO cloud_sessions(token_hash,user_id,csrf_hash,expires_at) VALUES(%s,%s,%s,now()+interval '7 days')",(token_hash(token),user_id,token_hash(csrf)))
+        with self.connect() as db:
+            db.execute("DELETE FROM cloud_sessions WHERE expires_at<=now()")
+            db.execute("INSERT INTO cloud_sessions(token_hash,user_id,csrf_hash,expires_at) VALUES(%s,%s,%s,now()+interval '7 days')",(token_hash(token),user_id,token_hash(csrf)))
+    def healthcheck(self):
+        with self.connect() as db:
+            db.execute("SELECT 1").fetchone()
+        return True
     def session_get(self,token):
         with self.connect() as db: return db.execute("SELECT u.id,u.tenant_id,u.email,u.role,s.csrf_hash FROM cloud_sessions s JOIN cloud_users u ON u.id=s.user_id WHERE s.token_hash=%s AND s.expires_at>now()",(token_hash(token),)).fetchone()
     def session_delete(self,token):
@@ -107,11 +119,14 @@ class CloudStore:
             db.execute("INSERT INTO cloud_jobs(id,tenant_id,order_id,job_type,payload) VALUES(%s,%s,%s,'order_intake_review',%s::jsonb)",(uuid.uuid4(),tenant_id,oid,json.dumps(job_payload)))
         return str(oid)
     def list_orders(self,user):
+        review_sql = """(SELECT result FROM cloud_jobs
+            WHERE order_id=cloud_orders.id AND status='succeeded'
+            ORDER BY updated_at DESC LIMIT 1) AS intake_review"""
         with self.connect() as db:
             if user["role"]=="admin":
-                rows=db.execute("SELECT id,tenant_id,customer_id,name,email,service,detail,style,description,requirements,complexity,estimate_min_minor,estimate_max_minor,status,created_at FROM cloud_orders ORDER BY created_at DESC LIMIT 200").fetchall()
+                rows=db.execute(f"SELECT id,tenant_id,customer_id,name,email,service,detail,style,description,requirements,complexity,estimate_min_minor,estimate_max_minor,status,created_at,{review_sql} FROM cloud_orders ORDER BY created_at DESC LIMIT 200").fetchall()
             else:
-                rows=db.execute("SELECT id,name,email,service,detail,style,description,requirements,complexity,estimate_min_minor,estimate_max_minor,status,created_at FROM cloud_orders WHERE tenant_id=%s AND customer_id=%s ORDER BY created_at DESC LIMIT 100",(uuid.UUID(str(user["tenant_id"])),uuid.UUID(str(user["id"])))).fetchall()
+                rows=db.execute(f"SELECT id,name,email,service,detail,style,description,requirements,complexity,estimate_min_minor,estimate_max_minor,status,created_at,{review_sql} FROM cloud_orders WHERE tenant_id=%s AND customer_id=%s ORDER BY created_at DESC LIMIT 100",(uuid.UUID(str(user["tenant_id"])),uuid.UUID(str(user["id"])))).fetchall()
         return [dict(row) for row in rows]
     def claim_job(self,worker_id,lease_seconds=300,order_id=None):
         if not isinstance(worker_id,str) or not worker_id or len(worker_id)>120: raise ValueError("invalid_worker_id")
@@ -138,7 +153,8 @@ class CloudStore:
         return len(rows)
 
     def complete_job(self,job_id,worker_id,result):
-        encoded=json.dumps(result,ensure_ascii=False,separators=(",",":"))
+        if not isinstance(result,dict): raise ValueError("job_result_must_be_object")
+        encoded=json.dumps(result,ensure_ascii=False,separators=(",",":"),allow_nan=False)
         if len(encoded.encode("utf-8"))>65536: raise ValueError("job_result_too_large")
         with self.connect() as db:
             row=db.execute("""UPDATE cloud_jobs SET status='succeeded',result=%s::jsonb,
@@ -214,7 +230,12 @@ class CloudApp:
             return True
     def __call__(self,env,start):
         method=env.get("REQUEST_METHOD","GET").upper(); path=env.get("PATH_INFO","/")
-        if path=="/healthz" and method=="GET": return self.response(start,"200 OK",{"status":"ok","service":"astra-cloud"})
+        if path=="/healthz" and method=="GET":
+            try:
+                self.store.healthcheck()
+            except Exception:
+                return self.response(start,"503 Service Unavailable",{"status":"unavailable","service":"astra-cloud"})
+            return self.response(start,"200 OK",{"status":"ok","service":"astra-cloud"})
         if path == "/api/orders": path = "/api/cloud/orders"
         if not path.startswith("/api/cloud/"): return self.response(start,"404 Not Found",{"error":"not_found"})
         origin=env.get("HTTP_ORIGIN")
