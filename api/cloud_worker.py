@@ -1,12 +1,10 @@
 from __future__ import annotations
 
-import atexit
 import json
 import logging
 import os
 import signal
 import socket
-import time
 import threading
 from typing import Any
 
@@ -86,8 +84,8 @@ def review_order(payload: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def run_once(store: CloudStore, worker_id: str) -> bool:
-    job = store.claim_job(worker_id)
+def run_once(store: CloudStore, worker_id: str, order_id: str | None = None) -> bool:
+    job = store.claim_job(worker_id, order_id=order_id) if order_id is not None else store.claim_job(worker_id)
     if not job:
         return False
     try:
@@ -96,10 +94,20 @@ def run_once(store: CloudStore, worker_id: str) -> bool:
         result = review_order(job["payload"])
         if not store.complete_job(job["id"], worker_id, result):
             raise RuntimeError("job_lease_lost")
+        return True
     except Exception as exc:
         store.fail_job(job["id"], worker_id, type(exc).__name__)
         _LOG.warning("Cloud job failed; job_id=%s error_type=%s", job["id"], type(exc).__name__)
-    return True
+        return False
+
+
+def process_pending_job(store: CloudStore, worker_id: str, order_id: str) -> bool:
+    """Process one newly-created order without polling or keeping the database awake."""
+    try:
+        return run_once(store, worker_id[:120], order_id=order_id)
+    except Exception as exc:
+        _LOG.error("On-demand cloud intake failed; error_type=%s", type(exc).__name__)
+        return False
 
 
 def run_worker_loop(store: CloudStore, worker_id: str, stop_event: threading.Event, interval: int = 5) -> None:
@@ -114,31 +122,6 @@ def run_worker_loop(store: CloudStore, worker_id: str, stop_event: threading.Eve
             processed = False
         if not processed:
             stop_event.wait(interval)
-
-
-_BACKGROUND_LOCK = threading.Lock()
-_BACKGROUND_THREAD: threading.Thread | None = None
-
-
-def start_embedded_worker(store: CloudStore) -> bool:
-    """Start one bounded intake worker inside the web process; never starts model inference."""
-    global _BACKGROUND_THREAD
-    with _BACKGROUND_LOCK:
-        if _BACKGROUND_THREAD is not None and _BACKGROUND_THREAD.is_alive():
-            return False
-        interval = max(2, min(60, int(os.environ.get("ASTRA_WORKER_POLL_SECONDS", "5"))))
-        worker_id = os.environ.get("ASTRA_WORKER_ID") or f"{socket.gethostname()}-{os.getpid()}-web"
-        stop_event = threading.Event()
-        thread = threading.Thread(
-            target=run_worker_loop,
-            args=(store, worker_id[:120], stop_event, interval),
-            name="astra-cloud-intake-worker",
-            daemon=True,
-        )
-        _BACKGROUND_THREAD = thread
-        atexit.register(stop_event.set)
-        thread.start()
-        return True
 
 
 def main() -> None:
