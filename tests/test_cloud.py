@@ -232,3 +232,41 @@ def test_cloud_site_rejects_traversal_and_non_read_methods():
     status = {}
     app({"PATH_INFO": "/", "REQUEST_METHOD": "POST"}, lambda value, headers: status.update(value=value))
     assert status["value"].startswith("405")
+
+
+def test_cloud_order_submission_is_rate_limited_per_customer():
+    from api.cloud import CloudApp
+
+    class FakeStore:
+        created = 0
+        def create_order(self, user, payload, estimate):
+            self.created += 1
+            return "00000000-0000-4000-8000-000000000001"
+
+    store = FakeStore()
+    app = CloudApp(store, allowed_origin=None, secure_cookie=False)
+    user = {"id": "customer-1", "email": "customer@example.test", "role": "customer"}
+    app.user = lambda env: (user, "session-token")
+    app.csrf = lambda env, current: None
+    payload = {
+        "name": "Customer", "email": "customer@example.test", "service": "website",
+        "detail": "landing", "style": "modern", "description": "Landing page",
+        "complexity": "simple", "requirements": {"pages": "Start", "features": "Contact form"},
+        "consent": True,
+    }
+    for _ in range(10):
+        status = {}
+        raw = json.dumps(payload).encode()
+        app({"PATH_INFO": "/api/cloud/orders", "REQUEST_METHOD": "POST",
+             "CONTENT_LENGTH": str(len(raw)), "CONTENT_TYPE": "application/json",
+             "REMOTE_ADDR": "192.0.2.44", "wsgi.input": io.BytesIO(raw)},
+            lambda value, headers: status.update(value=value))
+        assert status["value"].startswith("201")
+    status = {}
+    raw = json.dumps(payload).encode()
+    app({"PATH_INFO": "/api/cloud/orders", "REQUEST_METHOD": "POST",
+         "CONTENT_LENGTH": str(len(raw)), "CONTENT_TYPE": "application/json",
+         "REMOTE_ADDR": "192.0.2.44", "wsgi.input": io.BytesIO(raw)},
+        lambda value, headers: status.update(value=value))
+    assert status["value"].startswith("429")
+    assert store.created == 10
