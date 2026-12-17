@@ -35,3 +35,7 @@ W `apps/web/` znajduje się responsywny, lokalny storefront obsługiwany przez w
 ## Weryfikacja
 
 Testy `tests/test_web_storefront.py` sprawdzają obecność zasobów, usług, stylów, responsywności, wysyłanie zapytania i opcjonalnego pliku do same-origin API oraz brak wymaganych zewnętrznych zasobów. Nie zastępują testów przeglądarkowych, dostępności, bezpieczeństwa backendu ani testów wdrożenia.
+
+
+## Stage 4 cloud integration note
+The cloud configurator requires a customer account and submits to the authenticated cloud order API. The browser redirects unauthenticated customers to `/panel/` and returns them to the configurator after login. The reference image is only a local browser preview and is not uploaded; cloud file storage is not implemented. The previous local order API remains for local desktop development only.
