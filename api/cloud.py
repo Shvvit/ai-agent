@@ -83,6 +83,7 @@ class CloudStore:
     def find_user(self,email):
         with self.connect() as db: return db.execute("SELECT id,tenant_id,email,password_hash,role FROM cloud_users WHERE email=%s",(email,)).fetchone()
     def session_create(self,token,csrf,user_id):
+        user_id=uuid.UUID(str(user_id))
         with self.connect() as db: db.execute("INSERT INTO cloud_sessions(token_hash,user_id,csrf_hash,expires_at) VALUES(%s,%s,%s,now()+interval '7 days')",(token_hash(token),user_id,token_hash(csrf)))
     def session_get(self,token):
         with self.connect() as db: return db.execute("SELECT u.id,u.tenant_id,u.email,u.role,s.csrf_hash FROM cloud_sessions s JOIN cloud_users u ON u.id=s.user_id WHERE s.token_hash=%s AND s.expires_at>now()",(token_hash(token),)).fetchone()
@@ -93,20 +94,20 @@ class CloudStore:
         with self.connect() as db:
             db.execute("""INSERT INTO cloud_orders(id,tenant_id,customer_id,name,email,service,detail,style,description,requirements,complexity,estimate_min_minor,estimate_max_minor)
             VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s::jsonb,%s,%s,%s)""",
-            (oid,user["tenant_id"],user["id"],payload["name"],user["email"],payload["service"],payload["detail"],payload["style"],payload["description"],json.dumps(payload["requirements"]),payload["complexity"],estimate[0],estimate[1]))
+            (oid,uuid.UUID(str(user["tenant_id"])),uuid.UUID(str(user["id"])),payload["name"],user["email"],payload["service"],payload["detail"],payload["style"],payload["description"],json.dumps(payload["requirements"]),payload["complexity"],estimate[0],estimate[1]))
         return str(oid)
     def list_orders(self,user):
         with self.connect() as db:
             if user["role"]=="admin":
                 rows=db.execute("SELECT id,tenant_id,customer_id,name,email,service,detail,style,description,requirements,complexity,estimate_min_minor,estimate_max_minor,status,created_at FROM cloud_orders ORDER BY created_at DESC LIMIT 200").fetchall()
             else:
-                rows=db.execute("SELECT id,name,email,service,detail,style,description,requirements,complexity,estimate_min_minor,estimate_max_minor,status,created_at FROM cloud_orders WHERE tenant_id=%s AND customer_id=%s ORDER BY created_at DESC LIMIT 100",(user["tenant_id"],user["id"])).fetchall()
+                rows=db.execute("SELECT id,name,email,service,detail,style,description,requirements,complexity,estimate_min_minor,estimate_max_minor,status,created_at FROM cloud_orders WHERE tenant_id=%s AND customer_id=%s ORDER BY created_at DESC LIMIT 100",(uuid.UUID(str(user["tenant_id"])),uuid.UUID(str(user["id"])))).fetchall()
         return [dict(row) for row in rows]
     def update_status(self,user,order_id,status):
         if user.get("role") != "admin": return False
         if status not in {"new","reviewed","proposal","won","lost"}: raise ValueError("invalid_status")
         with self.connect() as db:
-            row=db.execute("UPDATE cloud_orders SET status=%s WHERE id=%s RETURNING id",(status,order_id)).fetchone()
+            row=db.execute("UPDATE cloud_orders SET status=%s WHERE id=%s RETURNING id",(status,uuid.UUID(str(order_id)))).fetchone()
         return row is not None
 
 class CloudApp:
