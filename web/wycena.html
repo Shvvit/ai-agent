@@ -115,6 +115,8 @@
       <div class="config">
         <form class="formpanel" id="brief-form">
           <div class="formgrid">
+            <div class="field"><label for="contact-name">Your name</label><input id="contact-name" name="contact_name" type="text" maxlength="100" autocomplete="name" required placeholder="Your name"></div>
+            <div class="field"><label for="contact-email">Your email</label><input id="contact-email" name="contact_email" type="email" maxlength="254" autocomplete="email" required placeholder="you@example.com"></div>
             <div class="field"><label for="service">Project type</label><select id="service" name="service"><option value="Website">Website</option><option value="Web application">Web application</option><option value="Automation">Automation</option></select></div>
             <div class="field"><label for="style">Visual direction</label><select id="style" name="style"><option>Modern and minimal</option><option>Elegant and premium</option><option>Bold and expressive</option><option>Friendly and light</option><option>Not sure — advise me</option></select></div>
             <div class="field"><label for="scope">Project size</label><select id="scope" name="scope"><option>Small — one main feature / landing page</option><option>Medium — several pages or modules</option><option>Large — many features and integrations</option><option>To be discussed</option></select></div>
@@ -127,10 +129,11 @@
         </form>
         <aside class="estimate" aria-live="polite">
           <div class="kicker">Your project / brief</div><h3>A good project starts with the right questions.</h3>
-          <p>Complete the form and download your summary. You don’t need technical knowledge — just describe your goal.</p>
-          <div class="estimateoutput" id="brief-status">Ready to complete</div><p id="brief-hint">Your brief is generated in your browser.</p>
-          <button class="btn primary" type="submit" form="brief-form">Download brief ↗</button>
-          <p class="fineprint">This tool does not send data to a server or place an order. Pricing, timeline and scope are agreed individually after reviewing the project.</p>
+          <p>Complete the form, then send your project details by email or download a copy for yourself.</p>
+          <div class="estimateoutput" id="brief-status">Ready to complete</div><p id="brief-hint">Your details stay in this browser until you choose an action.</p>
+          <button class="btn primary" type="button" id="email-inquiry">Email project inquiry ↗</button>
+          <button class="btn secondary" type="submit" form="brief-form" style="width:100%;margin-top:10px">Download brief ↓</button>
+          <p class="fineprint">Email opens your email app with a prepared message to platonkindrat@gmail.com. Review it and press Send yourself. Nothing is sent automatically and this website does not upload your details or place an order.</p>
         </aside>
       </div>
     </div></section><div class="wrap"><section style="padding-top:0"><div class="finalcta"><div><div class="kicker">The next step is yours</div><h2>Turn your idea into a working product.</h2><p>Tell us what you want to achieve. We’ll use that as the starting point for a solution that makes sense for your business.</p></div><a class="btn primary" href="wycena.html">Start a project ↗</a></div></section></div></main>
@@ -144,20 +147,9 @@
       const year = document.getElementById("year");
       if (year) year.textContent = String(new Date().getFullYear());
       if (!form || !status || !hint) return;
-      form.addEventListener("input", () => {
-        status.textContent = "Brief ready";
-        hint.textContent = "Complete the details to prepare your project brief.";
-      });
-      form.addEventListener("submit", (event) => {
-        event.preventDefault();
-        const values = new FormData(form);
-        const fields = [
-          ["Project type", "service"], ["Visual direction", "style"],
-          ["Project size", "scope"], ["Estimated budget", "budget"],
-          ["Timeline", "deadline"], ["Etap", "stage"],
-          ["Opis potrzeb", "description"], ["Funkcje i inspiracje", "features"]
-        ];
-        const lines = ["ASTRA — PROJECT BRIEF", "Generated locally in your browser.", "", ...fields.map(([label, key]) => label + ":\n" + (String(values.get(key) || "").trim() || "Not provided")), "", "Note: This is an initial brief, not an order or binding quote."];
+      const readBrief = () => {
+        const {lines: fields} = readBrief();
+        const lines = ["ASTRA — PROJECT BRIEF", "Generated locally in your browser.", "", ...fields, "", "Note: This is an initial brief, not an order or binding quote."];
         const blob = new Blob([lines.join("\n\n")], {type:"text/plain;charset=utf-8"});
         const url = URL.createObjectURL(blob);
         const link = document.createElement("a");
