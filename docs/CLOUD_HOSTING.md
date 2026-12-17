@@ -8,7 +8,7 @@
 - `api/cloud_worker.py` obsługuje trwałą kolejkę PostgreSQL dla zadań `order_intake_review`. Każde nowe zamówienie tworzy zadanie w tej samej transakcji co rekord zamówienia. Worker pobiera zadania z blokadą `FOR UPDATE SKIP LOCKED`, używa dzierżaw, odzyskuje wygasłe zadania, ponawia błędy z backoffem i kończy po pięciu próbach. Obecny handler tworzy wyłącznie deterministyczny brief intake; nie generuje jeszcze produktów, nie wykonuje kodu klienta, nie wywołuje AI ani nie kontaktuje się z klientem.
 
 ## Bezpieczeństwo
-- Hasła: PBKDF2-HMAC-SHA256 z unikalną solą; sesje: losowe tokeny, w bazie przechowywany tylko SHA-256; cookie HttpOnly/SameSite=None/Secure.
+- Hasła: PBKDF2-HMAC-SHA256 z unikalną solą; sesje: losowe tokeny, w bazie przechowywany tylko SHA-256; cookie HttpOnly/SameSite=Lax/Secure.
 - Żądania modyfikujące wymagają tokena CSRF. Origin przeglądarki jest ograniczony do `ASTRA_ALLOWED_ORIGIN`; CORS dopuszcza wyłącznie ten origin i credentials.
 - Logowanie i rejestracja mają limit 10 prób na 15 minut na parę adres IP + konto.
 - Publiczna rejestracja tworzy wyłącznie rolę customer, wymaga zgody użytkownika i jest domyślnie wyłączona przez `ASTRA_PUBLIC_REGISTRATION_ENABLED=false`. Włącz ją dopiero po publikacji zatwierdzonej polityki prywatności i retencji. Administrator jest provisionowany z `ASTRA_ADMIN_EMAIL` i `ASTRA_ADMIN_PASSWORD` (minimum 16 znaków).
