@@ -45,3 +45,13 @@ def test_cloud_server_fails_closed_without_database(monkeypatch):
     from api.cloud_server import create_app
     monkeypatch.delenv("DATABASE_URL",raising=False)
     with pytest.raises(CloudConfigError): create_app()
+
+def test_public_registration_is_disabled_by_default():
+    app=CloudApp(object(),allowed_origin=None,secure_cookie=False)
+    status={}
+    def start(value,headers): status["value"]=value
+    body=app({"PATH_INFO":"/api/cloud/register","REQUEST_METHOD":"POST",
+              "CONTENT_LENGTH":"2","CONTENT_TYPE":"application/json",
+              "wsgi.input":io.BytesIO(b"{}")},start)[0]
+    assert status["value"].startswith("503")
+    assert json.loads(body)["error"]=="registration_disabled"

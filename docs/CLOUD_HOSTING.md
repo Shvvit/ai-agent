@@ -11,14 +11,14 @@
 - Hasła: PBKDF2-HMAC-SHA256 z unikalną solą; sesje: losowe tokeny, w bazie przechowywany tylko SHA-256; cookie HttpOnly/SameSite=None/Secure.
 - Żądania modyfikujące wymagają tokena CSRF. Origin przeglądarki jest ograniczony do `ASTRA_ALLOWED_ORIGIN`; CORS dopuszcza wyłącznie ten origin i credentials.
 - Logowanie i rejestracja mają limit 10 prób na 15 minut na parę adres IP + konto.
-- Publiczna rejestracja tworzy wyłącznie rolę customer. Administrator jest provisionowany z `ASTRA_ADMIN_EMAIL` i `ASTRA_ADMIN_PASSWORD` (minimum 16 znaków).
+- Publiczna rejestracja tworzy wyłącznie rolę customer, wymaga zgody użytkownika i jest domyślnie wyłączona przez `ASTRA_PUBLIC_REGISTRATION_ENABLED=false`. Włącz ją dopiero po publikacji zatwierdzonej polityki prywatności i retencji. Administrator jest provisionowany z `ASTRA_ADMIN_EMAIL` i `ASTRA_ADMIN_PASSWORD` (minimum 16 znaków).
 - Klienci widzą tylko własne zamówienia. Admin może przeglądać wszystkie i zmieniać statusy.
 - Brak płatności, wysyłki e-mail, publicznego uploadu, inference, zdalnego wykonywania kodu i automatycznych publikacji.
 - Załączniki są wyłącznie lokalnym podglądem przeglądarki; nie są wysyłane do serwera.
 
 ## Render i koszty
 Blueprint `render.yaml` deklaruje jeden darmowy Web Service. `DATABASE_URL` jest celowo ręczną zmienną — nie tworzymy bazy automatycznie, bo darmowy Render Postgres wygasa po 30 dniach i nie zapewnia backupów. Darmowy Web Service zasypia po 15 minutach bez ruchu, może wstawać około minuty później, a jego dysk jest ulotny. Darmowe Background Workers nie są dostępne; wymagają płatnego compute. Dlatego nie wdrażamy workera 24/7 ani nie tworzymy płatnych zasobów. `DATABASE_URL` musi wskazywać zewnętrzny PostgreSQL z trwałością i backupem.
-Wymagane zmienne: `DATABASE_URL`, `ASTRA_ALLOWED_ORIGIN` (dokładny HTTPS origin nowej usługi), `ASTRA_ADMIN_EMAIL`, `ASTRA_ADMIN_PASSWORD`. Sekretów nie umieszczaj w repo.
+Wymagane zmienne: `DATABASE_URL`, `ASTRA_ALLOWED_ORIGIN` (dokładny HTTPS origin nowej usługi), `ASTRA_ADMIN_EMAIL`, `ASTRA_ADMIN_PASSWORD`. Rejestracja pozostaje wyłączona, dopóki polityka prywatności nie będzie gotowa. Sekretów nie umieszczaj w repo.
 Deploy nie został wykonany, nie skonfigurowano sekretów ani trwałej bazy.
 
 ## Ograniczenia przed uruchomieniem

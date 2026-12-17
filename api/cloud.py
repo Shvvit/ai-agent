@@ -111,8 +111,9 @@ class CloudStore:
         return row is not None
 
 class CloudApp:
-    def __init__(self,store,*,allowed_origin,secure_cookie=True):
+    def __init__(self,store,*,allowed_origin,secure_cookie=True,registration_enabled=False):
         self.store=store; self.origin=allowed_origin.rstrip("/") if allowed_origin else None; self.secure=secure_cookie
+        self.registration_enabled=registration_enabled
         self._auth_attempts=defaultdict(deque); self._auth_lock=threading.Lock()
     def response(self,start,status,data,headers=()):
         body=json.dumps(data,ensure_ascii=False,separators=(",",":"),default=str).encode()
@@ -167,6 +168,8 @@ class CloudApp:
         try:
             data=self.body(env) if method in {"POST","PATCH"} else {}
             if path=="/api/cloud/register" and method=="POST":
+                if not self.registration_enabled: return self.response(start,"503 Service Unavailable",{"error":"registration_disabled"})
+                if data.get("consent") is not True: raise ValueError("registration_consent_required")
                 email=valid_email(data.get("email"))
                 if not self.allow_auth(env,email): return self.response(start,"429 Too Many Requests",{"error":"rate_limited"})
                 user=self.store.register(email,data.get("password"),data.get("name"))

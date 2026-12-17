@@ -11,6 +11,8 @@ services:
         value: 3.12.8
       - key: ASTRA_ALLOWED_ORIGIN
         sync: false
+      - key: ASTRA_PUBLIC_REGISTRATION_ENABLED
+        value: "false"
       - key: ASTRA_ADMIN_EMAIL
         sync: false
       - key: ASTRA_ADMIN_PASSWORD

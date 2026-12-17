@@ -47,7 +47,8 @@ def create_app():
     email=os.environ.get("ASTRA_ADMIN_EMAIL"); password=os.environ.get("ASTRA_ADMIN_PASSWORD")
     if bool(email)!=bool(password): raise CloudConfigError("Set both ASTRA_ADMIN_EMAIL and ASTRA_ADMIN_PASSWORD")
     if email and password: store.bootstrap_admin(email,password)
-    api=CloudApp(store,allowed_origin=os.environ.get("ASTRA_ALLOWED_ORIGIN"),secure_cookie=True)
+    registration_enabled=os.environ.get("ASTRA_PUBLIC_REGISTRATION_ENABLED","false").lower()=="true"
+    api=CloudApp(store,allowed_origin=os.environ.get("ASTRA_ALLOWED_ORIGIN"),secure_cookie=True,registration_enabled=registration_enabled)
     return CloudSite(api)
 
 def main():
