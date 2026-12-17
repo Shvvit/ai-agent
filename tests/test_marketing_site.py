@@ -103,10 +103,26 @@ def test_public_brief_builder_is_only_on_its_own_page_and_is_local():
 
 def test_brief_controls_are_accessibly_labelled():
     source, _ = inspect(WEB / "wycena.html")
-    controls = re.findall(r'<(?:input|select|textarea)\b[^>]*\bid="([^"]+)"', source)
-    labels = set(re.findall(r'<label\b[^>]*\bfor="([^"]+)"', source))
+    controls = re.findall(r'<(?:input|select|textarea)\\b[^>]*\\bid="([^"]+)"', source)
+    labels = set(re.findall(r'<label\\b[^>]*\\bfor="([^"]+)"', source))
     assert controls
     assert set(controls).issubset(labels)
+
+
+def test_public_and_cloud_brief_can_prepare_an_email_inquiry_without_auto_sending():
+    for filename in ("wycena.html", "cloud-wycena.html"):
+        source, _ = inspect(WEB / filename)
+        assert 'id="contact-name"' in source and 'name="contact_name"' in source
+        assert 'id="contact-email"' in source and 'type="email"' in source
+        assert 'id="email-inquiry"' in source
+        assert 'mailto:platonkindrat@gmail.com' in source
+        assert 'form.reportValidity()' in source
+        assert 'window.location.href = mailto' in source
+        assert "Review the prepared message" in source
+        assert "press Send yourself" in source
+        assert "fetch(" not in source
+        assert "XMLHttpRequest" not in source
+        assert "Etap" not in source and "Opis potrzeb" not in source
 
 def test_mobile_navigation_is_keyboard_accessible_on_every_page():
     for filename in (*PUBLIC_PAGES, *CLOUD_PAGES):
