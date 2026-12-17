@@ -316,3 +316,39 @@ def test_cloud_worker_on_demand_failure_is_recorded_for_retry():
     assert process_pending_job(store, "request-worker", "order-bad") is False
     assert store.recovered == 1
     assert store.failed == ("job-bad", "request-worker", "ValueError")
+
+
+
+def test_storefront_order_api_alias_creates_order(monkeypatch):
+    from api import cloud_worker
+
+    class FakeStore:
+        created = None
+        def create_order(self, user, payload, estimate):
+            self.created = (user, payload, estimate)
+            return "00000000-0000-4000-8000-000000000001"
+
+    store = FakeStore()
+    user = {"id": "customer-1", "tenant_id": "tenant-1", "email": "customer@example.test", "role": "customer"}
+    app = CloudApp(store, allowed_origin=None, secure_cookie=False)
+    app.user = lambda env: (user, "session-token")
+    app.csrf = lambda env, current: None
+    monkeypatch.setattr(cloud_worker, "process_pending_job", lambda *args, **kwargs: True)
+    payload = {
+        "name": "Customer", "email": "customer@example.test", "service": "website",
+        "detail": "landing", "style": "modern", "description": "Landing page",
+        "complexity": "simple", "requirements": {"pages": "Start", "features": "Contact form"},
+        "consent": True,
+    }
+    raw = json.dumps(payload).encode()
+    status = {}
+    body = app({
+        "PATH_INFO": "/api/orders", "REQUEST_METHOD": "POST",
+        "CONTENT_LENGTH": str(len(raw)), "CONTENT_TYPE": "application/json",
+        "wsgi.input": io.BytesIO(raw),
+    }, lambda value, headers: status.update(value=value))
+    result = json.loads(body[0])
+    assert status["value"].startswith("201")
+    assert result["id"] == "00000000-0000-4000-8000-000000000001"
+    assert result["status"] == "reviewed"
+    assert store.created is not None
