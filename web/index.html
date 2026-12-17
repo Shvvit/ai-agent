@@ -26,19 +26,29 @@
     .process{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}.phase{border-top:1px solid #52627b;padding-top:18px}.phase b{color:var(--mint);font-size:.76rem;letter-spacing:.12em}.phase h3{margin:10px 0 6px;font-size:1.08rem}.phase p{margin:0;color:var(--muted);font-size:.87rem}
     .config{display:grid;grid-template-columns:1fr .72fr;gap:22px;align-items:start}.formpanel,.estimate{border:1px solid var(--line);border-radius:15px;background:linear-gradient(145deg,#141f31,#0e1624);padding:26px}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:17px}.field{display:flex;flex-direction:column;gap:7px}.field.full{grid-column:1/-1}.field label{font-size:.82rem;font-weight:700;color:#dce4ef}.field input,.field select,.field textarea{width:100%;border:1px solid #34445c;border-radius:8px;background:#0b1320;color:var(--text);padding:12px 13px;min-height:46px}.field textarea{min-height:100px;resize:vertical}.field input::placeholder,.field textarea::placeholder{color:#78879c}.hint{font-size:.74rem;color:#8f9db0}.estimate{position:sticky;top:100px}.estimate .eyebrow{font-size:.7rem}.estimate h3{font-size:1.45rem;margin:10px 0}.estimate p{color:var(--muted);font-size:.86rem}.estimateoutput{font-size:1.65rem;letter-spacing:-.04em;color:var(--mint);font-weight:800;margin:18px 0 6px}.estimate .btn{width:100%;margin-top:14px;cursor:pointer}.fineprint{font-size:.72rem!important;color:#8290a4!important;margin-top:14px}
     .faq{display:grid;grid-template-columns:.75fr 1.25fr;gap:60px}.faqitems details{border-bottom:1px solid var(--line);padding:17px 0}.faqitems summary{cursor:pointer;font-weight:720;list-style:none;display:flex;justify-content:space-between;gap:20px}.faqitems summary:after{content:"+";color:var(--mint);font-size:1.2rem}.faqitems details[open] summary:after{content:"−"}.faqitems p{color:var(--muted);font-size:.9rem;margin:12px 0 0}
-    .finalcta{border:1px solid #40566b;border-radius:18px;padding:42px;background:radial-gradient(ellipse at 90% 0,#294b4a,#172338 52%,#111a29);display:flex;align-items:center;justify-content:space-between;gap:30px}.finalcta h2{font-size:clamp(1.9rem,4vw,3rem);line-height:1.08;letter-spacing:-.055em;margin:8px 0}.finalcta p{color:#b4c0d0;margin:0;max-width:580px}.footer{padding:30px 0 38px;border-top:1px solid #ffffff12;color:#8997aa;font-size:.78rem}.footrow{display:flex;justify-content:space-between;gap:25px;flex-wrap:wrap}.footbrand{color:#eaf1f8;font-weight:800;letter-spacing:.13em}.mobilemenu{display:none}
+    .finalcta{border:1px solid #40566b;border-radius:18px;padding:42px;background:radial-gradient(ellipse at 90% 0,#294b4a,#172338 52%,#111a29);display:flex;align-items:center;justify-content:space-between;gap:30px}.finalcta h2{font-size:clamp(1.9rem,4vw,3rem);line-height:1.08;letter-spacing:-.055em;margin:8px 0}.finalcta p{color:#b4c0d0;margin:0;max-width:580px}.footer{padding:30px 0 38px;border-top:1px solid #ffffff12;color:#8997aa;font-size:.78rem}.footrow{display:flex;justify-content:space-between;gap:25px;flex-wrap:wrap}.footbrand{color:#eaf1f8;font-weight:800;letter-spacing:.13em}.skip-link{position:absolute;left:16px;top:-60px;z-index:100;padding:10px 14px;border-radius:8px;background:var(--mint);color:#091710;font-weight:800}.skip-link:focus{top:12px}
+    .menu-toggle{display:none;width:44px;height:44px;border:1px solid var(--line);border-radius:9px;background:transparent;color:var(--text);align-items:center;justify-content:center;flex-direction:column;gap:5px;cursor:pointer}
+    .menu-toggle span{display:block;width:18px;height:2px;border-radius:2px;background:currentColor}
+    .mobile-panel{display:none;padding:8px 15px 16px;border-top:1px solid #ffffff12;background:#0d1422}
+    .mobile-panel a{display:block;padding:12px 8px;color:#dce4ef;text-decoration:none;border-bottom:1px solid #ffffff10;font-size:.94rem}
+    .mobile-panel a:last-child{border-bottom:0}
+    .mobile-panel a:hover{color:var(--mint)}
+    .mobile-panel:not([hidden]){display:block}
+    @media(max-width:620px){.menu-toggle{display:flex}.topbar .nav{gap:10px}.navcta{margin-left:auto}.mobile-panel{display:block}.mobile-panel[hidden]{display:none}}
     @media(max-width:900px){.hero{grid-template-columns:1fr;gap:32px;padding-top:76px}.visual{max-width:620px;width:100%;margin-inline:auto}.services{grid-template-columns:1fr 1fr}.config{grid-template-columns:1fr}.estimate{position:static}.faq{grid-template-columns:1fr;gap:10px}.process{grid-template-columns:1fr 1fr}}
     @media(max-width:620px){.wrap{width:min(var(--max),calc(100% - 30px))}.nav{height:66px}.navlinks{display:none}.navcta{min-height:41px;padding:0 12px;font-size:.8rem}.hero{padding:65px 0 55px;min-height:0}h1{font-size:clamp(3rem,15vw,4.8rem)}.hero-copy{font-size:1rem}.visual{min-height:360px;padding:12px}.mock{padding:24px 12px}.mock h2{font-size:1.7rem}.floating{right:4px;bottom:15px}.services,.workgrid,.process{grid-template-columns:1fr}section{padding:65px 0}.workvisual{height:210px}.formpanel,.estimate{padding:19px}.formgrid{grid-template-columns:1fr}.field.full{grid-column:auto}.finalcta{padding:27px;align-items:flex-start;flex-direction:column}.microproof{gap:12px}.footrow{flex-direction:column}}
     @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition:none!important;animation:none!important}}
   </style>
 </head>
 <body>
+  <a class="skip-link" href="#main-content">Przejdź do treści</a>
   <header class="topbar"><div class="wrap nav">
     <a class="brand" href="#" aria-label="Astra — strona główna"><span class="brandmark">A</span> ASTRA<span style="color:var(--mint)">®</span></a>
     <nav class="navlinks" aria-label="Nawigacja główna"><a href="#uslugi">Usługi</a><a href="#realizacje">Koncepcje</a><a href="#proces">Proces</a><a href="#wycena">Konfigurator</a><a href="#faq">FAQ</a></nav>
+    <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-navigation" aria-label="Otwórz menu"><span></span><span></span><span></span></button>
     <a class="navcta" href="#wycena">Porozmawiajmy <span aria-hidden="true">↗</span></a>
-  </div></header>
-  <main>
+  </div><div class="mobile-panel" id="mobile-navigation" hidden><a href="#uslugi">Usługi</a><a href="#realizacje">Koncepcje</a><a href="#proces">Proces</a><a href="#wycena">Konfigurator</a><a href="#faq">FAQ</a></div></header>
+  <main id="main-content">
     <div class="wrap"><section class="hero">
       <div>
         <div class="kicker">Digital studio · Web · Automation</div>
@@ -153,5 +163,31 @@
       });
     })();
   </script>
-</body>
+
+    (() => {
+      const toggle = document.querySelector(".menu-toggle");
+      const panel = document.getElementById("mobile-navigation");
+      if (!toggle || !panel) return;
+      const close = () => {
+        panel.hidden = true;
+        toggle.setAttribute("aria-expanded", "false");
+        toggle.setAttribute("aria-label", "Otwórz menu");
+      };
+      toggle.addEventListener("click", () => {
+        const opening = panel.hidden;
+        panel.hidden = !opening;
+        toggle.setAttribute("aria-expanded", String(opening));
+        toggle.setAttribute("aria-label", opening ? "Zamknij menu" : "Otwórz menu");
+      });
+      panel.addEventListener("click", (event) => {
+        if (event.target instanceof HTMLAnchorElement) close();
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") { close(); toggle.focus(); }
+      });
+      window.addEventListener("resize", () => {
+        if (window.matchMedia("(min-width: 621px)").matches) close();
+      });
+    })();
+  </body>
 </html>
