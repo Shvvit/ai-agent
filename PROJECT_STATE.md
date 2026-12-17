@@ -422,3 +422,9 @@ This section supersedes earlier Stage 4 snapshots above where they conflict.
 - No Render Postgres instance or cloud Web Service exists yet. The Neon connection string and admin secrets have not been transferred to Render. No deployment was triggered and no customer-facing cutover occurred.
 - Next required operation is a separately authorized creation/deployment of the new Render cloud Web Service, followed by setting DATABASE_URL, ASTRA_ADMIN_EMAIL, ASTRA_ADMIN_PASSWORD, and exact ASTRA_ALLOWED_ORIGIN privately in Render. Do not expose secrets in chat or commit them.
 - The service must remain Free; note that Render Free sleeps and Neon Free scales to zero. This does not provide guaranteed 24/7 execution. Public registration remains disabled and launch acceptance is still pending.
+
+
+## 2026-12-18 — Website navigation and accessibility refinement
+- Added a keyboard-accessible mobile navigation panel to both public and cloud marketing pages, with Escape-to-close, focusable controls, responsive behavior and a skip-to-content link.
+- Fixed the marketing-site accessibility test regex so it actually detects form controls and associated labels instead of matching literal backslash sequences.
+- Automated deployment remains tied to the existing Render Static Site branch; no production backend, order submission, contact channel or payments were activated.
