@@ -19,7 +19,7 @@ db_name="$(python -c 'import os; from urllib.parse import urlsplit; print(urlspl
   exit 1
 }
 
-sha256sum --check --status "$backup.sha256" || { echo "Backup checksum mismatch." >&2; exit 1; }
+(cd -- "$(dirname -- "$backup")" && sha256sum --check --status "$(basename -- "$backup").sha256") || { echo "Backup checksum mismatch." >&2; exit 1; }
 pg_restore --list "$backup" >/dev/null
 echo "Restoring into the explicitly confirmed database: $db_name"
 pg_restore --clean --if-exists --no-owner --no-acl --exit-on-error --dbname "$DATABASE_URL" "$backup"
