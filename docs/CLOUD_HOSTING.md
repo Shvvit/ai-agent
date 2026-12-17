@@ -16,10 +16,37 @@
 - Brak płatności, wysyłki e-mail, publicznego uploadu, inference, zdalnego wykonywania kodu i automatycznych publikacji. Worker przetwarza tylko ściśle określony typ zadania, a nie dowolny kod lub payload klienta.
 - Załączniki są wyłącznie lokalnym podglądem przeglądarki; nie są wysyłane do serwera.
 
-## Render i koszty
-Blueprint `render.yaml` deklaruje jeden darmowy Web Service. `DATABASE_URL` jest celowo ręczną zmienną — nie tworzymy bazy automatycznie, bo darmowy Render Postgres wygasa po 30 dniach i nie zapewnia backupów. Darmowy Web Service zasypia po 15 minutach bez ruchu, może wstawać około minuty później, a jego dysk jest ulotny. Darmowe Background Workers nie są dostępne; wymagają płatnego compute. Dlatego nie wdrażamy workera 24/7 ani nie tworzymy płatnych zasobów. `DATABASE_URL` musi wskazywać zewnętrzny PostgreSQL z trwałością i backupem.
-Zdalny PostgreSQL musi używać TLS (`sslmode=require` lub mocniejsze); wyjątek bez TLS dotyczy wyłącznie localhost w testach. Usługa nie startuje bez `DATABASE_URL`, `ASTRA_ALLOWED_ORIGIN` (dokładny HTTPS origin bez ścieżki), `ASTRA_ADMIN_EMAIL` i `ASTRA_ADMIN_PASSWORD`. To celowe fail-closed dla konfiguracji produkcyjnej. Rejestracja pozostaje wyłączona, dopóki polityka prywatności nie będzie gotowa. Sekretów nie umieszczaj w repo.
-Deploy nie został wykonany, nie skonfigurowano sekretów ani trwałej bazy.
+## Darmowy hosting i ograniczenia
+
+Blueprint `render.yaml` deklaruje jeden darmowy Render Web Service. Serwis obsługuje jednocześnie stronę, konfigurator, panel i API. Darmowy Render Web Service zasypia po 15 minutach bez ruchu przychodzącego, po czym pierwsze żądanie wybudza go (zwykle około minuty). System plików jest ulotny — dane klientów nie mogą być przechowywane lokalnie.
+
+### Worker w darmowym serwisie
+
+`ASTRA_EMBEDDED_WORKER_ENABLED=true` uruchamia ograniczony worker intake jako wątek procesu Web Service. Dzięki temu nie potrzebujemy osobnego, płatnego Render Background Worker. Worker przetwarza wyłącznie zadania `order_intake_review`: waliduje brief i oznacza zamówienie jako przejrzane. Nie wywołuje modelu, nie generuje jeszcze strony/aplikacji, nie uruchamia kodu klienta, nie kontaktuje się z klientem i nie pobiera płatności.
+
+To rozwiązanie nie jest hostingiem 24/7. Wątek działa tylko wtedy, gdy proces Web Service jest uruchomiony; po uśpieniu lub restarcie Render worker przestaje działać, a kolejka czeka w PostgreSQL do kolejnego uruchomienia. Nie stosujemy sztucznego pingowania w celu omijania limitów darmowego planu.
+
+### Baza danych — zalecany wariant bez karty
+
+Nie używamy darmowego Render Postgres jako trwałej bazy: Render Free Postgres wygasa po 30 dniach i nie zapewnia backupów. Zalecany jest Neon Free jako zewnętrzny PostgreSQL:
+- $0/miesiąc, bez wymagania karty według informacji Neona;
+- 1 GB Postgres storage na projekt, 100 CU-hours na projekt/miesiąc i 5 GB transferu na projekt/miesiąc;
+- compute skaluje się do zera po 5 minutach bezczynności i budzi się przy następnym zapytaniu;
+- darmowy plan nie zapewnia harmonogramu automatycznych backupów; dostępny jest jeden ręczny snapshot i ograniczona historia przywracania.
+
+Limity i warunki mogą się zmienić. Neon Free jest odpowiedni na wczesny prototyp i pierwsze testy, ale nie należy traktować go jako gwarantowanej, bezawaryjnej bazy produkcyjnej. Przed przyjęciem rzeczywistych danych klientów trzeba skonfigurować i przetestować niezależny backup/odtwarzanie.
+
+Zdalny PostgreSQL musi używać TLS (`sslmode=require` lub mocniejsze); wyjątek bez TLS dotyczy wyłącznie localhost w testach. Usługa nie startuje bez `DATABASE_URL`, `ASTRA_ALLOWED_ORIGIN` (dokładny HTTPS origin bez ścieżki), `ASTRA_ADMIN_EMAIL` i `ASTRA_ADMIN_PASSWORD`. Sekretów nie umieszczaj w repozytorium.
+
+### Konfiguracja wdrożenia (wymaga działań właściciela kont)
+
+1. Utwórz projekt PostgreSQL w [Neon](https://neon.com/) na planie Free i skopiuj connection string PostgreSQL z TLS. Nie wklejaj go do czatu ani repozytorium.
+2. W Render utwórz nowy Blueprint/Web Service z repozytorium `Shvvit/ai-agent`, gałąź `work/pc-first-no-model`, plik `render.yaml`. Nie zmieniaj ani nie usuwaj istniejącego Static Site.
+3. W zmiennych środowiskowych nowego Web Service ustaw `DATABASE_URL` na connection string Neon, `ASTRA_ADMIN_EMAIL` na adres administratora, `ASTRA_ADMIN_PASSWORD` na unikalne hasło administratora (minimum 16 znaków) i `ASTRA_ALLOWED_ORIGIN` na dokładny HTTPS adres nowego serwisu Render.
+4. Pozostaw `ASTRA_PUBLIC_REGISTRATION_ENABLED=false`, dopóki nie zostanie przygotowana i sprawdzona polityka prywatności z prawdziwymi danymi administratora danych, kontaktem, celami i okresem retencji.
+5. Po deployu sprawdź `/healthz`, logowanie administratora, widok panelu, izolację kont i testowe zamówienie. Testowe dane usuń po weryfikacji.
+
+Deploy nie został wykonany, nie skonfigurowano sekretów, bazy ani konta Neon. Nie przeprowadzono żadnych płatności.
 
 ## Ograniczenia przed uruchomieniem
 - Obecny formularz wymaga zalogowania w `/panel/` i adresu e-mail zgodnego z kontem. Po zalogowaniu wraca do konfiguratora.
