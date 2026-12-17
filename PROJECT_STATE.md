@@ -15,7 +15,7 @@ Updated: 2026-12-17 (Stage 4 code and cross-platform verification)
 - Stage 4 code is implemented for a PostgreSQL-backed cloud API, customer/admin accounts and order panel, deterministic intake-review queue, guarded admin bootstrap, DB-aware health check, and manual backup/restore scripts.
 - CI passed on the verified head: Ubuntu Python 3.12/3.13 473 passed + 6 skipped each; Windows Python 3.12/3.13 469 passed + 10 skipped each; macOS Python 3.12/3.13 471 passed + 8 skipped each; PostgreSQL integration 6 passed. Windows installer verification/build/launch smoke test/uninstall-data-preservation check passed. Dependency audit found no known vulnerabilities in audited third-party packages.
 - Windows installer artifact: GitHub Actions run 50171517985, artifact 17171171384, 20,184,332 bytes, expires 2026-12-31.
-- Hosting is NOT deployed: no Neon database, Render Web Service, environment secrets or production cutover has been created. The existing static site is intentionally left intact.
+- Hosting is NOT deployed: a Neon Free PostgreSQL project has now been provisioned and its default branch is ready, but it is not yet connected to Render. No Render Web Service, environment secrets or production cutover has been created. The existing static site is intentionally left intact.
 - Render Free is not an always-on worker platform: the web service may sleep; the cloud worker is not running 24/7. Intake processing is deterministic and does not generate customer deliverables or use AI.
 - No customer payments, outbound offers, paid services, API keys, model calls, card details or private credentials have been activated.
 - Launch blockers: owner-side Neon and Render provisioning/authorization; setting secrets privately in Render; live health/login/customer/admin/order-flow tests; real backup/restore rehearsal; privacy, retention, legal and business contact details; abuse/rate-limit review; browser E2E; owner physical-PC acceptance. Public registration remains disabled.
@@ -408,3 +408,13 @@ This section supersedes earlier Stage 4 snapshots above where they conflict.
 - Dependency audit reported no known vulnerabilities in audited third-party dependencies; the unpublished local project package is outside the PyPI index audit.
 - These results do not constitute live hosting, physical-PC owner acceptance, browser E2E, or a provider backup/restore rehearsal. Stage 4 remains open until those external gates are completed.
 - CI links: https://github.com/Shvvit/ai-agent/actions/runs/50171666114 ; https://github.com/Shvvit/ai-agent/actions/runs/50171666331 ; https://github.com/Shvvit/ai-agent/actions/runs/50171517985
+
+
+## Hosting provisioning update — 2026-12-17 (Neon connection)
+- The connected Neon account was verified. Organization "Платон" is on the Free plan.
+- Created Neon project astra-production (blue-forest-19342522) in aws-eu-central-1, PostgreSQL 17, default branch main (br-floral-firefly-bg4lqn34); provider reports branch state ready.
+- The Neon account rejected changing the compute suspend interval; project was created with provider-default scale-to-zero behavior. Project history retention is set to the Free-plan maximum accepted by the API (21,600 seconds / 6 hours).
+- Render workspace and existing static site were inspected. Existing site Astr at https://astr-5fzi.onrender.com remains unchanged and is still a static site on work/pc-first-no-model.
+- No Render Postgres instance or cloud Web Service exists yet. The Neon connection string and admin secrets have not been transferred to Render. No deployment was triggered and no customer-facing cutover occurred.
+- Next required operation is a separately authorized creation/deployment of the new Render cloud Web Service, followed by setting DATABASE_URL, ASTRA_ADMIN_EMAIL, ASTRA_ADMIN_PASSWORD, and exact ASTRA_ALLOWED_ORIGIN privately in Render. Do not expose secrets in chat or commit them.
+- The service must remain Free; note that Render Free sleeps and Neon Free scales to zero. This does not provide guaranteed 24/7 execution. Public registration remains disabled and launch acceptance is still pending.
