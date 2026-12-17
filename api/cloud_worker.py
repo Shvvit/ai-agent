@@ -28,29 +28,51 @@ def _stop(*_args: object) -> None:
 
 def review_order(payload: dict[str, Any]) -> dict[str, Any]:
     """Create a deterministic intake brief; never executes customer code or calls an AI."""
-    if not isinstance(payload, dict) or len(json.dumps(payload, ensure_ascii=False).encode("utf-8")) > 32768:
+    if not isinstance(payload, dict):
         raise ValueError("invalid_job_payload")
+    try:
+        encoded = json.dumps(payload, ensure_ascii=False, allow_nan=False).encode("utf-8")
+    except (TypeError, ValueError, UnicodeEncodeError):
+        raise ValueError("invalid_job_payload") from None
+    if len(encoded) > 32768:
+        raise ValueError("invalid_job_payload")
+
     service = payload.get("service")
-    if service not in {"website", "app", "automation"}:
+    if not isinstance(service, str) or service not in _ALLOWED_DETAILS:
         raise ValueError("unsupported_service")
     detail = payload.get("detail")
     style = payload.get("style")
     description = payload.get("description", "")
     requirements = payload.get("requirements", {})
     complexity = payload.get("complexity")
-    if not all(isinstance(v, str) for v in (detail, style, description, complexity)):
+    if not all(isinstance(value, str) for value in (detail, style, description, complexity)):
         raise ValueError("invalid_job_fields")
-    if not isinstance(requirements, dict):
-        raise ValueError("invalid_requirements")
+    if detail not in _ALLOWED_DETAILS[service]:
+        raise ValueError("unsupported_detail")
+    if style not in _ALLOWED_STYLES:
+        raise ValueError("unsupported_style")
+    if complexity not in _ALLOWED_COMPLEXITIES:
+        raise ValueError("unsupported_complexity")
+    if len(description) > 1500:
+        raise ValueError("description_too_long")
+
     required = {
-        "website": ["pages", "features"],
-        "app": ["users", "workflow"],
-        "automation": ["current_tools", "trigger"],
+        "website": ("pages", "features"),
+        "app": ("users", "workflow"),
+        "automation": ("current_tools", "trigger"),
     }[service]
-    missing = [key for key in required if key not in requirements or requirements[key] in ("", None, [])]
+    if not isinstance(requirements, dict) or set(requirements) != set(required):
+        raise ValueError("invalid_requirements")
+    if any(not isinstance(value, str) or len(value) > 500 for value in requirements.values()):
+        raise ValueError("invalid_requirements")
+    missing = [key for key in required if not requirements[key].strip()]
+
     minimum = payload.get("estimate_min_minor")
     maximum = payload.get("estimate_max_minor")
-    if not isinstance(minimum, int) or not isinstance(maximum, int) or minimum < 0 or maximum < minimum:
+    if (
+        type(minimum) is not int or type(maximum) is not int
+        or minimum < 0 or maximum < minimum or maximum > 10_000_000
+    ):
         raise ValueError("invalid_estimate")
     return {
         "kind": "order_intake_review",
