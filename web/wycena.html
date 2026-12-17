@@ -148,6 +148,36 @@
       if (year) year.textContent = String(new Date().getFullYear());
       if (!form || !status || !hint) return;
       const readBrief = () => {
+        const values = new FormData(form);
+        const fields = [
+          ["Name", "contact_name"], ["Reply-to email", "contact_email"],
+          ["Project type", "service"], ["Visual direction", "style"],
+          ["Project size", "scope"], ["Estimated budget", "budget"],
+          ["Timeline", "deadline"], ["Project stage", "stage"],
+          ["What the solution should do", "description"],
+          ["Important features or references", "features"]
+        ];
+        const lines = fields.map(([label, key]) =>
+          label + ":\n" + (String(values.get(key) || "").trim() || "Not provided"));
+        return {values, lines};
+      };
+      const emailButton = document.getElementById("email-inquiry");
+      if (emailButton) emailButton.addEventListener("click", () => {
+        if (!form.reportValidity()) return;
+        const {lines, values} = readBrief();
+        const subject = "Astra project inquiry — " + String(values.get("service") || "New project");
+        const body = ["Hello Astra,", "", "I would like to discuss this project:", "", ...lines, "", "Please contact me using the reply-to email above.", "", "Sent via the Astra website."].join("\n");
+        const mailto = "mailto:platonkindrat@gmail.com?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body);
+        status.textContent = "Opening email app…";
+        hint.textContent = "Review the prepared message in your email app and press Send to submit your inquiry.";
+        window.location.href = mailto;
+      });
+      form.addEventListener("input", () => {
+        status.textContent = "Brief ready";
+        hint.textContent = "Complete the details to prepare your project brief.";
+      });
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
         const {lines: fields} = readBrief();
         const lines = ["ASTRA — PROJECT BRIEF", "Generated locally in your browser.", "", ...fields, "", "Note: This is an initial brief, not an order or binding quote."];
         const blob = new Blob([lines.join("\n\n")], {type:"text/plain;charset=utf-8"});
