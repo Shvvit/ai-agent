@@ -3,7 +3,7 @@ import base64, hashlib, hmac, json, os, re, secrets, time, uuid
 from collections import defaultdict, deque
 import threading
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, parse_qs
 
 MAX_BODY = 32768
 COOKIE = "astra_session"
@@ -53,6 +53,10 @@ class CloudStore:
         parsed=urlsplit(url)
         if parsed.scheme not in ("postgres","postgresql") or not parsed.hostname:
             raise CloudConfigError("DATABASE_URL must be PostgreSQL")
+        if parsed.hostname not in {"localhost","127.0.0.1","::1"}:
+            sslmode=parse_qs(parsed.query).get("sslmode",[""])[0].lower()
+            if sslmode not in {"require","verify-ca","verify-full"}:
+                raise CloudConfigError("Remote PostgreSQL requires sslmode=require or stronger")
         self.url=url
     def connect(self):
         try:

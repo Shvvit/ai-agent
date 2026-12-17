@@ -55,3 +55,9 @@ def test_public_registration_is_disabled_by_default():
               "wsgi.input":io.BytesIO(b"{}")},start)[0]
     assert status["value"].startswith("503")
     assert json.loads(body)["error"]=="registration_disabled"
+
+def test_remote_postgres_requires_tls():
+    with pytest.raises(CloudConfigError):
+        CloudStore("postgresql://user:secret@db.example.test/astra")
+    assert CloudStore("postgresql://user:secret@db.example.test/astra?sslmode=require")
+    assert CloudStore("postgresql://postgres:postgres@localhost:5432/astra_test")
