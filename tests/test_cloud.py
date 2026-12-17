@@ -219,3 +219,16 @@ def test_cloud_server_can_start_embedded_worker_when_enabled(monkeypatch):
     assert app is not None
     assert store.initialized and store.admin_bootstrapped
     assert started == [store]
+
+
+def test_cloud_site_rejects_traversal_and_non_read_methods():
+    from api.cloud_server import CloudSite
+    app = CloudSite(lambda env, start: [])
+    for path in ("/../PROJECT_STATE.md", "/panel/../PROJECT_STATE.md", "/%2e%2e/PROJECT_STATE.md"):
+        status = {}
+        body = app({"PATH_INFO": path, "REQUEST_METHOD": "GET"}, lambda value, headers: status.update(value=value))
+        assert status["value"].startswith("404")
+        assert body
+    status = {}
+    app({"PATH_INFO": "/", "REQUEST_METHOD": "POST"}, lambda value, headers: status.update(value=value))
+    assert status["value"].startswith("405")
