@@ -136,3 +136,11 @@ The final code changes in this hardening batch were verified by GitHub Actions:
   - https://github.com/Shvvit/ai-agent/actions/runs/50171517985
 
 These are CI results, not a live Render deployment, browser end-to-end acceptance, a physical-PC installation by the owner, or a provider backup/restore rehearsal. Stage 4 remains incomplete until the external hosting and owner-side acceptance gates are completed.
+
+
+## Stan rzeczywistego provisioningu — 2026-12-17
+- Neon Free: projekt astra-production został utworzony przez podłączone konto; PostgreSQL 17, region Frankfurt (aws-eu-central-1), domyślna gałąź main ma stan ready.
+- Neon nie pozwolił na zmianę czasu usypiania compute na tym koncie; pozostawiono ustawienie domyślne dostawcy. Historia projektu: 6 godzin.
+- Render: istniejący Astr to nadal Static Site pod https://astr-5fzi.onrender.com. Nie utworzono ani nie wdrożono nowego Web Service. Nie zmieniono istniejącej strony.
+- Baza Neon nie jest jeszcze połączona z Render. Nie pobrano ani nie zapisano connection stringa w Render, nie ustawiono sekretów administratora i nie wykonano deploymentu.
+- Kolejny krok wymaga osobnego zatwierdzenia utworzenia/deploymentu nowej usługi Render. Następnie sekrety należy ustawić bezpośrednio w panelu Render, nie w czacie. Pozostawić rejestrację publiczną wyłączoną.
