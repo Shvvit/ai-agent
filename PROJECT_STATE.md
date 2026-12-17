@@ -1,6 +1,6 @@
 # Astra AI — Project State
 
-Updated: 2026-12-17 (Stage 4 free hosting consolidation)
+Updated: 2026-12-17 (Stage 4 code and cross-platform verification)
 
 ## Repository rules
 - Repository: `Shvvit/ai-agent`.
@@ -355,5 +355,11 @@ This section supersedes earlier Stage 4 snapshots above where they conflict.
 - The website's contact channel is still not configured. Public sales intake is not ready to be announced until the owner supplies the real contact and legal/business information and the cloud service is deployed.
 - No Neon project or Render Web Service has been created; no database URL, administrator secrets, API key, payment method or customer data has been configured. No production deployment or outreach was performed.
 - Model API remains disabled. There is no model API key. Zero-cost mode means deterministic intake review only; it does not yet provide autonomous AI product generation. No promise of automatic earnings or always-on operation is made.
-- CI for the latest consolidated head is pending. Previously the Ubuntu/Windows and Windows installer workflows passed on commit `efd1f3af1ed1e64d42c3fbbab4e2a32460e3a254`; the macOS Python 3.12 job was cancelled by the old concurrency policy. That policy has been changed to avoid cancelling in-progress macOS matrices. Final acceptance must wait for all latest-head workflows to complete successfully.
+- Final CI passed on branch head `51eeaa64f4f56b1917df01ec86728cf6982fff11`:
+  - Astra tests run `50168676948`: Ubuntu Python 3.12 and 3.13 — 470 passed, 5 skipped each; Windows Python 3.12 and 3.13 — 466 passed, 9 skipped each.
+  - PostgreSQL integration in the same run — 5 passed.
+  - macOS compatibility run `50168676851`: Python 3.12 and 3.13 — 468 passed, 7 skipped each.
+  - Package build/smoke tests and dependency audits passed on the Ubuntu/Windows/macOS matrices. `pip-audit` reported no known vulnerabilities in audited dependencies; it notes that the local `astra-ai` project package is not published on PyPI and therefore cannot be audited against that index.
+  - Windows installer run `50168630827` passed verification, build, launch smoke test and uninstall data-preservation check. Artifact `17167919358`, `AstraAI-Windows-Setup-8e7607ea22a2d680768edb57dad796b234092a2d`, 20,182,011 bytes.
+- CI validates source tests, PostgreSQL queue/tenant integration, package build and installer smoke tests. It does not validate live Render deployment, a real external database backup/restore, browser end-to-end behavior, public privacy/legal readiness or continuous 24/7 execution.
 - Remaining external owner actions after code verification: create a Neon Free project (no card required), create the Render Web Service from `render.yaml`, set its private environment variables without sharing secrets in chat, and provide genuine business/contact/privacy information before public registration is enabled. The assistant cannot access the user's Render account or create these external resources without an authorized connection and required owner details.
