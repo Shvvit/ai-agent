@@ -53,6 +53,29 @@
     }).format(minor / 100);
   }
 
+  function buildReviewDetails(review) {
+    if (!review || typeof review !== "object" || Array.isArray(review)) return null;
+    const details = document.createElement("details");
+    const summary = document.createElement("summary");
+    const list = document.createElement("dl");
+    summary.textContent = "Wstępna analiza zgłoszenia";
+    const actions = {
+      manual_scope_review: "Wymaga ręcznego doprecyzowania zakresu.",
+      prepare_human_approved_proposal: "Można przygotować projekt oferty do zatwierdzenia."
+    };
+    addDetail(list, "Następny krok", actions[review.next_action] || "Wymaga ręcznej weryfikacji.");
+    if (Array.isArray(review.missing_information) && review.missing_information.length) {
+      addDetail(list, "Brakujące informacje", review.missing_information.join(", "));
+    } else {
+      addDetail(list, "Brakujące informacje", "Nie wykryto brakujących pól formularza.");
+    }
+    addDetail(list, "Zakres", review.execution_policy === "no_customer_code_execution_no_ai_no_external_contact"
+      ? "Analiza formularza bez uruchamiania kodu klienta, bez AI i bez kontaktu zewnętrznego."
+      : "Analiza wymaga ręcznego sprawdzenia.");
+    details.append(summary, list);
+    return details;
+  }
+
   function buildOrderDetails(order, role) {
     const details = document.createElement("details");
     const summary = document.createElement("summary");
@@ -76,6 +99,8 @@
     }
 
     details.append(summary, list);
+    const review = buildReviewDetails(order.intake_review);
+    if (review) details.append(review);
     return details;
   }
 
