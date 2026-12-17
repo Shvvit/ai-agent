@@ -12,6 +12,13 @@ from api.cloud import CloudStore
 
 _STOP = False
 _LOG = logging.getLogger("astra.cloud_worker")
+_ALLOWED_DETAILS = {
+    "website": {"landing", "business", "portfolio", "store"},
+    "app": {"dashboard", "booking", "client", "custom"},
+    "automation": {"workflow", "integration", "reports", "custom"},
+}
+_ALLOWED_STYLES = {"modern", "elegant", "bold", "friendly"}
+_ALLOWED_COMPLEXITIES = {"simple", "standard", "advanced"}
 
 
 def _stop(*_args: object) -> None:
