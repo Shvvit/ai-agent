@@ -280,3 +280,9 @@
 ## 2026-12-18 — Website usability refinement
 - Added responsive mobile navigation and a keyboard-accessible skip link to the public and cloud marketing pages.
 - Corrected the storefront accessibility regression test's escaped regular expressions and added mobile navigation regression coverage.
+
+
+## 2026-12-18 — Astra website visual polish
+- Refined public and cloud site styling: background texture, ambient gradients, typography hierarchy, cards, portfolio previews, form focus states, buttons, and mobile spacing.
+- Kept the implementation dependency-free and preserved reduced-motion support.
+- Added regression assertions for the visual layer.
