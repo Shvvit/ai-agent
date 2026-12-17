@@ -134,3 +134,36 @@ def test_cloud_worker_uses_current_tools_field_for_automation():
         "complexity": "standard", "estimate_min_minor": 100, "estimate_max_minor": 200,
     })
     assert result["missing_information"] == []
+
+
+@pytest.mark.parametrize("changes", [
+    {"detail": "unknown"},
+    {"style": "neon"},
+    {"complexity": "extreme"},
+    {"requirements": {"pages": "Start", "features": ["form"]}},
+    {"requirements": {"pages": "Start", "features": "Form", "extra": "value"}},
+    {"description": "x" * 1501},
+    {"estimate_min_minor": True},
+    {"estimate_max_minor": 10000001},
+])
+def test_cloud_worker_rejects_out_of_schema_values(changes):
+    from api.cloud_worker import review_order
+    payload = {
+        "service": "website", "detail": "landing", "style": "modern",
+        "description": "Landing page", "requirements": {"pages": "Start", "features": "Form"},
+        "complexity": "simple", "estimate_min_minor": 100, "estimate_max_minor": 200,
+    }
+    payload.update(changes)
+    with pytest.raises(ValueError):
+        review_order(payload)
+
+
+def test_cloud_worker_marks_blank_requirements_for_manual_review():
+    from api.cloud_worker import review_order
+    result = review_order({
+        "service": "website", "detail": "landing", "style": "modern",
+        "description": "", "requirements": {"pages": " ", "features": ""},
+        "complexity": "simple", "estimate_min_minor": 100, "estimate_max_minor": 200,
+    })
+    assert result["missing_information"] == ["pages", "features"]
+    assert result["next_action"] == "manual_scope_review"
