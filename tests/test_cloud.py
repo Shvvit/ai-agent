@@ -193,32 +193,48 @@ def test_cloud_worker_loop_waits_when_queue_is_empty():
     assert store.recovered == 1
 
 
-def test_cloud_server_can_start_embedded_worker_when_enabled(monkeypatch):
-    from api.cloud_server import create_app
-    from api import cloud_server, cloud_worker
+def test_authenticated_cloud_request_processes_one_queued_job(monkeypatch):
+    from api.cloud import CloudApp
+    from api import cloud_worker
 
     class FakeStore:
-        initialized = False
-        admin_bootstrapped = False
-        def initialize(self):
-            self.initialized = True
-        def bootstrap_admin(self, email, password):
-            self.admin_bootstrapped = True
+        def list_orders(self, user):
+            return []
 
     store = FakeStore()
-    started = []
-    monkeypatch.setattr(cloud_server, "CloudStore", lambda url: store)
-    monkeypatch.setattr(cloud_worker, "start_embedded_worker", lambda value: started.append(value))
-    monkeypatch.setenv("DATABASE_URL", "postgresql://postgres:postgres@localhost:5432/astra_test")
-    monkeypatch.setenv("ASTRA_ADMIN_EMAIL", "admin@example.test")
-    monkeypatch.setenv("ASTRA_ADMIN_PASSWORD", "strong-admin-password-123")
-    monkeypatch.setenv("ASTRA_ALLOWED_ORIGIN", "https://astra.example")
-    monkeypatch.setenv("ASTRA_EMBEDDED_WORKER_ENABLED", "true")
+    user = {"id": "customer-1", "email": "customer@example.test", "role": "customer"}
+    calls = []
+    monkeypatch.setattr(
+        cloud_worker, "process_pending_job",
+        lambda current_store, worker_id, order_id=None: calls.append((current_store, order_id)) or False,
+    )
+    app = CloudApp(store, allowed_origin=None, secure_cookie=False)
+    app.user = lambda env: (user, "session-token")
+    status = {}
+    app({"PATH_INFO": "/api/cloud/orders", "REQUEST_METHOD": "GET"},
+        lambda value, headers: status.update(value=value))
+    assert status["value"].startswith("200")
+    assert calls == [(store, None)]
 
-    app = create_app()
-    assert app is not None
-    assert store.initialized and store.admin_bootstrapped
-    assert started == [store]
+
+def test_cloud_worker_process_pending_job_claims_only_requested_order():
+    from api.cloud_worker import process_pending_job
+
+    class FakeStore:
+        def claim_job(self, worker_id, order_id=None):
+            assert worker_id == "request-worker"
+            assert order_id == "order-1"
+            return {"id": "job-1", "job_type": "order_intake_review", "payload": {
+                "service": "website", "detail": "landing", "style": "modern",
+                "description": "A landing page", "requirements": {"pages": "Start", "features": "Form"},
+                "complexity": "simple", "estimate_min_minor": 100, "estimate_max_minor": 200,
+            }}
+        def complete_job(self, job_id, worker_id, result):
+            return job_id == "job-1" and worker_id == "request-worker" and result["kind"] == "order_intake_review"
+        def fail_job(self, job_id, worker_id, error):
+            raise AssertionError("valid intake job should not fail")
+
+    assert process_pending_job(FakeStore(), "request-worker", "order-1") is True
 
 
 def test_cloud_site_rejects_traversal_and_non_read_methods():
@@ -242,6 +258,8 @@ def test_cloud_order_submission_is_rate_limited_per_customer():
         def create_order(self, user, payload, estimate):
             self.created += 1
             return "00000000-0000-4000-8000-000000000001"
+        def claim_job(self, worker_id, order_id=None):
+            return None
 
     store = FakeStore()
     app = CloudApp(store, allowed_origin=None, secure_cookie=False)
