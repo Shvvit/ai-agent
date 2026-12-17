@@ -68,6 +68,7 @@ def test_every_public_page_is_standalone_and_links_to_existing_pages():
         assert 'class="mobile-panel"' in source
         assert 'aria-current="page"' in source
         assert "justify-content:flex-start" in source
+        assert "padding-left:54px" in source
         assert "innerHTML" not in source
         assert "eval(" not in source
         for href in page.links:
@@ -81,6 +82,7 @@ def test_cloud_pages_have_independent_navigation_and_cloud_actions():
         assert 'aria-current="page"' in source
         assert 'href="/panel/"' in source or filename != "cloud-index.html"
         assert "justify-content:flex-start" in source
+        assert "padding-left:54px" in source
         for href in page.links:
             if href.endswith(".html") and not href.startswith(("http://", "https://")):
                 assert (WEB / href).is_file(), (filename, href)
