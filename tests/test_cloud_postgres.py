@@ -49,3 +49,37 @@ def test_postgres_sessions_store_only_token_hash(store):
     assert session["csrf_hash"] != csrf
     store.session_delete(token)
     assert store.session_get(token) is None
+
+
+def test_postgres_order_enqueues_and_worker_completes_review(store):
+    from api.cloud_worker import review_order
+    customer = _customer(store)
+    payload = {
+        "name": "Queue Customer", "service": "website", "detail": "landing",
+        "style": "modern", "description": "A concise landing page",
+        "requirements": {"pages": 1, "features": ["contact"]}, "complexity": "simple",
+    }
+    order_id = store.create_order(customer, payload, (10000, 20000))
+    worker_id = "pytest-cloud-worker"
+    job = store.claim_job(worker_id, lease_seconds=60)
+    assert job is not None
+    assert job["job_type"] == "order_intake_review"
+    assert str(job["order_id"]) == order_id
+    result = review_order(job["payload"])
+    assert store.complete_job(job["id"], worker_id, result) is True
+    assert store.list_orders(customer)[0]["status"] == "reviewed"
+    assert store.complete_job(job["id"], worker_id, result) is False
+
+
+def test_postgres_cloud_job_claim_is_exclusive(store):
+    customer = _customer(store)
+    payload = {
+        "name": "Concurrent Customer", "service": "website", "detail": "landing",
+        "style": "modern", "description": "", "requirements": {"pages": 1},
+        "complexity": "simple",
+    }
+    store.create_order(customer, payload, (10000, 20000))
+    first = store.claim_job("worker-a", lease_seconds=60)
+    second = store.claim_job("worker-b", lease_seconds=60)
+    assert first is not None
+    assert second is None
