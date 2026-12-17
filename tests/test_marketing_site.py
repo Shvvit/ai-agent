@@ -65,7 +65,8 @@ def test_public_brief_builder_is_local_and_does_not_claim_to_submit_orders():
 
 
 def test_public_navigation_anchors_resolve_and_has_no_backend_only_routes():
-    _, page = inspect(PUBLIC)
+    source, page = inspect(PUBLIC)
+    assert '<a class="navcta" href="#wycena">Przygotuj brief' in source
     for href in page.links:
         if href.startswith("#") and len(href) > 1:
             assert href[1:] in page.ids, href
