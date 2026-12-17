@@ -9,11 +9,11 @@ on:
 permissions:
   contents: read
 
-# Keep only the newest macOS compatibility run. Older queued runs test stale commits
-# and can block the current matrix when hosted macOS capacity is constrained.
+# Keep one active macOS compatibility matrix without cancelling an in-progress run.
+# Every OS/Python combination must finish so a push cannot silently skip validation.
 concurrency:
   group: astra-macos-tests-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   test:
