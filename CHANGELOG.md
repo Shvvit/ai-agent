@@ -308,3 +308,7 @@
 
 
 - Updated the public-site structural audit to expect the two intentional inline scripts: accessible mobile navigation and local-only brief generation. This corrects an outdated assertion; full CI rerun pending.
+
+
+## 2026-12-18 — Mobile menu button alignment
+- Shifted the complete three-line mobile menu button 8px to the left on all public and cloud site pages; the icon itself and menu behavior are unchanged.
