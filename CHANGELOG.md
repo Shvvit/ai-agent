@@ -224,3 +224,12 @@
 - Hardened cloud startup to require an external PostgreSQL URL with TLS, an exact HTTPS origin, and admin credentials; public registration remains disabled by default until privacy readiness.
 - CI passed on Ubuntu, Windows and macOS across Python 3.12/3.13, including PostgreSQL integration (2 passed), package smoke tests, dependency audits and Windows installer build/smoke test.
 - Stage 4 remains open pending database provisioning/backup, privacy/legal readiness, deployment authorization and live acceptance.
+
+
+## 2026-12-17 — Stage 4: durable cloud intake worker
+- Added transactional PostgreSQL queue insertion for every cloud order.
+- Added leased, concurrent-safe worker claims, crash recovery, bounded retries/backoff and result persistence.
+- Implemented deterministic order-intake review briefs without AI inference, arbitrary customer-code execution or external communication.
+- Added worker unit and PostgreSQL integration tests.
+- Fixed registration consent submission and documented current worker scope and hosting constraints.
+- CI verification and production deployment are pending.
