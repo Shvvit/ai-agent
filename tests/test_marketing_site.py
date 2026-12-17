@@ -81,3 +81,26 @@ def test_cloud_marketing_site_exposes_real_cloud_order_and_panel_routes():
     for href in page.links:
         if href.startswith("#"):
             assert href[1:] in page.ids, href
+
+
+def test_public_brief_controls_have_accessible_labels_and_privacy_boundaries():
+    source, _ = inspect(PUBLIC)
+    controls = re.findall(r'<(?:input|select|textarea)\\b[^>]*\\bid="([^"]+)"', source)
+    labels = set(re.findall(r'<label\\b[^>]*\\bfor="([^"]+)"', source))
+    assert controls
+    assert set(controls).issubset(labels)
+    assert 'autocomplete=' not in source or 'name=' in source
+    assert 'target="_blank"' not in source
+    assert 'action=' not in source
+    assert 'method=' not in source
+    assert 'rel="noopener' not in source or 'target="_blank"' not in source
+
+
+def test_both_site_variants_include_search_and_social_metadata():
+    for path in (PUBLIC, CLOUD):
+        source, _ = inspect(path)
+        assert '<title>Astra' in source
+        assert 'name="description"' in source
+        assert 'property="og:title"' in source
+        assert 'property="og:description"' in source
+        assert 'name="theme-color"' in source
