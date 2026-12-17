@@ -21,7 +21,7 @@ pg_restore --list "$tmp" >/dev/null
 mv -- "$tmp" "$target"
 trap - EXIT
 chmod 600 -- "$target"
-sha256sum -- "$target" > "$target.sha256"
+(cd -- "$backup_dir" && sha256sum -- "$(basename -- "$target")") > "$target.sha256"
 chmod 600 -- "$target.sha256"
 printf 'Backup created: %s\n' "$target"
 printf 'Checksum: %s.sha256\n' "$target"
