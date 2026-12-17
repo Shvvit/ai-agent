@@ -103,9 +103,10 @@ class CloudStore:
                 rows=db.execute("SELECT id,name,email,service,detail,style,description,requirements,complexity,estimate_min_minor,estimate_max_minor,status,created_at FROM cloud_orders WHERE tenant_id=%s AND customer_id=%s ORDER BY created_at DESC LIMIT 100",(user["tenant_id"],user["id"])).fetchall()
         return [dict(row) for row in rows]
     def update_status(self,user,order_id,status):
+        if user.get("role") != "admin": return False
         if status not in {"new","reviewed","proposal","won","lost"}: raise ValueError("invalid_status")
         with self.connect() as db:
-            row=db.execute("UPDATE cloud_orders SET status=%s WHERE id=%s AND (%s='admin' OR tenant_id=%s) RETURNING id",(status,order_id,user["role"],user["tenant_id"])).fetchone()
+            row=db.execute("UPDATE cloud_orders SET status=%s WHERE id=%s RETURNING id",(status,order_id)).fetchone()
         return row is not None
 
 class CloudApp:
