@@ -446,3 +446,11 @@ This section supersedes earlier Stage 4 snapshots above where they conflict.
 - Kept the demo portfolio explicitly labelled as concepts, not client case studies. No testimonials, client logos, awards or performance claims were invented.
 - Added responsive styling and regression coverage for the new navigation, service details, pricing factors and section links.
 - Commits: public page `d0dca654bfa2b0ca0a32518f96775569ecefc4d0`; cloud page `f4c2773a7cb1a96e97166f765f1d0c7a9f0c73c1`. CI and live deployment verification pending.
+
+
+### Final website organization pass — 2026-12-18
+- Completed the pricing/brief section on both public and cloud variants with three explicit cost drivers: project scope, functional complexity/integrations, and post-launch hosting/licensing/maintenance.
+- Aligned mobile navigation labels with desktop navigation and changed the public CTA to the action the current static page can actually perform: prepare a local brief.
+- Fixed a duplicated-backslash regex in the mobile-navigation ID regression assertion so the test counts actual HTML IDs rather than a literal backslash sequence.
+- Latest implementation commits: `0172616bee1323a3224ad0629a1b596139dea6a0` (public navigation), `0242e33a24723da0569a1cba07091b50ac8d57b3` (cloud navigation), `14b6a87961a11c550e7a1f0685e3395038bf7ca8` (regression test).
+- Full CI for the final branch head and Render live deployment status remain to be verified. No backend, payment processing, live customer submission, or production API activation was added.
