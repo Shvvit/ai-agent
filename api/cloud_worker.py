@@ -38,7 +38,7 @@ def review_order(payload: dict[str, Any]) -> dict[str, Any]:
     required = {
         "website": ["pages", "features"],
         "app": ["users", "workflow"],
-        "automation": ["tools", "trigger"],
+        "automation": ["current_tools", "trigger"],
     }[service]
     missing = [key for key in required if key not in requirements or requirements[key] in ("", None, [])]
     minimum = payload.get("estimate_min_minor")
