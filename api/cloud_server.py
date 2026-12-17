@@ -39,7 +39,7 @@ class CloudSite:
         start("200 OK",headers); return [b"" if method=="HEAD" else body]
     @staticmethod
     def reply(start,status,body,kind):
-        start(status,[("Content-Type",kind+"; charset=utf-8"),("Content-Length",str(len(body))),("Cache-Control","no-store"),("X-Content-Type-Options","nosniff"),("X-Frame-Options","DENY")]); return [body]
+        start(status,[("Content-Type",kind+"; charset=utf-8"),("Content-Length",str(len(body))),("Cache-Control","no-store"),("X-Content-Type-Options","nosniff"),("X-Frame-Options","DENY"),("Referrer-Policy","no-referrer"),("Content-Security-Policy","default-src 'none'; frame-ancestors 'none'"),("Permissions-Policy","camera=(), microphone=(), geolocation=()")]); return [body]
 
 def create_app():
     url=os.environ.get("DATABASE_URL","")
@@ -48,7 +48,7 @@ def create_app():
     if not url: raise CloudConfigError("DATABASE_URL is required")
     if not email or not password: raise CloudConfigError("ASTRA_ADMIN_EMAIL and ASTRA_ADMIN_PASSWORD are required")
     parsed_origin=urlsplit(origin)
-    if parsed_origin.scheme!="https" or not parsed_origin.hostname or parsed_origin.path not in ("","/") or parsed_origin.query or parsed_origin.fragment:
+    if parsed_origin.scheme!="https" or not parsed_origin.hostname or parsed_origin.username or parsed_origin.password or parsed_origin.path not in ("","/") or parsed_origin.query or parsed_origin.fragment:
         raise CloudConfigError("ASTRA_ALLOWED_ORIGIN must be an HTTPS origin without a path")
     store=CloudStore(url); store.initialize()
     store.bootstrap_admin(email,password)
