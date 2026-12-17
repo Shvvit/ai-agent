@@ -109,3 +109,30 @@ These scripts do not create an automatic schedule, upload backups to a second pr
 - Administrator bootstrap fails closed if the configured email already belongs to a customer or if the supplied environment password differs from the existing admin password. To rotate an administrator password, use a separately reviewed administrative procedure rather than expecting an environment change to silently overwrite it.
 - Expired sessions are cleaned during new session creation.
 - Authentication throttling is process-local, not shared across instances; use a trusted edge/WAF or distributed limiter before scaling beyond one web process.
+
+## Final CI verification — operational hardening (2026-12-17)
+
+The final code changes in this hardening batch were verified by GitHub Actions:
+
+- Astra tests, run 50171666114, commit 75a130d35f5653f8d98221537bad17a18951ca86:
+  - Ubuntu Python 3.12: 473 passed, 6 skipped.
+  - Ubuntu Python 3.13: 473 passed, 6 skipped.
+  - Windows Python 3.12: 469 passed, 10 skipped.
+  - Windows Python 3.13: 469 passed, 10 skipped.
+  - PostgreSQL cloud integration: 6 passed.
+- macOS compatibility, run 50171666331:
+  - Python 3.12: 471 passed, 8 skipped.
+  - Python 3.13: 471 passed, 8 skipped.
+- Windows installer, run 50171517985:
+  - verification and installer build succeeded;
+  - installer launched successfully in smoke test;
+  - silent uninstall succeeded and preserved user data outside the application install directory.
+  - artifact ID 17171171384, 20,184,332 bytes; expires 2026-12-31.
+- Dependency audit in the Python matrix reported no known vulnerabilities in audited third-party dependencies. The local project package is not published to PyPI and is not covered by that index audit.
+- The six PostgreSQL integration tests include job enqueue/claim/complete, exclusive claim, stale lease rejection, customer/admin bootstrap collision and password mismatch, and retrieval of the completed intake review.
+- Workflow run links:
+  - https://github.com/Shvvit/ai-agent/actions/runs/50171666114
+  - https://github.com/Shvvit/ai-agent/actions/runs/50171666331
+  - https://github.com/Shvvit/ai-agent/actions/runs/50171517985
+
+These are CI results, not a live Render deployment, browser end-to-end acceptance, a physical-PC installation by the owner, or a provider backup/restore rehearsal. Stage 4 remains incomplete until the external hosting and owner-side acceptance gates are completed.
