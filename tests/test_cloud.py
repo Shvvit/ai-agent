@@ -13,11 +13,19 @@ def test_email_validation(value):
     with pytest.raises(ValueError): valid_email(value)
 def test_cloud_store_requires_postgresql():
     with pytest.raises(CloudConfigError): CloudStore("sqlite:///tmp/a.db")
-def test_cloud_health_is_public():
-    app=CloudApp(object(),allowed_origin=None,secure_cookie=False); status={}
+def test_cloud_health_checks_database_dependency():
+    class HealthyStore:
+        def healthcheck(self): return True
+    class UnhealthyStore:
+        def healthcheck(self): raise RuntimeError("database unavailable")
+    status={}
     def start(s,h): status["s"]=s
-    body=app({"PATH_INFO":"/healthz","REQUEST_METHOD":"GET"},start)[0]
+    body=CloudApp(HealthyStore(),allowed_origin=None,secure_cookie=False)(
+        {"PATH_INFO":"/healthz","REQUEST_METHOD":"GET"},start)[0]
     assert status["s"].startswith("200") and json.loads(body)["service"]=="astra-cloud"
+    body=CloudApp(UnhealthyStore(),allowed_origin=None,secure_cookie=False)(
+        {"PATH_INFO":"/healthz","REQUEST_METHOD":"GET"},start)[0]
+    assert status["s"].startswith("503") and json.loads(body)["status"]=="unavailable"
 def test_cross_origin_rejected():
     app=CloudApp(object(),allowed_origin=None,secure_cookie=False); status={}
     def start(s,h): status["s"]=s
