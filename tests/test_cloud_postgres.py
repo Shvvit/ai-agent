@@ -2,7 +2,7 @@ from __future__ import annotations
 import os
 import uuid
 import pytest
-from api.cloud import CloudStore
+from api.cloud import CloudConfigError, CloudStore
 
 @pytest.fixture(scope="module")
 def store():
@@ -40,13 +40,13 @@ def test_postgres_tenant_isolation_and_admin_status(store):
 
 def test_postgres_admin_bootstrap_fails_closed_on_identity_conflict(store):
     customer = _customer(store)
-    with pytest.raises(Exception, match="non-admin account"):
+    with pytest.raises(CloudConfigError, match="non-admin account"):
         store.bootstrap_admin(customer["email"], "a-very-strong-admin-password")
     email = f"bootstrap-{uuid.uuid4().hex}@example.test"
     password = "a-very-strong-admin-password"
     store.bootstrap_admin(email, password)
     store.bootstrap_admin(email, password)
-    with pytest.raises(Exception, match="does not match"):
+    with pytest.raises(CloudConfigError, match="does not match"):
         store.bootstrap_admin(email, "a-different-strong-admin-password")
 
 
