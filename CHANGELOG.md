@@ -264,3 +264,12 @@
 - Created Neon Free project astra-production in Frankfurt (aws-eu-central-1), PostgreSQL 17, default branch main; Neon reports the branch ready.
 - Neon Free account rejected a custom compute suspend interval; provider defaults remain in effect. History retention was set to the accepted Free-plan maximum (6 hours).
 - No connection string or admin secrets were configured in Render, no Render cloud service was created, and no deployment or public cutover was performed. Stage 4 remains incomplete.
+
+
+## 2026-12-17 — Public website redesign
+- Replaced the basic static landing page with a responsive premium-style Astra digital studio website: clear service positioning, concept-only portfolio previews, delivery process, project brief builder, FAQ and conversion-focused calls to action.
+- Added a local-only brief download; no contact data is uploaded and no order is submitted by the public static site.
+- Matched the cloud landing page visual system and retained cloud-only order and customer-panel routes there.
+- Added regression tests for navigation anchors, mobile layout/accessibility markers, demo disclosures, local brief generation and cloud routes.
+- Existing Render Static Site continues to publish `web/index.html`; a push to the connected branch may auto-publish the updated static site. The cloud API/Web Service remains undeployed.
+- CI and live browser verification are pending; this update does not complete Stage 4 or enable customer intake/payment.
