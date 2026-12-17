@@ -9,7 +9,7 @@ Updated: 2026-12-17 (Stage 4 code and cross-platform verification)
 
 - Repository: Shvvit/ai-agent
 - Shared working branch: work/pc-first-no-model
-- Latest branch HEAD: 0bc75f1f0b4a3fb583761f384eada227c0b27638
+- Latest executable code commit: a7affd416223d572d79efb10a79d1caa032daf43
 - Verified executable-code/CI head: 75a130d35f5653f8d98221537bad17a18951ca86
 - master has not been changed or merged.
 - Stage 4 code is implemented for a PostgreSQL-backed cloud API, customer/admin accounts and order panel, deterministic intake-review queue, guarded admin bootstrap, DB-aware health check, and manual backup/restore scripts.
@@ -395,7 +395,7 @@ This section supersedes earlier Stage 4 snapshots above where they conflict.
 - Exposed the deterministic intake_review result from the latest successful queue job in customer/admin order lists; the panel now displays next action, missing information and the strict no-AI/no-customer-code/no-contact execution policy using safe DOM text.
 - Added manual PostgreSQL custom-format backup and explicitly confirmed restore scripts. Backups are private by default, verified with pg_restore --list and SHA-256. Restore requires a matching database-name confirmation and a separate destructive-action token.
 - Added unit/static regression tests and CI bash syntax checks for the backup/restore scripts. Actual provider backup, off-site storage and restore rehearsal remain pending; these scripts do not create automatic backups or guarantee recovery.
-- New code changes are committed on the shared branch only. master remains untouched. CI for the consolidated new head is pending.
+- New code changes are committed on the shared branch only. master remains untouched. CI for the verified code head passed; subsequent commits in this documentation section only update project records.
 - External hosting is still blocked on owner-side Render and Neon connection/authorization. The Render and Neon connections have been offered in ChatGPT; no accounts, projects, databases, secrets, paid resources or deployments have been created by these changes.
 - Public registration remains disabled pending real legal/business/contact details. No customer data should be collected before launch readiness is completed.
 
