@@ -113,19 +113,20 @@ class CloudStore:
             else:
                 rows=db.execute("SELECT id,name,email,service,detail,style,description,requirements,complexity,estimate_min_minor,estimate_max_minor,status,created_at FROM cloud_orders WHERE tenant_id=%s AND customer_id=%s ORDER BY created_at DESC LIMIT 100",(uuid.UUID(str(user["tenant_id"])),uuid.UUID(str(user["id"])))).fetchall()
         return [dict(row) for row in rows]
-    def claim_job(self,worker_id,lease_seconds=300):
+    def claim_job(self,worker_id,lease_seconds=300,order_id=None):
         if not isinstance(worker_id,str) or not worker_id or len(worker_id)>120: raise ValueError("invalid_worker_id")
         lease_seconds=max(30,min(900,int(lease_seconds)))
+        target_order=uuid.UUID(str(order_id)) if order_id is not None else None
         with self.connect() as db:
             row=db.execute("""WITH candidate AS (
                 SELECT id FROM cloud_jobs
-                WHERE status='queued' AND available_at<=now()
+                WHERE status='queued' AND available_at<=now() AND (%s IS NULL OR order_id=%s)
                 ORDER BY created_at,id FOR UPDATE SKIP LOCKED LIMIT 1
             )
             UPDATE cloud_jobs AS j SET status='running',attempts=j.attempts+1,
                 lease_owner=%s,lease_until=now()+(%s * interval '1 second'),updated_at=now()
             FROM candidate WHERE j.id=candidate.id
-            RETURNING j.id,j.tenant_id,j.order_id,j.job_type,j.payload,j.attempts""",(worker_id,lease_seconds)).fetchone()
+            RETURNING j.id,j.tenant_id,j.order_id,j.job_type,j.payload,j.attempts""",(target_order,target_order,worker_id,lease_seconds)).fetchone()
         return dict(row) if row else None
 
     def recover_expired_jobs(self):
