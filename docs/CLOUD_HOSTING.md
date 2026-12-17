@@ -22,9 +22,11 @@ Blueprint `render.yaml` deklaruje jeden darmowy Render Web Service. Serwis obsł
 
 ### Worker w darmowym serwisie
 
-`ASTRA_EMBEDDED_WORKER_ENABLED=true` uruchamia ograniczony worker intake jako wątek procesu Web Service. Dzięki temu nie potrzebujemy osobnego, płatnego Render Background Worker. Worker przetwarza wyłącznie zadania `order_intake_review`: waliduje brief i oznacza zamówienie jako przejrzane. Nie wywołuje modelu, nie generuje jeszcze strony/aplikacji, nie uruchamia kodu klienta, nie kontaktuje się z klientem i nie pobiera płatności.
+Darmowy wariant używa worker-a uruchamianego na żądanie, bez osobnego procesu i bez ciągłego odpytywania bazy. Po utworzeniu zamówienia API natychmiast próbuje przetworzyć zadanie tego zamówienia; przy kolejnych uwierzytelnionych żądaniach panelu może przetworzyć jedno oczekujące zadanie z kolejki. Dzięki temu baza Neon może skalować compute do zera, gdy nikt nie korzysta z aplikacji.
 
-To rozwiązanie nie jest hostingiem 24/7. Wątek działa tylko wtedy, gdy proces Web Service jest uruchomiony; po uśpieniu lub restarcie Render worker przestaje działać, a kolejka czeka w PostgreSQL do kolejnego uruchomienia. Nie stosujemy sztucznego pingowania w celu omijania limitów darmowego planu.
+Worker przetwarza wyłącznie zadania `order_intake_review`: waliduje brief i oznacza zamówienie jako przejrzane. Nie wywołuje modelu, nie generuje jeszcze strony/aplikacji, nie uruchamia kodu klienta, nie kontaktuje się z klientem i nie pobiera płatności. Błędy są zapisywane z backoffem; na darmowym hostingu ponowienie następuje przy kolejnym żądaniu użytkownika. Osobny proces `astra-cloud-worker` pozostaje dostępny dla hostingu z ciągłym workerem, gdy będzie na to budżet.
+
+To rozwiązanie nie jest hostingiem 24/7 i nie wykonuje zadań, gdy nikt nie korzysta z serwisu. Nie stosujemy sztucznego pingowania w celu omijania limitów darmowego planu.
 
 ### Baza danych — zalecany wariant bez karty
 
