@@ -57,7 +57,7 @@ def test_postgres_order_enqueues_and_worker_completes_review(store):
     payload = {
         "name": "Queue Customer", "service": "website", "detail": "landing",
         "style": "modern", "description": "A concise landing page",
-        "requirements": {"pages": 1, "features": ["contact"]}, "complexity": "simple",
+        "requirements": {"pages": "Start", "features": "Form"}, "complexity": "simple",
     }
     order_id = store.create_order(customer, payload, (10000, 20000))
     worker_id = "pytest-cloud-worker"
