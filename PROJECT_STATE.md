@@ -376,3 +376,13 @@ This section supersedes earlier Stage 4 snapshots above where they conflict.
 - New code changes are committed on the shared branch only. master remains untouched. CI for the consolidated new head is pending.
 - External hosting is still blocked on owner-side Render and Neon connection/authorization. The Render and Neon connections have been offered in ChatGPT; no accounts, projects, databases, secrets, paid resources or deployments have been created by these changes.
 - Public registration remains disabled pending real legal/business/contact details. No customer data should be collected before launch readiness is completed.
+
+
+## Final CI verification for operational hardening (2026-12-17)
+
+- GitHub Actions run 50171666114 on 75a130d35f5653f8d98221537bad17a18951ca86: Ubuntu 3.12/3.13 each 473 passed, 6 skipped; Windows 3.12/3.13 each 469 passed, 10 skipped; cloud PostgreSQL integration 6 passed.
+- macOS run 50171666331: Python 3.12/3.13 each 471 passed, 8 skipped.
+- Windows installer run 50171517985: verification, build, launch smoke test and uninstall/data-preservation check succeeded. Artifact 17171171384, 20,184,332 bytes, expires 2026-12-31.
+- Dependency audit reported no known vulnerabilities in audited third-party dependencies; the unpublished local project package is outside the PyPI index audit.
+- These results do not constitute live hosting, physical-PC owner acceptance, browser E2E, or a provider backup/restore rehearsal. Stage 4 remains open until those external gates are completed.
+- CI links: https://github.com/Shvvit/ai-agent/actions/runs/50171666114 ; https://github.com/Shvvit/ai-agent/actions/runs/50171666331 ; https://github.com/Shvvit/ai-agent/actions/runs/50171517985
