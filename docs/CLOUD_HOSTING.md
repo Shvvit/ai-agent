@@ -144,3 +144,12 @@ These are CI results, not a live Render deployment, browser end-to-end acceptanc
 - Render: istniejący Astr to nadal Static Site pod https://astr-5fzi.onrender.com. Nie utworzono ani nie wdrożono nowego Web Service. Nie zmieniono istniejącej strony.
 - Baza Neon nie jest jeszcze połączona z Render. Nie pobrano ani nie zapisano connection stringa w Render, nie ustawiono sekretów administratora i nie wykonano deploymentu.
 - Kolejny krok wymaga osobnego zatwierdzenia utworzenia/deploymentu nowej usługi Render. Następnie sekrety należy ustawić bezpośrednio w panelu Render, nie w czacie. Pozostawić rejestrację publiczną wyłączoną.
+
+
+## Marketing website refresh (2026-12-17)
+
+- `web/index.html` is the public Render Static Site entry point. It now contains a responsive marketing presentation for websites, web apps and automations, demonstrative portfolio concepts (clearly labelled as demos), a delivery process, FAQ and a project brief builder.
+- The public brief builder runs entirely in the visitor's browser and downloads a text file. It does not send data to Astra, store a lead, send email, create an order or provide a binding quote. Do not describe it as a working order submission form.
+- `web/cloud-index.html` shares the visual design and links to `/zamowienie/` and `/panel/`, which are served only by the separate cloud Web Service when deployed.
+- No fabricated customer testimonials, client names, completed case studies, business address, email address or performance claims are included. Add a real contact channel and legal/business identity before enabling real customer intake.
+- The existing Render Static Site is connected to `work/pc-first-no-model`; commits to this branch may automatically publish `web/index.html`. This is the owner-approved visual refresh only; it does not deploy the cloud API or enable paid services.
