@@ -25,7 +25,9 @@ def test_cloud_restore_requires_integrity_and_explicit_target_confirmation():
     script = RESTORE.read_text(encoding="utf-8")
     assert "umask 077" in script
     assert '[[ -f "$backup" && ! -L "$backup" ]]' in script
-    assert "sha256sum --check --status" in script
+    assert "hashlib.sha256()" in script
+    assert "hmac.compare_digest" in script
+    assert "fields[1].lstrip(\"*\") != backup.name" in script
     assert 'ASTRA_RESTORE_DATABASE_NAME' in script
     assert 'ASTRA_RESTORE_CONFIRM' in script
     assert 'pg_restore --clean --if-exists --no-owner --no-acl --exit-on-error' in script
