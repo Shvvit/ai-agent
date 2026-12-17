@@ -5,7 +5,7 @@ from wsgiref.simple_server import make_server
 from api.cloud import CloudApp,CloudStore,CloudConfigError
 
 class CloudSite:
-    ASSETS={"index.html","panel.html","panel.js"}
+    ASSETS={"index.html","cloud-index.html","panel.html","panel.js"}
     ORDER_ASSETS={"index.html","app.js","styles.css"}
     def __init__(self,api):
         self.api=api
@@ -20,7 +20,7 @@ class CloudSite:
         if "\\" in path or "\x00" in path: return self.reply(start,"400 Bad Request",b"Bad path","text/plain")
         if path in {"/zamowienie","/zamowienie/"}: root=self.order; name="index.html"
         elif path.startswith("/zamowienie/"): root=self.order; name=path.removeprefix("/zamowienie/")
-        elif path in {"/","/panel","/panel/"}: root=self.public; name="index.html" if path=="/" else "panel.html"
+        elif path in {"/","/panel","/panel/"}: root=self.public; name="cloud-index.html" if path=="/" else "panel.html"
         elif path.startswith("/panel/"): root=self.public; name=path.removeprefix("/panel/")
         elif path in {"/app.js","/styles.css"}: root=self.order; name=path.lstrip("/")
         else: return self.reply(start,"404 Not Found",b"Not found","text/plain")

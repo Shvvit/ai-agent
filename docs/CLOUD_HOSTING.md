@@ -27,3 +27,7 @@ Deploy nie został wykonany, nie skonfigurowano sekretów ani trwałej bazy.
 - Brak polityki prywatności/retencji, danych firmy, procedury usuwania danych, backupów i monitoringu produkcyjnego.
 - Agent cloud jest na tym etapie control-plane; bez osobno aktywowanego modelu nie generuje produktów i nie realizuje zleceń autonomicznie.
 - Darmowy hosting jest demonstracyjny, nie gwarantuje 24/7 ani trwałości danych. Produkcyjny hosting wymaga świadomej decyzji o kosztach i dostawcy bazy.
+
+
+## Existing Static Site compatibility
+The existing Render Static Site continues to publish `web/index.html` and is kept free of links to backend-only routes. The new cloud Web Service serves `web/cloud-index.html` at its root, plus `/panel/`, `/zamowienie/` and the API. This prevents a push from breaking the currently hosted static site before the new Web Service is deployed and explicitly selected for cutover.
