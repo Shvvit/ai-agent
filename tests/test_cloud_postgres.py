@@ -67,7 +67,10 @@ def test_postgres_order_enqueues_and_worker_completes_review(store):
     assert str(job["order_id"]) == order_id
     result = review_order(job["payload"])
     assert store.complete_job(job["id"], worker_id, result) is True
-    assert store.list_orders(customer)[0]["status"] == "reviewed"
+    reviewed_order = store.list_orders(customer)[0]
+    assert reviewed_order["status"] == "reviewed"
+    assert reviewed_order["intake_review"]["kind"] == "order_intake_review"
+    assert reviewed_order["intake_review"]["next_action"] == "prepare_human_approved_proposal"
     assert store.complete_job(job["id"], worker_id, result) is False
 
 
