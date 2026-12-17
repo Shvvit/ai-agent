@@ -18,12 +18,15 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0", "pytest-asyncio>=0.23"]
+cloud = ["psycopg[binary]>=3.2", "gunicorn>=23.0"]
 
 [project.scripts]
 astra = "apps.cli.main:main"
 astra-worker = "automation.worker:main"
 astra-desktop = "apps.desktop.main:main"
 astra-api = "api.server:main"
+astra-cloud = "api.cloud_server:main"
+astra-cloud-worker = "api.cloud_worker:main"
 
 [tool.setuptools]
 include-package-data = true

@@ -1,0 +1,208 @@
+from __future__ import annotations
+import base64, hashlib, hmac, json, os, re, secrets, time, uuid
+from collections import defaultdict, deque
+import threading
+from typing import Any
+from urllib.parse import urlsplit
+
+MAX_BODY = 32768
+COOKIE = "astra_session"
+EMAIL_RE = re.compile(r"^[^\\s@]{1,64}@[^\\s@]{1,190}\\.[^\\s@]{2,}$")
+
+class CloudConfigError(RuntimeError): pass
+
+def valid_email(value):
+    if not isinstance(value, str): raise ValueError("invalid_email")
+    value = value.strip().lower()
+    if len(value) > 254 or not EMAIL_RE.fullmatch(value): raise ValueError("invalid_email")
+    return value
+
+def password_hash(password):
+    if not isinstance(password,str) or not 12 <= len(password) <= 256: raise ValueError("weak_password")
+    salt = secrets.token_bytes(16)
+    digest = hashlib.pbkdf2_hmac("sha256",password.encode(),salt,310000)
+    return "pbkdf2_sha256$310000$%s$%s" % (
+        base64.urlsafe_b64encode(salt).decode().rstrip("="),
+        base64.urlsafe_b64encode(digest).decode().rstrip("="))
+
+def password_verify(password, encoded):
+    try:
+        algorithm, rounds, salt, digest = encoded.split("$")
+        if algorithm != "pbkdf2_sha256" or int(rounds) != 310000: return False
+        salt = base64.urlsafe_b64decode(salt + "=" * (-len(salt)%4))
+        expected = base64.urlsafe_b64decode(digest + "=" * (-len(digest)%4))
+        actual = hashlib.pbkdf2_hmac("sha256",password.encode(),salt,310000)
+        return hmac.compare_digest(actual,expected)
+    except (ValueError,TypeError,AttributeError): return False
+
+def token_hash(token): return hashlib.sha256(token.encode("ascii")).hexdigest()
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS cloud_tenants(id UUID PRIMARY KEY,name TEXT NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT now());
+CREATE TABLE IF NOT EXISTS cloud_users(id UUID PRIMARY KEY,tenant_id UUID NOT NULL REFERENCES cloud_tenants(id) ON DELETE CASCADE,email TEXT NOT NULL UNIQUE,password_hash TEXT NOT NULL,role TEXT NOT NULL CHECK(role IN ('customer','admin')),created_at TIMESTAMPTZ NOT NULL DEFAULT now());
+CREATE TABLE IF NOT EXISTS cloud_sessions(token_hash CHAR(64) PRIMARY KEY,user_id UUID NOT NULL REFERENCES cloud_users(id) ON DELETE CASCADE,csrf_hash CHAR(64) NOT NULL,expires_at TIMESTAMPTZ NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT now());
+CREATE INDEX IF NOT EXISTS cloud_sessions_expiry_idx ON cloud_sessions(expires_at);
+CREATE TABLE IF NOT EXISTS cloud_orders(id UUID PRIMARY KEY,tenant_id UUID NOT NULL REFERENCES cloud_tenants(id) ON DELETE CASCADE,customer_id UUID NOT NULL REFERENCES cloud_users(id) ON DELETE CASCADE,name TEXT NOT NULL,email TEXT NOT NULL,service TEXT NOT NULL,detail TEXT NOT NULL,style TEXT NOT NULL,description TEXT NOT NULL,requirements JSONB NOT NULL,complexity TEXT NOT NULL,estimate_min_minor BIGINT NOT NULL,estimate_max_minor BIGINT NOT NULL,status TEXT NOT NULL DEFAULT 'new' CHECK(status IN ('new','reviewed','proposal','won','lost')),created_at TIMESTAMPTZ NOT NULL DEFAULT now());
+CREATE INDEX IF NOT EXISTS cloud_orders_tenant_created_idx ON cloud_orders(tenant_id,created_at DESC);
+CREATE TABLE IF NOT EXISTS cloud_messages(id UUID PRIMARY KEY,tenant_id UUID NOT NULL REFERENCES cloud_tenants(id) ON DELETE CASCADE,order_id UUID NOT NULL REFERENCES cloud_orders(id) ON DELETE CASCADE,author_id UUID NOT NULL REFERENCES cloud_users(id) ON DELETE CASCADE,body TEXT NOT NULL CHECK(length(body) BETWEEN 1 AND 4000),created_at TIMESTAMPTZ NOT NULL DEFAULT now());
+"""
+
+class CloudStore:
+    """PostgreSQL-only; deliberately has no SQLite or in-memory fallback."""
+    def __init__(self,url):
+        parsed=urlsplit(url)
+        if parsed.scheme not in ("postgres","postgresql") or not parsed.hostname:
+            raise CloudConfigError("DATABASE_URL must be PostgreSQL")
+        self.url=url
+    def connect(self):
+        try:
+            import psycopg
+            from psycopg.rows import dict_row
+        except ImportError as exc: raise CloudConfigError("Install psycopg[binary]") from exc
+        return psycopg.connect(self.url,row_factory=dict_row,connect_timeout=5)
+    def initialize(self):
+        with self.connect() as db:
+            for statement in SCHEMA.split(";"):
+                if statement.strip(): db.execute(statement)
+    def bootstrap_admin(self,email,password):
+        email=valid_email(email)
+        if not isinstance(password,str) or len(password)<16: raise CloudConfigError("Admin password must contain at least 16 characters")
+        with self.connect() as db:
+            if db.execute("SELECT 1 FROM cloud_users WHERE email=%s",(email,)).fetchone(): return
+            tenant=uuid.uuid4(); user=uuid.uuid4()
+            db.execute("INSERT INTO cloud_tenants(id,name) VALUES(%s,%s)",(tenant,"Astra Administration"))
+            db.execute("INSERT INTO cloud_users(id,tenant_id,email,password_hash,role) VALUES(%s,%s,%s,%s,'admin')",(user,tenant,email,password_hash(password)))
+    def register(self,email,password,name):
+        email=valid_email(email)
+        if not isinstance(name,str) or not name.strip() or len(name)>120: raise ValueError("invalid_name")
+        hashed=password_hash(password); tenant=uuid.uuid4(); user=uuid.uuid4()
+        with self.connect() as db:
+            db.execute("INSERT INTO cloud_tenants(id,name) VALUES(%s,%s)",(tenant,name.strip()))
+            db.execute("INSERT INTO cloud_users(id,tenant_id,email,password_hash,role) VALUES(%s,%s,%s,%s,'customer')",(user,tenant,email,hashed))
+        return {"id":str(user),"tenant_id":str(tenant),"email":email,"role":"customer"}
+    def find_user(self,email):
+        with self.connect() as db: return db.execute("SELECT id,tenant_id,email,password_hash,role FROM cloud_users WHERE email=%s",(email,)).fetchone()
+    def session_create(self,token,csrf,user_id):
+        with self.connect() as db: db.execute("INSERT INTO cloud_sessions(token_hash,user_id,csrf_hash,expires_at) VALUES(%s,%s,%s,now()+interval '7 days')",(token_hash(token),user_id,token_hash(csrf)))
+    def session_get(self,token):
+        with self.connect() as db: return db.execute("SELECT u.id,u.tenant_id,u.email,u.role,s.csrf_hash FROM cloud_sessions s JOIN cloud_users u ON u.id=s.user_id WHERE s.token_hash=%s AND s.expires_at>now()",(token_hash(token),)).fetchone()
+    def session_delete(self,token):
+        with self.connect() as db: db.execute("DELETE FROM cloud_sessions WHERE token_hash=%s",(token_hash(token),))
+    def create_order(self,user,payload,estimate):
+        oid=uuid.uuid4()
+        with self.connect() as db:
+            db.execute("""INSERT INTO cloud_orders(id,tenant_id,customer_id,name,email,service,detail,style,description,requirements,complexity,estimate_min_minor,estimate_max_minor)
+            VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s::jsonb,%s,%s,%s)""",
+            (oid,user["tenant_id"],user["id"],payload["name"],user["email"],payload["service"],payload["detail"],payload["style"],payload["description"],json.dumps(payload["requirements"]),payload["complexity"],estimate[0],estimate[1]))
+        return str(oid)
+    def list_orders(self,user):
+        with self.connect() as db:
+            if user["role"]=="admin":
+                rows=db.execute("SELECT id,tenant_id,customer_id,name,email,service,detail,style,description,requirements,complexity,estimate_min_minor,estimate_max_minor,status,created_at FROM cloud_orders ORDER BY created_at DESC LIMIT 200").fetchall()
+            else:
+                rows=db.execute("SELECT id,name,email,service,detail,style,description,requirements,complexity,estimate_min_minor,estimate_max_minor,status,created_at FROM cloud_orders WHERE tenant_id=%s AND customer_id=%s ORDER BY created_at DESC LIMIT 100",(user["tenant_id"],user["id"])).fetchall()
+        return [dict(row) for row in rows]
+    def update_status(self,user,order_id,status):
+        if status not in {"new","reviewed","proposal","won","lost"}: raise ValueError("invalid_status")
+        with self.connect() as db:
+            row=db.execute("UPDATE cloud_orders SET status=%s WHERE id=%s AND (%s='admin' OR tenant_id=%s) RETURNING id",(status,order_id,user["role"],user["tenant_id"])).fetchone()
+        return row is not None
+
+class CloudApp:
+    def __init__(self,store,*,allowed_origin,secure_cookie=True):
+        self.store=store; self.origin=allowed_origin.rstrip("/") if allowed_origin else None; self.secure=secure_cookie
+        self._auth_attempts=defaultdict(deque); self._auth_lock=threading.Lock()
+    def response(self,start,status,data,headers=()):
+        body=json.dumps(data,ensure_ascii=False,separators=(",",":"),default=str).encode()
+        base=[("Content-Type","application/json; charset=utf-8"),("Content-Length",str(len(body))),("Cache-Control","no-store"),("X-Content-Type-Options","nosniff"),("Referrer-Policy","no-referrer"),("X-Frame-Options","DENY"),("Content-Security-Policy","default-src 'none'; frame-ancestors 'none'"),("Vary","Cookie, Origin")]
+        if self.origin: base.extend([("Access-Control-Allow-Origin",self.origin),("Access-Control-Allow-Credentials","true"),("Access-Control-Allow-Headers","Content-Type, X-CSRF-Token"),("Access-Control-Allow-Methods","GET, POST, PATCH, OPTIONS")])
+        start(status,base+list(headers)); return [body]
+    def cookie(self,token,clear=False):
+        value=f"{COOKIE}={'' if clear else token}; Path=/; Max-Age={0 if clear else 604800}; HttpOnly; SameSite=None"
+        if self.secure: value+="; Secure"
+        return ("Set-Cookie",value)
+    def body(self,env):
+        try: size=int(env.get("CONTENT_LENGTH") or "0")
+        except ValueError: raise ValueError("bad_length")
+        if size<0 or size>MAX_BODY: raise ValueError("body_too_large")
+        raw=env["wsgi.input"].read(size)
+        if len(raw)!=size: raise ValueError("truncated_body")
+        if not raw: return {}
+        if env.get("CONTENT_TYPE","").split(";",1)[0].strip().lower()!="application/json": raise ValueError("json_required")
+        data=json.loads(raw.decode("utf-8"))
+        if not isinstance(data,dict): raise ValueError("object_required")
+        return data
+    def user(self,env):
+        token=None
+        for item in env.get("HTTP_COOKIE","").split(";"):
+            key,sep,val=item.strip().partition("=")
+            if sep and key==COOKIE: token=val
+        if not token or len(token)!=43: return None,None
+        row=self.store.session_get(token)
+        return (row,token) if row else (None,None)
+    def csrf(self,env,user):
+        value=env.get("HTTP_X_CSRF_TOKEN","")
+        if not value or not hmac.compare_digest(token_hash(value),user["csrf_hash"]): raise PermissionError("csrf")
+    def allow_auth(self,env,email):
+        key=((env.get("REMOTE_ADDR") or "unknown")[:64],email[:254])
+        now=time.monotonic()
+        with self._auth_lock:
+            if key not in self._auth_attempts and len(self._auth_attempts)>=4096: self._auth_attempts.pop(next(iter(self._auth_attempts)))
+            attempts=self._auth_attempts[key]
+            while attempts and now-attempts[0]>=900: attempts.popleft()
+            if len(attempts)>=10: return False
+            attempts.append(now)
+            return True
+    def __call__(self,env,start):
+        method=env.get("REQUEST_METHOD","GET").upper(); path=env.get("PATH_INFO","/")
+        if path=="/healthz" and method=="GET": return self.response(start,"200 OK",{"status":"ok","service":"astra-cloud"})
+        if path == "/api/orders": path = "/api/cloud/orders"
+        if not path.startswith("/api/cloud/"): return self.response(start,"404 Not Found",{"error":"not_found"})
+        origin=env.get("HTTP_ORIGIN")
+        if origin and (not self.origin or origin.rstrip("/")!=self.origin or not origin.startswith("https://")):
+            return self.response(start,"403 Forbidden",{"error":"origin_rejected"})
+        if method=="OPTIONS": return self.response(start,"200 OK",{"ok":True})
+        try:
+            data=self.body(env) if method in {"POST","PATCH"} else {}
+            if path=="/api/cloud/register" and method=="POST":
+                email=valid_email(data.get("email"))
+                if not self.allow_auth(env,email): return self.response(start,"429 Too Many Requests",{"error":"rate_limited"})
+                user=self.store.register(email,data.get("password"),data.get("name"))
+                return self.response(start,"201 Created",{"user":user})
+            if path=="/api/cloud/login" and method=="POST":
+                email=valid_email(data.get("email"))
+                if not self.allow_auth(env,email): return self.response(start,"429 Too Many Requests",{"error":"rate_limited"})
+                row=self.store.find_user(email)
+                if not row or not password_verify(data.get("password"),row["password_hash"]):
+                    return self.response(start,"401 Unauthorized",{"error":"invalid_credentials"})
+                token=base64.urlsafe_b64encode(secrets.token_bytes(32)).decode().rstrip("=")
+                csrf=base64.urlsafe_b64encode(secrets.token_bytes(32)).decode().rstrip("=")
+                self.store.session_create(token,csrf,str(row["id"]))
+                user={"id":str(row["id"]),"tenant_id":str(row["tenant_id"]),"email":row["email"],"role":row["role"]}
+                return self.response(start,"200 OK",{"user":user,"csrf":csrf},[self.cookie(token)])
+            user,token=self.user(env)
+            if path=="/api/cloud/logout" and method=="POST":
+                if user: self.csrf(env,user); self.store.session_delete(token)
+                return self.response(start,"200 OK",{"ok":True},[self.cookie("",True)])
+            if not user: return self.response(start,"401 Unauthorized",{"error":"authentication_required"})
+            if method in {"POST","PATCH"}: self.csrf(env,user)
+            if path=="/api/cloud/me" and method=="GET":
+                return self.response(start,"200 OK",{"user":{k:str(user[k]) if k in {"id","tenant_id"} else user[k] for k in ("id","tenant_id","email","role")}})
+            if path=="/api/cloud/orders" and method=="GET": return self.response(start,"200 OK",{"orders":self.store.list_orders(user)})
+            if path=="/api/cloud/orders" and method=="POST":
+                from api.order_intake import validate_order
+                from business.pricing import estimate_project
+                clean=validate_order(data)
+                if clean["email"] != user["email"]: return self.response(start,"400 Bad Request",{"error":"email_must_match_account"})
+                estimate=estimate_project(clean["service"],clean["detail"],clean["complexity"])
+                oid=self.store.create_order(user,clean,(estimate.min_minor,estimate.max_minor))
+                return self.response(start,"201 Created",{"id":oid,"status":"new","message":"Zapytanie zapisano na koncie Astra.","estimate":{"min_minor":estimate.min_minor,"max_minor":estimate.max_minor,"min_pln":estimate.min_minor/100,"max_pln":estimate.max_minor/100}})
+            if path.startswith("/api/cloud/orders/") and path.endswith("/status") and method=="PATCH":
+                if user["role"]!="admin": return self.response(start,"403 Forbidden",{"error":"admin_required"})
+                oid=path.split("/")[-2]
+                if not self.store.update_status(user,oid,data.get("status")): return self.response(start,"404 Not Found",{"error":"order_not_found"})
+                return self.response(start,"200 OK",{"ok":True})
+            return self.response(start,"404 Not Found",{"error":"not_found"})
+        except PermissionError: return self.response(start,"403 Forbidden",{"error":"csrf_rejected"})
+        except (ValueError,UnicodeDecodeError,json.JSONDecodeError): return self.response(start,"400 Bad Request",{"error":"invalid_request"})
+        except Exception: return self.response(start,"503 Service Unavailable",{"error":"service_unavailable"})

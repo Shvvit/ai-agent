@@ -208,3 +208,11 @@
 - Full CI matrix passed on the verified Stage 3 code head: Ubuntu/Windows Python 3.12 and 3.13, macOS Python 3.12 and 3.13.
 - Windows installer build and smoke test passed; the generated artifact is recorded in `PROJECT_STATE.md`.
 - Physical-PC acceptance, remote API activation and business launch remain separate, not-yet-performed actions.
+
+
+## 2026-12-17 — Stage 4 cloud foundation (in progress)
+- Added PostgreSQL-backed cloud account/order API with tenant isolation, password/session security, CSRF, exact-origin CORS, authentication throttling and admin status workflow.
+- Added same-origin cloud web server for marketing site, configurator and customer/admin panel; retained the loopback-only local API.
+- Added HTTPS desktop API client, Render web-service blueprint, cloud deployment docs and cloud-specific regression tests.
+- Cloud worker is only a placeholder and is not included in the free Render blueprint. No production deploy, database, paid service, API spend, payments or external customer communication was performed.
+- Full desktop integration, durable database configuration, privacy/legal readiness and final test/production acceptance remain open.

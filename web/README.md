@@ -1,26 +1,7 @@
-# Astra public website
+# Public Astra site
 
-This directory is an isolated, dependency-free static marketing site. It does not import or expose the Astra desktop app, local storefront API, CRM, filesystem tools, scheduler, model connector, credentials, or customer data.
+The public site, order configurator, customer/admin panel and cloud API are served from one WSGI application by `api.cloud_server`. This avoids a cross-origin customer session and keeps the existing local desktop API isolated.
 
-## Local preview
+For a local preview with PostgreSQL configured, install `pip install ".[cloud]"`, set `DATABASE_URL`, `ASTRA_ALLOWED_ORIGIN`, `ASTRA_ADMIN_EMAIL` and `ASTRA_ADMIN_PASSWORD`, then run `python -m api.cloud_server`. The service listens on `PORT` (default 10000). The Render blueprint is in the repository root as `render.yaml`.
 
-Open `index.html` in a browser. No build step, package manager, Python runtime, or third-party JavaScript is required.
-
-## Render deployment (free Static Site)
-
-Create **New → Static Site** (not Web Service), connect `Shvvit/ai-agent`, and configure:
-
-- Branch: `work/pc-first-no-model`
-- Root Directory: `web`
-- Build Command: leave empty
-- Publish Directory: `.`
-
-Use the Free plan. The resulting `*.onrender.com` address and HTTPS are provided by Render. Do not configure a paid service, persistent disk, environment secret, or backend for this static site.
-
-## Before accepting real customer enquiries
-
-Replace the contact placeholder only after a real business contact channel and legal business information have been approved. Add a privacy notice and any legally required disclosures before collecting personal data. This page currently has no form, analytics, cookies, payment flow, or data collection.
-
-## Scope and limitations
-
-This is an informational landing page only. It does not process orders, accept payments, create accounts, run AI models, or provide customer dashboards. Hosting this folder does not deploy the desktop agent or its local-only storefront backend.
+The current public Render Static Site is not changed automatically by this code; a new Web Service needs separate setup and an explicitly approved domain/cutover decision. The local development API (`python -m api.server`) remains loopback-only.

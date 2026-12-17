@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: astra-cloud
+    runtime: python
+    plan: free
+    buildCommand: pip install ".[cloud]"
+    startCommand: gunicorn --workers 1 --threads 4 --timeout 30 --bind 0.0.0.0:$PORT 'api.cloud_server:create_app()'
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: ASTRA_ALLOWED_ORIGIN
+        sync: false
+      - key: ASTRA_ADMIN_EMAIL
+        sync: false
+      - key: ASTRA_ADMIN_PASSWORD
+        sync: false
+      - key: DATABASE_URL
+        sync: false

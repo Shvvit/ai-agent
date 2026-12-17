@@ -296,3 +296,15 @@ Code head verified: `e0b2cb0a3f7efeadc17a2e8221962be8c132c778` on `work/pc-first
 - The model API remains disabled by default. No API spend, external model, production deployment, customer outreach or payment action was performed.
 - Desktop scheduler runs while Astra Desktop is open; it is not an always-on service when the PC is off or the app is closed. Stage 4 hosting is needed for hosted 24/7 operation.
 - Stage 3 code changes are implemented and automated verification passed. Final operational acceptance still requires the user's PC test and, when authorized, remote API configuration within the agreed hard budget.
+
+
+## Stage 4 — cloud hosting implementation snapshot (2026-12-17)
+- Stage 4 cloud implementation is in progress on the shared branch `work/pc-first-no-model`; no changes to master.
+- Added a separate PostgreSQL-only cloud backend (`api/cloud.py`) with tenant/customer records, password hashing (PBKDF2-HMAC-SHA256), hashed opaque sessions, HttpOnly/Secure cookies, CSRF validation, exact-origin CORS, bounded JSON requests, login/registration throttling, order intake, customer-scoped order lists and admin status updates.
+- Added a cloud WSGI application and Render Web Service blueprint. It serves the public marketing page, order configurator, and a customer/admin panel from one origin. The local `api.server` loopback-only restriction remains unchanged.
+- Connected the existing storefront submit endpoint to the cloud order route, added session-aware redirect to login, and changed reference-image behavior: images remain a local browser preview and are not uploaded to cloud.
+- Added an HTTPS-only desktop cloud API client module; desktop UI integration is not yet complete.
+- Added cloud backend unit/security tests, static route tests, Node syntax checking for panel JS, cloud docs and optional cloud dependencies.
+- Hosting boundary: Render Free web services sleep after 15 minutes and have ephemeral local filesystems. Render Free Postgres expires after 30 days and has no backups; free background workers are unavailable. The blueprint therefore creates no database and no worker. `DATABASE_URL` must be manually configured to a durable PostgreSQL provider. No paid resources were created.
+- No production deployment, database, admin secrets, email provider, payments, model API, or customer data were configured or activated.
+- Stage 4 is NOT complete. Remaining acceptance includes full desktop UI cloud integration, durable DB provider and backup/restore plan, cloud upload storage, privacy/retention/legal content, production security tests, live hosting setup, browser tests, end-to-end account/order/admin workflow, and complete cross-platform CI.

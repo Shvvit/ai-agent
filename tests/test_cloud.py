@@ -1,0 +1,47 @@
+from __future__ import annotations
+import io,json
+import pytest
+from api.cloud import CloudApp,CloudConfigError,CloudStore,password_hash,password_verify,valid_email
+from api.cloud_client import AstraCloudClient
+
+def test_password_hash_and_verify():
+    a=password_hash("strong-password-123"); b=password_hash("strong-password-123")
+    assert a!=b and password_verify("strong-password-123",a)
+    assert not password_verify("wrong-password",a)
+@pytest.mark.parametrize("value",["","x","a@b",None,"x"*255])
+def test_email_validation(value):
+    with pytest.raises(ValueError): valid_email(value)
+def test_cloud_store_requires_postgresql():
+    with pytest.raises(CloudConfigError): CloudStore("sqlite:///tmp/a.db")
+def test_cloud_health_is_public():
+    app=CloudApp(object(),allowed_origin=None,secure_cookie=False); status={}
+    def start(s,h): status["s"]=s
+    body=app({"PATH_INFO":"/healthz","REQUEST_METHOD":"GET"},start)[0]
+    assert status["s"].startswith("200") and json.loads(body)["service"]=="astra-cloud"
+def test_cross_origin_rejected():
+    app=CloudApp(object(),allowed_origin=None,secure_cookie=False); status={}
+    def start(s,h): status["s"]=s
+    env={"PATH_INFO":"/api/cloud/login","REQUEST_METHOD":"POST","HTTP_ORIGIN":"https://evil.example","CONTENT_LENGTH":"2","CONTENT_TYPE":"application/json","wsgi.input":io.BytesIO(b"{}")}
+    body=app(env,start)[0]
+    assert status["s"].startswith("403") and json.loads(body)["error"]=="origin_rejected"
+def test_client_requires_https():
+    with pytest.raises(ValueError): AstraCloudClient("http://example.com")
+    with pytest.raises(ValueError): AstraCloudClient("https://user:pass@example.com")
+def test_auth_attempts_are_bounded_per_ip_and_account():
+    app=CloudApp(object(),allowed_origin=None,secure_cookie=False); env={"REMOTE_ADDR":"192.0.2.10"}
+    assert all(app.allow_auth(env,"test@example.com") for _ in range(10))
+    assert not app.allow_auth(env,"test@example.com")
+    assert app.allow_auth(env,"other@example.com")
+def test_cloud_site_serves_marketing_configurator_and_panel():
+    from api.cloud_server import CloudSite
+    app=CloudSite(lambda env,start: [])
+    for path in ("/","/panel/","/panel/panel.js","/zamowienie/","/app.js","/styles.css"):
+        status={}
+        def start(value,headers): status["value"]=value
+        body=app({"PATH_INFO":path,"REQUEST_METHOD":"GET"},start)
+        assert status["value"].startswith("200"), path
+        assert body and body[0], path
+def test_cloud_server_fails_closed_without_database(monkeypatch):
+    from api.cloud_server import create_app
+    monkeypatch.delenv("DATABASE_URL",raising=False)
+    with pytest.raises(CloudConfigError): create_app()

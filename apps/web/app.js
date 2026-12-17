@@ -143,30 +143,23 @@
     try {
       const response = await fetch("/api/orders", {
         method: "POST",
-        headers: {"Content-Type": "application/json", "Accept": "application/json"},
+        headers: {"Content-Type": "application/json", "Accept": "application/json", ...(sessionStorage.getItem("astra_csrf") ? {"X-CSRF-Token": sessionStorage.getItem("astra_csrf")} : {})},
         body: JSON.stringify(payload),
         credentials: "same-origin"
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Nie udało się wysłać zapytania.");
-      let attachmentMessage = "";
-      const referenceFile = document.getElementById("reference-image").files?.[0];
-      if (referenceFile) {
-        try {
-          const uploadResponse = await fetch("/api/orders/" + result.id + "/reference", {
-            method: "POST",
-            headers: {"Content-Type": referenceFile.type},
-            body: referenceFile,
-            credentials: "same-origin"
-          });
-          const uploadResult = await uploadResponse.json();
-          attachmentMessage = uploadResponse.ok
-            ? " Zdjęcie referencyjne zapisano lokalnie."
-            : " Zapytanie zapisano, ale pliku nie dodano: " + (uploadResult.error || "spróbuj ponownie później.");
-        } catch {
-          attachmentMessage = " Zapytanie zapisano, ale nie udało się połączyć przy wysyłaniu zdjęcia.";
+      if (!response.ok) {
+        if (response.status === 401) {
+          sessionStorage.setItem("astra_return_to", "/zamowienie/");
+          window.location.href = "/panel/";
+          throw new Error("Przekierowuję do logowania. Po zalogowaniu wrócisz do konfiguratora.");
         }
+        throw new Error(result.error || "Nie udało się wysłać zapytania.");
       }
+      const referenceFile = document.getElementById("reference-image").files?.[0];
+      const attachmentMessage = referenceFile
+        ? " Zdjęcie było tylko podglądem lokalnym i nie zostało wysłane — chmurowe pliki referencyjne nie są jeszcze aktywne."
+        : "";
       form.hidden = true;
       const panel = document.getElementById("success-panel");
       panel.querySelector("h3").textContent = "Zapytanie wysłane!";

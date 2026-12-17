@@ -63,3 +63,8 @@ The storefront can submit quote requests to the local API. Start it from the rep
 ## Local treasury and profit allocation
 
 Astra includes a local accounting planner with an editable default net-profit split (owner 60%, reserve 15%, growth/server 15%, operating fund 10%). It allocates only recorded income less recorded expenses, preserves one immutable allocation snapshot per month and never moves money. See [Treasury](docs/TREASURY.md).
+
+
+## Astra Cloud (Stage 4)
+
+The cloud control plane is an optional deployment profile. Install with `pip install ".[cloud]"` and configure PostgreSQL plus the environment variables documented in [docs/CLOUD_HOSTING.md](docs/CLOUD_HOSTING.md). The local `astra-api` server remains loopback-only; do not expose it publicly. The cloud service is a separate entry point (`astra-cloud`) and serves the marketing site, order configurator, customer/admin panel and authenticated cloud API from one origin. Remote model inference and job execution remain disabled.
