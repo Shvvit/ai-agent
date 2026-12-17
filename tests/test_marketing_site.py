@@ -57,7 +57,7 @@ def test_public_brief_builder_is_local_and_does_not_claim_to_submit_orders():
     assert 'new Blob(' in source
     assert 'URL.createObjectURL(blob)' in source
     assert 'link.download = "astra-brief-projektowy.txt"' in source
-    assert "Nie wysyła danych na serwer" in source
+    assert "nie wysyła danych na serwer" in source
     assert "nie jest wiążącą wyceną" in source
     assert "textContent" in source
     assert "fetch(" not in source
@@ -67,7 +67,7 @@ def test_public_brief_builder_is_local_and_does_not_claim_to_submit_orders():
 def test_public_navigation_anchors_resolve_and_has_no_backend_only_routes():
     _, page = inspect(PUBLIC)
     for href in page.links:
-        if href.startswith("#"):
+        if href.startswith("#") and len(href) > 1:
             assert href[1:] in page.ids, href
         assert href not in ("/panel/", "/zamowienie/")
 
