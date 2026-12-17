@@ -492,3 +492,14 @@ This section supersedes earlier Stage 4 snapshots above where they conflict.
 - Verified all twelve documents declare `lang="en"`, have English page titles and descriptions, and contain no Polish diacritics in visible text nodes. Also scanned visible text for common remaining Polish UI terms; no matches remained.
 - Regression test `test_all_website_copy_is_english_without_mixed_polish_labels` added. CI for the final commit is pending; prior rapid commits caused intermediate runs to be cancelled by the workflow concurrency policy.
 - The current brief still downloads locally and does not create a server-side lead. No customer outreach email was sent; the Gmail connection has not been confirmed and unsolicited marketing messages are not sent without the required prior consent.
+
+
+### English localization — final verification and deployment — 2026-12-18
+- Final tested website commit: `8e48135aee35dd4214ac4d26ba191a55898e35bd`.
+- GitHub Actions `50186747877` (Astra tests): success. Ubuntu Python 3.12/3.13: 482 passed, 6 skipped each; Windows Python 3.12/3.13: 478 passed, 10 skipped each; PostgreSQL cloud integration passed. Package smoke tests passed and pip-audit reported no known vulnerabilities.
+- GitHub Actions `50186747961` (macOS compatibility): success. macOS Python 3.12/3.13: 480 passed, 8 skipped each; package smoke tests passed and pip-audit reported no known vulnerabilities.
+- Render static-site deployment `dep-dci7bl1ksfps73frv7vg` completed successfully and is live for commit `8e48135aee35dd4214ac4d26ba191a55898e35bd` at `https://astr-5fzi.onrender.com`.
+- Render deployment was triggered manually because the configured auto-deploy had not picked up the newer branch commits. No master merge was performed.
+- Source audit verified all 12 public/cloud pages use `lang="en"`, have English titles/descriptions, and contain no Polish diacritics in visible text nodes. A browser-based live visual/E2E check could not be completed because the hosted page was not accessible to the inspection browser; successful Render deploy is confirmed, visual acceptance remains to be checked in a normal browser.
+- Lead research produced three prospects, not customers: Czarodzieje Ogrodów, Margo Schody and PestPatrol DDD. No outreach was sent. Polish PKE Article 398 requires prior consent for electronic commercial marketing; a public email address alone is not consent. Gmail connection is also not confirmed.
+- Important sales blocker remains: the public brief builder only downloads a local file; it does not submit inquiries to Astra. The cloud order backend is still not deployed. A real inquiry channel requires a configured receiving address or the separately deployed cloud API. Do not tell prospects they can submit live orders until this is implemented and tested.
