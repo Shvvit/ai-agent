@@ -454,3 +454,6 @@ This section supersedes earlier Stage 4 snapshots above where they conflict.
 - Fixed a duplicated-backslash regex in the mobile-navigation ID regression assertion so the test counts actual HTML IDs rather than a literal backslash sequence.
 - Latest implementation commits: `0172616bee1323a3224ad0629a1b596139dea6a0` (public navigation), `0242e33a24723da0569a1cba07091b50ac8d57b3` (cloud navigation), `14b6a87961a11c550e7a1f0685e3395038bf7ca8` (regression test).
 - Full CI for the final branch head and Render live deployment status remain to be verified. No backend, payment processing, live customer submission, or production API activation was added.
+
+
+- CI exposed one stale audit expectation: the public page intentionally has two inline scripts (accessible mobile navigation and local brief generation), while `tests/test_public_site.py` still expected one. Updated the assertion to match the actual two documented behaviors. Previous run: 481 passed, 6 skipped, 1 failed solely on this outdated count. Rerun on the new test commit is pending.
