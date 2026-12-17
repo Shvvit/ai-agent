@@ -38,6 +38,18 @@ def test_postgres_tenant_isolation_and_admin_status(store):
     assert store.list_orders(first)[0]["status"]=="reviewed"
     assert len(store.list_orders(admin))>=2
 
+def test_postgres_admin_bootstrap_fails_closed_on_identity_conflict(store):
+    customer = _customer(store)
+    with pytest.raises(Exception, match="non-admin account"):
+        store.bootstrap_admin(customer["email"], "a-very-strong-admin-password")
+    email = f"bootstrap-{uuid.uuid4().hex}@example.test"
+    password = "a-very-strong-admin-password"
+    store.bootstrap_admin(email, password)
+    store.bootstrap_admin(email, password)
+    with pytest.raises(Exception, match="does not match"):
+        store.bootstrap_admin(email, "a-different-strong-admin-password")
+
+
 def test_postgres_sessions_store_only_token_hash(store):
     user=_customer(store)
     token=uuid.uuid4().hex+uuid.uuid4().hex[:11]
