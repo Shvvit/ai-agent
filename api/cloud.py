@@ -7,7 +7,7 @@ from urllib.parse import urlsplit
 
 MAX_BODY = 32768
 COOKIE = "astra_session"
-EMAIL_RE = re.compile(r"^[^\\s@]{1,64}@[^\\s@]{1,190}\\.[^\\s@]{2,}$")
+EMAIL_RE = re.compile(r"^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$")
 
 class CloudConfigError(RuntimeError): pass
 

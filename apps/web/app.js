@@ -125,6 +125,11 @@
     target.hidden = false;
   });
   async function submitOrder() {
+    if (!sessionStorage.getItem("astra_csrf")) {
+      sessionStorage.setItem("astra_return_to", "/zamowienie/");
+      window.location.href = "/panel/";
+      return;
+    }
     const button = next;
     button.disabled = true;
     button.textContent = "Wysyłanie…";
