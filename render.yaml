@@ -13,6 +13,10 @@ services:
         sync: false
       - key: ASTRA_PUBLIC_REGISTRATION_ENABLED
         value: "false"
+      - key: ASTRA_EMBEDDED_WORKER_ENABLED
+        value: "true"
+      - key: ASTRA_WORKER_POLL_SECONDS
+        value: "5"
       - key: ASTRA_ADMIN_EMAIL
         sync: false
       - key: ASTRA_ADMIN_PASSWORD
