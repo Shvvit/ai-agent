@@ -316,3 +316,10 @@
 
 ## 2026-12-18 — Mobile menu button flush-left alignment
 - Moved the full mobile menu button to the far-left edge of the viewport/header on all public and cloud pages, replacing the previous small offset. Desktop navigation is unchanged.
+
+
+## 2026-12-18 — Mobile header overlap repair and lead-intake clarification
+- Reserved 54px of left-side space in the mobile navigation row so the flush-left hamburger button no longer overlaps the Astra wordmark; applied to all public and cloud pages.
+- Added regression checks for the menu/brand spacing on public and cloud pages.
+- Documented that the current public brief remains local-only and is not a server-side lead form; no false claim of working order intake was introduced.
+- No unsolicited marketing emails sent. Outbound Gmail connection is not confirmed.
