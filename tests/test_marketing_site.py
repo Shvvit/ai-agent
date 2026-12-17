@@ -85,8 +85,8 @@ def test_cloud_marketing_site_exposes_real_cloud_order_and_panel_routes():
 
 def test_public_brief_controls_have_accessible_labels_and_privacy_boundaries():
     source, _ = inspect(PUBLIC)
-    controls = re.findall(r'<(?:input|select|textarea)\\b[^>]*\\bid="([^"]+)"', source)
-    labels = set(re.findall(r'<label\\b[^>]*\\bfor="([^"]+)"', source))
+    controls = re.findall(r'<(?:input|select|textarea)\b[^>]*\bid="([^"]+)"', source)
+    labels = set(re.findall(r'<label\b[^>]*\bfor="([^"]+)"', source))
     assert controls
     assert set(controls).issubset(labels)
     assert 'autocomplete=' not in source or 'name=' in source
@@ -94,6 +94,18 @@ def test_public_brief_controls_have_accessible_labels_and_privacy_boundaries():
     assert 'action=' not in source
     assert 'method=' not in source
     assert 'rel="noopener' not in source or 'target="_blank"' not in source
+
+
+def test_mobile_navigation_is_keyboard_accessible_and_has_valid_destinations():
+    for path in (PUBLIC, CLOUD):
+        source, page = inspect(path)
+        assert 'class="menu-toggle"' in source
+        assert 'aria-controls="mobile-navigation"' in source
+        assert 'id="mobile-navigation"' in source
+        assert 'event.key === "Escape"' in source
+        assert 'class="skip-link" href="#main-content"' in source
+        assert "main-content" in page.ids
+        assert len(page.ids) == len(re.findall(r'\\sid="([^"]+)"', source))
 
 
 def test_both_site_variants_include_search_and_social_metadata():
