@@ -103,8 +103,8 @@ def test_public_brief_builder_is_only_on_its_own_page_and_is_local():
 
 def test_brief_controls_are_accessibly_labelled():
     source, _ = inspect(WEB / "wycena.html")
-    controls = re.findall(r'<(?:input|select|textarea)\\b[^>]*\\bid="([^"]+)"', source)
-    labels = set(re.findall(r'<label\\b[^>]*\\bfor="([^"]+)"', source))
+    controls = re.findall(r'<(?:input|select|textarea)\b[^>]*\bid="([^"]+)"', source)
+    labels = set(re.findall(r'<label\b[^>]*\bfor="([^"]+)"', source))
     assert controls
     assert set(controls).issubset(labels)
 
