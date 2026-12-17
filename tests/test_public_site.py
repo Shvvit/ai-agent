@@ -70,9 +70,15 @@ def test_public_site_is_self_contained_and_minimal() -> None:
     assert 'name="viewport"' in html.lower()
     assert parser.duplicate_ids == set()
     assert parser.images_without_alt == 0
-    assert parser.forms == 0
-    assert parser.scripts == 0
+    assert parser.forms == 1
+    assert parser.scripts == 1
     assert parser.unsafe_attributes == []
     assert parser.external_assets == []
-    assert "Kanał kontaktowy zostanie skonfigurowany" in html
-    assert "Skontaktuj się z nami" in html
+    assert 'id="brief-form"' in html
+    assert "Pobierz brief" in html
+    assert "nie wysyła danych na serwer" in html
+    assert "nie jest wiążącą wyceną" in html
+    assert "new FormData(form)" in html
+    assert "URL.createObjectURL(blob)" in html
+    assert "fetch(" not in html
+    assert "XMLHttpRequest" not in html
