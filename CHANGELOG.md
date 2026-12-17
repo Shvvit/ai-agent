@@ -9,7 +9,7 @@
 - Added regression coverage for worker lifecycle, strict intake schema, blank-field manual review, and cloud static-path traversal/method restrictions.
 - Documented a no-card Neon Free PostgreSQL option, Render setup, hosting limits and the pre-launch privacy/business-information checklist.
 - Public registration remains disabled by default. No deployment, database, API key, payment, customer outreach or external account configuration was performed.
-- Final CI for the consolidated branch head is pending; earlier Linux/Windows jobs passed, but the prior macOS Python 3.12 job was cancelled by concurrency and is being corrected by disabling cancellation of active macOS runs.
+- Final cross-platform CI passed on branch head `51eeaa64f4f56b1917df01ec86728cf6982fff11`: Ubuntu Python 3.12/3.13 each 470 passed and 5 skipped; Windows Python 3.12/3.13 each 466 passed and 9 skipped; macOS Python 3.12/3.13 each 468 passed and 7 skipped. PostgreSQL integration passed (5 tests), package smoke tests and dependency audits passed. The Windows installer verify/build/install/uninstall smoke workflow also passed.
 
 ## Unreleased — Stage 3: automatic static HTML quality verification
 
