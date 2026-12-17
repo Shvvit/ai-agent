@@ -167,3 +167,55 @@ def test_cloud_worker_marks_blank_requirements_for_manual_review():
     })
     assert result["missing_information"] == ["pages", "features"]
     assert result["next_action"] == "manual_scope_review"
+
+
+def test_cloud_worker_loop_waits_when_queue_is_empty():
+    import threading
+    from api.cloud_worker import run_worker_loop
+
+    class FakeStore:
+        recovered = 0
+        def recover_expired_jobs(self):
+            self.recovered += 1
+        def claim_job(self, worker_id):
+            return None
+
+    class StopAfterWait:
+        waited = False
+        def is_set(self):
+            return self.waited
+        def wait(self, seconds):
+            assert seconds == 5
+            self.waited = True
+
+    store = FakeStore()
+    run_worker_loop(store, "worker-test", StopAfterWait(), 5)
+    assert store.recovered == 1
+
+
+def test_cloud_server_can_start_embedded_worker_when_enabled(monkeypatch):
+    from api.cloud_server import create_app
+    from api import cloud_server, cloud_worker
+
+    class FakeStore:
+        initialized = False
+        admin_bootstrapped = False
+        def initialize(self):
+            self.initialized = True
+        def bootstrap_admin(self, email, password):
+            self.admin_bootstrapped = True
+
+    store = FakeStore()
+    started = []
+    monkeypatch.setattr(cloud_server, "CloudStore", lambda url: store)
+    monkeypatch.setattr(cloud_worker, "start_embedded_worker", lambda value: started.append(value))
+    monkeypatch.setenv("DATABASE_URL", "postgresql://postgres:postgres@localhost:5432/astra_test")
+    monkeypatch.setenv("ASTRA_ADMIN_EMAIL", "admin@example.test")
+    monkeypatch.setenv("ASTRA_ADMIN_PASSWORD", "strong-admin-password-123")
+    monkeypatch.setenv("ASTRA_ALLOWED_ORIGIN", "https://astra.example")
+    monkeypatch.setenv("ASTRA_EMBEDDED_WORKER_ENABLED", "true")
+
+    app = create_app()
+    assert app is not None
+    assert store.initialized and store.admin_bootstrapped
+    assert started == [store]
