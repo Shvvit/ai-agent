@@ -87,3 +87,25 @@ Commit kodu: `2af3f40f52015122e89d5455b26de6e390f3f7f9`.
 ## Customer and administrator panel
 
 The panel at `/panel/` displays the complete saved order brief, requirements and estimate. Administrator view additionally displays the customer's account email and can update the order status. Customer-visible text is inserted through DOM `textContent` rather than HTML parsing. An active same-tab session is restored after a page reload using the session cookie and CSRF token held in `sessionStorage`; passwords are never persisted.
+
+## Backup and restore (manual operator procedure)
+
+The repository includes two PostgreSQL client scripts for a private, manual backup workflow:
+
+- scripts/cloud-backup.sh [backup-directory] requires DATABASE_URL, pg_dump, and pg_restore. It writes a custom-format dump outside the repository by default ($HOME/astra-cloud-backups), applies restrictive directory/file permissions, verifies that the dump can be listed, and writes a SHA-256 sidecar.
+- scripts/cloud-restore.sh BACKUP.dump verifies the checksum and archive structure before doing anything destructive. It requires ASTRA_RESTORE_DATABASE_NAME to equal the database name in DATABASE_URL and ASTRA_RESTORE_CONFIRM=RESTORE:<database-name>. It then runs pg_restore --clean --if-exists; this replaces database objects and must only be used after verifying the target and preserving a current backup.
+
+Backup: set DATABASE_URL privately in the shell, then run bash scripts/cloud-backup.sh. Do not paste the connection string into chat or commit it.
+
+Restore is destructive. Set DATABASE_URL to the intended target, ASTRA_RESTORE_DATABASE_NAME to its exact database name, and ASTRA_RESTORE_CONFIRM to RESTORE:<exact-database-name>; then run bash scripts/cloud-restore.sh with the dump path. Test only against a separate empty database, never against the only production database.
+
+These scripts do not create an automatic schedule, upload backups to a second provider, encrypt the dump independently, or prove that a live provider backup is recoverable. Keep backup files private and encrypted at rest using the host's disk encryption. Before accepting real customer data, run a restore into a separate test database and verify application login, order counts and tenant isolation.
+
+## Additional cloud readiness safeguards
+
+- /healthz now performs a database SELECT 1; Render should mark the service unhealthy if PostgreSQL is unavailable.
+- The panel exposes the saved deterministic intake-review result and its next-action/missing-information summary to the authenticated customer and administrator.
+- Session cookies use SameSite=Lax; configured origins containing user-info are rejected.
+- Administrator bootstrap fails closed if the configured email already belongs to a customer or if the supplied environment password differs from the existing admin password. To rotate an administrator password, use a separately reviewed administrative procedure rather than expecting an environment change to silently overwrite it.
+- Expired sessions are cleaned during new session creation.
+- Authentication throttling is process-local, not shared across instances; use a trusted edge/WAF or distributed limiter before scaling beyond one web process.
