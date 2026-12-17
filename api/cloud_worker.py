@@ -101,7 +101,7 @@ def run_once(store: CloudStore, worker_id: str, order_id: str | None = None) -> 
         return False
 
 
-def process_pending_job(store: CloudStore, worker_id: str, order_id: str) -> bool:
+def process_pending_job(store: CloudStore, worker_id: str, order_id: str | None = None) -> bool:
     """Process one newly-created order without polling or keeping the database awake."""
     try:
         return run_once(store, worker_id[:120], order_id=order_id)
