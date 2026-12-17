@@ -286,3 +286,10 @@
 - Refined public and cloud site styling: background texture, ambient gradients, typography hierarchy, cards, portfolio previews, form focus states, buttons, and mobile spacing.
 - Kept the implementation dependency-free and preserved reduced-motion support.
 - Added regression assertions for the visual layer.
+
+
+## 2026-12-18 — Website information architecture refinement
+- Adopted a familiar digital-studio structure: clear offer navigation, service deliverables, concept showcase, process, transparent pricing factors, and a focused brief CTA.
+- Added service deliverable lists and a pricing explainer for scope, complexity/integrations, and post-launch operating costs.
+- Clarified the brief as the next step; kept local-only generation and existing no-submission behavior on the static public site.
+- Preserved concept-only portfolio disclosures and added responsive styling plus regression tests.
