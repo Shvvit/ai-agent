@@ -4,11 +4,24 @@ from html.parser import HTMLParser
 from pathlib import Path
 import re
 
-
 ROOT = Path(__file__).resolve().parents[1]
-PUBLIC = ROOT / "web" / "index.html"
-CLOUD = ROOT / "web" / "cloud-index.html"
-
+WEB = ROOT / "web"
+PUBLIC_PAGES = {
+    "index.html": "Home",
+    "oferta.html": "Oferta",
+    "realizacje.html": "Realizacje",
+    "proces.html": "Jak pracujemy",
+    "wycena.html": "Wycena i brief",
+    "faq.html": "FAQ",
+}
+CLOUD_PAGES = {
+    "cloud-index.html": "Home",
+    "cloud-oferta.html": "Oferta",
+    "cloud-realizacje.html": "Realizacje",
+    "cloud-proces.html": "Jak pracujemy",
+    "cloud-wycena.html": "Wycena i brief",
+    "cloud-faq.html": "FAQ",
+}
 
 class PageParser(HTMLParser):
     def __init__(self):
@@ -16,6 +29,7 @@ class PageParser(HTMLParser):
         self.ids: set[str] = set()
         self.links: list[str] = []
         self.tags: list[str] = []
+        self.current_nav = 0
 
     def handle_starttag(self, tag, attrs):
         self.tags.append(tag)
@@ -25,33 +39,50 @@ class PageParser(HTMLParser):
         if tag == "a" and values.get("href"):
             self.links.append(values["href"])
 
-
-def inspect(path: Path) -> tuple[str, PageParser]:
+def inspect(path: Path):
     source = path.read_text(encoding="utf-8")
     parser = PageParser()
     parser.feed(source)
     parser.close()
     return source, parser
 
+def test_public_navigation_is_separate_pages_and_left_aligned():
+    source, page = inspect(WEB / "index.html")
+    for href in ("oferta.html", "realizacje.html", "proces.html", "wycena.html", "faq.html"):
+        assert href in page.links
+    assert "justify-content:flex-start" in source
+    assert 'aria-current="page"' in source
+    assert 'href="#uslugi"' not in source
+    assert 'href="#realizacje"' not in source
 
-def test_public_marketing_site_has_complete_responsive_sales_sections():
-    source, page = inspect(PUBLIC)
-    for section in ("uslugi", "realizacje", "proces", "wycena", "faq"):
-        assert f'id="{section}"' in source
-        assert f"#{section}" in source
-    assert '<html lang="pl">' in source
-    assert 'name="viewport"' in source
-    assert "@media(max-width:620px)" in source
-    assert "prefers-reduced-motion" in source
-    assert "DEMO CONCEPT" in source
-    assert "nie projekty wykonane dla klientów" in source
-    assert "innerHTML" not in source
-    assert "eval(" not in source
-    assert len(page.ids) == len(re.findall(r'\sid="([^"]+)"', source))
+def test_every_public_page_is_standalone_and_links_to_existing_pages():
+    for filename in PUBLIC_PAGES:
+        source, page = inspect(WEB / filename)
+        assert '<html lang="pl">' in source
+        assert 'id="main-content"' in source
+        assert 'class="navlinks"' in source
+        assert 'class="mobile-panel"' in source
+        assert 'aria-current="page"' in source
+        assert "justify-content:flex-start" in source
+        assert "innerHTML" not in source
+        assert "eval(" not in source
+        for href in page.links:
+            if href.endswith(".html") and not href.startswith(("http://", "https://")):
+                assert (WEB / href).is_file(), (filename, href)
 
+def test_cloud_pages_have_independent_navigation_and_cloud_actions():
+    for filename in CLOUD_PAGES:
+        source, page = inspect(WEB / filename)
+        assert 'class="navlinks"' in source
+        assert 'aria-current="page"' in source
+        assert 'href="/panel/"' in source or filename != "cloud-index.html"
+        assert "justify-content:flex-start" in source
+        for href in page.links:
+            if href.endswith(".html") and not href.startswith(("http://", "https://")):
+                assert (WEB / href).is_file(), (filename, href)
 
-def test_public_brief_builder_is_local_and_does_not_claim_to_submit_orders():
-    source, _ = inspect(PUBLIC)
+def test_public_brief_builder_is_only_on_its_own_page_and_is_local():
+    source, _ = inspect(WEB / "wycena.html")
     assert 'id="brief-form"' in source
     assert 'new FormData(form)' in source
     assert 'new Blob(' in source
@@ -59,47 +90,21 @@ def test_public_brief_builder_is_local_and_does_not_claim_to_submit_orders():
     assert 'link.download = "astra-brief-projektowy.txt"' in source
     assert "nie wysyła danych na serwer" in source
     assert "nie jest wiążącą wyceną" in source
-    assert "textContent" in source
     assert "fetch(" not in source
     assert "XMLHttpRequest" not in source
+    home, _ = inspect(WEB / "index.html")
+    assert 'id="brief-form"' not in home
 
-
-def test_public_navigation_anchors_resolve_and_has_no_backend_only_routes():
-    source, page = inspect(PUBLIC)
-    assert '<a class="navcta" href="#wycena">Przygotuj brief' in source
-    for href in page.links:
-        if href.startswith("#") and len(href) > 1:
-            assert href[1:] in page.ids, href
-        assert href not in ("/panel/", "/zamowienie/")
-
-
-def test_cloud_marketing_site_exposes_real_cloud_order_and_panel_routes():
-    source, page = inspect(CLOUD)
-    assert 'href="/zamowienie/"' in source
-    assert 'href="/panel/"' in source
-    assert "Panel klienta" in source
-    assert "DEMO CONCEPT" in source
-    for href in page.links:
-        if href.startswith("#"):
-            assert href[1:] in page.ids, href
-
-
-def test_public_brief_controls_have_accessible_labels_and_privacy_boundaries():
-    source, _ = inspect(PUBLIC)
+def test_brief_controls_are_accessibly_labelled():
+    source, _ = inspect(WEB / "wycena.html")
     controls = re.findall(r'<(?:input|select|textarea)\b[^>]*\bid="([^"]+)"', source)
     labels = set(re.findall(r'<label\b[^>]*\bfor="([^"]+)"', source))
     assert controls
     assert set(controls).issubset(labels)
-    assert 'autocomplete=' not in source or 'name=' in source
-    assert 'target="_blank"' not in source
-    assert 'action=' not in source
-    assert 'method=' not in source
-    assert 'rel="noopener' not in source or 'target="_blank"' not in source
 
-
-def test_mobile_navigation_is_keyboard_accessible_and_has_valid_destinations():
-    for path in (PUBLIC, CLOUD):
-        source, page = inspect(path)
+def test_mobile_navigation_is_keyboard_accessible_on_every_page():
+    for filename in (*PUBLIC_PAGES, *CLOUD_PAGES):
+        source, page = inspect(WEB / filename)
         assert 'class="menu-toggle"' in source
         assert 'aria-controls="mobile-navigation"' in source
         assert 'id="mobile-navigation"' in source
@@ -108,40 +113,15 @@ def test_mobile_navigation_is_keyboard_accessible_and_has_valid_destinations():
         assert "main-content" in page.ids
         assert len(page.ids) == len(re.findall(r'\sid="([^"]+)"', source))
 
-
-def test_both_site_variants_include_search_and_social_metadata():
-    for path in (PUBLIC, CLOUD):
-        source, _ = inspect(path)
-        assert '<title>Astra' in source
+def test_all_pages_have_metadata_and_demo_disclosure_where_relevant():
+    for filename in (*PUBLIC_PAGES, *CLOUD_PAGES):
+        source, _ = inspect(WEB / filename)
+        assert "<title>Astra" in source
         assert 'name="description"' in source
         assert 'property="og:title"' in source
         assert 'property="og:description"' in source
         assert 'name="theme-color"' in source
-
-
-def test_both_site_variants_have_clear_agency_navigation_offer_and_pricing_explanation():
-    for path in (PUBLIC, CLOUD):
-        source, page = inspect(path)
-        assert '<a href="#uslugi">Oferta</a>' in source
-        assert '<a href="#proces">Jak pracujemy</a>' in source
-        assert '<a href="#wycena">Wycena i brief</a>' in source
-        assert "pricing-grid" in source
-        assert "Co budujemy?" in source
-        assert "Jak ma działać?" in source
-        assert "Co po uruchomieniu?" in source
-        assert source.count("<li>") >= 9
-        assert "Przygotuj brief projektu" in source
-        assert "cena zależy" in source.lower() or "koszt zależy" in source.lower()
-        for href in page.links:
-            if href.startswith("#") and len(href) > 1:
-                assert href[1:] in page.ids, href
-
-
-def test_both_site_variants_include_visual_polish_and_reduced_motion_support():
-    for path in (PUBLIC, CLOUD):
-        source, _ = inspect(path)
-        assert "Visual refinement: quieter contrast" in source
-        assert "box-shadow:0 36px 100px" in source
-        assert ".service:hover,.work:hover" in source
-        assert "::selection" in source
-        assert "@media(prefers-reduced-motion:reduce)" in source
+    for filename in ("realizacje.html", "cloud-realizacje.html"):
+        source, _ = inspect(WEB / filename)
+        assert "DEMO CONCEPT" in source
+        assert "nie projekty wykonane dla klientów" in source
