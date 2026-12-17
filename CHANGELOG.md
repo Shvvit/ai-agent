@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased — Stage 4: free-tier cloud intake and hosting preparation
+
+- Added strict allowlist and length/type validation for queued cloud order reviews; malformed enums, unexpected requirement fields, non-string values, oversized descriptions and invalid estimate bounds are rejected.
+- Added an embedded, single-instance intake worker mode for the Render Web Service. It processes only deterministic order-intake review jobs and never runs customer code or invokes an AI model.
+- Configured the Render Blueprint to enable the embedded intake worker with a bounded polling interval. The worker runs only while the free web service process is awake; it is not an always-on 24/7 worker.
+- Added regression coverage for worker lifecycle, strict intake schema, blank-field manual review, and cloud static-path traversal/method restrictions.
+- Documented a no-card Neon Free PostgreSQL option, Render setup, hosting limits and the pre-launch privacy/business-information checklist.
+- Public registration remains disabled by default. No deployment, database, API key, payment, customer outreach or external account configuration was performed.
+- Final CI for the consolidated branch head is pending; earlier Linux/Windows jobs passed, but the prior macOS Python 3.12 job was cancelled by concurrency and is being corrected by disabling cancellation of active macOS runs.
+
 ## Unreleased — Stage 3: automatic static HTML quality verification
 
 - Added static-HTML verification to the core task engine. HTML deliverables are checked after creation; failed checks can trigger bounded repairs through the same configured model and are re-verified.
