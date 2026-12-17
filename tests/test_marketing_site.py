@@ -61,7 +61,7 @@ def test_public_navigation_is_separate_pages_and_left_aligned():
 def test_every_public_page_is_standalone_and_links_to_existing_pages():
     for filename in PUBLIC_PAGES:
         source, page = inspect(WEB / filename)
-        assert '<html lang="pl">' in source
+        assert '<html lang="en">' in source
         assert 'id="main-content"' in source
         assert page.duplicate_ids == set()
         assert 'class="navlinks"' in source
@@ -93,9 +93,9 @@ def test_public_brief_builder_is_only_on_its_own_page_and_is_local():
     assert 'new FormData(form)' in source
     assert 'new Blob(' in source
     assert 'URL.createObjectURL(blob)' in source
-    assert 'link.download = "astra-brief-projektowy.txt"' in source
-    assert "nie wysyła danych na serwer" in source
-    assert "nie jest wiążącą wyceną" in source
+    assert 'link.download = "astra-project-brief.txt"' in source
+    assert "does not send data to a server" in source
+    assert "not a binding quote" in source
     assert "fetch(" not in source
     assert "XMLHttpRequest" not in source
     home, _ = inspect(WEB / "index.html")
@@ -123,6 +123,9 @@ def test_all_pages_have_metadata_and_demo_disclosure_where_relevant():
     for filename in (*PUBLIC_PAGES, *CLOUD_PAGES):
         source, _ = inspect(WEB / filename)
         assert "<title>Astra" in source
+        assert '<html lang="en">' in source
+        assert "Przejdź do treści" not in source
+        assert "Wycena i brief" not in source
         assert 'name="description"' in source
         assert 'property="og:title"' in source
         assert 'property="og:description"' in source
@@ -130,4 +133,4 @@ def test_all_pages_have_metadata_and_demo_disclosure_where_relevant():
     for filename in ("realizacje.html", "cloud-realizacje.html"):
         source, _ = inspect(WEB / filename)
         assert "DEMO CONCEPT" in source
-        assert "nie projekty wykonane dla klientów" in source
+        assert "not projects delivered to clients" in source
