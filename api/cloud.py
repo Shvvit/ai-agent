@@ -143,7 +143,7 @@ class CloudStore:
         with self.connect() as db:
             row=db.execute("""UPDATE cloud_jobs SET status='succeeded',result=%s::jsonb,
                 lease_owner=NULL,lease_until=NULL,last_error=NULL,updated_at=now()
-                WHERE id=%s AND status='running' AND lease_owner=%s RETURNING order_id""",
+                WHERE id=%s AND status='running' AND lease_owner=%s AND lease_until>now() RETURNING order_id""",
                 (encoded,uuid.UUID(str(job_id)),worker_id)).fetchone()
             if row:
                 db.execute("UPDATE cloud_orders SET status='reviewed' WHERE id=%s AND status='new'",(row["order_id"],))
@@ -155,7 +155,7 @@ class CloudStore:
             row=db.execute("""UPDATE cloud_jobs SET status=CASE WHEN attempts>=5 THEN 'failed' ELSE 'queued' END,
                 available_at=now()+((LEAST(300,POWER(2,attempts)::int)) * interval '1 second'),
                 lease_owner=NULL,lease_until=NULL,last_error=%s,updated_at=now()
-                WHERE id=%s AND status='running' AND lease_owner=%s RETURNING id""",
+                WHERE id=%s AND status='running' AND lease_owner=%s AND lease_until>now() RETURNING id""",
                 (safe_error,uuid.UUID(str(job_id)),worker_id)).fetchone()
         return row is not None
 
