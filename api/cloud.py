@@ -120,7 +120,7 @@ class CloudStore:
         with self.connect() as db:
             row=db.execute("""WITH candidate AS (
                 SELECT id FROM cloud_jobs
-                WHERE status='queued' AND available_at<=now() AND (%s IS NULL OR order_id=%s)
+                WHERE status='queued' AND available_at<=now() AND (%s::uuid IS NULL OR order_id=%s)
                 ORDER BY created_at,id FOR UPDATE SKIP LOCKED LIMIT 1
             )
             UPDATE cloud_jobs AS j SET status='running',attempts=j.attempts+1,
