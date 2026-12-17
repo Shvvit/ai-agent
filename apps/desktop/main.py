@@ -14,6 +14,7 @@ from typing import Any
 from agents.base import BaseAgent, ModelNotConfiguredError
 from api.order_intake import OrderStore
 from api.local_server import LocalStorefrontServer
+from api.cloud_client import AstraCloudClient, CloudClientError
 from business.pipeline import BusinessPipeline
 from business.outreach import OutreachManager
 from business.proposals import ProposalManager
@@ -65,6 +66,7 @@ class AstraDesktop:
         self.treasury = TreasuryStore(database)
         self.finance = FinanceStore(database)
         self.storefront_server = LocalStorefrontServer(database_path=get_order_db_path())
+        self.cloud_client: AstraCloudClient | None = None
         self.results: queue.Queue[tuple[str, Any]] = queue.Queue(maxsize=20)
         self.busy = False
         self._configure_theme()
@@ -185,6 +187,25 @@ class AstraDesktop:
         ttk.Button(order_actions, text="Przenieś do CRM", command=self.convert_order_to_lead).pack(side="left", padx=(8, 0))
         ttk.Button(order_actions, text="Przesuń etap", command=self.advance_order_status).pack(side="left", padx=(8, 0))
         ttk.Button(order_actions, text="Oznacz jako utracone", command=self.mark_order_lost).pack(side="left", padx=(8, 0))
+
+        cloud = ttk.Frame(self.tabs, padding=10)
+        self.tabs.add(cloud, text="Astra Cloud")
+        ttk.Label(cloud, text="Połącz aplikację PC z kontem Astra Cloud", font=("Segoe UI", 13, "bold")).pack(anchor="w")
+        ttk.Label(cloud, text="Adres HTTPS usługi chmurowej:").pack(anchor="w", pady=(12, 4))
+        self.cloud_url = tk.StringVar(value=os.getenv("ASTRA_CLOUD_URL", ""))
+        ttk.Entry(cloud, textvariable=self.cloud_url, width=70).pack(anchor="w", fill="x")
+        cloud_actions = ttk.Frame(cloud)
+        cloud_actions.pack(anchor="w", pady=(8, 10))
+        ttk.Button(cloud_actions, text="Zaloguj", command=self.cloud_login).pack(side="left")
+        ttk.Button(cloud_actions, text="Odśwież zapytania", command=self.cloud_refresh_orders).pack(side="left", padx=(8, 0))
+        ttk.Button(cloud_actions, text="Wyloguj", command=self.cloud_logout).pack(side="left", padx=(8, 0))
+        self.cloud_status = ttk.Label(cloud, text="Niepołączono. Hasło i sesja nie są zapisywane na dysku.")
+        self.cloud_status.pack(anchor="w", pady=(0, 10))
+        self.cloud_order_list = self._list_view(
+            cloud, ("klient", "e-mail", "usługa", "status", "budżet", "utworzono"),
+            (150, 200, 180, 100, 120, 170),
+        )
+        ttk.Label(cloud, text="Synchronizacja dotyczy konta i zapytań. Wnioskowanie modelu oraz wykonywanie zadań pozostaje lokalne i nie uruchamia API modelu.").pack(anchor="w", pady=(10, 0))
 
         treasury = ttk.Frame(self.tabs, padding=14)
         self.tabs.add(treasury, text="Skarbonka")
@@ -752,6 +773,73 @@ class AstraDesktop:
         except Exception as exc:
             messagebox.showerror("Astra AI", f"Nie udało się utworzyć leada: {type(exc).__name__}: {exc}")
 
+    def cloud_login(self) -> None:
+        if self.cloud_client is not None:
+            self.cloud_logout(silent=True)
+        url = self.cloud_url.get().strip()
+        if not url:
+            messagebox.showwarning("Astra Cloud", "Wpisz adres HTTPS usługi Astra Cloud.")
+            return
+        email = simpledialog.askstring("Logowanie Astra Cloud", "Adres e-mail:", parent=self.root)
+        if email is None:
+            return
+        password = simpledialog.askstring("Logowanie Astra Cloud", "Hasło:", show="*", parent=self.root)
+        if password is None:
+            return
+        client = None
+        try:
+            client = AstraCloudClient(url, timeout=10)
+            user = client.login(email.strip(), password)
+            self.cloud_client = client
+            self.cloud_status.configure(text=f"Połączono: {user['email']} • rola: {user['role']} • sesja tylko w pamięci")
+            self.cloud_refresh_orders()
+        except (ValueError, CloudClientError) as exc:
+            if client is not None:
+                client.close()
+            messagebox.showerror("Astra Cloud", f"Nie udało się połączyć: {exc}")
+        except Exception as exc:
+            if client is not None:
+                client.close()
+            messagebox.showerror("Astra Cloud", f"Błąd połączenia: {type(exc).__name__}: {exc}")
+
+    def cloud_refresh_orders(self) -> None:
+        if self.cloud_client is None:
+            messagebox.showinfo("Astra Cloud", "Najpierw zaloguj się do konta.")
+            return
+        try:
+            orders = self.cloud_client.list_orders()
+            self.cloud_order_list.delete(*self.cloud_order_list.get_children())
+            for order in orders:
+                minimum = int(order.get("estimate_min_minor", 0)) // 100
+                maximum = int(order.get("estimate_max_minor", 0)) // 100
+                self.cloud_order_list.insert("", "end", iid=str(order["id"]), values=(
+                    order.get("name", "—"), order.get("email", "—"),
+                    f"{order.get('service', '')} / {order.get('detail', '')}",
+                    order.get("status", "—"), f"{minimum}–{maximum} zł",
+                    str(order.get("created_at", "—"))[:19],
+                ))
+            self.cloud_status.configure(text=f"Połączono • pobrano {len(orders)} zapytań. Dane lokalne nie zostały zmienione.")
+        except CloudClientError as exc:
+            self.cloud_status.configure(text="Sesja chmurowa wymaga ponownego logowania.")
+            messagebox.showerror("Astra Cloud", str(exc))
+        except Exception as exc:
+            messagebox.showerror("Astra Cloud", f"Nie udało się pobrać zapytań: {type(exc).__name__}: {exc}")
+
+    def cloud_logout(self, silent: bool = False) -> None:
+        client, self.cloud_client = self.cloud_client, None
+        if client is None:
+            return
+        try:
+            client.logout()
+        except Exception:
+            pass
+        finally:
+            client.close()
+            self.cloud_order_list.delete(*self.cloud_order_list.get_children())
+            self.cloud_status.configure(text="Wylogowano. Sesja klienta została zamknięta.")
+        if not silent:
+            messagebox.showinfo("Astra Cloud", "Wylogowano z konta chmurowego.")
+
     def refresh(self) -> None:
         try:
             health = collect_health()
@@ -907,6 +995,7 @@ class AstraDesktop:
             ):
                 self.worker_stop_event.clear()
                 return
+        self.cloud_logout(silent=True)
         try:
             self.storefront_server.stop()
         except Exception as exc:
