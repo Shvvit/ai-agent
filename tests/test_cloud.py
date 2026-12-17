@@ -81,7 +81,7 @@ def test_cloud_worker_builds_bounded_deterministic_review_brief():
     from api.cloud_worker import review_order
     result = review_order({
         "service": "website", "detail": "landing", "style": "modern",
-        "description": "Small company landing page", "requirements": {"pages": 3, "features": ["contact"]},
+        "description": "Small company landing page", "requirements": {"pages": "Start, Kontakt", "features": "Formularz kontaktowy"},
         "complexity": "simple", "estimate_min_minor": 10000, "estimate_max_minor": 20000,
     })
     assert result["kind"] == "order_intake_review"
@@ -110,7 +110,7 @@ def test_cloud_worker_run_once_completes_only_claimed_jobs():
         def claim_job(self, worker_id):
             return {"id": "job-1", "job_type": "order_intake_review", "payload": {
                 "service": "website", "detail": "landing", "style": "modern",
-                "description": "A landing page", "requirements": {"pages": 1, "features": ["contact"]},
+                "description": "A landing page", "requirements": {"pages": "Start", "features": "Formularz"},
                 "complexity": "simple", "estimate_min_minor": 100, "estimate_max_minor": 200,
             }}
         def complete_job(self, job_id, worker_id, result):
