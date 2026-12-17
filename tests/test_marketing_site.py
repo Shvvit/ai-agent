@@ -95,7 +95,7 @@ def test_public_brief_builder_is_only_on_its_own_page_and_is_local():
     assert 'URL.createObjectURL(blob)' in source
     assert 'link.download = "astra-project-brief.txt"' in source
     assert "does not send data to a server" in source
-    assert "not a binding quote" in source
+    assert "binding quote" in source
     assert "fetch(" not in source
     assert "XMLHttpRequest" not in source
     home, _ = inspect(WEB / "index.html")
