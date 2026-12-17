@@ -127,7 +127,7 @@
       if (year) year.textContent = String(new Date().getFullYear());
       if (!form || !status || !hint) return;
       form.addEventListener("input", () => {
-        status.textContent = "Brief aktualny";
+        status.textContent = "Brief ready";
         hint.textContent = "Complete the details to prepare your project brief.";
       });
       form.addEventListener("submit", (event) => {
