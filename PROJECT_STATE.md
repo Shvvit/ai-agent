@@ -364,3 +364,15 @@ This section supersedes earlier Stage 4 snapshots above where they conflict.
 - CI validates source tests, PostgreSQL queue/tenant integration, package build and installer smoke tests. It does not validate live Render deployment, a real external database backup/restore, browser end-to-end behavior, public privacy/legal readiness or continuous 24/7 execution.
 - The verified executable-code head is `51eeaa64f4f56b1917df01ec86728cf6982fff11`. Subsequent commits `713da19bbe9e732a1f629d82ac857964c5dc9ad8` and `160f7eb0489e371d31493b0fd61a9a75ae591517` update documentation only; no executable code changed after the verified head.
 - Remaining external owner actions after code verification: create a Neon Free project (no card required), create the Render Web Service from `render.yaml`, set its private environment variables without sharing secrets in chat, and provide genuine business/contact/privacy information before public registration is enabled. The assistant cannot access the user's Render account or create these external resources without an authorized connection and required owner details.
+
+## Stage 4 update — operational safeguards and customer-visible intake (2026-12-17)
+
+- Hardened administrator bootstrap: a configured admin email that belongs to a customer now blocks startup; an existing admin must match the configured password rather than silently ignoring a changed secret.
+- Added expired-session cleanup during session creation and a PostgreSQL-backed /healthz readiness probe (SELECT 1) so a live web service is not reported healthy when its database is unavailable.
+- Changed browser session cookies to SameSite=Lax and rejected credential-bearing configured origins.
+- Exposed the deterministic intake_review result from the latest successful queue job in customer/admin order lists; the panel now displays next action, missing information and the strict no-AI/no-customer-code/no-contact execution policy using safe DOM text.
+- Added manual PostgreSQL custom-format backup and explicitly confirmed restore scripts. Backups are private by default, verified with pg_restore --list and SHA-256. Restore requires a matching database-name confirmation and a separate destructive-action token.
+- Added unit/static regression tests and CI bash syntax checks for the backup/restore scripts. Actual provider backup, off-site storage and restore rehearsal remain pending; these scripts do not create automatic backups or guarantee recovery.
+- New code changes are committed on the shared branch only. master remains untouched. CI for the consolidated new head is pending.
+- External hosting is still blocked on owner-side Render and Neon connection/authorization. The Render and Neon connections have been offered in ChatGPT; no accounts, projects, databases, secrets, paid resources or deployments have been created by these changes.
+- Public registration remains disabled pending real legal/business/contact details. No customer data should be collected before launch readiness is completed.
