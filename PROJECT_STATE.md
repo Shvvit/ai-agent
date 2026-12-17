@@ -435,3 +435,14 @@ This section supersedes earlier Stage 4 snapshots above where they conflict.
 - Added subtle hover feedback for service and concept cards; respects reduced-motion preferences.
 - No new third-party assets, fonts, trackers or runtime dependencies added. No customer claims, testimonials or completed portfolio items fabricated.
 - Public Render Static Site auto-deploys from the shared work branch. Full CI for this visual pass is pending; verify current workflow runs before marking this refinement complete.
+
+
+## 2026-12-18 — Agency-style website organization refinement
+- Benchmarked common digital-agency information architecture: concise navigation, outcome-led services, clearly labelled work/concepts, delivery process, pricing explanation and one clear next action.
+- Reorganized public and cloud site navigation labels around Offer, Concepts, How we work, and Pricing & brief.
+- Expanded service cards with concrete deliverables so visitors can understand what each service includes.
+- Added a transparent pricing explanation covering scope, complexity/integrations and post-launch operating costs; no unsupported fixed prices or guarantees were added.
+- Clarified that the project brief is the next step and retained the existing privacy boundary: the public static brief is generated locally and is not submitted to a server.
+- Kept the demo portfolio explicitly labelled as concepts, not client case studies. No testimonials, client logos, awards or performance claims were invented.
+- Added responsive styling and regression coverage for the new navigation, service details, pricing factors and section links.
+- Commits: public page `d0dca654bfa2b0ca0a32518f96775569ecefc4d0`; cloud page `f4c2773a7cb1a96e97166f765f1d0c7a9f0c73c1`. CI and live deployment verification pending.
