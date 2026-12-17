@@ -2,6 +2,28 @@
 
 Updated: 2026-12-17 (Stage 4 code and cross-platform verification)
 
+
+## CURRENT PROJECT SNAPSHOT — authoritative status (2026-12-17)
+
+**Current active stage: Stage 4 — customer portal and hosting. Status: NOT COMPLETE.**
+
+- Repository: Shvvit/ai-agent
+- Shared working branch: work/pc-first-no-model
+- Latest branch HEAD: 0bc75f1f0b4a3fb583761f384eada227c0b27638
+- Verified executable-code/CI head: 75a130d35f5653f8d98221537bad17a18951ca86
+- master has not been changed or merged.
+- Stage 4 code is implemented for a PostgreSQL-backed cloud API, customer/admin accounts and order panel, deterministic intake-review queue, guarded admin bootstrap, DB-aware health check, and manual backup/restore scripts.
+- CI passed on the verified head: Ubuntu Python 3.12/3.13 473 passed + 6 skipped each; Windows Python 3.12/3.13 469 passed + 10 skipped each; macOS Python 3.12/3.13 471 passed + 8 skipped each; PostgreSQL integration 6 passed. Windows installer verification/build/launch smoke test/uninstall-data-preservation check passed. Dependency audit found no known vulnerabilities in audited third-party packages.
+- Windows installer artifact: GitHub Actions run 50171517985, artifact 17171171384, 20,184,332 bytes, expires 2026-12-31.
+- Hosting is NOT deployed: no Neon database, Render Web Service, environment secrets or production cutover has been created. The existing static site is intentionally left intact.
+- Render Free is not an always-on worker platform: the web service may sleep; the cloud worker is not running 24/7. Intake processing is deterministic and does not generate customer deliverables or use AI.
+- No customer payments, outbound offers, paid services, API keys, model calls, card details or private credentials have been activated.
+- Launch blockers: owner-side Neon and Render provisioning/authorization; setting secrets privately in Render; live health/login/customer/admin/order-flow tests; real backup/restore rehearsal; privacy, retention, legal and business contact details; abuse/rate-limit review; browser E2E; owner physical-PC acceptance. Public registration remains disabled.
+- Do not claim Stage 4 complete or proceed to Stage 5 until the live hosting and acceptance gates are satisfied. Do not merge master or incur spending without separate approval.
+
+The historical stage notes below are retained as a project log; where they conflict with this snapshot, this snapshot is authoritative.
+
+
 ## Repository rules
 - Repository: `Shvvit/ai-agent`.
 - One shared working branch: `work/pc-first-no-model`.
