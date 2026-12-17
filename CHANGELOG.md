@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased — Astra multi-page marketing site (2026-12-18)
+
+- Reworked the public marketing site navigation into six independent pages: Home, Offer, Projects, Process, Quote and Brief, and FAQ. The navigation is aligned to the upper-left area and remains consistent across desktop and mobile layouts.
+- Reduced Home to a focused introduction and CTA; moved services, demo concepts, process, pricing/brief and FAQ content onto their own pages instead of presenting the whole offer as sections on Home.
+- Moved the local-only brief builder to the dedicated quote/brief page. It still downloads a text file in the browser and does not submit customer data or create an order.
+- Added matching cloud-page variants with cloud order and customer-panel destinations preserved.
+- Added regression checks for all page files, navigation destinations, accessibility, page metadata, demo disclosures and local-only brief handling. CI verification is pending.
+
+
 ## Unreleased — Stage 4: free-tier cloud intake and hosting preparation
 
 - Added strict allowlist and length/type validation for queued cloud order reviews; malformed enums, unexpected requirement fields, non-string values, oversized descriptions and invalid estimate bounds are rejected.
