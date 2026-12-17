@@ -3,50 +3,155 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b1020">
-  <meta name="description" content="Astra — strony internetowe, aplikacje webowe i automatyzacje dopasowane do potrzeb Twojej firmy.">
-  <title>Astra — cyfrowe rozwiązania dla Twojej firmy</title>
+  <meta name="theme-color" content="#090d18">
+  <meta name="description" content="Astra tworzy nowoczesne strony internetowe, aplikacje webowe i automatyzacje dla firm. Przemyślany projekt, czytelny proces i rozwiązania dopasowane do celu.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Astra — cyfrowe produkty, które robią różnicę">
+  <meta property="og:description" content="Strony internetowe, aplikacje i automatyzacje projektowane z myślą o Twoim biznesie.">
+  <title>Astra® — strony, aplikacje i automatyzacje</title>
+  
   <style>
-    :root{color-scheme:dark;--bg:#0b1020;--panel:#121a30;--muted:#aab5cb;--text:#f4f7ff;--line:#283653;--accent:#8b9cff;--mint:#83e5c1}
-    *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 75% -10%,#27396b 0,transparent 42%),var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,Segoe UI,sans-serif}
-    a{color:inherit}a:focus-visible{outline:3px solid var(--mint);outline-offset:4px}.wrap{width:min(1120px,calc(100% - 40px));margin:auto}
-    header{padding:24px 0;border-bottom:1px solid #ffffff16}.nav{display:flex;align-items:center;justify-content:space-between;gap:20px}.brand{font-weight:800;font-size:1.35rem;letter-spacing:.04em;text-decoration:none}.brand span{color:var(--mint)}nav{display:flex;gap:24px;flex-wrap:wrap}nav a{text-decoration:none;color:var(--muted);font-size:.94rem}nav a:hover{color:var(--text)}
-    .hero{padding:100px 0 84px;max-width:850px}.eyebrow{color:var(--mint);font-size:.82rem;font-weight:750;letter-spacing:.16em;text-transform:uppercase}.hero h1{font-size:clamp(2.7rem,7vw,5.6rem);line-height:1.03;letter-spacing:-.055em;margin:18px 0 24px}.hero h1 span{color:var(--accent)}.lead{max-width:680px;color:var(--muted);font-size:1.18rem}.actions{display:flex;gap:14px;flex-wrap:wrap;margin-top:32px}.btn{display:inline-flex;align-items:center;justify-content:center;padding:12px 20px;border-radius:12px;text-decoration:none;font-weight:750;border:1px solid var(--line)}.btn.primary{background:var(--mint);color:#07131a;border-color:var(--mint)}.btn:hover{transform:translateY(-1px)}
-    section{padding:64px 0}.section-head{max-width:650px;margin-bottom:30px}.section-head h2{font-size:clamp(2rem,4vw,3rem);line-height:1.12;letter-spacing:-.035em;margin:8px 0 12px}.section-head p,.muted{color:var(--muted)}
-    .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}.card{background:linear-gradient(145deg,#17223d,#10182b);border:1px solid var(--line);border-radius:18px;padding:26px;min-height:235px}.num{color:var(--mint);font-size:.82rem;font-weight:800;letter-spacing:.1em}.card h3{font-size:1.35rem;margin:14px 0 8px}.card p{color:var(--muted);margin:0}.band{background:#111a2e;border-block:1px solid var(--line)}.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}.step{border-top:2px solid var(--accent);padding-top:16px}.step h3{margin:0 0 8px}.step p{margin:0;color:var(--muted)}
-    .contact{display:flex;justify-content:space-between;align-items:center;gap:30px;padding:34px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(120deg,#1b294a,#11182b)}.contact h2{margin:0 0 8px;font-size:2rem}.contact p{margin:0;color:var(--muted);max-width:600px}
-    footer{padding:28px 0;color:var(--muted);border-top:1px solid var(--line);font-size:.9rem}.foot{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
-    @media(max-width:760px){.hero{padding:72px 0 55px}.grid,.steps{grid-template-columns:1fr}.contact{align-items:flex-start;flex-direction:column}nav{gap:12px}.wrap{width:min(100% - 28px,1120px)}}
-    @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+    :root{color-scheme:dark;--bg:#090d18;--surface:#101827;--surface2:#141f31;--line:#26344a;--text:#f4f7fb;--muted:#a3afc2;--mint:#9cf2d0;--blue:#9bb4ff;--gold:#e8c99a;--max:1160px}
+    *{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:90px}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+    body:before{content:"";position:absolute;inset:0 0 auto;height:780px;pointer-events:none;background:radial-gradient(ellipse at 75% 0,rgba(74,105,181,.24),transparent 55%),radial-gradient(ellipse at 10% 18%,rgba(55,143,119,.12),transparent 40%);z-index:-1}
+    a{color:inherit}button,input,select,textarea{font:inherit}a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--mint);outline-offset:3px}
+    .wrap{width:min(var(--max),calc(100% - 48px));margin-inline:auto}.topbar{position:sticky;top:0;z-index:20;background:rgba(9,13,24,.82);backdrop-filter:blur(18px);border-bottom:1px solid rgba(255,255,255,.07)}
+    .nav{height:76px;display:flex;align-items:center;justify-content:space-between;gap:24px}.brand{display:inline-flex;align-items:center;gap:11px;text-decoration:none;font-size:1.12rem;font-weight:850;letter-spacing:.13em}.brandmark{width:34px;height:34px;display:grid;place-items:center;border:1px solid #ffffff2b;border-radius:11px;color:var(--mint);font-size:1.05rem;letter-spacing:0;background:linear-gradient(145deg,#1d3440,#111a2b)}
+    .navlinks{display:flex;align-items:center;gap:28px}.navlinks a{color:#c0cada;text-decoration:none;font-size:.9rem}.navlinks a:hover{color:white}.navcta,.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:48px;padding:0 19px;border:1px solid var(--line);border-radius:9px;text-decoration:none;font-weight:720;font-size:.92rem;transition:transform .18s,border-color .18s,background .18s}.navcta,.btn.primary{background:var(--mint);border-color:var(--mint);color:#091710}.btn.secondary{background:rgba(255,255,255,.035);color:var(--text)}.btn:hover,.navcta:hover{transform:translateY(-2px);border-color:var(--mint)}
+    .hero{padding:105px 0 94px;display:grid;grid-template-columns:1.05fr .95fr;align-items:center;gap:52px;min-height:620px}.kicker{display:inline-flex;align-items:center;gap:10px;color:var(--mint);font-size:.76rem;letter-spacing:.17em;text-transform:uppercase;font-weight:800}.kicker:before{content:"";width:24px;height:1px;background:var(--mint)}
+    h1{font-size:clamp(3.2rem,6.6vw,6.2rem);line-height:.99;letter-spacing:-.075em;margin:22px 0 25px;max-width:760px}h1 em{font-style:normal;color:var(--mint)}.hero-copy{max-width:610px;color:var(--muted);font-size:1.12rem}.hero-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:31px}.microproof{display:flex;gap:22px;flex-wrap:wrap;margin-top:37px;color:#c0cada;font-size:.82rem}.microproof span{display:flex;align-items:center;gap:8px}.microproof b{color:var(--mint);font-size:1rem}
+    .visual{position:relative;min-height:410px;border:1px solid #34445d;border-radius:20px;padding:18px;background:linear-gradient(145deg,#17263b,#0d1422 70%);box-shadow:0 32px 90px #0008;overflow:hidden}.visual:before{content:"";position:absolute;width:270px;height:270px;right:-80px;top:-100px;background:#9cf2d01b;filter:blur(35px);border-radius:50%}.windowbar{display:flex;align-items:center;gap:7px;padding:3px 2px 17px;border-bottom:1px solid #ffffff17}.dot{width:7px;height:7px;border-radius:50%;background:#617087}.windowlabel{margin-left:auto;color:#8291a8;font-size:.68rem;letter-spacing:.1em}.mock{position:relative;padding:27px 19px}.mocktag{font-size:.65rem;letter-spacing:.15em;color:var(--mint);font-weight:800}.mock h2{font-size:2rem;line-height:1.12;letter-spacing:-.05em;max-width:320px;margin:12px 0}.mock p{font-size:.78rem;color:#9eacc1;max-width:300px}.mockline{height:7px;background:#ffffff13;border-radius:9px;margin:10px 0;width:78%}.mockline.short{width:48%}.mockbutton{display:inline-block;margin-top:14px;padding:9px 13px;border-radius:6px;background:var(--mint);color:#091710;font-size:.68rem;font-weight:800}.mockcards{display:grid;grid-template-columns:1.1fr .9fr;gap:12px;margin-top:24px}.mockcard{height:102px;border:1px solid #ffffff19;border-radius:9px;background:linear-gradient(135deg,#20394a,#142033);padding:12px}.mockcard:last-child{background:linear-gradient(135deg,#34344f,#1c2338)}.mockcard i{display:block;width:23px;height:23px;border:1px solid #9cf2d088;border-radius:7px;margin-bottom:12px}.mockcard span{display:block;height:5px;width:65%;border-radius:5px;background:#ffffff54}.floating{position:absolute;right:-8px;bottom:30px;background:#101b2a;border:1px solid #344b5a;border-radius:12px;padding:13px 16px;box-shadow:0 15px 40px #0008;font-size:.75rem}.floating strong{display:block;color:var(--mint);font-size:.95rem}
+    section{padding:88px 0}.sectionhead{max-width:690px;margin-bottom:38px}.sectionhead .kicker{margin-bottom:13px}.sectionhead h2{font-size:clamp(2.2rem,4.2vw,3.8rem);line-height:1.08;letter-spacing:-.06em;margin:0 0 15px}.sectionhead p{color:var(--muted);font-size:1.02rem;margin:0}.services{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.service{position:relative;min-height:270px;padding:27px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(145deg,#141f31,#0e1624);overflow:hidden}.service:after{content:"";position:absolute;width:130px;height:130px;right:-70px;bottom:-75px;border-radius:50%;background:#9cf2d012}.serviceicon{width:44px;height:44px;border:1px solid #55736f;border-radius:12px;display:grid;place-items:center;color:var(--mint);font-size:1.1rem}.service small{display:block;color:#8090a7;letter-spacing:.14em;font-size:.7rem;font-weight:800;margin-top:24px}.service h3{font-size:1.35rem;margin:7px 0}.service p{color:var(--muted);font-size:.91rem;margin:0}.service a{display:inline-flex;margin-top:18px;color:var(--mint);text-decoration:none;font-size:.86rem;font-weight:750}
+    .darkband{background:linear-gradient(180deg,#0d1523,#0b111d);border-block:1px solid #ffffff10}.workgrid{display:grid;grid-template-columns:1.15fr .85fr;gap:17px}.work{border:1px solid var(--line);border-radius:15px;overflow:hidden;background:#101a29}.workvisual{height:245px;padding:20px;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 30%,#435b72,#1a293c 70%)}.work:nth-child(2) .workvisual{background:radial-gradient(ellipse at 50% 30%,#675b6f,#2a2639 70%)}.work:nth-child(3) .workvisual{background:radial-gradient(ellipse at 50% 30%,#47746c,#1b3534 70%)}.browser{width:100%;max-width:440px;min-height:170px;border:1px solid #ffffff45;border-radius:9px;background:#101a27;box-shadow:0 20px 40px #0005;padding:11px}.browserhead{display:flex;gap:4px;padding-bottom:9px;border-bottom:1px solid #ffffff1b}.browserhead i{width:5px;height:5px;border-radius:50%;background:#7d8ca0}.browserbody{display:grid;grid-template-columns:1fr .8fr;gap:12px;padding:15px 8px}.browserbody strong{display:block;font-size:1rem;line-height:1.2;max-width:170px}.browserbody span{display:block;height:5px;background:#ffffff2a;border-radius:5px;margin-top:9px;width:80%}.browserbody .shape{height:95px;border-radius:7px;background:linear-gradient(145deg,#5b8b88,#283e54)}.work:nth-child(2) .shape{background:linear-gradient(145deg,#9275aa,#34314f)}.work:nth-child(3) .shape{background:linear-gradient(145deg,#b38c5d,#3d3540)}.workinfo{padding:20px 22px}.workinfo small{color:var(--mint);font-size:.7rem;font-weight:800;letter-spacing:.14em}.workinfo h3{margin:5px 0;font-size:1.15rem}.workinfo p{margin:0;color:var(--muted);font-size:.86rem}.demo-note{margin-top:19px;color:#93a1b4;font-size:.8rem}
+    .process{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}.phase{border-top:1px solid #52627b;padding-top:18px}.phase b{color:var(--mint);font-size:.76rem;letter-spacing:.12em}.phase h3{margin:10px 0 6px;font-size:1.08rem}.phase p{margin:0;color:var(--muted);font-size:.87rem}
+    .config{display:grid;grid-template-columns:1fr .72fr;gap:22px;align-items:start}.formpanel,.estimate{border:1px solid var(--line);border-radius:15px;background:linear-gradient(145deg,#141f31,#0e1624);padding:26px}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:17px}.field{display:flex;flex-direction:column;gap:7px}.field.full{grid-column:1/-1}.field label{font-size:.82rem;font-weight:700;color:#dce4ef}.field input,.field select,.field textarea{width:100%;border:1px solid #34445c;border-radius:8px;background:#0b1320;color:var(--text);padding:12px 13px;min-height:46px}.field textarea{min-height:100px;resize:vertical}.field input::placeholder,.field textarea::placeholder{color:#78879c}.hint{font-size:.74rem;color:#8f9db0}.estimate{position:sticky;top:100px}.estimate .eyebrow{font-size:.7rem}.estimate h3{font-size:1.45rem;margin:10px 0}.estimate p{color:var(--muted);font-size:.86rem}.estimateoutput{font-size:1.65rem;letter-spacing:-.04em;color:var(--mint);font-weight:800;margin:18px 0 6px}.estimate .btn{width:100%;margin-top:14px;cursor:pointer}.fineprint{font-size:.72rem!important;color:#8290a4!important;margin-top:14px}
+    .faq{display:grid;grid-template-columns:.75fr 1.25fr;gap:60px}.faqitems details{border-bottom:1px solid var(--line);padding:17px 0}.faqitems summary{cursor:pointer;font-weight:720;list-style:none;display:flex;justify-content:space-between;gap:20px}.faqitems summary:after{content:"+";color:var(--mint);font-size:1.2rem}.faqitems details[open] summary:after{content:"−"}.faqitems p{color:var(--muted);font-size:.9rem;margin:12px 0 0}
+    .finalcta{border:1px solid #40566b;border-radius:18px;padding:42px;background:radial-gradient(ellipse at 90% 0,#294b4a,#172338 52%,#111a29);display:flex;align-items:center;justify-content:space-between;gap:30px}.finalcta h2{font-size:clamp(1.9rem,4vw,3rem);line-height:1.08;letter-spacing:-.055em;margin:8px 0}.finalcta p{color:#b4c0d0;margin:0;max-width:580px}.footer{padding:30px 0 38px;border-top:1px solid #ffffff12;color:#8997aa;font-size:.78rem}.footrow{display:flex;justify-content:space-between;gap:25px;flex-wrap:wrap}.footbrand{color:#eaf1f8;font-weight:800;letter-spacing:.13em}.mobilemenu{display:none}
+    @media(max-width:900px){.hero{grid-template-columns:1fr;gap:32px;padding-top:76px}.visual{max-width:620px;width:100%;margin-inline:auto}.services{grid-template-columns:1fr 1fr}.config{grid-template-columns:1fr}.estimate{position:static}.faq{grid-template-columns:1fr;gap:10px}.process{grid-template-columns:1fr 1fr}}
+    @media(max-width:620px){.wrap{width:min(var(--max),calc(100% - 30px))}.nav{height:66px}.navlinks{display:none}.navcta{min-height:41px;padding:0 12px;font-size:.8rem}.hero{padding:65px 0 55px;min-height:0}h1{font-size:clamp(3rem,15vw,4.8rem)}.hero-copy{font-size:1rem}.visual{min-height:360px;padding:12px}.mock{padding:24px 12px}.mock h2{font-size:1.7rem}.floating{right:4px;bottom:15px}.services,.workgrid,.process{grid-template-columns:1fr}section{padding:65px 0}.workvisual{height:210px}.formpanel,.estimate{padding:19px}.formgrid{grid-template-columns:1fr}.field.full{grid-column:auto}.finalcta{padding:27px;align-items:flex-start;flex-direction:column}.microproof{gap:12px}.footrow{flex-direction:column}}
+    @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition:none!important;animation:none!important}}
   </style>
 </head>
 <body>
-  <header><div class="wrap nav"><a class="brand" href="#" aria-label="Astra — strona główna">ASTRA<span>.</span></a><nav aria-label="Nawigacja główna"><a href="#uslugi">Usługi</a><a href="#proces">Jak działamy</a><a href="#kontakt">Kontakt</a></nav></div></header>
+  <header class="topbar"><div class="wrap nav">
+    <a class="brand" href="#" aria-label="Astra — strona główna"><span class="brandmark">A</span> ASTRA<span style="color:var(--mint)">®</span></a>
+    <nav class="navlinks" aria-label="Nawigacja główna"><a href="#uslugi">Usługi</a><a href="#realizacje">Koncepcje</a><a href="#proces">Proces</a><a href="#wycena">Konfigurator</a><a href="#faq">FAQ</a><a href="/panel/">Panel klienta</a></nav>
+    <a class="navcta" href="/zamowienie/">Zamów projekt <span aria-hidden="true">↗</span></a>
+  </div></header>
   <main>
     <div class="wrap"><section class="hero">
-      <div class="eyebrow">Technologia, która pracuje na Twój biznes</div>
-      <h1>Twój pomysł.<br><span>Nasze rozwiązanie.</span></h1>
-      <p class="lead">Projektujemy nowoczesne strony internetowe, aplikacje webowe i automatyzacje. Bez zbędnej komplikacji — z naciskiem na użyteczność, bezpieczeństwo i realne potrzeby firmy.</p>
-      <div class="actions"><a class="btn primary" href="/zamowienie/">Skonfiguruj projekt</a><a class="btn" href="/panel/">Panel klienta</a><a class="btn" href="#proces">Zobacz, jak pracujemy</a></div>
+      <div>
+        <div class="kicker">Digital studio · Web · Automation</div>
+        <h1>Budujemy<br>cyfrową stronę<br><em>Twojego biznesu.</em></h1>
+        <p class="hero-copy">Od eleganckiej strony, przez aplikację dopasowaną do procesu firmy, po automatyzacje, które oszczędzają czas. Łączymy przemyślany design z technologią, która ma konkretny cel.</p>
+        <div class="hero-actions"><a class="btn primary" href="/zamowienie/">Skonfiguruj projekt <span aria-hidden="true">↗</span></a><a class="btn secondary" href="#realizacje">Zobacz kierunek wizualny</a></div>
+        <div class="microproof"><span><b>✳</b> Projekt pod konkretny cel</span><span><b>⌁</b> Przejrzysty zakres</span><span><b>✓</b> Testy przed przekazaniem</span></div>
+      </div>
+      <div class="visual" aria-label="Demonstracyjny podgląd nowoczesnej strony internetowej">
+        <div class="windowbar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span class="windowlabel">ASTRA / DIGITAL EXPERIENCE</span></div>
+        <div class="mock"><div class="mocktag">STRATEGIA · DESIGN · TECHNOLOGIA</div><h2>Make your next move matter.</h2><p>Cyfrowe doświadczenie zaprojektowane wokół ludzi i celów Twojej marki.</p><div class="mockline"></div><div class="mockline short"></div><span class="mockbutton">ODKRYJ MOŻLIWOŚCI ↗</span>
+          <div class="mockcards"><div class="mockcard"><i></i><span></span><div class="mockline short"></div></div><div class="mockcard"><i></i><span></span><div class="mockline short"></div></div></div>
+        </div><div class="floating"><strong>Design + engineering</strong>Jedna spójna realizacja</div>
+      </div>
     </section></div>
     <section id="uslugi"><div class="wrap">
-      <div class="section-head"><div class="eyebrow">Co możemy stworzyć</div><h2>Cyfrowe narzędzia dopasowane do Ciebie.</h2><p>Zakres i wycena są ustalane indywidualnie po poznaniu celu, funkcji i wymagań projektu.</p></div>
-      <div class="grid">
-        <article class="card"><div class="num">01 / WWW</div><h3>Strony internetowe</h3><p>Przejrzyste strony firmowe i landing page, które przedstawiają ofertę i pomagają klientom zrobić kolejny krok.</p></article>
-        <article class="card"><div class="num">02 / WEB APPS</div><h3>Aplikacje webowe</h3><p>Dedykowane panele, formularze i narzędzia online projektowane pod konkretny proces biznesowy.</p></article>
-        <article class="card"><div class="num">03 / AUTOMATION</div><h3>Automatyzacje</h3><p>Usprawnienia powtarzalnych zadań, porządkowanie danych i raportowanie — tam, gdzie automatyzacja ma sens.</p></article>
+      <div class="sectionhead"><div class="kicker">Co tworzymy</div><h2>Technologia, która rozwiązuje realne problemy.</h2><p>Nie zaczynamy od przypadkowych funkcji. Najpierw poznajemy cel, a potem dobieramy do niego odpowiednie rozwiązanie.</p></div>
+      <div class="services">
+        <article class="service"><div class="serviceicon" aria-hidden="true">▤</div><small>01 / WEB DESIGN</small><h3>Strony internetowe</h3><p>Nowoczesne strony firmowe, landing page i serwisy, które budują wiarygodność marki i prowadzą użytkownika do działania.</p><a href="#wycena">Zaprojektuj stronę ↗</a></article>
+        <article class="service"><div class="serviceicon" aria-hidden="true">⌘</div><small>02 / WEB APPLICATIONS</small><h3>Aplikacje webowe</h3><p>Panele klienta, systemy rezerwacji, dashboardy i narzędzia tworzone pod konkretny sposób pracy.</p><a href="#wycena">Opisz aplikację ↗</a></article>
+        <article class="service"><div class="serviceicon" aria-hidden="true">⤳</div><small>03 / AUTOMATION</small><h3>Inteligentne automatyzacje</h3><p>Integracje usług, uporządkowane przepływy pracy i raporty, które ograniczają ręczne, powtarzalne zadania.</p><a href="#wycena">Usprawnij proces ↗</a></article>
       </div>
     </div></section>
-    <section class="band" id="proces"><div class="wrap">
-      <div class="section-head"><div class="eyebrow">Prosty proces</div><h2>Od potrzeby do gotowego produktu.</h2><p>Najpierw ustalamy cel i zakres. Potem tworzymy, sprawdzamy i przygotowujemy rozwiązanie do przekazania.</p></div>
-      <div class="steps">
-        <article class="step"><h3>01. Rozmowa i plan</h3><p>Poznajemy potrzeby, odbiorców, funkcje i ograniczenia projektu.</p></article>
-        <article class="step"><h3>02. Projekt i wykonanie</h3><p>Przygotowujemy rozwiązanie zgodnie z uzgodnionym zakresem.</p></article>
-        <article class="step"><h3>03. Testy i przekazanie</h3><p>Sprawdzamy działanie i przekazujemy uzgodnione pliki oraz instrukcje.</p></article>
+    <section class="darkband" id="realizacje"><div class="wrap">
+      <div class="sectionhead"><div class="kicker">Kierunek kreatywny</div><h2>Każdy detal ma swoje zadanie.</h2><p>Poniżej pokazujemy przykładowe kierunki wizualne. To demonstracje koncepcji, nie projekty wykonane dla klientów.</p></div>
+      <div class="workgrid">
+        <article class="work"><div class="workvisual"><div class="browser"><div class="browserhead"><i></i><i></i><i></i></div><div class="browserbody"><div><strong>Prościej. Szybciej. Po Twojemu.</strong><span></span><span style="width:55%"></span><span style="width:38%;background:#9cf2d0"></span></div><div class="shape"></div></div></div></div><div class="workinfo"><small>DEMO CONCEPT / 01</small><h3>Strona marki usługowej</h3><p>Wyrazista prezentacja oferty, czytelna hierarchia i mocne wezwanie do działania.</p></div></article>
+        <article class="work"><div class="workvisual"><div class="browser"><div class="browserhead"><i></i><i></i><i></i></div><div class="browserbody"><div><strong>Wszystko pod kontrolą.</strong><span></span><span style="width:60%"></span><span style="width:42%;background:#c3a5ef"></span></div><div class="shape"></div></div></div></div><div class="workinfo"><small>DEMO CONCEPT / 02</small><h3>Panel i dashboard</h3><p>Uporządkowany interfejs do pracy z danymi, klientami i codziennymi zadaniami.</p></div></article>
+        <article class="work"><div class="workvisual"><div class="browser"><div class="browserhead"><i></i><i></i><i></i></div><div class="browserbody"><div><strong>Praca, która płynie.</strong><span></span><span style="width:58%"></span><span style="width:40%;background:#e8c99a"></span></div><div class="shape"></div></div></div></div><div class="workinfo"><small>DEMO CONCEPT / 03</small><h3>Automatyzacja procesu</h3><p>Przejrzysty przepływ zadań, integracje i mniej ręcznego przekazywania informacji.</p></div></article>
+      </div><p class="demo-note">Wizualizacje demonstracyjne przygotowane na potrzeby prezentacji możliwości. Nie przedstawiają zakończonych zleceń ani opinii klientów.</p>
+    </div></section>
+    <section id="proces"><div class="wrap">
+      <div class="sectionhead"><div class="kicker">Współpraca bez chaosu</div><h2>Jasny plan. Konkretne decyzje. Sprawdzony rezultat.</h2><p>Wiesz, co powstaje, po co powstaje i jaki jest następny krok.</p></div>
+      <div class="process">
+        <article class="phase"><b>01 — DISCOVERY</b><h3>Poznajemy cel</h3><p>Ustalamy odbiorców, problem do rozwiązania, priorytety i ograniczenia.</p></article>
+        <article class="phase"><b>02 — SCOPE & DESIGN</b><h3>Projektujemy zakres</h3><p>Przekładamy pomysł na funkcje, strukturę, kierunek wizualny i wycenę.</p></article>
+        <article class="phase"><b>03 — BUILD & QA</b><h3>Tworzymy i testujemy</h3><p>Realizujemy uzgodniony zakres i sprawdzamy kluczowe scenariusze.</p></article>
+        <article class="phase"><b>04 — DELIVERY</b><h3>Przekazujemy produkt</h3><p>Otrzymujesz gotowe rozwiązanie oraz informacje o dalszym utrzymaniu.</p></article>
       </div>
     </div></section>
-    <section id="kontakt"><div class="wrap"><div class="contact"><div><div class="eyebrow">Zacznijmy od pomysłu</div><h2>Masz projekt do zrealizowania?</h2><p>Skontaktuj się z nami, aby omówić potrzeby, zakres i możliwy koszt realizacji.</p></div><p class="muted">Kanał kontaktowy zostanie skonfigurowany przed publicznym uruchomieniem sprzedaży. <a href="/panel/">Przejdź do panelu klienta</a> lub <a href="/zamowienie/">skonfiguruj zapytanie</a>.</p></div></div></section>
+    <section class="darkband" id="wycena"><div class="wrap">
+      <div class="sectionhead"><div class="kicker">Zacznij tutaj</div><h2>Opowiedz nam, czego potrzebujesz.</h2><p>Wypełnij krótki konfigurator. Przygotujemy z niego czytelny brief, który możesz pobrać i wykorzystać do rozmowy o projekcie.</p></div>
+      <div class="config">
+        <form class="formpanel" id="brief-form">
+          <div class="formgrid">
+            <div class="field"><label for="service">Rodzaj projektu</label><select id="service" name="service"><option value="Strona internetowa">Strona internetowa</option><option value="Aplikacja webowa">Aplikacja webowa</option><option value="Automatyzacja">Automatyzacja</option></select></div>
+            <div class="field"><label for="style">Kierunek wizualny</label><select id="style" name="style"><option>Nowoczesny i minimalistyczny</option><option>Elegancki i premium</option><option>Odważny i wyrazisty</option><option>Przyjazny i lekki</option><option>Nie wiem — doradźcie</option></select></div>
+            <div class="field"><label for="scope">Wielkość projektu</label><select id="scope" name="scope"><option>Mały — jedna główna funkcja / landing</option><option>Średni — kilka podstron lub modułów</option><option>Rozbudowany — wiele funkcji i integracji</option><option>Do ustalenia</option></select></div>
+            <div class="field"><label for="budget">Planowany budżet</label><select id="budget" name="budget"><option>Nieustalony</option><option>Do 500 zł</option><option>500–1500 zł</option><option>1500–4000 zł</option><option>4000 zł i więcej</option></select></div>
+            <div class="field"><label for="deadline">Termin</label><select id="deadline" name="deadline"><option>Elastyczny</option><option>Jak najszybciej</option><option>W ciągu 2–4 tygodni</option><option>W ciągu 1–3 miesięcy</option><option>Konkretny termin do ustalenia</option></select></div>
+            <div class="field"><label for="stage">Na jakim etapie jesteś?</label><select id="stage" name="stage"><option>Mam pomysł</option><option>Mam już projekt lub materiały</option><option>Potrzebuję przebudowy</option><option>Potrzebuję rozwoju istniejącego systemu</option></select></div>
+            <div class="field full"><label for="description">Co ma robić rozwiązanie?</label><textarea id="description" name="description" maxlength="1500" placeholder="Opisz firmę, odbiorców, najważniejsze funkcje i problem, który chcesz rozwiązać…"></textarea><span class="hint">Nie wpisuj haseł, danych klientów ani innych poufnych informacji.</span></div>
+            <div class="field full"><label for="features">Ważne funkcje lub inspiracje (opcjonalnie)</label><input id="features" name="features" maxlength="700" placeholder="Np. formularz, rezerwacje, panel klienta, integracja…"></div>
+          </div>
+        </form>
+        <aside class="estimate" aria-live="polite">
+          <div class="kicker">Twój projekt / brief</div><h3>Dobry projekt zaczyna się od dobrych pytań.</h3>
+          <p>Uzupełnij formularz, a następnie pobierz podsumowanie. Nie musisz znać technicznych szczegółów — wystarczy, że opiszesz swój cel.</p>
+          <div class="estimateoutput" id="brief-status">Gotowy do wypełnienia</div><p id="brief-hint">Brief powstaje w Twojej przeglądarce.</p>
+          <button class="btn primary" type="submit" form="brief-form">Pobierz brief ↗</button>
+          <p class="fineprint">To narzędzie nie wysyła danych na serwer ani nie składa zamówienia. Wycena, termin i zakres są ustalane indywidualnie po analizie projektu.</p>
+        </aside>
+      </div>
+    </div></section>
+    <section id="faq"><div class="wrap faq">
+      <div class="sectionhead"><div class="kicker">FAQ</div><h2>Najważniejsze na start.</h2><p>Transparentnie mówimy, co obejmuje współpraca i czego potrzebujemy, aby przygotować rzetelną propozycję.</p></div>
+      <div class="faqitems">
+        <details><summary>Ile kosztuje wykonanie projektu?</summary><p>Cena zależy od zakresu, funkcji, integracji i wymagań. Po otrzymaniu briefu możemy doprecyzować zakres i przygotować indywidualną propozycję. Sam konfigurator nie jest wiążącą wyceną.</p></details>
+        <details><summary>Czy mogę zamówić tylko prostą stronę?</summary><p>Tak. Możemy zacząć od pojedynczej strony lub landing page, a rozwiązanie rozbudowywać dopiero wtedy, gdy pojawi się taka potrzeba.</p></details>
+        <details><summary>Czy pomagacie z hostingiem i domeną?</summary><p>Możemy przygotować rozwiązanie do wdrożenia i omówić opcje hostingu. Koszty domen, hostingu i usług zewnętrznych są ustalane osobno przed zakupem.</p></details>
+        <details><summary>Jak przekazać Wam brief?</summary><p>Pobierz plik z konfiguratora i przekaż go w uzgodnionym kanale kontaktu. Formularz na tej stronie nie wysyła danych automatycznie.</p></details>
+        <details><summary>Czy pokazane realizacje są projektami klientów?</summary><p>Nie. Sekcja koncepcji zawiera wyłącznie przykładowe wizualizacje demonstracyjne, przygotowane do pokazania kierunku projektowego.</p></details>
+      </div>
+    </div></section>
+    <div class="wrap"><section style="padding-top:0"><div class="finalcta"><div><div class="kicker">Następny krok należy do Ciebie</div><h2>Zamień pomysł w działający produkt.</h2><p>Opisz, co chcesz osiągnąć. Od tego zaczniemy rozmowę o rozwiązaniu, które ma sens dla Twojej firmy.</p></div><a class="btn primary" href="/zamowienie/">Przejdź do zamówienia ↗</a></div></section></div>
   </main>
-  <footer><div class="wrap foot"><span>© <span id="year">2026</span> Astra. Wszelkie prawa zastrzeżone.</span><span>Strona informacyjna — oferta i warunki współpracy wymagają indywidualnego uzgodnienia.</span></div></footer>
+  <footer class="footer"><div class="wrap footrow"><div><div class="footbrand">ASTRA®</div><span>Digital products, thoughtfully built.</span></div><div>© <span id="year"></span> Astra. Wszystkie prawa zastrzeżone.</div><div>Prezentacja usług i koncepcji demonstracyjnych. Zakres, cena i termin wymagają indywidualnego uzgodnienia.</div></div></footer>
+  <script>
+    (() => {
+      "use strict";
+      const form = document.getElementById("brief-form");
+      const status = document.getElementById("brief-status");
+      const hint = document.getElementById("brief-hint");
+      const year = document.getElementById("year");
+      if (year) year.textContent = String(new Date().getFullYear());
+      if (!form || !status || !hint) return;
+      form.addEventListener("input", () => {
+        status.textContent = "Brief aktualny";
+        hint.textContent = "Pobierz podsumowanie, gdy opis będzie gotowy.";
+      });
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const values = new FormData(form);
+        const fields = [
+          ["Rodzaj projektu", "service"], ["Kierunek wizualny", "style"],
+          ["Wielkość projektu", "scope"], ["Planowany budżet", "budget"],
+          ["Termin", "deadline"], ["Etap", "stage"],
+          ["Opis potrzeb", "description"], ["Funkcje i inspiracje", "features"]
+        ];
+        const lines = ["ASTRA — BRIEF PROJEKTOWY", "Wygenerowano lokalnie w przeglądarce.", "", ...fields.map(([label, key]) => label + ":\n" + (String(values.get(key) || "").trim() || "Nie podano")), "", "Uwaga: To wstępny brief, nie zamówienie ani wiążąca wycena."];
+        const blob = new Blob([lines.join("\n\n")], {type:"text/plain;charset=utf-8"});
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "astra-brief-projektowy.txt";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+        status.textContent = "Brief pobrany";
+        hint.textContent = "Plik zapisano na Twoim urządzeniu. Możesz go teraz przekazać w wybranym kanale kontaktu.";
+      });
+    })();
+  </script>
 </body>
 </html>
