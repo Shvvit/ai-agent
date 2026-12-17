@@ -484,3 +484,11 @@ This section supersedes earlier Stage 4 snapshots above where they conflict.
 - Added/updated regression checks for English document language, English navigation/copy, brief privacy wording and English demo disclosures.
 - Static source audit of all twelve HTML pages found no remaining Polish diacritics in visible text nodes; language metadata is `en` on every page. This is a source-level audit, not a full browser visual/E2E test.
 - Render Static Site auto-deploys from `work/pc-first-no-model`; check the latest deployment and live pages after CI. The cloud order and client portal still require the separate cloud backend deployment and must not be presented as live on the public static site.
+
+
+### English copy final QA — 2026-12-18
+- Completed a second pass over all twelve public/cloud HTML pages to remove mixed-language leftovers in the services, process, home hero, client portal labels, brief status, and form placeholders.
+- Fixed a brief-page heading that had become an accidental mixed phrase during bulk localization; it now reads “Project brief”.
+- Verified all twelve documents declare `lang="en"`, have English page titles and descriptions, and contain no Polish diacritics in visible text nodes. Also scanned visible text for common remaining Polish UI terms; no matches remained.
+- Regression test `test_all_website_copy_is_english_without_mixed_polish_labels` added. CI for the final commit is pending; prior rapid commits caused intermediate runs to be cancelled by the workflow concurrency policy.
+- The current brief still downloads locally and does not create a server-side lead. No customer outreach email was sent; the Gmail connection has not been confirmed and unsolicited marketing messages are not sent without the required prior consent.
