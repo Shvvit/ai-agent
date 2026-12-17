@@ -1,6 +1,7 @@
 from __future__ import annotations
 import mimetypes,os
 from pathlib import Path,PurePosixPath
+from urllib.parse import urlsplit
 from wsgiref.simple_server import make_server
 from api.cloud import CloudApp,CloudStore,CloudConfigError
 
@@ -42,13 +43,17 @@ class CloudSite:
 
 def create_app():
     url=os.environ.get("DATABASE_URL","")
-    if not url: raise CloudConfigError("DATABASE_URL is required")
-    store=CloudStore(url); store.initialize()
     email=os.environ.get("ASTRA_ADMIN_EMAIL"); password=os.environ.get("ASTRA_ADMIN_PASSWORD")
-    if bool(email)!=bool(password): raise CloudConfigError("Set both ASTRA_ADMIN_EMAIL and ASTRA_ADMIN_PASSWORD")
-    if email and password: store.bootstrap_admin(email,password)
+    origin=os.environ.get("ASTRA_ALLOWED_ORIGIN","")
+    if not url: raise CloudConfigError("DATABASE_URL is required")
+    if not email or not password: raise CloudConfigError("ASTRA_ADMIN_EMAIL and ASTRA_ADMIN_PASSWORD are required")
+    parsed_origin=urlsplit(origin)
+    if parsed_origin.scheme!="https" or not parsed_origin.hostname or parsed_origin.path not in ("","/") or parsed_origin.query or parsed_origin.fragment:
+        raise CloudConfigError("ASTRA_ALLOWED_ORIGIN must be an HTTPS origin without a path")
+    store=CloudStore(url); store.initialize()
+    store.bootstrap_admin(email,password)
     registration_enabled=os.environ.get("ASTRA_PUBLIC_REGISTRATION_ENABLED","false").lower()=="true"
-    api=CloudApp(store,allowed_origin=os.environ.get("ASTRA_ALLOWED_ORIGIN"),secure_cookie=True,registration_enabled=registration_enabled)
+    api=CloudApp(store,allowed_origin=origin,secure_cookie=True,registration_enabled=registration_enabled)
     return CloudSite(api)
 
 def main():

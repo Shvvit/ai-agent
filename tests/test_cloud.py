@@ -61,3 +61,17 @@ def test_remote_postgres_requires_tls():
         CloudStore("postgresql://user:secret@db.example.test/astra")
     assert CloudStore("postgresql://user:secret@db.example.test/astra?sslmode=require")
     assert CloudStore("postgresql://postgres:postgres@localhost:5432/astra_test")
+
+def test_cloud_server_requires_admin_and_https_origin(monkeypatch):
+    from api.cloud_server import create_app
+    monkeypatch.setenv("DATABASE_URL","postgresql://postgres:postgres@localhost:5432/astra_test")
+    monkeypatch.delenv("ASTRA_ADMIN_EMAIL",raising=False)
+    monkeypatch.delenv("ASTRA_ADMIN_PASSWORD",raising=False)
+    monkeypatch.setenv("ASTRA_ALLOWED_ORIGIN","https://astra.example")
+    with pytest.raises(CloudConfigError):
+        create_app()
+    monkeypatch.setenv("ASTRA_ADMIN_EMAIL","admin@example.test")
+    monkeypatch.setenv("ASTRA_ADMIN_PASSWORD","strong-admin-password-123")
+    monkeypatch.setenv("ASTRA_ALLOWED_ORIGIN","http://astra.example")
+    with pytest.raises(CloudConfigError):
+        create_app()

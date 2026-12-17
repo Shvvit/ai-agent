@@ -18,7 +18,7 @@
 
 ## Render i koszty
 Blueprint `render.yaml` deklaruje jeden darmowy Web Service. `DATABASE_URL` jest celowo ręczną zmienną — nie tworzymy bazy automatycznie, bo darmowy Render Postgres wygasa po 30 dniach i nie zapewnia backupów. Darmowy Web Service zasypia po 15 minutach bez ruchu, może wstawać około minuty później, a jego dysk jest ulotny. Darmowe Background Workers nie są dostępne; wymagają płatnego compute. Dlatego nie wdrażamy workera 24/7 ani nie tworzymy płatnych zasobów. `DATABASE_URL` musi wskazywać zewnętrzny PostgreSQL z trwałością i backupem.
-Zdalny PostgreSQL musi używać TLS (`sslmode=require` lub mocniejsze); wyjątek bez TLS dotyczy wyłącznie localhost w testach. Wymagane zmienne: `DATABASE_URL`, `ASTRA_ALLOWED_ORIGIN` (dokładny HTTPS origin nowej usługi), `ASTRA_ADMIN_EMAIL`, `ASTRA_ADMIN_PASSWORD`. Rejestracja pozostaje wyłączona, dopóki polityka prywatności nie będzie gotowa. Sekretów nie umieszczaj w repo.
+Zdalny PostgreSQL musi używać TLS (`sslmode=require` lub mocniejsze); wyjątek bez TLS dotyczy wyłącznie localhost w testach. Usługa nie startuje bez `DATABASE_URL`, `ASTRA_ALLOWED_ORIGIN` (dokładny HTTPS origin bez ścieżki), `ASTRA_ADMIN_EMAIL` i `ASTRA_ADMIN_PASSWORD`. To celowe fail-closed dla konfiguracji produkcyjnej. Rejestracja pozostaje wyłączona, dopóki polityka prywatności nie będzie gotowa. Sekretów nie umieszczaj w repo.
 Deploy nie został wykonany, nie skonfigurowano sekretów ani trwałej bazy.
 
 ## Ograniczenia przed uruchomieniem
