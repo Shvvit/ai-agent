@@ -70,6 +70,7 @@ def test_public_home_is_a_lightweight_entry_page():
     assert parser.images_without_alt == 0
     assert parser.forms == 0
     assert parser.scripts == 2
+    assert 'padding-left:54px' in html
     assert parser.unsafe_attributes == []
     assert parser.external_assets == []
     assert 'id="brief-form"' not in html
