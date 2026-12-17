@@ -312,3 +312,7 @@
 
 ## 2026-12-18 — Mobile menu button alignment
 - Shifted the complete three-line mobile menu button 8px to the left on all public and cloud site pages; the icon itself and menu behavior are unchanged.
+
+
+## 2026-12-18 — Mobile menu button flush-left alignment
+- Moved the full mobile menu button to the far-left edge of the viewport/header on all public and cloud pages, replacing the previous small offset. Desktop navigation is unchanged.
