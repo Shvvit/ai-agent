@@ -124,3 +124,13 @@ def test_cloud_worker_run_once_completes_only_claimed_jobs():
     assert store.completed[0:2] == ("job-1", "worker-test")
     assert store.completed[2]["kind"] == "order_intake_review"
     assert store.failed is None
+
+
+def test_cloud_worker_uses_current_tools_field_for_automation():
+    from api.cloud_worker import review_order
+    result = review_order({
+        "service": "automation", "detail": "workflow", "style": "modern",
+        "description": "Sync two systems", "requirements": {"current_tools": "CRM", "trigger": "new lead"},
+        "complexity": "standard", "estimate_min_minor": 100, "estimate_max_minor": 200,
+    })
+    assert result["missing_information"] == []
