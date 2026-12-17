@@ -275,3 +275,8 @@
 - CI and live browser verification are pending; this update does not complete Stage 4 or enable customer intake/payment.
 
 - Follow-up regression fixes: updated the existing public-site audit to validate the local-only brief form (instead of the obsolete no-form expectation), and fixed the cloud-page brand link to target a real section. Full CI rerun pending.
+
+
+## 2026-12-18 — Website usability refinement
+- Added responsive mobile navigation and a keyboard-accessible skip link to the public and cloud marketing pages.
+- Corrected the storefront accessibility regression test's escaped regular expressions and added mobile navigation regression coverage.
