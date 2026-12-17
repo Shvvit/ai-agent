@@ -106,8 +106,8 @@
   </style>
 </head>
 <body>
-  <a class="skip-link" href="#main-content">Przejdź do treści</a>
-  <header class="topbar"><div class="wrap nav"><a class="brand" href="cloud-index.html" aria-label="Astra — strona główna"><span class="brandmark">A</span> ASTRA<span style="color:var(--mint)">®</span></a><nav class="navlinks" aria-label="Nawigacja główna"><a href="cloud-index.html" aria-current="page">Home</a><a href="cloud-oferta.html">Oferta</a><a href="cloud-realizacje.html">Realizacje</a><a href="cloud-proces.html">Jak pracujemy</a><a href="cloud-wycena.html">Wycena i brief</a><a href="cloud-faq.html">FAQ</a></nav><button class="menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-navigation" aria-label="Otwórz menu"><span></span><span></span><span></span></button><a class="navcta" href="/zamowienie/">Zamów projekt <span aria-hidden="true">↗</span></a></div><div class="mobile-panel" id="mobile-navigation" hidden><a href="cloud-index.html" aria-current="page">Home</a><a href="cloud-oferta.html">Oferta</a><a href="cloud-realizacje.html">Realizacje</a><a href="cloud-proces.html">Jak pracujemy</a><a href="cloud-wycena.html">Wycena i brief</a><a href="cloud-faq.html">FAQ</a><a href="/panel/">Panel klienta</a></div></header>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <header class="topbar"><div class="wrap nav"><a class="brand" href="cloud-index.html" aria-label="Astra — strona główna"><span class="brandmark">A</span> ASTRA<span style="color:var(--mint)">®</span></a><nav class="navlinks" aria-label="Nawigacja główna"><a href="cloud-index.html" aria-current="page">Home</a><a href="cloud-oferta.html">Services</a><a href="cloud-realizacje.html">Our work</a><a href="cloud-proces.html">Process</a><a href="cloud-wycena.html">Project brief</a><a href="cloud-faq.html">FAQ</a></nav><button class="menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-navigation" aria-label="Open menu"><span></span><span></span><span></span></button><a class="navcta" href="/zamowienie/">Start a project <span aria-hidden="true">↗</span></a></div><div class="mobile-panel" id="mobile-navigation" hidden><a href="cloud-index.html" aria-current="page">Home</a><a href="cloud-oferta.html">Services</a><a href="cloud-realizacje.html">Our work</a><a href="cloud-proces.html">Process</a><a href="cloud-wycena.html">Project brief</a><a href="cloud-faq.html">FAQ</a><a href="/panel/">Panel klienta</a></div></header>
   <main id="main-content"><div class="wrap"><section class="hero">
       <div>
         <div class="kicker">Digital studio · Web · Automation</div>
@@ -122,8 +122,8 @@
           <div class="mockcards"><div class="mockcard"><i></i><span></span><div class="mockline short"></div></div><div class="mockcard"><i></i><span></span><div class="mockline short"></div></div></div>
         </div><div class="floating"><strong>Design + engineering</strong>Jedna spójna realizacja</div>
       </div>
-    </section></div><div class="wrap"><section style="padding-top:0"><div class="finalcta"><div><div class="kicker">Następny krok należy do Ciebie</div><h2>Zamień pomysł w działający produkt.</h2><p>Opisz, co chcesz osiągnąć. Od tego zaczniemy rozmowę o rozwiązaniu, które ma sens dla Twojej firmy.</p></div><a class="btn primary" href="/zamowienie/">Przejdź do zamówienia ↗</a></div></section></div></main>
-  <footer class="footer"><div class="wrap footrow"><div><div class="footbrand">ASTRA®</div><span>Digital products, thoughtfully built.</span></div><div>© <span id="year"></span> Astra. Wszystkie prawa zastrzeżone.</div><div>Prezentacja usług i koncepcji demonstracyjnych. Zakres, cena i termin wymagają indywidualnego uzgodnienia.</div></div></footer>
+    </section></div><div class="wrap"><section style="padding-top:0"><div class="finalcta"><div><div class="kicker">Następny krok należy do Ciebie</div><h2>Turn your idea into a working product.</h2><p>Tell us what you want to achieve. We’ll use that as the starting point for a solution that makes sense for your business.</p></div><a class="btn primary" href="/zamowienie/">Go to project request ↗</a></div></section></div></main>
+  <footer class="footer"><div class="wrap footrow"><div><div class="footbrand">ASTRA®</div><span>Digital products, thoughtfully built.</span></div><div>© <span id="year"></span> Astra. All rights reserved.</div><div>Showcase of services and concept demos. Scope, pricing and timeline are agreed individually.</div></div></footer>
   <script>
     (() => {
       "use strict";
@@ -141,23 +141,23 @@
         event.preventDefault();
         const values = new FormData(form);
         const fields = [
-          ["Rodzaj projektu", "service"], ["Kierunek wizualny", "style"],
-          ["Wielkość projektu", "scope"], ["Planowany budżet", "budget"],
-          ["Termin", "deadline"], ["Etap", "stage"],
+          ["Project type", "service"], ["Visual direction", "style"],
+          ["Project size", "scope"], ["Estimated budget", "budget"],
+          ["Timeline", "deadline"], ["Etap", "stage"],
           ["Opis potrzeb", "description"], ["Funkcje i inspiracje", "features"]
         ];
-        const lines = ["ASTRA — BRIEF PROJEKTOWY", "Wygenerowano lokalnie w przeglądarce.", "", ...fields.map(([label, key]) => label + ":\n" + (String(values.get(key) || "").trim() || "Nie podano")), "", "Uwaga: To wstępny brief, nie zamówienie ani wiążąca wycena."];
+        const lines = ["ASTRA — BRIEF PROJEKTOWY", "Wygenerowano lokalnie w przeglądarce.", "", ...fields.map(([label, key]) => label + ":\n" + (String(values.get(key) || "").trim() || "Not provided")), "", "Note: This is an initial brief, not an order or binding quote."];
         const blob = new Blob([lines.join("\n\n")], {type:"text/plain;charset=utf-8"});
         const url = URL.createObjectURL(blob);
         const link = document.createElement("a");
         link.href = url;
-        link.download = "astra-brief-projektowy.txt";
+        link.download = "astra-project-brief.txt";
         document.body.appendChild(link);
         link.click();
         link.remove();
         URL.revokeObjectURL(url);
-        status.textContent = "Brief pobrany";
-        hint.textContent = "Plik zapisano na Twoim urządzeniu. Możesz go teraz przekazać w wybranym kanale kontaktu.";
+        status.textContent = "Brief downloaded";
+        hint.textContent = "The file has been saved to your device. You can now share it through your preferred contact channel.";
       });
     })();
   </script>
@@ -170,13 +170,13 @@
       const close = () => {
         panel.hidden = true;
         toggle.setAttribute("aria-expanded", "false");
-        toggle.setAttribute("aria-label", "Otwórz menu");
+        toggle.setAttribute("aria-label", "Open menu");
       };
       toggle.addEventListener("click", () => {
         const opening = panel.hidden;
         panel.hidden = !opening;
         toggle.setAttribute("aria-expanded", String(opening));
-        toggle.setAttribute("aria-label", opening ? "Zamknij menu" : "Otwórz menu");
+        toggle.setAttribute("aria-label", opening ? "Close menu" : "Open menu");
       });
       panel.addEventListener("click", (event) => {
         if (event.target instanceof HTMLAnchorElement) close();
