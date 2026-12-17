@@ -467,3 +467,12 @@ This section supersedes earlier Stage 4 snapshots above where they conflict.
 
 ### Mobile menu button flush-left alignment — 2026-12-18
 - Positioned the complete mobile menu button at the far-left edge of the viewport/header on all public and cloud pages. Desktop navigation and menu behavior remain unchanged.
+
+
+### Mobile header overlap repair and customer intake status — 2026-12-18
+- Reworked mobile header spacing on all six public pages and six cloud counterparts: the hamburger button remains at the left edge of the header while the brand is offset by 54px, preventing the button from covering the logo. Desktop navigation is unchanged.
+- Added regression assertions for the reserved logo space on public and cloud pages.
+- Current public static site still has a local-only brief download; it does not receive or transmit customer inquiries. A real submission path requires an authorized Astra contact mailbox or a deployed, secured cloud API. Do not claim live intake until end-to-end submission and receipt are tested.
+- Cold marketing emails are not sent to public business addresses without the legally required prior consent. Potential leads can be researched and a business card/intro can be prepared for opt-in contacts.
+- Gmail connection was suggested for outbound communication but is not yet confirmed. No email was sent.
+- Render static site is configured for auto-deploy from this branch; final deployment and live browser behavior must be checked after the final commit. GitHub Actions results are required before marking the repair tested.
