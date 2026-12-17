@@ -193,7 +193,7 @@ class CloudApp:
         if self.origin: base.extend([("Access-Control-Allow-Origin",self.origin),("Access-Control-Allow-Credentials","true"),("Access-Control-Allow-Headers","Content-Type, X-CSRF-Token"),("Access-Control-Allow-Methods","GET, POST, PATCH, OPTIONS")])
         start(status,base+list(headers)); return [body]
     def cookie(self,token,clear=False):
-        value=f"{COOKIE}={'' if clear else token}; Path=/; Max-Age={0 if clear else 604800}; HttpOnly; SameSite=None"
+        value=f"{COOKIE}={'' if clear else token}; Path=/; Max-Age={0 if clear else 604800}; HttpOnly; SameSite=Lax"
         if self.secure: value+="; Secure"
         return ("Set-Cookie",value)
     def body(self,env):
