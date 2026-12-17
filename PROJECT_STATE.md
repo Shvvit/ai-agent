@@ -476,3 +476,11 @@ This section supersedes earlier Stage 4 snapshots above where they conflict.
 - Cold marketing emails are not sent to public business addresses without the legally required prior consent. Potential leads can be researched and a business card/intro can be prepared for opt-in contacts.
 - Gmail connection was suggested for outbound communication but is not yet confirmed. No email was sent.
 - Render static site is configured for auto-deploy from this branch; final deployment and live browser behavior must be checked after the final commit. GitHub Actions results are required before marking the repair tested.
+
+
+### English-only website localization — 2026-12-18
+- Translated all twelve standalone website pages (six public pages and six cloud counterparts) into English, including navigation, headings, service descriptions, project brief fields, FAQ copy, buttons, status messages, accessibility labels, page titles, SEO descriptions and document language metadata (`lang="en"`).
+- Kept the public and cloud page structures aligned. The project brief remains local-only and does not submit data to the server; this limitation is stated in English.
+- Added/updated regression checks for English document language, English navigation/copy, brief privacy wording and English demo disclosures.
+- Static source audit of all twelve HTML pages found no remaining Polish diacritics in visible text nodes; language metadata is `en` on every page. This is a source-level audit, not a full browser visual/E2E test.
+- Render Static Site auto-deploys from `work/pc-first-no-model`; check the latest deployment and live pages after CI. The cloud order and client portal still require the separate cloud backend deployment and must not be presented as live on the public static site.
