@@ -293,3 +293,6 @@
 - Added service deliverable lists and a pricing explainer for scope, complexity/integrations, and post-launch operating costs.
 - Clarified the brief as the next step; kept local-only generation and existing no-submission behavior on the static public site.
 - Preserved concept-only portfolio disclosures and added responsive styling plus regression tests.
+
+
+- Final pass: aligned mobile navigation labels and the public CTA with the actual local brief workflow; corrected the mobile-navigation ID test regex. Full CI for the final branch head remains pending verification.
