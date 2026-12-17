@@ -118,6 +118,24 @@ def test_both_site_variants_include_search_and_social_metadata():
         assert 'name="theme-color"' in source
 
 
+def test_both_site_variants_have_clear_agency_navigation_offer_and_pricing_explanation():
+    for path in (PUBLIC, CLOUD):
+        source, page = inspect(path)
+        assert '<a href="#uslugi">Oferta</a>' in source
+        assert '<a href="#proces">Jak pracujemy</a>' in source
+        assert '<a href="#wycena">Wycena i brief</a>' in source
+        assert "pricing-grid" in source
+        assert "Co budujemy?" in source
+        assert "Jak ma działać?" in source
+        assert "Co po uruchomieniu?" in source
+        assert source.count("<li>") >= 9
+        assert "Przygotuj brief projektu" in source
+        assert "cena zależy" in source.lower() or "koszt zależy" in source.lower()
+        for href in page.links:
+            if href.startswith("#") and len(href) > 1:
+                assert href[1:] in page.ids, href
+
+
 def test_both_site_variants_include_visual_polish_and_reduced_motion_support():
     for path in (PUBLIC, CLOUD):
         source, _ = inspect(path)
