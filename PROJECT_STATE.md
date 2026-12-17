@@ -1,6 +1,6 @@
 # Astra AI — Project State
 
-Updated: 2026-12-15 (CI queue control)
+Updated: 2026-12-17 (Stage 4 free hosting consolidation)
 
 ## Repository rules
 - Repository: `Shvvit/ai-agent`.
@@ -337,3 +337,22 @@ Code head verified: `e0b2cb0a3f7efeadc17a2e8221962be8c132c778` on `work/pc-first
 - Updated `docs/CLOUD_HOSTING.md` with worker behavior, command and hosting constraints.
 - Not yet verified by a completed CI run. The repository is edited through GitHub APIs and is not available as an executable local checkout in this session; no local pytest, PostgreSQL service, browser E2E or resource benchmark has been run.
 - Stage 4 remains IN PROGRESS. Product generation/execution in cloud, AI API configuration, customer-facing job-result view, payments, legal/privacy readiness, prospect sourcing, monitoring, off-site backups, production database, deployment and always-on worker hosting remain unresolved. No paid resources or external actions were activated.
+
+
+
+## Stage 4 — consolidated free hosting and cloud intake update (2026-12-17)
+
+This section supersedes earlier Stage 4 snapshots above where they conflict.
+
+- Shared branch: `work/pc-first-no-model`. Master was not modified or merged.
+- Cloud service remains a separate Render Web Service so the existing Render Static Site is not broken. The cloud service serves `web/cloud-index.html`, the order configurator, customer/admin panel and API on one origin.
+- Added strict worker input validation against the exact storefront service/detail/style/complexity enums, exact per-service requirement keys, string-only requirement values (maximum 500 characters), description limit (1,500 characters), bounded JSON size and safe integer estimate bounds.
+- Added an embedded worker option for the single Render Web Service process. The Render Blueprint enables it with a five-second bounded polling interval. It uses PostgreSQL leases and processes only `order_intake_review`; it does not call AI, create finished websites/apps, execute customer code, send mail, contact customers or collect payments.
+- The embedded worker is not 24/7 on Render Free: it stops when the free Web Service sleeps or restarts and resumes when the service next starts. Render Free Web Services sleep after 15 minutes without inbound traffic and wake on a subsequent request; their local filesystem is ephemeral. A free Render Background Worker is not available.
+- Recommended no-card database candidate: Neon Free PostgreSQL, with current published limits of 1 GB storage/project, 100 CU-hours/project/month and 5 GB public network transfer/project/month; compute scales to zero after five minutes idle. Free plan has no automated backup schedule, so a separate backup/restore procedure must be configured and tested before real customer data is accepted.
+- Added `docs/LAUNCH_READINESS.md` documenting required real business/controller details, contact, privacy/retention, customer terms, backup/restore and security procedures. Public registration remains disabled by default; do not enable it until the policy and business details are completed.
+- The website's contact channel is still not configured. Public sales intake is not ready to be announced until the owner supplies the real contact and legal/business information and the cloud service is deployed.
+- No Neon project or Render Web Service has been created; no database URL, administrator secrets, API key, payment method or customer data has been configured. No production deployment or outreach was performed.
+- Model API remains disabled. There is no model API key. Zero-cost mode means deterministic intake review only; it does not yet provide autonomous AI product generation. No promise of automatic earnings or always-on operation is made.
+- CI for the latest consolidated head is pending. Previously the Ubuntu/Windows and Windows installer workflows passed on commit `efd1f3af1ed1e64d42c3fbbab4e2a32460e3a254`; the macOS Python 3.12 job was cancelled by the old concurrency policy. That policy has been changed to avoid cancelling in-progress macOS matrices. Final acceptance must wait for all latest-head workflows to complete successfully.
+- Remaining external owner actions after code verification: create a Neon Free project (no card required), create the Render Web Service from `render.yaml`, set its private environment variables without sharing secrets in chat, and provide genuine business/contact/privacy information before public registration is enabled. The assistant cannot access the user's Render account or create these external resources without an authorized connection and required owner details.
