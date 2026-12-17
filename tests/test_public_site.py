@@ -4,9 +4,9 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlparse
 
-
-SITE = Path(__file__).resolve().parents[1] / "web" / "index.html"
-
+ROOT = Path(__file__).resolve().parents[1] / "web"
+SITE = ROOT / "index.html"
+BRIEF = ROOT / "wycena.html"
 
 class SiteAuditParser(HTMLParser):
     def __init__(self) -> None:
@@ -57,23 +57,27 @@ class SiteAuditParser(HTMLParser):
         if self.in_title:
             self.title_text += data
 
-
-def test_public_site_is_self_contained_and_minimal() -> None:
+def test_public_home_is_a_lightweight_entry_page():
     html = SITE.read_text(encoding="utf-8")
     parser = SiteAuditParser()
     parser.feed(html)
     parser.close()
-
     assert parser.lang == "pl"
     assert parser.title_text.strip()
     assert '<meta charset="utf-8">' in html.lower()
     assert 'name="viewport"' in html.lower()
     assert parser.duplicate_ids == set()
     assert parser.images_without_alt == 0
-    assert parser.forms == 1
-    assert parser.scripts == 2  # mobile navigation and local brief builder
+    assert parser.forms == 0
+    assert parser.scripts == 2
     assert parser.unsafe_attributes == []
     assert parser.external_assets == []
+    assert 'id="brief-form"' not in html
+    assert 'href="oferta.html"' in html
+    assert 'href="wycena.html"' in html
+
+def test_brief_page_keeps_local_download_and_privacy_boundaries():
+    html = BRIEF.read_text(encoding="utf-8")
     assert 'id="brief-form"' in html
     assert "Pobierz brief" in html
     assert "nie wysyła danych na serwer" in html
