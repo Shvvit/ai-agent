@@ -323,3 +323,10 @@
 - Added regression checks for the menu/brand spacing on public and cloud pages.
 - Documented that the current public brief remains local-only and is not a server-side lead form; no false claim of working order intake was introduced.
 - No unsolicited marketing emails sent. Outbound Gmail connection is not confirmed.
+
+
+## 2026-12-18 — English-only website localization
+- Translated all six public website pages and all six cloud counterpart pages into English, including navigation, service copy, process, portfolio disclosures, project brief form, FAQ, status text, accessibility labels and SEO metadata.
+- Set the document language to English (`lang="en"`) across all twelve pages.
+- Updated regression tests to verify English copy and preserve the local-only project brief privacy boundary.
+- No backend intake, order submission, payment processing or email sending was enabled by this translation.
