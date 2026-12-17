@@ -78,7 +78,7 @@ def test_postgres_cloud_job_claim_is_exclusive(store):
         "style": "modern", "description": "", "requirements": {"pages": 1},
         "complexity": "simple",
     }
-    store.create_order(customer, payload, (10000, 20000))
+    order_id = store.create_order(customer, payload, (10000, 20000))
     first = store.claim_job("worker-a", lease_seconds=60, order_id=order_id)
     second = store.claim_job("worker-b", lease_seconds=60, order_id=order_id)
     assert first is not None
