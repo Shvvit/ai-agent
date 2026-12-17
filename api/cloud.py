@@ -259,7 +259,11 @@ class CloudApp:
                 if clean["email"] != user["email"]: return self.response(start,"400 Bad Request",{"error":"email_must_match_account"})
                 estimate=estimate_project(clean["service"],clean["detail"],clean["complexity"])
                 oid=self.store.create_order(user,clean,(estimate.min_minor,estimate.max_minor))
-                return self.response(start,"201 Created",{"id":oid,"status":"new","message":"Zapytanie zapisano na koncie Astra.","estimate":{"min_minor":estimate.min_minor,"max_minor":estimate.max_minor,"min_pln":estimate.min_minor/100,"max_pln":estimate.max_minor/100}})
+                from api.cloud_worker import process_pending_job
+                reviewed=process_pending_job(self.store,"request-"+uuid.uuid4().hex,oid)
+                status="reviewed" if reviewed else "new"
+                message="Zapytanie zapisano i wykonano wstępną analizę." if reviewed else "Zapytanie zapisano; wstępna analiza oczekuje na ponowienie."
+                return self.response(start,"201 Created",{"id":oid,"status":status,"message":message,"estimate":{"min_minor":estimate.min_minor,"max_minor":estimate.max_minor,"min_pln":estimate.min_minor/100,"max_pln":estimate.max_minor/100}})
             if path.startswith("/api/cloud/orders/") and path.endswith("/status") and method=="PATCH":
                 if user["role"]!="admin": return self.response(start,"403 Forbidden",{"error":"admin_required"})
                 oid=path.split("/")[-2]
