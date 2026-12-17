@@ -257,3 +257,10 @@
 
 - Final hardening matrix passed: Ubuntu 473 passed/6 skipped per Python 3.12 and 3.13; Windows 469 passed/10 skipped per Python 3.12 and 3.13; macOS 471 passed/8 skipped per Python 3.12 and 3.13; PostgreSQL integration 6 passed.
 - Windows installer build, launch smoke test and uninstall/data-preservation check passed. Live hosting and operator acceptance remain outstanding.
+
+
+## 2026-12-17 — Neon database provisioning
+- Verified the connected Render and Neon accounts. Existing Render Astr site is a static site and was left untouched.
+- Created Neon Free project astra-production in Frankfurt (aws-eu-central-1), PostgreSQL 17, default branch main; Neon reports the branch ready.
+- Neon Free account rejected a custom compute suspend interval; provider defaults remain in effect. History retention was set to the accepted Free-plan maximum (6 hours).
+- No connection string or admin secrets were configured in Render, no Render cloud service was created, and no deployment or public cutover was performed. Stage 4 remains incomplete.
