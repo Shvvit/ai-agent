@@ -134,3 +134,22 @@ def test_all_pages_have_metadata_and_demo_disclosure_where_relevant():
         source, _ = inspect(WEB / filename)
         assert "DEMO CONCEPT" in source
         assert "not projects delivered to clients" in source
+
+def test_all_website_copy_is_english_without_mixed_polish_labels():
+    polish_ui_strings = (
+        "Przejdź do treści",
+        "Wycena i brief",
+        "Strony internetowe",
+        "Aplikacje webowe",
+        "Inteligentne automatyzacje",
+        "Panel klienta",
+        "Brief aktualny",
+        "Start a project projektu",
+        "Opisz firmę, odbiorców",
+        "Astra. Wszystkie prawa zastrzeżone.",
+    )
+    for filename in (*PUBLIC_PAGES, *CLOUD_PAGES):
+        source, _ = inspect(WEB / filename)
+        assert '<html lang="en">' in source
+        for phrase in polish_ui_strings:
+            assert phrase not in source, (filename, phrase)
