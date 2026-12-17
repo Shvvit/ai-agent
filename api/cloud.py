@@ -251,6 +251,8 @@ class CloudApp:
                 return self.response(start,"200 OK",{"user":{k:str(user[k]) if k in {"id","tenant_id"} else user[k] for k in ("id","tenant_id","email","role")}})
             if path=="/api/cloud/orders" and method=="GET": return self.response(start,"200 OK",{"orders":self.store.list_orders(user)})
             if path=="/api/cloud/orders" and method=="POST":
+                if not self.allow_auth(env,"order:"+str(user["id"])):
+                    return self.response(start,"429 Too Many Requests",{"error":"rate_limited"})
                 from api.order_intake import validate_order
                 from business.pricing import estimate_project
                 clean=validate_order(data)
