@@ -116,3 +116,13 @@ def test_both_site_variants_include_search_and_social_metadata():
         assert 'property="og:title"' in source
         assert 'property="og:description"' in source
         assert 'name="theme-color"' in source
+
+
+def test_both_site_variants_include_visual_polish_and_reduced_motion_support():
+    for path in (PUBLIC, CLOUD):
+        source, _ = inspect(path)
+        assert "Visual refinement: quieter contrast" in source
+        assert "box-shadow:0 36px 100px" in source
+        assert ".service:hover,.work:hover" in source
+        assert "::selection" in source
+        assert "@media(prefers-reduced-motion:reduce)" in source
