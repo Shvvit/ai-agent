@@ -21,7 +21,7 @@ def test_postgres_tenant_isolation_and_admin_status(store):
     first=_customer(store)
     second=_customer(store)
     payload={"name":"Customer One","service":"website","detail":"landing","style":"modern",
-             "description":"test","requirements":{},"complexity":"simple"}
+             "description":"test","requirements":{"pages":"Start","features":"Form"},"complexity":"simple"}
     first_order=store.create_order(first,payload,(10000,20000))
     second_order=store.create_order(second,payload,(10000,20000))
     first_rows=store.list_orders(first)
@@ -75,7 +75,7 @@ def test_postgres_cloud_job_claim_is_exclusive(store):
     customer = _customer(store)
     payload = {
         "name": "Concurrent Customer", "service": "website", "detail": "landing",
-        "style": "modern", "description": "", "requirements": {"pages": 1},
+        "style": "modern", "description": "", "requirements": {"pages": "Start", "features": "Form"},
         "complexity": "simple",
     }
     order_id = store.create_order(customer, payload, (10000, 20000))
