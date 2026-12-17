@@ -102,8 +102,9 @@ def run_once(store: CloudStore, worker_id: str, order_id: str | None = None) -> 
 
 
 def process_pending_job(store: CloudStore, worker_id: str, order_id: str | None = None) -> bool:
-    """Process one newly-created order without polling or keeping the database awake."""
+    """Process one queued job on demand without polling or keeping the database awake."""
     try:
+        store.recover_expired_jobs()
         return run_once(store, worker_id[:120], order_id=order_id)
     except Exception as exc:
         _LOG.error("On-demand cloud intake failed; error_type=%s", type(exc).__name__)
