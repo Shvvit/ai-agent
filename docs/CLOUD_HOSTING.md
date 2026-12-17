@@ -82,3 +82,8 @@ Commit kodu: `2af3f40f52015122e89d5455b26de6e390f3f7f9`.
 - Dzierżawa zadania trwa domyślnie 300 s; wygasłe zadania wracają do kolejki, a maksymalna liczba prób wynosi 5. Wynik zapisuje się w `cloud_jobs.result`; poprawne zadanie przełącza zamówienie z `new` na `reviewed`.
 - To nie jest jeszcze autonomiczna realizacja usług: handler nie uruchamia generatora stron/aplikacji, nie uruchamia kodu dostarczonego przez klienta i nie korzysta z modelu AI.
 - Worker nie jest dodany do darmowego Render Blueprint. Render Free Web Service usypia po bezczynności i nie zapewnia stale działającego procesu tła. Dedykowany worker 24/7 wymaga hostingu, który utrzymuje proces tła; nie tworzymy płatnego zasobu bez zgody użytkownika.
+
+
+## Customer and administrator panel
+
+The panel at `/panel/` displays the complete saved order brief, requirements and estimate. Administrator view additionally displays the customer's account email and can update the order status. Customer-visible text is inserted through DOM `textContent` rather than HTML parsing. An active same-tab session is restored after a page reload using the session cookie and CSRF token held in `sessionStorage`; passwords are never persisted.
