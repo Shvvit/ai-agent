@@ -4,6 +4,7 @@
 
 - Added strict allowlist and length/type validation for queued cloud order reviews; malformed enums, unexpected requirement fields, non-string values, oversized descriptions and invalid estimate bounds are rejected.
 - Added a deterministic on-demand intake worker invocation after order creation and when the authenticated order list is opened. It processes only deterministic order-intake review jobs and never runs customer code or invokes an AI model.
+- Expanded the customer/admin panel to show the full order brief, requirements and estimate using safe DOM text rendering; restored an active session after page reload and kept admin status controls synchronized after updates.
 - The Render Blueprint starts the web API only; it does not start a polling worker process. Queue work is attempted synchronously on user requests, so no work runs while the service is idle and the free service is asleep.
 - Added regression coverage for worker lifecycle, strict intake schema, blank-field manual review, and cloud static-path traversal/method restrictions.
 - Documented a no-card Neon Free PostgreSQL option, Render setup, hosting limits and the pre-launch privacy/business-information checklist.
