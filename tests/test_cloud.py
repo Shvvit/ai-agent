@@ -75,3 +75,27 @@ def test_cloud_server_requires_admin_and_https_origin(monkeypatch):
     monkeypatch.setenv("ASTRA_ALLOWED_ORIGIN","http://astra.example")
     with pytest.raises(CloudConfigError):
         create_app()
+
+
+def test_cloud_worker_builds_bounded_deterministic_review_brief():
+    from api.cloud_worker import review_order
+    result = review_order({
+        "service": "website", "detail": "landing", "style": "modern",
+        "description": "Small company landing page", "requirements": {"pages": 3, "features": ["contact"]},
+        "complexity": "simple", "estimate_min_minor": 10000, "estimate_max_minor": 20000,
+    })
+    assert result["kind"] == "order_intake_review"
+    assert result["missing_information"] == []
+    assert result["next_action"] == "prepare_human_approved_proposal"
+    assert result["execution_policy"] == "no_customer_code_execution_no_ai_no_external_contact"
+
+
+@pytest.mark.parametrize("payload", [
+    {"service": "unknown", "detail": "x", "style": "x", "description": "", "requirements": {}, "complexity": "simple", "estimate_min_minor": 0, "estimate_max_minor": 0},
+    {"service": "website", "detail": "x", "style": "x", "description": "", "requirements": [], "complexity": "simple", "estimate_min_minor": 0, "estimate_max_minor": 0},
+    {"service": "website", "detail": "x", "style": "x", "description": "", "requirements": {}, "complexity": "simple", "estimate_min_minor": 20, "estimate_max_minor": 10},
+])
+def test_cloud_worker_rejects_invalid_review_payloads(payload):
+    from api.cloud_worker import review_order
+    with pytest.raises(ValueError):
+        review_order(payload)
