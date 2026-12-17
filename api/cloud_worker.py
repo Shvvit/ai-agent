@@ -1,11 +1,13 @@
 from __future__ import annotations
 
+import atexit
 import json
 import logging
 import os
 import signal
 import socket
 import time
+import threading
 from typing import Any
 
 from api.cloud import CloudStore
@@ -106,10 +108,48 @@ def run_once(store: CloudStore, worker_id: str) -> bool:
     return True
 
 
+def run_worker_loop(store: CloudStore, worker_id: str, stop_event: threading.Event, interval: int = 5) -> None:
+    interval = max(2, min(60, int(interval)))
+    _LOG.info("Astra cloud intake worker started")
+    while not stop_event.is_set():
+        try:
+            store.recover_expired_jobs()
+            processed = run_once(store, worker_id)
+        except Exception as exc:
+            _LOG.error("Cloud worker cycle failed; error_type=%s", type(exc).__name__)
+            processed = False
+        if not processed:
+            stop_event.wait(interval)
+
+
+_BACKGROUND_LOCK = threading.Lock()
+_BACKGROUND_THREAD: threading.Thread | None = None
+_BACKGROUND_STOP: threading.Event | None = None
+
+
+def start_embedded_worker(store: CloudStore) -> bool:
+    """Start one bounded intake worker inside the web process; never starts model inference."""
+    global _BACKGROUND_THREAD, _BACKGROUND_STOP
+    with _BACKGROUND_LOCK:
+        if _BACKGROUND_THREAD is not None and _BACKGROUND_THREAD.is_alive():
+            return False
+        interval = max(2, min(60, int(os.environ.get("ASTRA_WORKER_POLL_SECONDS", "5"))))
+        worker_id = os.environ.get("ASTRA_WORKER_ID") or f"{socket.gethostname()}-{os.getpid()}-web"
+        stop_event = threading.Event()
+        thread = threading.Thread(
+            target=run_worker_loop,
+            args=(store, worker_id[:120], stop_event, interval),
+            name="astra-cloud-intake-worker",
+            daemon=True,
+        )
+        _BACKGROUND_STOP = stop_event
+        _BACKGROUND_THREAD = thread
+        atexit.register(stop_event.set)
+        thread.start()
+        return True
+
+
 def main() -> None:
-    global _STOP
-    signal.signal(signal.SIGTERM, _stop)
-    signal.signal(signal.SIGINT, _stop)
     url = os.environ.get("DATABASE_URL", "")
     if not url:
         raise SystemExit("DATABASE_URL is required")
@@ -117,15 +157,10 @@ def main() -> None:
     worker_id = os.environ.get("ASTRA_WORKER_ID") or f"{socket.gethostname()}-{os.getpid()}"
     store = CloudStore(url)
     store.initialize()
-    _LOG.info("Astra cloud intake worker started")
-    while not _STOP:
-        try:
-            store.recover_expired_jobs()
-            if not run_once(store, worker_id):
-                time.sleep(interval)
-        except Exception as exc:
-            _LOG.error("Cloud worker cycle failed; error_type=%s", type(exc).__name__)
-            time.sleep(interval)
+    stop_event = threading.Event()
+    signal.signal(signal.SIGTERM, lambda *_: stop_event.set())
+    signal.signal(signal.SIGINT, lambda *_: stop_event.set())
+    run_worker_loop(store, worker_id[:120], stop_event, interval)
 
 
 if __name__ == "__main__":
