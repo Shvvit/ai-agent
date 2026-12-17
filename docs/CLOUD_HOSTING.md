@@ -22,7 +22,7 @@ Blueprint `render.yaml` deklaruje jeden darmowy Render Web Service. Serwis obsł
 
 ### Worker w darmowym serwisie
 
-Darmowy wariant używa worker-a uruchamianego na żądanie, bez osobnego procesu i bez ciągłego odpytywania bazy. Po utworzeniu zamówienia API natychmiast próbuje przetworzyć zadanie tego zamówienia; przy kolejnych uwierzytelnionych żądaniach panelu może przetworzyć jedno oczekujące zadanie z kolejki. Dzięki temu baza Neon może skalować compute do zera, gdy nikt nie korzysta z aplikacji.
+Darmowy wariant używa worker-a uruchamianego na żądanie, bez osobnego procesu i bez ciągłego odpytywania bazy. Po utworzeniu zamówienia API natychmiast próbuje przetworzyć zadanie tego zamówienia; gdy klient lub administrator otwiera listę zamówień, API może przetworzyć jedno oczekujące zadanie z kolejki. Dzięki temu baza Neon może skalować compute do zera, gdy nikt nie korzysta z aplikacji.
 
 Worker przetwarza wyłącznie zadania `order_intake_review`: waliduje brief i oznacza zamówienie jako przejrzane. Nie wywołuje modelu, nie generuje jeszcze strony/aplikacji, nie uruchamia kodu klienta, nie kontaktuje się z klientem i nie pobiera płatności. Błędy są zapisywane z backoffem; na darmowym hostingu ponowienie następuje przy kolejnym żądaniu użytkownika. Osobny proces `astra-cloud-worker` pozostaje dostępny dla hostingu z ciągłym workerem, gdy będzie na to budżet.
 
