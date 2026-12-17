@@ -12,7 +12,6 @@ from typing import Any
 
 from api.cloud import CloudStore
 
-_STOP = False
 _LOG = logging.getLogger("astra.cloud_worker")
 _ALLOWED_DETAILS = {
     "website": {"landing", "business", "portfolio", "store"},
@@ -21,11 +20,6 @@ _ALLOWED_DETAILS = {
 }
 _ALLOWED_STYLES = {"modern", "elegant", "bold", "friendly"}
 _ALLOWED_COMPLEXITIES = {"simple", "standard", "advanced"}
-
-
-def _stop(*_args: object) -> None:
-    global _STOP
-    _STOP = True
 
 
 def review_order(payload: dict[str, Any]) -> dict[str, Any]:
@@ -124,12 +118,11 @@ def run_worker_loop(store: CloudStore, worker_id: str, stop_event: threading.Eve
 
 _BACKGROUND_LOCK = threading.Lock()
 _BACKGROUND_THREAD: threading.Thread | None = None
-_BACKGROUND_STOP: threading.Event | None = None
 
 
 def start_embedded_worker(store: CloudStore) -> bool:
     """Start one bounded intake worker inside the web process; never starts model inference."""
-    global _BACKGROUND_THREAD, _BACKGROUND_STOP
+    global _BACKGROUND_THREAD
     with _BACKGROUND_LOCK:
         if _BACKGROUND_THREAD is not None and _BACKGROUND_THREAD.is_alive():
             return False
@@ -142,7 +135,6 @@ def start_embedded_worker(store: CloudStore) -> bool:
             name="astra-cloud-intake-worker",
             daemon=True,
         )
-        _BACKGROUND_STOP = stop_event
         _BACKGROUND_THREAD = thread
         atexit.register(stop_event.set)
         thread.start()
