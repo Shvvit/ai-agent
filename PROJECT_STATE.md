@@ -463,3 +463,7 @@ This section supersedes earlier Stage 4 snapshots above where they conflict.
 
 ### Mobile menu button alignment — 2026-12-18
 - Shifted the complete mobile menu button 8px left consistently across all six public pages and their six cloud counterparts. Only visual positioning changed; menu functionality and desktop layout remain unchanged.
+
+
+### Mobile menu button flush-left alignment — 2026-12-18
+- Positioned the complete mobile menu button at the far-left edge of the viewport/header on all public and cloud pages. Desktop navigation and menu behavior remain unchanged.
