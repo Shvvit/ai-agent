@@ -28,11 +28,11 @@ on:
 permissions:
   contents: read
 
-# A newer commit supersedes an older installer build. This prevents a stale
-# run from occupying the packaging slot after a fix has already been pushed.
+# Keep one active installer verification/build and do not interrupt it on a new push.
+# The newest pending run will build the current branch head after the active run finishes.
 concurrency:
   group: astra-windows-installer-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   verify:
