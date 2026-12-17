@@ -337,3 +337,10 @@
 - Corrected the project brief heading and translated the remaining cloud form placeholder.
 - Added a regression test that rejects known Polish UI strings and requires English document language on all twelve pages.
 - Source-level localization audit passed for all twelve HTML pages; full CI and live-site verification are pending.
+
+
+## 2026-12-18 — English localization verified and deployed
+- GitHub Actions passed on Ubuntu, Windows and macOS across Python 3.12/3.13; PostgreSQL cloud integration passed. Test counts and workflow IDs are recorded in `PROJECT_STATE.md`.
+- Render deployment `dep-dci7bl1ksfps73frv7vg` is live for website commit `8e48135aee35dd4214ac4d26ba191a55898e35bd`.
+- All twelve HTML pages were source-audited for English language metadata and remaining Polish UI strings.
+- No prospect emails were sent. Lead research is not customer acquisition; electronic marketing requires prior consent. The current public brief remains local-only and the cloud inquiry backend remains undeployed.
