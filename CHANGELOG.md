@@ -273,3 +273,5 @@
 - Added regression tests for navigation anchors, mobile layout/accessibility markers, demo disclosures, local brief generation and cloud routes.
 - Existing Render Static Site continues to publish `web/index.html`; a push to the connected branch may auto-publish the updated static site. The cloud API/Web Service remains undeployed.
 - CI and live browser verification are pending; this update does not complete Stage 4 or enable customer intake/payment.
+
+- Follow-up regression fixes: updated the existing public-site audit to validate the local-only brief form (instead of the obsolete no-form expectation), and fixed the cloud-page brand link to target a real section. Full CI rerun pending.
