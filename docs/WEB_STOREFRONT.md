@@ -39,3 +39,7 @@ Testy `tests/test_web_storefront.py` sprawdzają obecność zasobów, usług, st
 
 ## Stage 4 cloud integration note
 The cloud configurator requires a customer account and submits to the authenticated cloud order API. The browser redirects unauthenticated customers to `/panel/` and returns them to the configurator after login. The reference image is only a local browser preview and is not uploaded; cloud file storage is not implemented. The previous local order API remains for local desktop development only.
+
+
+## Public and cloud landing pages
+`web/index.html` remains compatible with the currently hosted static site and does not link to routes that require a backend. The cloud WSGI service serves `web/cloud-index.html` at its root, where the customer panel and order configurator are available on the same origin. Do not point the existing Static Site at backend routes until the new Web Service has been deployed and an explicit cutover is approved.

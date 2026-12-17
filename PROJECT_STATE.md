@@ -303,8 +303,26 @@ Code head verified: `e0b2cb0a3f7efeadc17a2e8221962be8c132c778` on `work/pc-first
 - Added a separate PostgreSQL-only cloud backend (`api/cloud.py`) with tenant/customer records, password hashing (PBKDF2-HMAC-SHA256), hashed opaque sessions, HttpOnly/Secure cookies, CSRF validation, exact-origin CORS, bounded JSON requests, login/registration throttling, order intake, customer-scoped order lists and admin status updates.
 - Added a cloud WSGI application and Render Web Service blueprint. It serves the public marketing page, order configurator, and a customer/admin panel from one origin. The local `api.server` loopback-only restriction remains unchanged.
 - Connected the existing storefront submit endpoint to the cloud order route, added session-aware redirect to login, and changed reference-image behavior: images remain a local browser preview and are not uploaded to cloud.
-- Added an HTTPS-only desktop cloud API client module; desktop UI integration is not yet complete.
+- Added an HTTPS-only desktop cloud API client and a desktop Astra Cloud tab with login, order listing and logout. Passwords are not persisted; the session remains in memory. Remote agent execution is not implemented.
 - Added cloud backend unit/security tests, static route tests, Node syntax checking for panel JS, cloud docs and optional cloud dependencies.
 - Hosting boundary: Render Free web services sleep after 15 minutes and have ephemeral local filesystems. Render Free Postgres expires after 30 days and has no backups; free background workers are unavailable. The blueprint therefore creates no database and no worker. `DATABASE_URL` must be manually configured to a durable PostgreSQL provider. No paid resources were created.
 - No production deployment, database, admin secrets, email provider, payments, model API, or customer data were configured or activated.
 - Stage 4 is NOT complete. Remaining acceptance includes full desktop UI cloud integration, durable DB provider and backup/restore plan, cloud upload storage, privacy/retention/legal content, production security tests, live hosting setup, browser tests, end-to-end account/order/admin workflow, and complete cross-platform CI.
+
+
+## Stage 4 — implementation verification (2026-12-17)
+- Latest code commit: `2af3f40f52015122e89d5455b26de6e390f3f7f9` on `work/pc-first-no-model`. Master remains untouched.
+- The existing Render Static Site remains compatible: it serves `web/index.html`; the new cloud Web Service uses `web/cloud-index.html` so backend-only routes are not exposed as broken links on the old service.
+- Desktop app now includes Astra Cloud login and order-list sync. Credentials are not stored; HTTP session exists in memory only.
+- Public account registration is disabled by default and requires explicit privacy consent; the cloud service fails closed without PostgreSQL, HTTPS origin, and administrator secrets. Remote PostgreSQL connections require TLS.
+- Final CI on code commit `2af3f40f52015122e89d5455b26de6e390f3f7f9` passed:
+  - Ubuntu Python 3.12: 446 passed, 2 skipped.
+  - Ubuntu Python 3.13: 446 passed, 2 skipped.
+  - Windows Python 3.12: 442 passed, 6 skipped.
+  - Windows Python 3.13: 442 passed, 6 skipped.
+  - macOS Python 3.12: 444 passed, 4 skipped.
+  - macOS Python 3.13: 444 passed, 4 skipped.
+  - PostgreSQL integration: 2 passed.
+  - Build/package smoke tests and dependency audits passed; Windows installer verify/build/smoke passed.
+- CI does not validate live Render deployment, real external DB failover/backups, browser end-to-end flows, or production privacy/legal readiness.
+- Stage 4 remains INCOMPLETE: no Render Web Service was deployed, no external database or secrets configured, no production domain cutover approved, and no paid worker or model API enabled. Agent inference/task execution remains on the PC and is not hosted 24/7.

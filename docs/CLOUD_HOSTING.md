@@ -1,7 +1,7 @@
 # Astra Cloud — hosting i wdrożenie
 
 ## Architektura
-- `api/cloud_server.py` serwuje na jednym originie stronę `web/`, konfigurator `apps/web/`, panel `/panel/` i chmurowe API.
+- `api/cloud_server.py` serwuje na jednym originie stronę `web/cloud-index.html`, konfigurator `apps/web/`, panel `/panel/` i chmurowe API. Istniejący Render Static Site nadal publikuje `web/index.html` bez linków do tras backendu.
 - `api/cloud.py` zapewnia PostgreSQL-only storage, rejestrację, logowanie, sesje, CSRF, tenant isolation i zamówienia.
 - `api/server.py` pozostaje lokalnym serwerem developerskim/desktopowym i nadal blokuje publiczne bindy.
 - `api/cloud_client.py` udostępnia klienta HTTPS dla aplikacji PC.
@@ -23,7 +23,7 @@ Deploy nie został wykonany, nie skonfigurowano sekretów ani trwałej bazy.
 
 ## Ograniczenia przed uruchomieniem
 - Obecny formularz wymaga zalogowania w `/panel/` i adresu e-mail zgodnego z kontem. Po zalogowaniu wraca do konfiguratora.
-- Nie ma jeszcze pełnego połączenia desktop UI z chmurą (jest bezpieczny klient API), prywatnego object storage, wiadomości, maili, płatności, resetowania haseł ani weryfikacji e-mail.
+- Aplikacja desktopowa ma zakładkę Astra Cloud: logowanie, pobieranie listy zamówień i wylogowanie; hasło nie jest zapisywane, sesja istnieje tylko w pamięci. Desktop nie wykonuje zadań agenta w chmurze, prywatnego object storage, wiadomości, maili, płatności, resetowania haseł ani weryfikacji e-mail.
 - Brak polityki prywatności/retencji, danych firmy, procedury usuwania danych, backupów i monitoringu produkcyjnego.
 - Agent cloud jest na tym etapie control-plane; bez osobno aktywowanego modelu nie generuje produktów i nie realizuje zleceń autonomicznie.
 - Darmowy hosting jest demonstracyjny, nie gwarantuje 24/7 ani trwałości danych. Produkcyjny hosting wymaga świadomej decyzji o kosztach i dostawcy bazy.
@@ -31,3 +31,16 @@ Deploy nie został wykonany, nie skonfigurowano sekretów ani trwałej bazy.
 
 ## Existing Static Site compatibility
 The existing Render Static Site continues to publish `web/index.html` and is kept free of links to backend-only routes. The new cloud Web Service serves `web/cloud-index.html` at its root, plus `/panel/`, `/zamowienie/` and the API. This prevents a push from breaking the currently hosted static site before the new Web Service is deployed and explicitly selected for cutover.
+
+
+## Potwierdzone testy implementacji
+Commit kodu: `2af3f40f52015122e89d5455b26de6e390f3f7f9`.
+- Ubuntu Python 3.12: 446 passed, 2 skipped.
+- Ubuntu Python 3.13: 446 passed, 2 skipped.
+- Windows Python 3.12: 442 passed, 6 skipped.
+- Windows Python 3.13: 442 passed, 6 skipped.
+- macOS Python 3.12: 444 passed, 4 skipped.
+- macOS Python 3.13: 444 passed, 4 skipped.
+- PostgreSQL integration: 2 passed (tenant isolation, admin status, sessions).
+- Package build/smoke test and dependency audit: success on all four Ubuntu/Windows matrix jobs.
+- Windows installer verify/build/smoke test: success; artifact is available from Actions run 49994962089.

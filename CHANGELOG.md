@@ -216,3 +216,11 @@
 - Added HTTPS desktop API client, Render web-service blueprint, cloud deployment docs and cloud-specific regression tests.
 - Cloud worker is only a placeholder and is not included in the free Render blueprint. No production deploy, database, paid service, API spend, payments or external customer communication was performed.
 - Full desktop integration, durable database configuration, privacy/legal readiness and final test/production acceptance remain open.
+
+
+## 2026-12-17 — Stage 4 implementation verification
+- Added desktop Astra Cloud tab for account login and order-list synchronization; credentials are not persisted.
+- Preserved existing Static Site compatibility by serving a separate `web/cloud-index.html` from the new cloud WSGI service.
+- Hardened cloud startup to require an external PostgreSQL URL with TLS, an exact HTTPS origin, and admin credentials; public registration remains disabled by default until privacy readiness.
+- CI passed on Ubuntu, Windows and macOS across Python 3.12/3.13, including PostgreSQL integration (2 passed), package smoke tests, dependency audits and Windows installer build/smoke test.
+- Stage 4 remains open pending database provisioning/backup, privacy/legal readiness, deployment authorization and live acceptance.
