@@ -244,3 +244,10 @@
 - Added worker unit and PostgreSQL integration tests.
 - Fixed registration consent submission and documented current worker scope and hosting constraints.
 - CI verification and production deployment are pending.
+
+## 2026-12-17 — Stage 4 operational hardening
+
+- Hardened administrator bootstrap, session cleanup, same-site cookies and origin validation.
+- Added a database-aware readiness probe and surfaced the completed intake-review brief in the authenticated customer/admin panel.
+- Added private PostgreSQL backup and explicitly confirmed restore scripts, static regression tests and CI shell-syntax validation.
+- Live Render/Neon provisioning, real backup/restore rehearsal, legal/contact details and production acceptance remain pending owner-side setup.
