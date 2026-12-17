@@ -45,6 +45,8 @@ jobs:
         run: |
           bash -n scripts/install.sh
           bash -n scripts/uninstall.sh
+          bash -n scripts/cloud-backup.sh
+          bash -n scripts/cloud-restore.sh
       - name: Validate PowerShell installer syntax
         if: runner.os == 'Windows'
         shell: pwsh
