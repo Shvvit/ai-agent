@@ -221,6 +221,8 @@ def test_cloud_worker_process_pending_job_claims_only_requested_order():
     from api.cloud_worker import process_pending_job
 
     class FakeStore:
+        def recover_expired_jobs(self):
+            return 0
         def claim_job(self, worker_id, order_id=None):
             assert worker_id == "request-worker"
             assert order_id == "order-1"
@@ -258,6 +260,8 @@ def test_cloud_order_submission_is_rate_limited_per_customer():
         def create_order(self, user, payload, estimate):
             self.created += 1
             return "00000000-0000-4000-8000-000000000001"
+        def recover_expired_jobs(self):
+            return 0
         def claim_job(self, worker_id, order_id=None):
             return None
 
