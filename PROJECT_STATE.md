@@ -332,7 +332,7 @@ Code head verified: `e0b2cb0a3f7efeadc17a2e8221962be8c132c778` on `work/pc-first
 - Added PostgreSQL `cloud_jobs` queue. A new customer order and its intake job are inserted in one database transaction.
 - Added exclusive job claims using `FOR UPDATE SKIP LOCKED`, bounded leases, expired-lease recovery, five-attempt retry handling with backoff, worker ownership checks and bounded JSON results.
 - Implemented `api.cloud_worker` as a deterministic, allowlisted order-intake review worker. It produces a structured scope brief and advances a successfully reviewed order to `reviewed`; it does not execute customer code, call a model, send messages, publish, or accept payments.
-- Added unit tests for worker payload validation and processing contract, plus PostgreSQL integration tests for enqueue/complete and exclusive claims.
+- Added unit tests for worker payload validation, all service categories (including the `current_tools` automation field) and processing contract, plus PostgreSQL integration tests for enqueue/complete and exclusive claims.
 - Fixed customer registration frontend to submit the explicit consent checkbox value expected by the API. Public registration remains disabled by default.
 - Updated `docs/CLOUD_HOSTING.md` with worker behavior, command and hosting constraints.
 - Not yet verified by a completed CI run. The repository is edited through GitHub APIs and is not available as an executable local checkout in this session; no local pytest, PostgreSQL service, browser E2E or resource benchmark has been run.
