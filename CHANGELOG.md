@@ -1,3 +1,8 @@
+## 2026-12-18 — Public project inquiry email handoff
+- Added required client name and reply-to email fields to the public and cloud project brief pages.
+- Added a prepared inquiry email addressed to `platonkindrat@gmail.com`; visitors review the message and send it themselves through their own email app. No automatic email sending, server upload, or order creation occurs.
+- Preserved the local brief download and added regression tests for field labels, validation, recipient, mailto behavior, English copy, and the no-auto-send privacy boundary.
+
 # Changelog
 
 ## Unreleased — Astra multi-page marketing site (2026-12-18)
