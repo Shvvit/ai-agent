@@ -251,3 +251,9 @@
 - Added a database-aware readiness probe and surfaced the completed intake-review brief in the authenticated customer/admin panel.
 - Added private PostgreSQL backup and explicitly confirmed restore scripts, static regression tests and CI shell-syntax validation.
 - Live Render/Neon provisioning, real backup/restore rehearsal, legal/contact details and production acceptance remain pending owner-side setup.
+
+
+### CI verification completed
+
+- Final hardening matrix passed: Ubuntu 473 passed/6 skipped per Python 3.12 and 3.13; Windows 469 passed/10 skipped per Python 3.12 and 3.13; macOS 471 passed/8 skipped per Python 3.12 and 3.13; PostgreSQL integration 6 passed.
+- Windows installer build, launch smoke test and uninstall/data-preservation check passed. Live hosting and operator acceptance remain outstanding.
