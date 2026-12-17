@@ -54,6 +54,9 @@ def create_app():
     store.bootstrap_admin(email,password)
     registration_enabled=os.environ.get("ASTRA_PUBLIC_REGISTRATION_ENABLED","false").lower()=="true"
     api=CloudApp(store,allowed_origin=origin,secure_cookie=True,registration_enabled=registration_enabled)
+    if os.environ.get("ASTRA_EMBEDDED_WORKER_ENABLED","false").lower()=="true":
+        from api.cloud_worker import start_embedded_worker
+        start_embedded_worker(store)
     return CloudSite(api)
 
 def main():
