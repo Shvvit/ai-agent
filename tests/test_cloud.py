@@ -83,6 +83,9 @@ def test_cloud_server_requires_admin_and_https_origin(monkeypatch):
     monkeypatch.setenv("ASTRA_ALLOWED_ORIGIN","http://astra.example")
     with pytest.raises(CloudConfigError):
         create_app()
+    monkeypatch.setenv("ASTRA_ALLOWED_ORIGIN","https://user@astra.example")
+    with pytest.raises(CloudConfigError):
+        create_app()
 
 
 def test_cloud_worker_builds_bounded_deterministic_review_brief():
