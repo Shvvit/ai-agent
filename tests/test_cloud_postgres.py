@@ -83,3 +83,18 @@ def test_postgres_cloud_job_claim_is_exclusive(store):
     second = store.claim_job("worker-b", lease_seconds=60, order_id=order_id)
     assert first is not None
     assert second is None
+
+
+def test_postgres_expired_worker_cannot_complete_job(store):
+    customer = _customer(store)
+    payload = {
+        "name": "Expired Lease", "service": "website", "detail": "landing",
+        "style": "modern", "description": "", "requirements": {"pages": "1", "features": "contact"},
+        "complexity": "simple",
+    }
+    order_id = store.create_order(customer, payload, (10000, 20000))
+    job = store.claim_job("expired-worker", lease_seconds=30, order_id=order_id)
+    assert job is not None
+    with store.connect() as db:
+        db.execute("UPDATE cloud_jobs SET lease_until=now()-interval '1 second' WHERE id=%s", (job["id"],))
+    assert store.complete_job(job["id"], "expired-worker", {"kind": "late"}) is False
