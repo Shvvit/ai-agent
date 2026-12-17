@@ -62,7 +62,7 @@ def test_public_home_is_a_lightweight_entry_page():
     parser = SiteAuditParser()
     parser.feed(html)
     parser.close()
-    assert parser.lang == "pl"
+    assert parser.lang == "en"
     assert parser.title_text.strip()
     assert '<meta charset="utf-8">' in html.lower()
     assert 'name="viewport"' in html.lower()
@@ -80,9 +80,9 @@ def test_public_home_is_a_lightweight_entry_page():
 def test_brief_page_keeps_local_download_and_privacy_boundaries():
     html = BRIEF.read_text(encoding="utf-8")
     assert 'id="brief-form"' in html
-    assert "Pobierz brief" in html
-    assert "nie wysyła danych na serwer" in html
-    assert "nie jest wiążącą wyceną" in html
+    assert "Download brief" in html
+    assert "does not send data to a server" in html
+    assert "not a binding quote" in html
     assert "new FormData(form)" in html
     assert "URL.createObjectURL(blob)" in html
     assert "fetch(" not in html
