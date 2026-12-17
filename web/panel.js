@@ -1,12 +1,226 @@
 (() => {
-"use strict";
-const $=id=>document.getElementById(id);
-let csrf=sessionStorage.getItem("astra_csrf")||"";
-const headers=()=>({"Content-Type":"application/json","X-CSRF-Token":csrf});
-async function api(path,options={}){const r=await fetch(path,{credentials:"same-origin",...options});let data={};try{data=await r.json()}catch{}if(!r.ok)throw new Error(data.error||"Błąd połączenia z serwerem.");return data}
-function showAccount(user){$("auth").classList.add("hidden");$("account").classList.remove("hidden");$("identity").textContent=user.email+" · "+user.role;$("role-note").textContent=user.role==="admin"?"Widok administratora — możesz przeglądać zgłoszenia i aktualizować ich status.":"Tutaj zobaczysz swoje zapytania i ich status.";loadOrders(user.role)}
-async function loadOrders(role){try{const data=await api("/api/cloud/orders");const host=$("orders");host.replaceChildren();if(!data.orders.length){host.textContent="Nie masz jeszcze żadnych zapytań.";return}for(const order of data.orders){const item=document.createElement("article");item.className="order";const heading=document.createElement("h3");heading.textContent=order.name+" · "+order.service;const meta=document.createElement("p");meta.className="muted";meta.textContent="Nr "+order.id+" · "+new Date(order.created_at).toLocaleString("pl-PL");const status=document.createElement("span");status.className="pill";status.textContent=order.status;item.append(heading,meta,status);if(role==="admin"){const select=document.createElement("select");for(const value of ["new","reviewed","proposal","won","lost"]){const option=document.createElement("option");option.value=value;option.textContent=value;option.selected=value===order.status;select.append(option)}select.addEventListener("change",async()=>{try{await api("/api/cloud/orders/"+encodeURIComponent(order.id)+"/status",{method:"PATCH",headers:headers(),body:JSON.stringify({status:select.value})});status.textContent=select.value}catch(e){$("orders-error").textContent=e.message;select.value=order.status}});item.append(select)}host.append(item)}}catch(e){$("orders-error").textContent=e.message}}
-$("login").addEventListener("submit",async e=>{e.preventDefault();$("auth-error").textContent="";try{const data=await api("/api/cloud/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:$("login-email").value,password:$("login-password").value})});csrf=data.csrf;sessionStorage.setItem("astra_csrf",csrf);showAccount(data.user);const back=sessionStorage.getItem("astra_return_to");if(back){sessionStorage.removeItem("astra_return_to");window.location.href=back}}catch(err){$("auth-error").textContent=err.message}});
-$("register").addEventListener("submit",async e=>{e.preventDefault();$("auth-error").textContent="";try{await api("/api/cloud/register",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:$("register-name").value,email:$("register-email").value,password:$("register-password").value,consent:$("register-consent").checked})});$("login-email").value=$("register-email").value;$("login-password").value=$("register-password").value;$("login").requestSubmit()}catch(err){$("auth-error").textContent=err.message}});
-$("logout").addEventListener("click",async()=>{try{await api("/api/cloud/logout",{method:"POST",headers:headers(),body:"{}"})}finally{csrf="";sessionStorage.removeItem("astra_csrf");$("account").classList.add("hidden");$("auth").classList.remove("hidden")}});
+  "use strict";
+
+  const $ = id => document.getElementById(id);
+  let csrf = sessionStorage.getItem("astra_csrf") || "";
+
+  const statusLabels = {
+    new: "Nowe",
+    reviewed: "Wstępnie przejrzane",
+    proposal: "Oferta przygotowana",
+    won: "Przyjęte",
+    lost: "Zamknięte"
+  };
+
+  const headers = () => ({
+    "Content-Type": "application/json",
+    "X-CSRF-Token": csrf
+  });
+
+  async function api(path, options = {}) {
+    const response = await fetch(path, {
+      credentials: "same-origin",
+      ...options
+    });
+    let data = {};
+    try {
+      data = await response.json();
+    } catch {
+      // Keep the generic error below for non-JSON responses.
+    }
+    if (!response.ok) {
+      throw new Error(data.error || "Błąd połączenia z serwerem.");
+    }
+    return data;
+  }
+
+  function addDetail(list, label, value) {
+    if (value === null || value === undefined || value === "") return;
+    const row = document.createElement("div");
+    const term = document.createElement("dt");
+    const description = document.createElement("dd");
+    term.textContent = label;
+    description.textContent = String(value);
+    row.append(term, description);
+    list.append(row);
+  }
+
+  function formatMoney(minor) {
+    if (!Number.isSafeInteger(minor) || minor < 0) return "—";
+    return new Intl.NumberFormat("pl-PL", {
+      style: "currency",
+      currency: "PLN"
+    }).format(minor / 100);
+  }
+
+  function buildOrderDetails(order, role) {
+    const details = document.createElement("details");
+    const summary = document.createElement("summary");
+    const list = document.createElement("dl");
+    summary.textContent = "Szczegóły zamówienia";
+    addDetail(list, "Usługa", order.service);
+    addDetail(list, "Rodzaj", order.detail);
+    addDetail(list, "Styl", order.style);
+    addDetail(list, "Złożoność", order.complexity);
+    addDetail(list, "Opis", order.description);
+    if (role === "admin") addDetail(list, "E-mail klienta", order.email);
+
+    if (order.requirements && typeof order.requirements === "object" && !Array.isArray(order.requirements)) {
+      for (const [key, value] of Object.entries(order.requirements)) {
+        addDetail(list, "Wymagania — " + key, value);
+      }
+    }
+
+    if (Number.isSafeInteger(order.estimate_min_minor) && Number.isSafeInteger(order.estimate_max_minor)) {
+      addDetail(list, "Orientacyjny przedział", formatMoney(order.estimate_min_minor) + " – " + formatMoney(order.estimate_max_minor));
+    }
+
+    details.append(summary, list);
+    return details;
+  }
+
+  function showAccount(user) {
+    $("auth").classList.add("hidden");
+    $("account").classList.remove("hidden");
+    $("identity").textContent = user.email + " · " + user.role;
+    $("role-note").textContent = user.role === "admin"
+      ? "Widok administratora — możesz przeglądać zgłoszenia i aktualizować ich status."
+      : "Tutaj zobaczysz swoje zapytania i status realizacji.";
+    loadOrders(user.role);
+  }
+
+  async function loadOrders(role) {
+    const host = $("orders");
+    const error = $("orders-error");
+    error.textContent = "";
+    host.replaceChildren();
+
+    try {
+      const data = await api("/api/cloud/orders");
+      if (!Array.isArray(data.orders) || data.orders.length === 0) {
+        host.textContent = "Nie masz jeszcze żadnych zapytań.";
+        return;
+      }
+
+      for (const order of data.orders) {
+        const item = document.createElement("article");
+        item.className = "order";
+
+        const heading = document.createElement("h3");
+        heading.textContent = String(order.name || "Zamówienie") + " · " + String(order.service || "");
+        const meta = document.createElement("p");
+        meta.className = "muted";
+        meta.textContent = "Nr " + String(order.id) + " · " + new Date(order.created_at).toLocaleString("pl-PL");
+        const status = document.createElement("span");
+        status.className = "pill";
+        status.textContent = statusLabels[order.status] || String(order.status || "Nieznany");
+
+        item.append(heading, meta, status, buildOrderDetails(order, role));
+
+        if (role === "admin") {
+          const select = document.createElement("select");
+          for (const value of ["new", "reviewed", "proposal", "won", "lost"]) {
+            const option = document.createElement("option");
+            option.value = value;
+            option.textContent = statusLabels[value];
+            option.selected = value === order.status;
+            select.append(option);
+          }
+          select.addEventListener("change", async () => {
+            try {
+              await api("/api/cloud/orders/" + encodeURIComponent(order.id) + "/status", {
+                method: "PATCH",
+                headers: headers(),
+                body: JSON.stringify({ status: select.value })
+              });
+              order.status = select.value;
+              status.textContent = statusLabels[select.value];
+            } catch (failure) {
+              error.textContent = failure instanceof Error ? failure.message : "Nie udało się zmienić statusu.";
+              select.value = order.status;
+            }
+          });
+          item.append(select);
+        }
+        host.append(item);
+      }
+    } catch (failure) {
+      error.textContent = failure instanceof Error ? failure.message : "Nie udało się pobrać zamówień.";
+    }
+  }
+
+  $("login").addEventListener("submit", async event => {
+    event.preventDefault();
+    $("auth-error").textContent = "";
+    try {
+      const data = await api("/api/cloud/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: $("login-email").value,
+          password: $("login-password").value
+        })
+      });
+      csrf = data.csrf;
+      sessionStorage.setItem("astra_csrf", csrf);
+      showAccount(data.user);
+      const back = sessionStorage.getItem("astra_return_to");
+      if (back) {
+        sessionStorage.removeItem("astra_return_to");
+        window.location.href = back;
+      }
+    } catch (failure) {
+      $("auth-error").textContent = failure instanceof Error ? failure.message : "Nie udało się zalogować.";
+    }
+  });
+
+  $("register").addEventListener("submit", async event => {
+    event.preventDefault();
+    $("auth-error").textContent = "";
+    try {
+      await api("/api/cloud/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: $("register-name").value,
+          email: $("register-email").value,
+          password: $("register-password").value,
+          consent: $("register-consent").checked
+        })
+      });
+      $("login-email").value = $("register-email").value;
+      $("login-password").value = $("register-password").value;
+      $("login").requestSubmit();
+    } catch (failure) {
+      $("auth-error").textContent = failure instanceof Error ? failure.message : "Nie udało się utworzyć konta.";
+    }
+  });
+
+  $("logout").addEventListener("click", async () => {
+    try {
+      await api("/api/cloud/logout", {
+        method: "POST",
+        headers: headers(),
+        body: "{}"
+      });
+    } finally {
+      csrf = "";
+      sessionStorage.removeItem("astra_csrf");
+      $("account").classList.add("hidden");
+      $("auth").classList.remove("hidden");
+    }
+  });
+
+  async function restoreSession() {
+    if (!csrf) return;
+    try {
+      const data = await api("/api/cloud/me");
+      showAccount(data.user);
+    } catch {
+      csrf = "";
+      sessionStorage.removeItem("astra_csrf");
+    }
+  }
+
+  restoreSession();
 })();
