@@ -16,7 +16,7 @@
     body:before{content:"";position:absolute;inset:0 0 auto;height:780px;pointer-events:none;background:radial-gradient(ellipse at 75% 0,rgba(74,105,181,.24),transparent 55%),radial-gradient(ellipse at 10% 18%,rgba(55,143,119,.12),transparent 40%);z-index:-1}
     a{color:inherit}button,input,select,textarea{font:inherit}a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--mint);outline-offset:3px}
     .wrap{width:min(var(--max),calc(100% - 48px));margin-inline:auto}.topbar{position:sticky;top:0;z-index:20;background:rgba(9,13,24,.82);backdrop-filter:blur(18px);border-bottom:1px solid rgba(255,255,255,.07)}
-    .nav{height:76px;display:flex;align-items:center;justify-content:space-between;gap:24px}.brand{display:inline-flex;align-items:center;gap:11px;text-decoration:none;font-size:1.12rem;font-weight:850;letter-spacing:.13em}.brandmark{width:34px;height:34px;display:grid;place-items:center;border:1px solid #ffffff2b;border-radius:11px;color:var(--mint);font-size:1.05rem;letter-spacing:0;background:linear-gradient(145deg,#1d3440,#111a2b)}
+    .nav{height:76px;display:flex;align-items:center;justify-content:flex-start;gap:28px}.navcta{margin-left:auto}.brand{display:inline-flex;align-items:center;gap:11px;text-decoration:none;font-size:1.12rem;font-weight:850;letter-spacing:.13em}.brandmark{width:34px;height:34px;display:grid;place-items:center;border:1px solid #ffffff2b;border-radius:11px;color:var(--mint);font-size:1.05rem;letter-spacing:0;background:linear-gradient(145deg,#1d3440,#111a2b)}
     .navlinks{display:flex;align-items:center;gap:28px}.navlinks a{color:#c0cada;text-decoration:none;font-size:.9rem}.navlinks a:hover{color:white}.navcta,.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:48px;padding:0 19px;border:1px solid var(--line);border-radius:9px;text-decoration:none;font-weight:720;font-size:.92rem;transition:transform .18s,border-color .18s,background .18s}.navcta,.btn.primary{background:var(--mint);border-color:var(--mint);color:#091710}.btn.secondary{background:rgba(255,255,255,.035);color:var(--text)}.btn:hover,.navcta:hover{transform:translateY(-2px);border-color:var(--mint)}
     .hero{padding:105px 0 94px;display:grid;grid-template-columns:1.05fr .95fr;align-items:center;gap:52px;min-height:620px}.kicker{display:inline-flex;align-items:center;gap:10px;color:var(--mint);font-size:.76rem;letter-spacing:.17em;text-transform:uppercase;font-weight:800}.kicker:before{content:"";width:24px;height:1px;background:var(--mint)}
     h1{font-size:clamp(3.2rem,6.6vw,6.2rem);line-height:.99;letter-spacing:-.075em;margin:22px 0 25px;max-width:760px}h1 em{font-style:normal;color:var(--mint)}.hero-copy{max-width:610px;color:var(--muted);font-size:1.12rem}.hero-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:31px}.microproof{display:flex;gap:22px;flex-wrap:wrap;margin-top:37px;color:#c0cada;font-size:.82rem}.microproof span{display:flex;align-items:center;gap:8px}.microproof b{color:var(--mint);font-size:1rem}
@@ -107,19 +107,13 @@
 </head>
 <body>
   <a class="skip-link" href="#main-content">Przejdź do treści</a>
-  <header class="topbar"><div class="wrap nav">
-    <a class="brand" href="#uslugi" aria-label="Astra — przejdź do usług"><span class="brandmark">A</span> ASTRA<span style="color:var(--mint)">®</span></a>
-    <nav class="navlinks" aria-label="Nawigacja główna"><a href="#uslugi">Oferta</a><a href="#realizacje">Koncepcje</a><a href="#proces">Jak pracujemy</a><a href="#wycena">Wycena i brief</a><a href="#faq">FAQ</a><a href="/panel/">Panel klienta</a></nav>
-    <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-navigation" aria-label="Otwórz menu"><span></span><span></span><span></span></button>
-    <a class="navcta" href="/zamowienie/">Zamów projekt <span aria-hidden="true">↗</span></a>
-  </div><div class="mobile-panel" id="mobile-navigation" hidden><a href="#uslugi">Oferta</a><a href="#realizacje">Koncepcje</a><a href="#proces">Jak pracujemy</a><a href="#wycena">Wycena i brief</a><a href="#faq">FAQ</a><a href="/panel/">Panel klienta</a></div></header>
-  <main id="main-content">
-    <div class="wrap"><section class="hero">
+  <header class="topbar"><div class="wrap nav"><a class="brand" href="cloud-index.html" aria-label="Astra — strona główna"><span class="brandmark">A</span> ASTRA<span style="color:var(--mint)">®</span></a><nav class="navlinks" aria-label="Nawigacja główna"><a href="cloud-index.html" aria-current="page">Home</a><a href="cloud-oferta.html">Oferta</a><a href="cloud-realizacje.html">Realizacje</a><a href="cloud-proces.html">Jak pracujemy</a><a href="cloud-wycena.html">Wycena i brief</a><a href="cloud-faq.html">FAQ</a></nav><button class="menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-navigation" aria-label="Otwórz menu"><span></span><span></span><span></span></button><a class="navcta" href="/zamowienie/">Zamów projekt <span aria-hidden="true">↗</span></a></div><div class="mobile-panel" id="mobile-navigation" hidden><a href="cloud-index.html" aria-current="page">Home</a><a href="cloud-oferta.html">Oferta</a><a href="cloud-realizacje.html">Realizacje</a><a href="cloud-proces.html">Jak pracujemy</a><a href="cloud-wycena.html">Wycena i brief</a><a href="cloud-faq.html">FAQ</a><a href="/panel/">Panel klienta</a></div></header>
+  <main id="main-content"><div class="wrap"><section class="hero">
       <div>
         <div class="kicker">Digital studio · Web · Automation</div>
         <h1>Budujemy<br>cyfrową stronę<br><em>Twojego biznesu.</em></h1>
         <p class="hero-copy">Od eleganckiej strony, przez aplikację dopasowaną do procesu firmy, po automatyzacje, które oszczędzają czas. Łączymy przemyślany design z technologią, która ma konkretny cel.</p>
-        <div class="hero-actions"><a class="btn primary" href="/zamowienie/">Skonfiguruj projekt <span aria-hidden="true">↗</span></a><a class="btn secondary" href="#realizacje">Zobacz kierunek wizualny</a></div>
+        <div class="hero-actions"><a class="btn primary" href="/zamowienie/">Skonfiguruj projekt <span aria-hidden="true">↗</span></a><a class="btn secondary" href="cloud-realizacje.html">Zobacz kierunek wizualny</a></div>
         <div class="microproof"><span><b>✳</b> Projekt pod konkretny cel</span><span><b>⌁</b> Przejrzysty zakres</span><span><b>✓</b> Testy przed przekazaniem</span></div>
       </div>
       <div class="visual" aria-label="Demonstracyjny podgląd nowoczesnej strony internetowej">
@@ -128,70 +122,7 @@
           <div class="mockcards"><div class="mockcard"><i></i><span></span><div class="mockline short"></div></div><div class="mockcard"><i></i><span></span><div class="mockline short"></div></div></div>
         </div><div class="floating"><strong>Design + engineering</strong>Jedna spójna realizacja</div>
       </div>
-    </section></div>
-    <section id="uslugi"><div class="wrap">
-      <div class="sectionhead"><div class="kicker">Oferta</div><h2>Wybierz rozwiązanie, którego potrzebuje Twój biznes.</h2><p>Od pojedynczej strony po narzędzie usprawniające codzienną pracę. Każdy projekt zaczynamy od celu, zakresu i potrzeb użytkowników.</p></div>
-      <div class="services">
-        <article class="service"><div class="serviceicon" aria-hidden="true">▤</div><small>01 / WEB DESIGN</small><h3>Strony internetowe</h3><p>Strony firmowe, landing page i serwisy, które jasno pokazują ofertę i pomagają klientom wykonać kolejny krok.</p><ul><li>Struktura i treści</li><li>Responsywny projekt</li><li>Formularze i podstawy SEO</li></ul><a href="#wycena">Zamów stronę ↗</a></article>
-        <article class="service"><div class="serviceicon" aria-hidden="true">⌘</div><small>02 / WEB APPLICATIONS</small><h3>Aplikacje webowe</h3><p>Dedykowane narzędzia, które porządkują informacje i ułatwiają obsługę klientów lub zespołu.</p><ul><li>Panele i dashboardy</li><li>Rezerwacje i formularze</li><li>Role użytkowników i dane</li></ul><a href="#wycena">Opisz aplikację ↗</a></article>
-        <article class="service"><div class="serviceicon" aria-hidden="true">⤳</div><small>03 / AUTOMATION</small><h3>Inteligentne automatyzacje</h3><p>Połączenia narzędzi i powtarzalne procesy, które można wykonać szybciej i z mniejszą liczbą ręcznych kroków.</p><ul><li>Integracje usług</li><li>Automatyczne powiadomienia</li><li>Raporty i przepływy zadań</li></ul><a href="#wycena">Usprawnij proces ↗</a></article>
-      </div>
-    </div></section>
-    <section class="darkband" id="realizacje"><div class="wrap">
-      <div class="sectionhead"><div class="kicker">Kierunek kreatywny</div><h2>Każdy detal ma swoje zadanie.</h2><p>Poniżej pokazujemy przykładowe kierunki wizualne. To demonstracje koncepcji, nie projekty wykonane dla klientów.</p></div>
-      <div class="workgrid">
-        <article class="work"><div class="workvisual"><div class="browser"><div class="browserhead"><i></i><i></i><i></i></div><div class="browserbody"><div><strong>Prościej. Szybciej. Po Twojemu.</strong><span></span><span style="width:55%"></span><span style="width:38%;background:#9cf2d0"></span></div><div class="shape"></div></div></div></div><div class="workinfo"><small>DEMO CONCEPT / 01</small><h3>Strona marki usługowej</h3><p>Wyrazista prezentacja oferty, czytelna hierarchia i mocne wezwanie do działania.</p></div></article>
-        <article class="work"><div class="workvisual"><div class="browser"><div class="browserhead"><i></i><i></i><i></i></div><div class="browserbody"><div><strong>Wszystko pod kontrolą.</strong><span></span><span style="width:60%"></span><span style="width:42%;background:#c3a5ef"></span></div><div class="shape"></div></div></div></div><div class="workinfo"><small>DEMO CONCEPT / 02</small><h3>Panel i dashboard</h3><p>Uporządkowany interfejs do pracy z danymi, klientami i codziennymi zadaniami.</p></div></article>
-        <article class="work"><div class="workvisual"><div class="browser"><div class="browserhead"><i></i><i></i><i></i></div><div class="browserbody"><div><strong>Praca, która płynie.</strong><span></span><span style="width:58%"></span><span style="width:40%;background:#e8c99a"></span></div><div class="shape"></div></div></div></div><div class="workinfo"><small>DEMO CONCEPT / 03</small><h3>Automatyzacja procesu</h3><p>Przejrzysty przepływ zadań, integracje i mniej ręcznego przekazywania informacji.</p></div></article>
-      </div><p class="demo-note">Wizualizacje demonstracyjne przygotowane na potrzeby prezentacji możliwości. Nie przedstawiają zakończonych zleceń ani opinii klientów.</p>
-    </div></section>
-    <section id="proces"><div class="wrap">
-      <div class="sectionhead"><div class="kicker">Współpraca bez chaosu</div><h2>Jasny plan. Konkretne decyzje. Sprawdzony rezultat.</h2><p>Wiesz, co powstaje, po co powstaje i jaki jest następny krok.</p></div>
-      <div class="process">
-        <article class="phase"><b>01 — DISCOVERY</b><h3>Poznajemy cel</h3><p>Ustalamy odbiorców, problem do rozwiązania, priorytety i ograniczenia.</p></article>
-        <article class="phase"><b>02 — SCOPE & DESIGN</b><h3>Projektujemy zakres</h3><p>Przekładamy pomysł na funkcje, strukturę, kierunek wizualny i wycenę.</p></article>
-        <article class="phase"><b>03 — BUILD & QA</b><h3>Tworzymy i testujemy</h3><p>Realizujemy uzgodniony zakres i sprawdzamy kluczowe scenariusze.</p></article>
-        <article class="phase"><b>04 — DELIVERY</b><h3>Przekazujemy produkt</h3><p>Otrzymujesz gotowe rozwiązanie oraz informacje o dalszym utrzymaniu.</p></article>
-      </div>
-    </div></section>
-    <section class="darkband" id="wycena"><div class="wrap">
-      <div class="sectionhead"><div class="kicker">Wycena i brief</div><h2>Najpierw poznajemy zakres. Potem proponujemy cenę.</h2><p>Nie publikujemy jednej ceny dla każdego projektu — koszt zależy od tego, co ma powstać i jak złożone będzie rozwiązanie. Poniżej pokazujemy, co bierzemy pod uwagę.</p></div>
-      <div class="pricing-grid"><article class="pricing-card"><span>01 / ZAKRES</span><h3>Co budujemy?</h3><p>Liczba widoków, podstron, modułów i funkcji wpływa na ilość pracy projektowej oraz programistycznej.</p></article><article class="pricing-card"><span>02 / ZŁOŻONOŚĆ</span><h3>Jak ma działać?</h3><p>Integracje, konta użytkowników, płatności, automatyzacje i niestandardowe procesy wymagają osobnego oszacowania.</p></article><article class="pricing-card"><span>03 / UTRZYMANIE</span><h3>Co po uruchomieniu?</h3><p>Hosting, domena, licencje i dalszy rozwój omawiamy osobno. Żadne dodatkowe koszty nie powinny być niespodzianką.</p></article></div>
-      <div class="brief-start"><div><strong>Przygotuj brief projektu</strong><p>Odpowiedz na kilka pytań — nie musisz znać technicznych szczegółów.</p></div></div>
-      <div class="config">
-        <form class="formpanel" id="brief-form">
-          <div class="formgrid">
-            <div class="field"><label for="service">Rodzaj projektu</label><select id="service" name="service"><option value="Strona internetowa">Strona internetowa</option><option value="Aplikacja webowa">Aplikacja webowa</option><option value="Automatyzacja">Automatyzacja</option></select></div>
-            <div class="field"><label for="style">Kierunek wizualny</label><select id="style" name="style"><option>Nowoczesny i minimalistyczny</option><option>Elegancki i premium</option><option>Odważny i wyrazisty</option><option>Przyjazny i lekki</option><option>Nie wiem — doradźcie</option></select></div>
-            <div class="field"><label for="scope">Wielkość projektu</label><select id="scope" name="scope"><option>Mały — jedna główna funkcja / landing</option><option>Średni — kilka podstron lub modułów</option><option>Rozbudowany — wiele funkcji i integracji</option><option>Do ustalenia</option></select></div>
-            <div class="field"><label for="budget">Planowany budżet</label><select id="budget" name="budget"><option>Nieustalony</option><option>Do 500 zł</option><option>500–1500 zł</option><option>1500–4000 zł</option><option>4000 zł i więcej</option></select></div>
-            <div class="field"><label for="deadline">Termin</label><select id="deadline" name="deadline"><option>Elastyczny</option><option>Jak najszybciej</option><option>W ciągu 2–4 tygodni</option><option>W ciągu 1–3 miesięcy</option><option>Konkretny termin do ustalenia</option></select></div>
-            <div class="field"><label for="stage">Na jakim etapie jesteś?</label><select id="stage" name="stage"><option>Mam pomysł</option><option>Mam już projekt lub materiały</option><option>Potrzebuję przebudowy</option><option>Potrzebuję rozwoju istniejącego systemu</option></select></div>
-            <div class="field full"><label for="description">Co ma robić rozwiązanie?</label><textarea id="description" name="description" maxlength="1500" placeholder="Opisz firmę, odbiorców, najważniejsze funkcje i problem, który chcesz rozwiązać…"></textarea><span class="hint">Nie wpisuj haseł, danych klientów ani innych poufnych informacji.</span></div>
-            <div class="field full"><label for="features">Ważne funkcje lub inspiracje (opcjonalnie)</label><input id="features" name="features" maxlength="700" placeholder="Np. formularz, rezerwacje, panel klienta, integracja…"></div>
-          </div>
-        </form>
-        <aside class="estimate" aria-live="polite">
-          <div class="kicker">Twój projekt / brief</div><h3>Dobry projekt zaczyna się od dobrych pytań.</h3>
-          <p>Uzupełnij formularz, a następnie pobierz podsumowanie. Nie musisz znać technicznych szczegółów — wystarczy, że opiszesz swój cel.</p>
-          <div class="estimateoutput" id="brief-status">Gotowy do wypełnienia</div><p id="brief-hint">Brief powstaje w Twojej przeglądarce.</p>
-          <button class="btn primary" type="submit" form="brief-form">Pobierz brief ↗</button>
-          <p class="fineprint">To narzędzie nie wysyła danych na serwer ani nie składa zamówienia. Wycena, termin i zakres są ustalane indywidualnie po analizie projektu.</p>
-        </aside>
-      </div>
-    </div></section>
-    <section id="faq"><div class="wrap faq">
-      <div class="sectionhead"><div class="kicker">FAQ</div><h2>Najważniejsze na start.</h2><p>Transparentnie mówimy, co obejmuje współpraca i czego potrzebujemy, aby przygotować rzetelną propozycję.</p></div>
-      <div class="faqitems">
-        <details><summary>Ile kosztuje wykonanie projektu?</summary><p>Cena zależy od zakresu, funkcji, integracji i wymagań. Po otrzymaniu briefu możemy doprecyzować zakres i przygotować indywidualną propozycję. Sam konfigurator nie jest wiążącą wyceną.</p></details>
-        <details><summary>Czy mogę zamówić tylko prostą stronę?</summary><p>Tak. Możemy zacząć od pojedynczej strony lub landing page, a rozwiązanie rozbudowywać dopiero wtedy, gdy pojawi się taka potrzeba.</p></details>
-        <details><summary>Czy pomagacie z hostingiem i domeną?</summary><p>Możemy przygotować rozwiązanie do wdrożenia i omówić opcje hostingu. Koszty domen, hostingu i usług zewnętrznych są ustalane osobno przed zakupem.</p></details>
-        <details><summary>Jak przekazać Wam brief?</summary><p>Pobierz plik z konfiguratora i przekaż go w uzgodnionym kanale kontaktu. Formularz na tej stronie nie wysyła danych automatycznie.</p></details>
-        <details><summary>Czy pokazane realizacje są projektami klientów?</summary><p>Nie. Sekcja koncepcji zawiera wyłącznie przykładowe wizualizacje demonstracyjne, przygotowane do pokazania kierunku projektowego.</p></details>
-      </div>
-    </div></section>
-    <div class="wrap"><section style="padding-top:0"><div class="finalcta"><div><div class="kicker">Następny krok należy do Ciebie</div><h2>Zamień pomysł w działający produkt.</h2><p>Opisz, co chcesz osiągnąć. Od tego zaczniemy rozmowę o rozwiązaniu, które ma sens dla Twojej firmy.</p></div><a class="btn primary" href="/zamowienie/">Przejdź do zamówienia ↗</a></div></section></div>
-  </main>
+    </section></div><div class="wrap"><section style="padding-top:0"><div class="finalcta"><div><div class="kicker">Następny krok należy do Ciebie</div><h2>Zamień pomysł w działający produkt.</h2><p>Opisz, co chcesz osiągnąć. Od tego zaczniemy rozmowę o rozwiązaniu, które ma sens dla Twojej firmy.</p></div><a class="btn primary" href="/zamowienie/">Przejdź do zamówienia ↗</a></div></section></div></main>
   <footer class="footer"><div class="wrap footrow"><div><div class="footbrand">ASTRA®</div><span>Digital products, thoughtfully built.</span></div><div>© <span id="year"></span> Astra. Wszystkie prawa zastrzeżone.</div><div>Prezentacja usług i koncepcji demonstracyjnych. Zakres, cena i termin wymagają indywidualnego uzgodnienia.</div></div></footer>
   <script>
     (() => {
