@@ -87,16 +87,32 @@
     @media(max-width:620px){.nav{height:68px}.hero{padding-top:66px;padding-bottom:58px}.visual{border-radius:18px}.floating{right:8px;bottom:12px}.service{padding:25px}.sectionhead{margin-bottom:32px}section{padding-top:66px;padding-bottom:66px}.workinfo{padding:20px}}
     @media(prefers-reduced-motion:reduce){.service,.work,.btn,.navcta{transition:none!important}.service:hover,.work:hover,.btn:hover,.navcta:hover{transform:none}}
 
+  
+    /* Clearer agency-style information architecture */
+    .service ul{list-style:none;padding:0;margin:17px 0 0;display:grid;gap:7px;color:#b9c5d5;font-size:.82rem}
+    .service li{display:flex;align-items:flex-start;gap:9px}
+    .service li:before{content:"✓";color:var(--mint);font-weight:800}
+    .service a{margin-top:20px}
+    .pricing-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:0 0 25px}
+    .pricing-card{padding:21px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(145deg,#142033,#0e1624)}
+    .pricing-card span{color:var(--mint);font-size:.68rem;font-weight:800;letter-spacing:.13em}
+    .pricing-card h3{margin:10px 0 7px;font-size:1.08rem}
+    .pricing-card p{margin:0;color:var(--muted);font-size:.84rem}
+    .brief-start{padding:18px 22px;margin:0 0 16px;border-left:3px solid var(--mint);background:#ffffff08}
+    .brief-start strong{font-size:1rem}
+    .brief-start p{margin:3px 0 0;color:var(--muted);font-size:.84rem}
+    @media(max-width:760px){.pricing-grid{grid-template-columns:1fr}.pricing-card{padding:18px}.brief-start{padding:16px}}
+
   </style>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Przejdź do treści</a>
   <header class="topbar"><div class="wrap nav">
     <a class="brand" href="#uslugi" aria-label="Astra — przejdź do usług"><span class="brandmark">A</span> ASTRA<span style="color:var(--mint)">®</span></a>
-    <nav class="navlinks" aria-label="Nawigacja główna"><a href="#uslugi">Usługi</a><a href="#realizacje">Koncepcje</a><a href="#proces">Proces</a><a href="#wycena">Konfigurator</a><a href="#faq">FAQ</a><a href="/panel/">Panel klienta</a></nav>
+    <nav class="navlinks" aria-label="Nawigacja główna"><a href="#uslugi">Oferta</a><a href="#realizacje">Koncepcje</a><a href="#proces">Jak pracujemy</a><a href="#wycena">Wycena i brief</a><a href="#faq">FAQ</a><a href="/panel/">Panel klienta</a></nav>
     <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-navigation" aria-label="Otwórz menu"><span></span><span></span><span></span></button>
     <a class="navcta" href="/zamowienie/">Zamów projekt <span aria-hidden="true">↗</span></a>
-  </div><div class="mobile-panel" id="mobile-navigation" hidden><a href="#uslugi">Usługi</a><a href="#realizacje">Koncepcje</a><a href="#proces">Proces</a><a href="#wycena">Konfigurator</a><a href="#faq">FAQ</a><a href="/panel/">Panel klienta</a></div></header>
+  </div><div class="mobile-panel" id="mobile-navigation" hidden><a href="#uslugi">Usługi</a><a href="#realizacje">Koncepcje</a><a href="#proces">Proces</a><a href="#wycena">Wycena i brief</a><a href="#faq">FAQ</a><a href="/panel/">Panel klienta</a></div></header>
   <main id="main-content">
     <div class="wrap"><section class="hero">
       <div>
@@ -114,11 +130,11 @@
       </div>
     </section></div>
     <section id="uslugi"><div class="wrap">
-      <div class="sectionhead"><div class="kicker">Co tworzymy</div><h2>Technologia, która rozwiązuje realne problemy.</h2><p>Nie zaczynamy od przypadkowych funkcji. Najpierw poznajemy cel, a potem dobieramy do niego odpowiednie rozwiązanie.</p></div>
+      <div class="sectionhead"><div class="kicker">Oferta</div><h2>Wybierz rozwiązanie, którego potrzebuje Twój biznes.</h2><p>Od pojedynczej strony po narzędzie usprawniające codzienną pracę. Każdy projekt zaczynamy od celu, zakresu i potrzeb użytkowników.</p></div>
       <div class="services">
-        <article class="service"><div class="serviceicon" aria-hidden="true">▤</div><small>01 / WEB DESIGN</small><h3>Strony internetowe</h3><p>Nowoczesne strony firmowe, landing page i serwisy, które budują wiarygodność marki i prowadzą użytkownika do działania.</p><a href="#wycena">Zaprojektuj stronę ↗</a></article>
-        <article class="service"><div class="serviceicon" aria-hidden="true">⌘</div><small>02 / WEB APPLICATIONS</small><h3>Aplikacje webowe</h3><p>Panele klienta, systemy rezerwacji, dashboardy i narzędzia tworzone pod konkretny sposób pracy.</p><a href="#wycena">Opisz aplikację ↗</a></article>
-        <article class="service"><div class="serviceicon" aria-hidden="true">⤳</div><small>03 / AUTOMATION</small><h3>Inteligentne automatyzacje</h3><p>Integracje usług, uporządkowane przepływy pracy i raporty, które ograniczają ręczne, powtarzalne zadania.</p><a href="#wycena">Usprawnij proces ↗</a></article>
+        <article class="service"><div class="serviceicon" aria-hidden="true">▤</div><small>01 / WEB DESIGN</small><h3>Strony internetowe</h3><p>Strony firmowe, landing page i serwisy, które jasno pokazują ofertę i pomagają klientom wykonać kolejny krok.</p><ul><li>Struktura i treści</li><li>Responsywny projekt</li><li>Formularze i podstawy SEO</li></ul><a href="#wycena">Zamów stronę ↗</a></article>
+        <article class="service"><div class="serviceicon" aria-hidden="true">⌘</div><small>02 / WEB APPLICATIONS</small><h3>Aplikacje webowe</h3><p>Dedykowane narzędzia, które porządkują informacje i ułatwiają obsługę klientów lub zespołu.</p><ul><li>Panele i dashboardy</li><li>Rezerwacje i formularze</li><li>Role użytkowników i dane</li></ul><a href="#wycena">Opisz aplikację ↗</a></article>
+        <article class="service"><div class="serviceicon" aria-hidden="true">⤳</div><small>03 / AUTOMATION</small><h3>Inteligentne automatyzacje</h3><p>Połączenia narzędzi i powtarzalne procesy, które można wykonać szybciej i z mniejszą liczbą ręcznych kroków.</p><ul><li>Integracje usług</li><li>Automatyczne powiadomienia</li><li>Raporty i przepływy zadań</li></ul><a href="#wycena">Usprawnij proces ↗</a></article>
       </div>
     </div></section>
     <section class="darkband" id="realizacje"><div class="wrap">
