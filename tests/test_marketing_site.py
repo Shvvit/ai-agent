@@ -105,7 +105,7 @@ def test_mobile_navigation_is_keyboard_accessible_and_has_valid_destinations():
         assert 'event.key === "Escape"' in source
         assert 'class="skip-link" href="#main-content"' in source
         assert "main-content" in page.ids
-        assert len(page.ids) == len(re.findall(r'\\sid="([^"]+)"', source))
+        assert len(page.ids) == len(re.findall(r'\sid="([^"]+)"', source))
 
 
 def test_both_site_variants_include_search_and_social_metadata():
