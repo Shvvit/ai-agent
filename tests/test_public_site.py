@@ -71,7 +71,7 @@ def test_public_site_is_self_contained_and_minimal() -> None:
     assert parser.duplicate_ids == set()
     assert parser.images_without_alt == 0
     assert parser.forms == 1
-    assert parser.scripts == 1
+    assert parser.scripts == 2  # mobile navigation and local brief builder
     assert parser.unsafe_attributes == []
     assert parser.external_assets == []
     assert 'id="brief-form"' in html
