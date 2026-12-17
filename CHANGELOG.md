@@ -330,3 +330,10 @@
 - Set the document language to English (`lang="en"`) across all twelve pages.
 - Updated regression tests to verify English copy and preserve the local-only project brief privacy boundary.
 - No backend intake, order submission, payment processing or email sending was enabled by this translation.
+
+
+## 2026-12-18 — English localization final QA
+- Removed remaining mixed Polish UI labels and script status strings from all public and cloud pages.
+- Corrected the project brief heading and translated the remaining cloud form placeholder.
+- Added a regression test that rejects known Polish UI strings and requires English document language on all twelve pages.
+- Source-level localization audit passed for all twelve HTML pages; full CI and live-site verification are pending.
