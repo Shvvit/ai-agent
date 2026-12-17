@@ -17,8 +17,8 @@ concurrency:
 
 jobs:
   test:
-    # Pin the current macOS Intel runner to avoid waiting on the macOS ARM queue.
-    runs-on: macos-26-intel
+    # Use the supported macOS 15 Intel pool for this compatibility matrix.
+    runs-on: macos-15-intel
     strategy:
       fail-fast: false
       matrix:
