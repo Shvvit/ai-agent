@@ -77,13 +77,19 @@ def test_public_home_is_a_lightweight_entry_page():
     assert 'href="oferta.html"' in html
     assert 'href="wycena.html"' in html
 
-def test_brief_page_keeps_local_download_and_privacy_boundaries():
+def test_brief_page_keeps_local_download_and_email_client_privacy_boundaries():
     html = BRIEF.read_text(encoding="utf-8")
     assert 'id="brief-form"' in html
     assert "Download brief" in html
-    assert "does not send data to a server" in html
+    assert 'id="email-inquiry"' in html
+    assert 'mailto:platonkindrat@gmail.com' in html
+    assert 'id="contact-name"' in html and 'required' in html
+    assert 'id="contact-email"' in html and 'type="email"' in html
+    assert "press Send yourself" in html
+    assert "does not upload your details" in html
     assert "binding quote" in html
     assert "new FormData(form)" in html
     assert "URL.createObjectURL(blob)" in html
+    assert "window.location.href = mailto" in html
     assert "fetch(" not in html
     assert "XMLHttpRequest" not in html
