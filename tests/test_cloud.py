@@ -292,3 +292,27 @@ def test_cloud_order_submission_is_rate_limited_per_customer():
         lambda value, headers: status.update(value=value))
     assert status["value"].startswith("429")
     assert store.created == 10
+
+
+def test_cloud_worker_on_demand_failure_is_recorded_for_retry():
+    from api.cloud_worker import process_pending_job
+
+    class FakeStore:
+        recovered = 0
+        failed = None
+        def recover_expired_jobs(self):
+            self.recovered += 1
+        def claim_job(self, worker_id, order_id=None):
+            return {"id": "job-bad", "job_type": "order_intake_review", "payload": {
+                "service": "website", "detail": "not-allowed", "style": "modern",
+                "description": "", "requirements": {"pages": "", "features": ""},
+                "complexity": "simple", "estimate_min_minor": 0, "estimate_max_minor": 0,
+            }}
+        def fail_job(self, job_id, worker_id, error):
+            self.failed = (job_id, worker_id, error)
+            return True
+
+    store = FakeStore()
+    assert process_pending_job(store, "request-worker", "order-bad") is False
+    assert store.recovered == 1
+    assert store.failed == ("job-bad", "request-worker", "ValueError")
