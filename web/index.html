@@ -1,13 +1,13 @@
 <!doctype html>
-<html lang="pl">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#090d18">
   <meta name="description" content="Astra tworzy nowoczesne strony internetowe, aplikacje webowe i automatyzacje dla firm. Przemyślany projekt, czytelny proces i rozwiązania dopasowane do celu.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Astra — cyfrowe produkty, które robią różnicę">
-  <meta property="og:description" content="Strony internetowe, aplikacje i automatyzacje projektowane z myślą o Twoim biznesie.">
+  <meta property="og:title" content="Astra — digital products that make a difference">
+  <meta property="og:description" content="Websites, apps and automations designed around your business.">
   <title>Astra® — strony, aplikacje i automatyzacje</title>
   <link rel="canonical" href="https://astr-5fzi.onrender.com/">
   <style>
@@ -107,16 +107,16 @@
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to content</a>
-  <header class="topbar"><div class="wrap nav"><a class="brand" href="index.html" aria-label="Astra — strona główna"><span class="brandmark">A</span> ASTRA<span style="color:var(--mint)">®</span></a><nav class="navlinks" aria-label="Nawigacja główna"><a href="index.html" aria-current="page">Home</a><a href="oferta.html">Services</a><a href="realizacje.html">Our work</a><a href="proces.html">Process</a><a href="wycena.html">Project brief</a><a href="faq.html">FAQ</a></nav><button class="menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-navigation" aria-label="Open menu"><span></span><span></span><span></span></button><a class="navcta" href="wycena.html">Start a project <span aria-hidden="true">↗</span></a></div><div class="mobile-panel" id="mobile-navigation" hidden><a href="index.html" aria-current="page">Home</a><a href="oferta.html">Services</a><a href="realizacje.html">Our work</a><a href="proces.html">Process</a><a href="wycena.html">Project brief</a><a href="faq.html">FAQ</a></div></header>
+  <header class="topbar"><div class="wrap nav"><a class="brand" href="index.html" aria-label="Astra home page"><span class="brandmark">A</span> ASTRA<span style="color:var(--mint)">®</span></a><nav class="navlinks" aria-label="Main navigation"><a href="index.html" aria-current="page">Home</a><a href="oferta.html">Services</a><a href="realizacje.html">Our work</a><a href="proces.html">Process</a><a href="wycena.html">Project brief</a><a href="faq.html">FAQ</a></nav><button class="menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-navigation" aria-label="Open menu"><span></span><span></span><span></span></button><a class="navcta" href="wycena.html">Start a project <span aria-hidden="true">↗</span></a></div><div class="mobile-panel" id="mobile-navigation" hidden><a href="index.html" aria-current="page">Home</a><a href="oferta.html">Services</a><a href="realizacje.html">Our work</a><a href="proces.html">Process</a><a href="wycena.html">Project brief</a><a href="faq.html">FAQ</a></div></header>
   <main id="main-content"><div class="wrap"><section class="hero">
       <div>
         <div class="kicker">Digital studio · Web · Automation</div>
-        <h1>Budujemy<br>digital presence<br><em>for your business.</em></h1>
+        <h1>We build<br>digital presence<br><em>for your business.</em></h1>
         <p class="hero-copy">From elegant websites and apps tailored to your workflow to automations that save time. We combine thoughtful design with technology built to serve a clear purpose.</p>
         <div class="hero-actions"><a class="btn primary" href="wycena.html">Tell us about your project <span aria-hidden="true">↗</span></a><a class="btn secondary" href="realizacje.html">Explore our visual direction</a></div>
         <div class="microproof"><span><b>✳</b> Purpose-built projects</span><span><b>⌁</b> Clear scope</span><span><b>✓</b> Testing before handover</span></div>
       </div>
-      <div class="visual" aria-label="Demonstracyjny podgląd nowoczesnej strony internetowej">
+      <div class="visual" aria-label="Demonstration preview of a modern website">
         <div class="windowbar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span class="windowlabel">ASTRA / DIGITAL EXPERIENCE</span></div>
         <div class="mock"><div class="mocktag">STRATEGIA · DESIGN · TECHNOLOGIA</div><h2>Make your next move matter.</h2><p>Digital experiences designed around people and your brand’s goals.</p><div class="mockline"></div><div class="mockline short"></div><span class="mockbutton">EXPLORE THE POSSIBILITIES ↗</span>
           <div class="mockcards"><div class="mockcard"><i></i><span></span><div class="mockline short"></div></div><div class="mockcard"><i></i><span></span><div class="mockline short"></div></div></div>
@@ -135,7 +135,7 @@
       if (!form || !status || !hint) return;
       form.addEventListener("input", () => {
         status.textContent = "Brief aktualny";
-        hint.textContent = "Pobierz podsumowanie, gdy opis będzie gotowy.";
+        hint.textContent = "Complete the details to prepare your project brief.";
       });
       form.addEventListener("submit", (event) => {
         event.preventDefault();
@@ -146,7 +146,7 @@
           ["Timeline", "deadline"], ["Etap", "stage"],
           ["Opis potrzeb", "description"], ["Funkcje i inspiracje", "features"]
         ];
-        const lines = ["ASTRA — BRIEF PROJEKTOWY", "Wygenerowano lokalnie w przeglądarce.", "", ...fields.map(([label, key]) => label + ":\n" + (String(values.get(key) || "").trim() || "Not provided")), "", "Note: This is an initial brief, not an order or binding quote."];
+        const lines = ["ASTRA — PROJECT BRIEF", "Generated locally in your browser.", "", ...fields.map(([label, key]) => label + ":\n" + (String(values.get(key) || "").trim() || "Not provided")), "", "Note: This is an initial brief, not an order or binding quote."];
         const blob = new Blob([lines.join("\n\n")], {type:"text/plain;charset=utf-8"});
         const url = URL.createObjectURL(blob);
         const link = document.createElement("a");
