@@ -9,14 +9,14 @@
 - The user-PC acceptance test, real incoming order test through an external network, real payment receipt and restore-from-backup rehearsal have not been performed. No public deployment or payment provider is configured.
 
 
-Updated: 2026-12-18 (local sales workflow and desktop CRM report; hosting and AI intentionally excluded)
+Updated: 2026-12-18 (local order notifications and moneybox boundaries; hosting and AI intentionally excluded)
 
 ## CURRENT AUTHORITATIVE SNAPSHOT
 - Repository: `Shvvit/ai-agent`; shared branch: `work/pc-first-no-model`; `master` unchanged.
-- Latest verified code commit: `7688b821500003e62529879c15f05c63d41edff3`. It includes the local sales workflow and managed sandbox lifecycle/executor.
-- GitHub Actions passed on that exact code commit: Astra tests run `50368961803`, macOS compatibility run `50368961846`, Windows installer run `50368961936`.
-- Test matrix: Ubuntu Python 3.12/3.13: 503 passed, 6 skipped each; Windows Python 3.12/3.13: 499 passed, 10 skipped each; macOS Python 3.12/3.13: 501 passed, 8 skipped each. Total: 3,006 passed, 48 skipped, 0 failed.
-- PostgreSQL integration: 6 passed. Dependency audits passed. Windows installer build and executable/install/uninstall data-safety smoke tests passed. Artifact: `17257999831` (20,191,318 bytes).
+- Latest verified code commit: `e420ed4ea03be88a85110165f66b3868df7f15db`. It adds persistent desktop notifications for new local orders; the following documentation-only commit records this verification.
+- GitHub Actions passed on that exact code commit: Astra tests run `50389878493`, macOS compatibility run `50389878507`, Windows installer run `50389878326`.
+- Test matrix: Ubuntu Python 3.12/3.13: 509 passed, 6 skipped each; Windows Python 3.12/3.13: 505 passed, 10 skipped each; macOS Python 3.12/3.13: 507 passed, 8 skipped each. Total: 3,042 passed, 48 skipped, 0 failed.
+- PostgreSQL integration: 6 passed. Dependency audits found no known vulnerabilities. Windows installer build and executable/install/uninstall data-safety smoke tests passed. Artifact: `17267253390` (20,191,738 bytes; expires 2027-01-01).
 - An initial CI attempt on `6c6a0907a7b7416cacd7538f4b5e9075480aa555` exposed a test fixture that expected approval before checking file existence; corrected in `7688b821500003e62529879c15f05c63d41edff3`, then the complete matrix passed.
 - One intermediate attempt, commit `02b8a280e4c3a6b6534c608af6082b4ad40a1804`, failed because a new test fixture contained literal backslash sequences rather than actual terminal control characters. The fixture was corrected in `7123cae0ff631762b2be2c9b6769d87502b3b67e`; the full CI matrix then passed. This intermediate failure is recorded rather than hidden.
 - This work is limited to local, deterministic, non-AI product/business functionality. No model provider, API key, hosting service, deployment, paid service, external contact or financial transaction was activated.
