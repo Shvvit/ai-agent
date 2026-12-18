@@ -371,3 +371,10 @@
 - Ubuntu: 494 passed, 6 skipped per Python version; Windows: 490 passed, 10 skipped; macOS: 492 passed, 8 skipped.
 - PostgreSQL integration passed (6 tests); dependency audits found no known vulnerabilities; Windows installer verification, build and install/uninstall data-safety smoke tests passed.
 - Recorded the intermediate test-fixture escaping failure and its correction in commit `7123cae0ff631762b2be2c9b6769d87502b3b67e`.
+
+
+## 2026-12-18 — Managed sandbox lifecycle
+- Added bounded per-job sandbox workspaces with ownership markers, unique identifiers, expiry cleanup and conservative refusal to delete unrecognized or symlinked directories.
+- Added a permission-gated facade for the existing Linux bubblewrap/prlimit Python executor; network and host-level capabilities are rejected.
+- Added regression coverage for lifecycle, cleanup integrity, capacity and least-privilege enforcement.
+- Verification pending; browser automation and cross-platform OS sandboxing remain separate gaps.

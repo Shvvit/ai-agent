@@ -15,6 +15,13 @@ Updated: 2026-12-18 (local sales workflow and desktop CRM report; hosting and AI
 - Remaining non-hosting/non-AI gaps include real browser automation, full GUI control, Windows/macOS OS-enforced code sandboxing, user-PC acceptance, backup/restore rehearsal, browser E2E and adversarial/resource testing. These are not claimed complete.
 - No local runtime test on the user's PC has been performed. CI success does not replace physical-PC acceptance or live browser testing.
 
+## 2026-12-18 — Managed sandbox lifecycle implementation (verification pending)
+- Added per-job sandbox directory ownership, unique IDs, active-job capacity limits, expiry cleanup and strict marker/path/symlink validation.
+- Added a least-privilege executor facade requiring explicit workspace read/write and subprocess capabilities plus one-use approval; network and host-level capabilities are rejected.
+- Added focused regression tests for lifecycle, capacity, forged markers, path traversal, symlinks, expiry, capability checks and approval absence.
+- Existing managed execution still uses Linux bubblewrap/prlimit only; no Windows/macOS OS-enforced execution or full browser/GUI automation is claimed.
+- Changes are on the shared working branch. CI and security/performance verification are pending; do not treat this implementation as complete until all checks pass.
+
 ## Latest local sales workflow
 - Added deterministic lead-record completeness scoring and a sales overview through CLI `/sales` and desktop CRM.
 - Score measures completeness of company name, described need, HTTPS source URL, presence of a business-contact field requiring human verification, and indicative estimate. It is not a sales-conversion probability.

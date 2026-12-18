@@ -43,3 +43,11 @@
 
 ## Deliverable verification
 - Python deliverables are syntax-parsed without execution. HTML deliverables are checked with the deterministic static quality gate for document landmarks, metadata, headings, CTA/navigation links and unsafe active content. The engine can request bounded repairs from the same configured model, with finite attempts and a 120 KB prompt cap.
+
+
+## Managed sandbox lifecycle
+- `SandboxManager` creates unique per-job directories under a dedicated local root, applies owner-only POSIX directory/marker permissions, enforces an active-job ceiling and records a small ownership marker.
+- Cleanup validates the job identifier, direct-child location, non-symlink directory and ownership marker before deleting. Expiry cleanup leaves unknown, malformed or symlinked entries untouched.
+- `SandboxExecutor` is a least-privilege facade over the existing Linux bubblewrap/prlimit executor. Execution requires explicit workspace read/write and subprocess capabilities plus the existing action-bound one-use approval.
+- Network and host-filesystem/process-control capabilities are rejected. There is no shell or unsandboxed fallback; unsupported platforms and missing OS sandbox dependencies continue to fail closed.
+- The manager/executor are reusable library components. They do not automatically run agent-generated code or enable browser/GUI automation.
