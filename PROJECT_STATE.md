@@ -584,4 +584,19 @@ This section supersedes earlier Stage 4 snapshots above where they conflict.
 - Render currently hosts the static website only (root directory `web`); the cloud backend is not deployed. The new endpoints are therefore not publicly reachable until a separate backend deployment is approved.
 - Manual payouts are expected to be requested from the verified Stripe Dashboard to a legally appropriate project bank account. Astra does not yet initiate payouts or synchronize provider balance, refunds, disputes or fees.
 - Automatic hosting settlement cannot be sent directly from the Stripe balance to Render. The proposed flow is Stripe payout to the dedicated project bank account, with the hosting provider charging a payment method attached to that same account. This arrangement requires guardian/account-holder setup and approval.
-- Test and security verification for this implementation is pending CI. This stage is not complete until CI passes and the legal/provider/deployment activation blockers are resolved or explicitly accepted as remaining external prerequisites.
+- CI passed on code commit `f275e6e55c0659300d8ae1ffce76f102934bae2d`: Ubuntu Python 3.12/3.13 539 passed + 8 skipped each; Windows Python 3.12/3.13 535 passed + 12 skipped each; macOS Python 3.12/3.13 537 passed + 10 skipped each. Total: 3,222 passed, 60 skipped, 0 failed. PostgreSQL integration: 8 passed.
+- Workflow runs: Astra tests `50397036895`; macOS compatibility `50397036870`; Windows installer `50397036846`. All completed successfully. Dependency audits completed successfully. Windows installer build and install/uninstall data-safety smoke test passed. Artifact `17270739889` (20,201,980 bytes; expires 2027-01-01).
+- The first CI attempt exposed a stale timestamp in the webhook test fixture; it was fixed to sign with the current timestamp. The final cross-platform matrix then passed. No unresolved CI failures remain for the tested commit.
+
+
+## 2026-12-18 — Stripe Checkout integration verification and activation boundary
+
+- Verified code commit: `f275e6e55c0659300d8ae1ffce76f102934bae2d`.
+- Final CI results: Ubuntu 3.12/3.13: 539 passed + 8 skipped each; Windows 3.12/3.13: 535 passed + 12 skipped each; macOS 3.12/3.13: 537 passed + 10 skipped each. Aggregate: 3,222 passed, 60 skipped, 0 failed.
+- PostgreSQL integration: 8 passed, including payment-request creation, admin-only access, proposal-state gate, duplicate webhook idempotency and single ledger insertion.
+- Dependency audits passed. Windows installer build and install/uninstall data-safety smoke test passed. Artifact `17270739889`, 20,201,980 bytes, expires 2027-01-01.
+- The Stripe adapter and admin/customer UI are technically ready for **test-mode configuration**. No provider account, keys, webhook secret, bank account or live transaction exists.
+- The existing Render service is a static website rooted at `web`; the cloud backend with these payment endpoints is not deployed. No production deployment was performed.
+- Stripe's agreement requires a parent/legal guardian to act as representative when an account holder is under the age of majority (and does not permit users under 13). Adult representative and legal/tax arrangement remain external prerequisites.
+- Payouts are not automated by Astra. A verified Stripe merchant can request a payout from Stripe to the appropriate project bank account. Automatic hosting billing must then charge a payment method attached to that same project account; Stripe funds are not sent directly to Render by this implementation.
+- Current stage status: code and CI complete; real-money activation, account verification, test/live credentials, backend deployment, payout setup and automatic supplier billing remain blocked pending guardian/account-holder arrangements and separate authorization.

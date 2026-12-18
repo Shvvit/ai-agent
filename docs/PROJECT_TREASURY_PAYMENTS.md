@@ -81,3 +81,21 @@ For automatic hosting settlement, the practical arrangement is: Stripe pays out 
 - Production backend deployment or provider account configuration.
 
 The cloud gross-revenue ledger is an accounting record of verified successful payments, not a live available-balance display. Fees, refunds, disputes and payouts must be reconciled before treating it as spendable cash.
+
+
+## Verification record
+
+The Stripe adapter, API routes, PostgreSQL ledger and panel were verified on commit `f275e6e55c0659300d8ae1ffce76f102934bae2d`:
+
+- Ubuntu Python 3.12/3.13: 539 passed + 8 skipped per version.
+- Windows Python 3.12/3.13: 535 passed + 12 skipped per version.
+- macOS Python 3.12/3.13: 537 passed + 10 skipped per version.
+- Total unit/regression suite: 3,222 passed, 60 skipped, 0 failed.
+- PostgreSQL integration: 8 passed.
+- Dependency audits: passed.
+- Windows installer build and install/uninstall data-safety smoke test: passed.
+- CI runs: [Astra tests](https://github.com/Shvvit/ai-agent/actions/runs/50397036895), [macOS compatibility](https://github.com/Shvvit/ai-agent/actions/runs/50397036870), [Windows installer](https://github.com/Shvvit/ai-agent/actions/runs/50397036846).
+
+The Stripe Services Agreement states that users aged 13 or older but below the age of majority must have a parent/legal guardian act as the account representative; users under 13 cannot use Stripe. The guardian is legally bound as representative. Account acceptance and the exact Polish contracting/tax structure still require confirmation by the guardian and provider.
+
+**Current activation status:** code and automated CI are complete; live payments are not active. The Render project URL currently serves a static site, not this cloud API. A backend deployment and private test credentials are still required even to exercise a public test checkout. Production credentials, live payments, payouts and supplier billing remain disabled.

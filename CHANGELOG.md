@@ -418,6 +418,6 @@
 - Added Stripe-hosted one-time Checkout Session creation with idempotency and fail-closed live-mode gating.
 - Added timestamped webhook signature verification, strict paid-session normalization, PostgreSQL payment requests/events and gross-revenue ledger.
 - Added admin-only quote-to-checkout endpoint and payment-link controls in the admin panel; customers can open the Stripe-hosted payment page.
-- Added focused adapter/API/PostgreSQL integration tests. CI verification pending.
+- Added focused adapter/API/PostgreSQL integration tests. CI passed on `f275e6e55c0659300d8ae1ffce76f102934bae2d`: 3,222 passed, 60 skipped, 0 failed across Ubuntu/Windows/macOS Python 3.12/3.13; PostgreSQL integration 8 passed; dependency audits and Windows installer smoke test passed. Artifact `17270739889`.
 - No Stripe account, API key, webhook secret, live mode, payout, bank account, production deployment or real transaction activated.
 - Payouts and automatic supplier billing remain external: funds must settle to the verified project bank account, and the hosting provider must charge a payment method attached to that same account.
