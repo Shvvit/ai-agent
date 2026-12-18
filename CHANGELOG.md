@@ -1,5 +1,7 @@
 # Changelog
 
+- CI follow-up: first run found a portfolio disclosure assertion mismatch; the concept card now explicitly labels Concept 04 as a fictional brand. Full matrix rerun is required on the corrected branch head.
+
 ## 2026-12-18 — First-client website concept and delivery safeguards
 - Added a responsive fictional local-services website concept at `web/demo-firma.html`; it is clearly disclosed as a demo, contains no fabricated client claims or testimonials, and uses no remote assets or data collection.
 - Linked the concept from the portfolio and added static security/disclosure regression tests.
