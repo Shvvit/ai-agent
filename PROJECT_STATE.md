@@ -1,5 +1,19 @@
 # Astra AI — Project State
 
+# Astra AI — Project State
+
+## 2026-12-18 — Stripe Sandbox readiness (latest authoritative addendum)
+- Shared repository branch: `work/pc-first-no-model`; `master` remains unchanged.
+- Stripe Checkout code is implemented and automated tests pass, but the user's Stripe Sandbox account has NOT been connected: no test API key or webhook signing secret has been configured.
+- The existing Render resource `Astra` is a Static Site rooted at `web` (https://astr-5fzi.onrender.com). It does not host `api.cloud_server:create_app()`.
+- `render.yaml` describes a separate free Python Web Service `astra-cloud`, but no cloud backend service has been provisioned. Thus no public webhook endpoint exists and no end-to-end Checkout transaction has been tested.
+- Added `docs/STRIPE_SANDBOX_SETUP.md` with the exact secret names, webhook endpoint/events, test checklist and deployment/legal boundaries. Updated `.env.example`, README and CHANGELOG.
+- CI on commit `b95577de369a1d960765a852a729fb0181809727` completed successfully: Ubuntu/Windows Python 3.12/3.13 tests, PostgreSQL integration, package smoke tests and dependency audits; macOS Python 3.12/3.13 compatibility tests also succeeded.
+- No live mode, real payments, payouts, paid resources, database provisioning, backend deployment, production release or master merge was performed.
+- User is 13; parent/legal guardian must act as Stripe account representative and personally handle the legal, business, bank and provider verification arrangements.
+- Remaining gate for a public Sandbox checkout: adult review and explicit authorization of a separate cloud backend deployment; provision PostgreSQL and backend environment secrets privately; configure the Sandbox webhook; execute and verify a full test checkout and replay/failure tests.
+- Do not claim real payment acceptance, available balance, automatic hosting payment or project revenue. Stripe gross ledger records only verified gross receipts and is not net available cash.
+
 ## 2026-12-18 — Local order notification completion (CI verified on e420ed4ea03be88a85110165f66b3868df7f15db)
 - Added a persistent desktop notification tracker for new orders in the local SQLite intake store. The first poll silently seeds existing records; new IDs trigger one alert and are deduplicated across restarts. Polling is every 10 seconds while Astra Desktop is open.
 - Added focused tests for first-run behavior, one-time delivery, multiple orders and input validation. GitHub Actions passed on `e420ed4ea03be88a85110165f66b3868df7f15db`: Ubuntu Python 3.12/3.13 509 passed + 6 skipped each; Windows Python 3.12/3.13 505 passed + 10 skipped each; macOS Python 3.12/3.13 507 passed + 8 skipped each. Total: 3,042 passed, 48 skipped, 0 failed. PostgreSQL integration 6 passed; dependency audits found no known vulnerabilities; package smoke tests passed; Windows installer build and install/uninstall data-safety smoke test passed. Artifact `17267253390` (20,191,738 bytes; expires 2027-01-01).
