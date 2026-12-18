@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-18 — Stripe Sandbox onboarding and configuration readiness
+
+- Added `docs/STRIPE_SANDBOX_SETUP.md` with exact backend environment names, webhook event types, test-only activation boundaries and end-to-end verification checklist.
+- Updated README to distinguish the local desktop treasury from the cloud Stripe integration and to state that the user's Sandbox account is not connected.
+- Added the missing Stripe test configuration placeholders to `.env.example`; live mode remains disabled by default.
+- Verified the existing Render resource: `Astra` is a Static Site rooted at `web`; it does not host the cloud API. The repository Blueprint describes a separate `astra-cloud` Web Service, but no backend service or Stripe secrets have been provisioned.
+- No deployment, database provisioning, secret entry, real payment, payout, paid resource or master merge was performed.
+- GitHub Actions passed on the configuration commit `b95577de369a1d960765a852a729fb0181809727`: Ubuntu/Windows Python 3.12/3.13 matrix, macOS Python 3.12/3.13 compatibility, PostgreSQL integration, package smoke tests and dependency audits all succeeded.
+
 - Verification: local order notification changes passed CI on `e420ed4ea03be88a85110165f66b3868df7f15db`: 3,042 passed, 48 skipped, 0 failed across Ubuntu/Windows/macOS Python 3.12/3.13; PostgreSQL integration 6 passed; Windows installer build and install/uninstall smoke tests passed; no known dependency vulnerabilities. Installer artifact: `17267253390`.
 
 ## 2026-12-18 — Local order alerts and offline sales safeguards
