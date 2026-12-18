@@ -1,22 +1,25 @@
 # Astra AI — Project State
 
-Updated: 2026-12-18 (local sales workflow; hosting and AI intentionally excluded from this work)
+Updated: 2026-12-18 (local sales workflow and desktop CRM report; hosting and AI intentionally excluded)
 
 ## CURRENT AUTHORITATIVE SNAPSHOT
 - Repository: `Shvvit/ai-agent`; shared branch: `work/pc-first-no-model`; `master` unchanged.
-- Previously verified starting head: `f83a389cadd72057bef9f3e3aba468048b9f7ca7`; sales report commit `021d3702a30a71fc99256dc94532c48c384904cf` passed Ubuntu/Windows/macOS suites.
-- GitHub Actions for that starting head: Astra tests, macOS compatibility and Windows installer workflows all completed successfully. No new code is considered verified until CI completes on the resulting commit.
-- This work is limited to local, deterministic, non-AI product/business functionality. No model provider, API key, hosting service, deployment, paid service, external contact or financial transaction is activated.
-- Existing CRM, proposals, product lifecycle, static QA, delivery packaging, finance ledger and TreasuryStore were inspected. Treasury is already implemented as a local accounting planner, not a bank; default profit split remains 60/15/15/10 and no real balance or revenue is assumed.
+- Latest verified code commit: `7123cae0ff631762b2be2c9b6769d87502b3b67e`. It includes the local sales overview, CLI `/sales`, desktop CRM `Raport sprzedaży`, transparent record-completeness scoring and terminal-control-character sanitization.
+- CI for that code commit passed: GitHub Actions runs `50316541986` (Astra tests), `50316541987` (macOS compatibility) and `50316542115` (Windows installer).
+- Test results on both Python versions: Ubuntu 3.12/3.13: 494 passed, 6 skipped each; Windows 3.12/3.13: 490 passed, 10 skipped each; macOS 3.12/3.13: 492 passed, 8 skipped each.
+- PostgreSQL integration: 6 passed. Dependency audits reported no known vulnerabilities. Windows installer verification, build, executable/install/uninstall smoke tests and user-data-preservation check passed. Artifact: `17236396386`.
+- One intermediate attempt, commit `02b8a280e4c3a6b6534c608af6082b4ad40a1804`, failed because a new test fixture contained literal backslash sequences rather than actual terminal control characters. The fixture was corrected in `7123cae0ff631762b2be2c9b6769d87502b3b67e`; the full CI matrix then passed. This intermediate failure is recorded rather than hidden.
+- This work is limited to local, deterministic, non-AI product/business functionality. No model provider, API key, hosting service, deployment, paid service, external contact or financial transaction was activated.
+- Existing CRM, proposals, product lifecycle, static QA, delivery packaging, finance ledger and TreasuryStore were inspected. Treasury is a local accounting planner, not a bank; default profit split remains 60/15/15/10. No real balance or revenue is assumed.
 - Public site inquiry form remains a local/manual email handoff; it is not a server-side lead intake. The cloud API remains undeployed.
-- Remaining non-hosting/non-AI gaps documented in the historical project notes include real browser automation, full GUI control, Windows/macOS OS-enforced code sandboxing, user-PC acceptance, backup/restore rehearsal, browser E2E and adversarial/resource testing. These are not claimed complete by the sales workflow change.
+- Remaining non-hosting/non-AI gaps include real browser automation, full GUI control, Windows/macOS OS-enforced code sandboxing, user-PC acceptance, backup/restore rehearsal, browser E2E and adversarial/resource testing. These are not claimed complete.
+- No local runtime test on the user's PC has been performed. CI success does not replace physical-PC acceptance or live browser testing.
 
-## Latest local sales workflow change
-- Added deterministic lead-record completeness scoring and a CRM sales overview exposed through CLI `/sales`.
-- Score measures completeness of the company's name, described need, public HTTPS source, business-contact field and indicative estimate. It is not a sales-conversion probability.
-- Reports distinguish open pipeline estimates and won-record estimates; neither is actual cash. Only actual received payments belong in the finance ledger.
-- No prospect scraping, automatic contact, AI inference or network calls were introduced.
-- The CLI sales report passed the CI matrix on commit `021d3702a30a71fc99256dc94532c48c384904cf`: Ubuntu 3.12/3.13 491 passed + 6 skipped each; Windows 3.12/3.13 487 passed + 10 skipped each; macOS 3.12/3.13 489 passed + 8 skipped each; PostgreSQL integration and installer verification/build/smoke tests passed. Desktop report integration and scoring corrections in the current head are awaiting their own CI run. No local runtime or user-PC test is claimed.
+## Latest local sales workflow
+- Added deterministic lead-record completeness scoring and a sales overview through CLI `/sales` and desktop CRM.
+- Score measures completeness of company name, described need, HTTPS source URL, presence of a business-contact field requiring human verification, and indicative estimate. It is not a sales-conversion probability.
+- Reports separate open-pipeline estimates and estimated values of won records; neither is actual cash. Only received payments belong in the finance ledger.
+- Lost leads are ranked last and marked do-not-contact. The workflow performs no prospect scraping, automated contact, AI inference or network calls.
 
 ## Repository rules
 - One shared working branch: `work/pc-first-no-model`.

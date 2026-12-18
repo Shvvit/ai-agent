@@ -364,3 +364,10 @@
 - Clarified that a non-empty contact field and HTTPS-shaped source URL still require human verification.
 - Neutralized terminal control characters in company names before displaying ranked records.
 - Added regression tests for large CRM lists, terminal control characters and the desktop report.
+
+
+## 2026-12-18 — Verification of local sales workflow
+- CI passed for the sales report and desktop CRM integration on Ubuntu, Windows and macOS with Python 3.12 and 3.13.
+- Ubuntu: 494 passed, 6 skipped per Python version; Windows: 490 passed, 10 skipped; macOS: 492 passed, 8 skipped.
+- PostgreSQL integration passed (6 tests); dependency audits found no known vulnerabilities; Windows installer verification, build and install/uninstall data-safety smoke tests passed.
+- Recorded the intermediate test-fixture escaping failure and its correction in commit `7123cae0ff631762b2be2c9b6769d87502b3b67e`.
