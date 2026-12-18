@@ -11,7 +11,7 @@ All amounts are integer minor units (grosz for PLN). Provider event IDs and paym
 
 ## Important limits — no live money movement is enabled
 
-This is not a bank account, wallet, payment institution, escrow service or payment gateway. No card numbers, bank credentials or customer payment details are stored. No payment provider is selected or configured. The normalized event method may only be called by a future provider adapter after its official signature verification succeeds.
+This is not a bank account, wallet, payment institution, escrow service or payment gateway. No card numbers, bank credentials or customer payment details are stored. A Stripe Checkout adapter now exists in the cloud API, but the user's Stripe account credentials and webhook secret are not configured and no backend service is deployed. The local desktop payment-control module remains provider-neutral; it may only record a provider payment after an adapter verifies the provider's official signature.
 
 Payout requests reserve available ledger funds. A guardian-review approval only changes the request to `approved_manual_only`; Astra does not initiate a bank transfer. `reconcile_manual_payout` is for recording a transfer that has already been completed externally, with its bank reference. It does not send the transfer.
 
@@ -48,7 +48,7 @@ To enable the local approval state transition for a payout request, a parent/leg
 
 ## Stripe Checkout integration (test-mode code only)
 
-The cloud API now contains a provider adapter and admin/customer flow for one-time PLN payments:
+The cloud API contains a provider adapter and admin/customer flow for one-time PLN payments (test-mode code only; not connected to the user's account):
 
 1. An administrator moves an order to `proposal` and enters the agreed final amount in the admin panel.
 2. The server creates a pending payment request and a Stripe-hosted Checkout Session. The client receives only the hosted Checkout URL; Astra never receives or stores card details.
@@ -98,4 +98,4 @@ The Stripe adapter, API routes, PostgreSQL ledger and panel were verified on com
 
 The Stripe Services Agreement states that users aged 13 or older but below the age of majority must have a parent/legal guardian act as the account representative; users under 13 cannot use Stripe. The guardian is legally bound as representative. Account acceptance and the exact Polish contracting/tax structure still require confirmation by the guardian and provider.
 
-**Current activation status:** code and automated CI are complete; live payments are not active. The Render project URL currently serves a static site, not this cloud API. A backend deployment and private test credentials are still required even to exercise a public test checkout. Production credentials, live payments, payouts and supplier billing remain disabled.
+**Current activation status:** code and automated CI are complete; the Stripe Sandbox account is not connected and live payments are not active. The existing Render project URL serves a Static Site rooted at `web`, not this cloud API. A separate backend Web Service has not been provisioned; a backend deployment and private test credentials are still required even to exercise a public test checkout. Production credentials, live payments, payouts and supplier billing remain disabled. See [Stripe Sandbox setup](STRIPE_SANDBOX_SETUP.md) for the exact setup and test checklist.
