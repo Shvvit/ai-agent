@@ -80,3 +80,8 @@ The moneybox is a local income/expense ledger and profit-allocation planner. It 
 ## Project treasury payment controls
 
 The payment-control core can book a payment only after a future provider adapter has verified its signed success event. It deduplicates provider events, tracks available ledger funds, reserves payout requests, and queues monthly hosting/domain costs for review. It does **not** create checkout links, hold money, open a bank account, or send transfers. Guardian review and a separately configured eligible payment provider are required before real money movement. See [project treasury and payment readiness](docs/PROJECT_TREASURY_PAYMENTS.md).
+
+
+## Stripe payment integration
+
+The cloud backend now includes a test-mode-ready Stripe Checkout adapter, admin quote-to-checkout flow, signed webhook verification and PostgreSQL gross-revenue ledger. Live payments remain disabled and require guardian-led legal/provider setup, private backend secrets and a separately approved backend deployment. See [Project treasury payment readiness](docs/PROJECT_TREASURY_PAYMENTS.md).

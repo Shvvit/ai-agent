@@ -44,3 +44,40 @@ Astra can create recurring bill review items (for example hosting due on the 5th
 ## Guardian approval secret
 
 To enable the local approval state transition for a payout request, a parent/legal guardian must create a random secret of at least 32 characters and configure it as `ASTRA_GUARDIAN_APPROVAL_TOKEN` in the protected local environment. Do not place it in source control, chat, logs or a shared project file. This is a local workflow safeguard, not a substitute for OS account separation or a bank/provider's own authorization. It does not enable automatic transfers.
+
+
+## Stripe Checkout integration (test-mode code only)
+
+The cloud API now contains a provider adapter and admin/customer flow for one-time PLN payments:
+
+1. An administrator moves an order to `proposal` and enters the agreed final amount in the admin panel.
+2. The server creates a pending payment request and a Stripe-hosted Checkout Session. The client receives only the hosted Checkout URL; Astra never receives or stores card details.
+3. Stripe sends a signed webhook to `POST /api/cloud/stripe/webhook`. Astra checks the timestamped HMAC signature, event type, paid status, order/request identifiers, exact amount and PLN currency.
+4. Only a verified, paid Checkout Session changes the order to `won` and inserts one gross-revenue ledger entry. Provider event, Checkout Session and PaymentIntent identifiers are unique, so webhook retries cannot double-book a payment.
+
+The adapter uses the Python standard library only. Checkout creation uses Stripe's idempotency key and a 10-second network timeout. Webhook bodies are capped at 64 KiB and signatures older than five minutes are rejected.
+
+### Test configuration — not activated
+
+The backend would need these environment secrets/configuration values, set privately in the backend host's secret manager:
+
+- `STRIPE_SECRET_KEY`: a Stripe **test-mode** secret key (`sk_test_...`).
+- `STRIPE_WEBHOOK_SECRET`: the signing secret for the test webhook endpoint (`whsec_...`).
+- `ASTRA_PUBLIC_BASE_URL`: the public HTTPS origin of the cloud backend/site.
+
+The live-mode key is rejected unless `ASTRA_STRIPE_LIVE_ENABLED=true`. That switch must remain unset until the adult account representative, legal/tax arrangement, provider verification, production deployment and a separate production authorization are complete. No keys or account details have been configured in this repository or sent through chat.
+
+### Payouts and hosting bills
+
+Stripe Checkout collects customer payments into the verified Stripe merchant account's Stripe balance. It is not a personal card charge and it is not a bank account or unrestricted project wallet. The account holder can request a payout from the Stripe Dashboard to the verified project bank account when funds are available; processing time, eligibility and fees are controlled by Stripe and the receiving bank. Astra does not currently initiate live payouts.
+
+For automatic hosting settlement, the practical arrangement is: Stripe pays out to the dedicated project bank account on an agreed schedule, and the hosting provider charges a payment method attached to that same project account. This is not a direct transfer from Stripe to Render. Do not use a personal card or mix funds until the adult account holder has established the lawful arrangement and verified the provider's billing methods.
+
+### Not implemented / not enabled
+
+- Live-mode payment collection, refunds, disputes/chargebacks, tax invoices and reconciliation of provider fees.
+- Stripe balance/payout synchronization or a live payout API.
+- Automatic payment directly from Stripe to Render or any other supplier.
+- Production backend deployment or provider account configuration.
+
+The cloud gross-revenue ledger is an accounting record of verified successful payments, not a live available-balance display. Fees, refunds, disputes and payouts must be reconciled before treating it as spendable cash.

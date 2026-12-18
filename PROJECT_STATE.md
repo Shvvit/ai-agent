@@ -571,3 +571,17 @@ This section supersedes earlier Stage 4 snapshots above where they conflict.
 - The displayed available balance is an accounting-ledger balance, not a confirmed bank/provider balance. Payout approvals and payment reconciliation do not move funds. Recurring costs are queued only after the user presses the desktop action.
 - Because the project owner is under 18, a parent/legal guardian must arrange the legally appropriate account and contracting/tax setup. No provider, bank account, credential, paid service, production deployment or real transaction was activated.
 - Live payment intake, provider webhook signature verification, provider payout execution, real bank balance synchronization and automatic hosting settlement remain blocked pending the guardian-led account arrangement and explicit production authorization.
+
+
+## 2026-12-18 — Stripe Checkout technical integration (test-mode only; activation blocked)
+
+- Added `api/stripe_gateway.py`: Stripe-hosted one-time Checkout Session creation, request idempotency, test/live key gating, strict Checkout URL validation, timestamped webhook HMAC verification (five-minute tolerance), and normalization of paid PLN Checkout Session events.
+- Extended PostgreSQL cloud schema with payment requests, unique provider event/session/PaymentIntent records and a gross-revenue ledger. Payment requests can be created only by an authenticated administrator for an order already in `proposal` state; final amount is an explicit admin-entered amount in grosz.
+- Added cloud API routes for admin checkout creation and public signed Stripe webhook intake. A verified paid event must match the pending payment request, order, exact amount, currency and Checkout Session before it can mark the order `won` and create one ledger entry.
+- Added admin-panel controls to create a Checkout link and customer-facing link display. Card details stay on Stripe-hosted Checkout; no card data is handled by Astra.
+- Added tests for Checkout request payload/idempotency, invalid amounts, live-mode fail-closed behavior, signature verification/replay window, unpaid/wrong-currency event rejection, webhook route, admin-only checkout route and PostgreSQL payment idempotency/ledger behavior.
+- Live payments remain disabled. No Stripe account, keys, webhook secret, bank account or beneficiary has been configured. No payment, payout, hosting charge or real transaction has been performed.
+- Render currently hosts the static website only (root directory `web`); the cloud backend is not deployed. The new endpoints are therefore not publicly reachable until a separate backend deployment is approved.
+- Manual payouts are expected to be requested from the verified Stripe Dashboard to a legally appropriate project bank account. Astra does not yet initiate payouts or synchronize provider balance, refunds, disputes or fees.
+- Automatic hosting settlement cannot be sent directly from the Stripe balance to Render. The proposed flow is Stripe payout to the dedicated project bank account, with the hosting provider charging a payment method attached to that same account. This arrangement requires guardian/account-holder setup and approval.
+- Test and security verification for this implementation is pending CI. This stage is not complete until CI passes and the legal/provider/deployment activation blockers are resolved or explicitly accepted as remaining external prerequisites.

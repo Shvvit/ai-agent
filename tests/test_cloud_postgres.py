@@ -113,3 +113,67 @@ def test_postgres_expired_worker_cannot_complete_job(store):
     with store.connect() as db:
         db.execute("UPDATE cloud_jobs SET lease_until=now()-interval '1 second' WHERE id=%s", (job["id"],))
     assert store.complete_job(job["id"], "expired-worker", {"kind": "late"}) is False
+
+
+
+def test_postgres_stripe_payment_request_is_idempotent_and_ledgered_once(store):
+    customer = _customer(store)
+    payload = {
+        "name": "Stripe Customer", "service": "website", "detail": "landing",
+        "style": "modern", "description": "Payment integration test",
+        "requirements": {"pages": "Start", "features": "Form"}, "complexity": "simple",
+    }
+    order_id = store.create_order(customer, payload, (10000, 20000))
+    admin_email = f"payments-{uuid.uuid4().hex}@example.test"
+    store.bootstrap_admin(admin_email, "a-very-strong-admin-password")
+    admin_row = store.find_user(admin_email)
+    admin = {k: admin_row[k] for k in ("id", "tenant_id", "email", "role")}
+    assert store.update_status(admin, order_id, "proposal") is True
+    payment = store.create_payment_request(admin, order_id, 12500)
+    assert payment["amount_minor"] == 12500
+    repeated = store.create_payment_request(admin, order_id, 12500)
+    assert repeated["id"] == payment["id"]
+    with pytest.raises(ValueError, match="pending_payment_request_exists"):
+        store.create_payment_request(admin, order_id, 15000)
+    session_id = "cs_test_" + uuid.uuid4().hex
+    checkout_url = "https://checkout.stripe.com/c/pay/" + session_id
+    store.attach_checkout_session(payment["id"], session_id, checkout_url)
+    event = {
+        "event_id": "evt_" + uuid.uuid4().hex,
+        "session_id": session_id,
+        "payment_intent_id": "pi_" + uuid.uuid4().hex,
+        "payment_request_id": payment["id"],
+        "order_id": order_id,
+        "amount_minor": 12500,
+        "currency": "PLN",
+    }
+    first = store.complete_stripe_checkout(event)
+    second = store.complete_stripe_checkout(event)
+    assert first["recorded"] is True
+    assert second["duplicate"] is True
+    assert store.list_orders(customer)[0]["status"] == "won"
+    with store.connect() as db:
+        ledger = db.execute("SELECT COUNT(*) AS count FROM cloud_finance_ledger WHERE payment_request_id=%s", (uuid.UUID(payment["id"]),)).fetchone()
+        events = db.execute("SELECT COUNT(*) AS count FROM cloud_payment_events WHERE payment_request_id=%s", (uuid.UUID(payment["id"]),)).fetchone()
+    assert ledger["count"] == 1
+    assert events["count"] == 1
+
+
+def test_postgres_payment_request_requires_admin_and_proposal_status(store):
+    customer = _customer(store)
+    payload = {
+        "name": "Not Yet Proposed", "service": "website", "detail": "landing",
+        "style": "modern", "description": "", "requirements": {"pages": "Start", "features": "Form"},
+        "complexity": "simple",
+    }
+    order_id = store.create_order(customer, payload, (10000, 20000))
+    with pytest.raises(PermissionError):
+        store.create_payment_request(customer, order_id, 12500)
+    admin_email = f"payment-admin-{uuid.uuid4().hex}@example.test"
+    store.bootstrap_admin(admin_email, "a-very-strong-admin-password")
+    row = store.find_user(admin_email)
+    admin = {k: row[k] for k in ("id", "tenant_id", "email", "role")}
+    with pytest.raises(ValueError, match="order_must_be_proposal"):
+        store.create_payment_request(admin, order_id, 12500)
+    with pytest.raises(ValueError, match="invalid_payment_amount"):
+        store.create_payment_request(admin, order_id, True)

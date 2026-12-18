@@ -363,3 +363,40 @@ def test_storefront_order_api_alias_creates_order(monkeypatch):
     assert result["id"] == "00000000-0000-4000-8000-000000000001"
     assert result["status"] == "reviewed"
     assert store.created is not None
+
+
+
+def test_stripe_webhook_without_secret_fails_closed(monkeypatch):
+    from api.cloud import CloudApp
+    monkeypatch.delenv("STRIPE_WEBHOOK_SECRET", raising=False)
+    app = CloudApp(object(), allowed_origin=None, secure_cookie=False)
+    status = {}
+    def start(value, headers):
+        status["value"] = value
+    body = app({
+        "PATH_INFO": "/api/cloud/stripe/webhook", "REQUEST_METHOD": "POST",
+        "CONTENT_LENGTH": "2", "wsgi.input": io.BytesIO(b"{}"),
+    }, start)[0]
+    assert status["value"].startswith("503")
+    assert json.loads(body)["error"] == "payments_not_configured"
+
+
+def test_stripe_checkout_endpoint_rejects_customer_role(monkeypatch):
+    from api.cloud import CloudApp, token_hash
+    class FakeStore:
+        def session_get(self, token):
+            return {"id": "customer-id", "tenant_id": "tenant-id", "email": "customer@example.test",
+                    "role": "customer", "csrf_hash": token_hash("b" * 43)}
+    app = CloudApp(FakeStore(), allowed_origin=None, secure_cookie=True)
+    raw = json.dumps({"amount_minor": 12500}).encode()
+    status = {}
+    def start(value, headers):
+        status["value"] = value
+    body = app({
+        "PATH_INFO": "/api/cloud/orders/87654321-4321-4321-8321-210987654321/checkout",
+        "REQUEST_METHOD": "POST", "CONTENT_LENGTH": str(len(raw)),
+        "CONTENT_TYPE": "application/json", "HTTP_COOKIE": "astra_session=" + "a" * 43,
+        "HTTP_X_CSRF_TOKEN": "b" * 43, "wsgi.input": io.BytesIO(raw),
+    }, start)[0]
+    assert status["value"].startswith("403")
+    assert json.loads(body)["error"] == "admin_required"

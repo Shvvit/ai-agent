@@ -411,3 +411,13 @@
 - CI passed on `bae4d102ba76be7dd664e2069d093173af90a0a9`: 3,132 passed, 48 skipped, 0 failed across Ubuntu/Windows/macOS Python 3.12/3.13; PostgreSQL integration 6 passed; Windows installer build and install/uninstall data-safety smoke test passed; dependency audits completed successfully. Artifact `17268289301`.
 - The first CI attempt revealed an underfunded recurring-cost test fixture; it was corrected in the follow-up commit before the passing full matrix.
 - No payment provider, checkout, bank account, webhook endpoint, card data, transfer API, automatic bill payment or production transaction was configured or activated. Live money movement remains blocked pending guardian/legal setup and a provider-specific adapter.
+
+
+## 2026-12-18 — Stripe Checkout technical integration (test-mode only)
+
+- Added Stripe-hosted one-time Checkout Session creation with idempotency and fail-closed live-mode gating.
+- Added timestamped webhook signature verification, strict paid-session normalization, PostgreSQL payment requests/events and gross-revenue ledger.
+- Added admin-only quote-to-checkout endpoint and payment-link controls in the admin panel; customers can open the Stripe-hosted payment page.
+- Added focused adapter/API/PostgreSQL integration tests. CI verification pending.
+- No Stripe account, API key, webhook secret, live mode, payout, bank account, production deployment or real transaction activated.
+- Payouts and automatic supplier billing remain external: funds must settle to the verified project bank account, and the hosting provider must charge a payment method attached to that same account.

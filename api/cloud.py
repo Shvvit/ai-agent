@@ -47,7 +47,30 @@ CREATE INDEX IF NOT EXISTS cloud_orders_tenant_created_idx ON cloud_orders(tenan
 CREATE TABLE IF NOT EXISTS cloud_messages(id UUID PRIMARY KEY,tenant_id UUID NOT NULL REFERENCES cloud_tenants(id) ON DELETE CASCADE,order_id UUID NOT NULL REFERENCES cloud_orders(id) ON DELETE CASCADE,author_id UUID NOT NULL REFERENCES cloud_users(id) ON DELETE CASCADE,body TEXT NOT NULL CHECK(length(body) BETWEEN 1 AND 4000),created_at TIMESTAMPTZ NOT NULL DEFAULT now());
 CREATE TABLE IF NOT EXISTS cloud_jobs(id UUID PRIMARY KEY,tenant_id UUID NOT NULL REFERENCES cloud_tenants(id) ON DELETE CASCADE,order_id UUID NOT NULL REFERENCES cloud_orders(id) ON DELETE CASCADE,job_type TEXT NOT NULL CHECK(job_type IN ('order_intake_review')),payload JSONB NOT NULL,status TEXT NOT NULL DEFAULT 'queued' CHECK(status IN ('queued','running','succeeded','failed')),attempts INTEGER NOT NULL DEFAULT 0 CHECK(attempts>=0 AND attempts<=10),available_at TIMESTAMPTZ NOT NULL DEFAULT now(),lease_owner TEXT,lease_until TIMESTAMPTZ,result JSONB,last_error TEXT,created_at TIMESTAMPTZ NOT NULL DEFAULT now(),updated_at TIMESTAMPTZ NOT NULL DEFAULT now());
 CREATE INDEX IF NOT EXISTS cloud_jobs_claim_idx ON cloud_jobs(status,available_at,created_at);
-CREATE INDEX IF NOT EXISTS cloud_jobs_order_idx ON cloud_jobs(order_id,created_at DESC);
+CREATE INDEX IF NOT EXISTS cloud_jobs_order_idx ON cloud_jobs(order_id,created_at DESC); 
+CREATE TABLE IF NOT EXISTS cloud_payment_requests(
+ id UUID PRIMARY KEY, tenant_id UUID NOT NULL REFERENCES cloud_tenants(id) ON DELETE CASCADE,
+ order_id UUID NOT NULL REFERENCES cloud_orders(id) ON DELETE CASCADE,
+ amount_minor BIGINT NOT NULL CHECK(amount_minor BETWEEN 100 AND 100000000),
+ currency CHAR(3) NOT NULL CHECK(currency='PLN'),
+ stripe_session_id TEXT UNIQUE, checkout_url TEXT,
+ status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','succeeded','expired')),
+ created_at TIMESTAMPTZ NOT NULL DEFAULT now(), updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS cloud_payment_requests_order_idx ON cloud_payment_requests(order_id,created_at DESC);
+CREATE TABLE IF NOT EXISTS cloud_payment_events(
+ event_id TEXT PRIMARY KEY, payment_request_id UUID NOT NULL UNIQUE REFERENCES cloud_payment_requests(id),
+ stripe_session_id TEXT NOT NULL UNIQUE, payment_intent_id TEXT NOT NULL UNIQUE,
+ amount_minor BIGINT NOT NULL CHECK(amount_minor>0), currency CHAR(3) NOT NULL CHECK(currency='PLN'),
+ created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS cloud_finance_ledger(
+ id UUID PRIMARY KEY, payment_request_id UUID NOT NULL UNIQUE REFERENCES cloud_payment_requests(id),
+ kind TEXT NOT NULL CHECK(kind='income'), amount_minor BIGINT NOT NULL CHECK(amount_minor>0),
+ currency CHAR(3) NOT NULL CHECK(currency='PLN'), category TEXT NOT NULL,
+ occurred_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 """
 
 class CloudStore:
@@ -121,13 +144,54 @@ class CloudStore:
     def list_orders(self,user):
         review_sql = """(SELECT result FROM cloud_jobs
             WHERE order_id=cloud_orders.id AND status='succeeded'
-            ORDER BY updated_at DESC LIMIT 1) AS intake_review"""
+            ORDER BY updated_at DESC LIMIT 1) AS intake_review,
+            (SELECT jsonb_build_object('amount_minor',amount_minor,'currency',currency,'status',status,'checkout_url',checkout_url)
+             FROM cloud_payment_requests WHERE order_id=cloud_orders.id ORDER BY created_at DESC LIMIT 1) AS payment"""
         with self.connect() as db:
             if user["role"]=="admin":
                 rows=db.execute(f"SELECT id,tenant_id,customer_id,name,email,service,detail,style,description,requirements,complexity,estimate_min_minor,estimate_max_minor,status,created_at,{review_sql} FROM cloud_orders ORDER BY created_at DESC LIMIT 200").fetchall()
             else:
                 rows=db.execute(f"SELECT id,name,email,service,detail,style,description,requirements,complexity,estimate_min_minor,estimate_max_minor,status,created_at,{review_sql} FROM cloud_orders WHERE tenant_id=%s AND customer_id=%s ORDER BY created_at DESC LIMIT 100",(uuid.UUID(str(user["tenant_id"])),uuid.UUID(str(user["id"])))).fetchall()
         return [dict(row) for row in rows]
+    def create_payment_request(self, user, order_id, amount_minor):
+        if user.get("role") != "admin": raise PermissionError("admin_required")
+        if isinstance(amount_minor, bool) or not isinstance(amount_minor, int) or not 100 <= amount_minor <= 100_000_000:
+            raise ValueError("invalid_payment_amount")
+        oid=uuid.UUID(str(order_id))
+        with self.connect() as db:
+            order=db.execute("SELECT id,tenant_id,email,service,status FROM cloud_orders WHERE id=%s FOR UPDATE",(oid,)).fetchone()
+            if not order: raise LookupError("order_not_found")
+            if order["status"] != "proposal": raise ValueError("order_must_be_proposal")
+            existing=db.execute("SELECT id,amount_minor,currency,stripe_session_id,checkout_url,status FROM cloud_payment_requests WHERE order_id=%s AND status='pending' ORDER BY created_at DESC LIMIT 1",(oid,)).fetchone()
+            if existing:
+                if int(existing["amount_minor"]) != amount_minor: raise ValueError("pending_payment_request_exists")
+                return {**dict(existing),"id":str(existing["id"]),"order_id":str(oid),"email":order["email"],"service":order["service"]}
+            payment_id=uuid.uuid4()
+            db.execute("INSERT INTO cloud_payment_requests(id,tenant_id,order_id,amount_minor,currency) VALUES(%s,%s,%s,%s,'PLN')",(payment_id,order["tenant_id"],oid,amount_minor))
+        return {"id":str(payment_id),"order_id":str(oid),"amount_minor":amount_minor,"currency":"PLN","stripe_session_id":None,"checkout_url":None,"status":"pending","email":order["email"],"service":order["service"]}
+
+    def attach_checkout_session(self, payment_request_id, session_id, checkout_url):
+        if not isinstance(session_id,str) or not session_id.startswith("cs_") or not isinstance(checkout_url,str) or not checkout_url.startswith("https://"):
+            raise ValueError("invalid_checkout_session")
+        with self.connect() as db:
+            row=db.execute("UPDATE cloud_payment_requests SET stripe_session_id=%s,checkout_url=%s,updated_at=now() WHERE id=%s AND status='pending' AND (stripe_session_id IS NULL OR stripe_session_id=%s) RETURNING id",(session_id,checkout_url,uuid.UUID(str(payment_request_id)),session_id)).fetchone()
+        if not row: raise ValueError("payment_request_not_attachable")
+        return True
+
+    def complete_stripe_checkout(self, payment):
+        with self.connect() as db:
+            request=db.execute("SELECT id,order_id,amount_minor,currency,stripe_session_id,status FROM cloud_payment_requests WHERE id=%s FOR UPDATE",(uuid.UUID(str(payment["payment_request_id"])),)).fetchone()
+            if not request: raise ValueError("payment_request_not_found")
+            if str(request["order_id"]) != payment["order_id"] or int(request["amount_minor"]) != payment["amount_minor"] or request["currency"] != payment["currency"] or request["stripe_session_id"] != payment["session_id"]:
+                raise ValueError("payment_details_mismatch")
+            if request["status"] == "succeeded": return {"recorded":False,"duplicate":True}
+            if request["status"] != "pending": raise ValueError("payment_request_not_pending")
+            db.execute("INSERT INTO cloud_payment_events(event_id,payment_request_id,stripe_session_id,payment_intent_id,amount_minor,currency) VALUES(%s,%s,%s,%s,%s,'PLN')",(payment["event_id"],request["id"],payment["session_id"],payment["payment_intent_id"],payment["amount_minor"]))
+            db.execute("INSERT INTO cloud_finance_ledger(id,payment_request_id,kind,amount_minor,currency,category) VALUES(%s,%s,'income',%s,'PLN','stripe_checkout_settled')",(uuid.uuid4(),request["id"],payment["amount_minor"]))
+            db.execute("UPDATE cloud_payment_requests SET status='succeeded',updated_at=now() WHERE id=%s",(request["id"],))
+            db.execute("UPDATE cloud_orders SET status='won' WHERE id=%s",(request["order_id"],))
+        return {"recorded":True,"duplicate":False,"amount_minor":payment["amount_minor"],"currency":"PLN"}
+
     def claim_job(self,worker_id,lease_seconds=300,order_id=None):
         if not isinstance(worker_id,str) or not worker_id or len(worker_id)>120: raise ValueError("invalid_worker_id")
         lease_seconds=max(30,min(900,int(lease_seconds)))
@@ -228,6 +292,14 @@ class CloudApp:
             if len(attempts)>=10: return False
             attempts.append(now)
             return True
+    def raw_body(self,env):
+        try: size=int(env.get("CONTENT_LENGTH") or "0")
+        except ValueError: raise ValueError("bad_length")
+        if size<1 or size>65536: raise ValueError("body_too_large")
+        raw=env["wsgi.input"].read(size)
+        if len(raw)!=size: raise ValueError("truncated_body")
+        return raw
+
     def __call__(self,env,start):
         method=env.get("REQUEST_METHOD","GET").upper(); path=env.get("PATH_INFO","/")
         if path=="/healthz" and method=="GET":
@@ -238,6 +310,21 @@ class CloudApp:
             return self.response(start,"200 OK",{"status":"ok","service":"astra-cloud"})
         if path == "/api/orders": path = "/api/cloud/orders"
         if not path.startswith("/api/cloud/"): return self.response(start,"404 Not Found",{"error":"not_found"})
+        if path == "/api/cloud/stripe/webhook":
+            if method != "POST": return self.response(start,"405 Method Not Allowed",{"error":"method_not_allowed"})
+            webhook_secret=os.environ.get("STRIPE_WEBHOOK_SECRET","")
+            if not webhook_secret: return self.response(start,"503 Service Unavailable",{"error":"payments_not_configured"})
+            try:
+                from api.stripe_gateway import StripeGatewayError, verify_webhook_signature, settled_checkout
+                raw=self.raw_body(env)
+                event=verify_webhook_signature(raw,env.get("HTTP_STRIPE_SIGNATURE",""),webhook_secret)
+                payment=settled_checkout(event)
+                if payment is not None: self.store.complete_stripe_checkout(payment)
+                return self.response(start,"200 OK",{"received":True})
+            except (StripeGatewayError, ValueError):
+                return self.response(start,"400 Bad Request",{"error":"invalid_payment_event"})
+            except Exception:
+                return self.response(start,"503 Service Unavailable",{"error":"payment_event_temporarily_unavailable"})
         origin=env.get("HTTP_ORIGIN")
         if origin and (not self.origin or origin.rstrip("/")!=self.origin or not origin.startswith("https://")):
             return self.response(start,"403 Forbidden",{"error":"origin_rejected"})
@@ -288,6 +375,19 @@ class CloudApp:
                 status="reviewed" if reviewed else "new"
                 message="Zapytanie zapisano i wykonano wstępną analizę." if reviewed else "Zapytanie zapisano; wstępna analiza oczekuje na ponowienie."
                 return self.response(start,"201 Created",{"id":oid,"status":status,"message":message,"estimate":{"min_minor":estimate.min_minor,"max_minor":estimate.max_minor,"min_pln":estimate.min_minor/100,"max_pln":estimate.max_minor/100}})
+            if path.startswith("/api/cloud/orders/") and path.endswith("/checkout") and method=="POST":
+                if user["role"]!="admin": return self.response(start,"403 Forbidden",{"error":"admin_required"})
+                order_id=path.split("/")[-2]
+                payment_request=self.store.create_payment_request(user,order_id,data.get("amount_minor"))
+                base=os.environ.get("ASTRA_PUBLIC_BASE_URL","").rstrip("/")
+                parsed_base=urlsplit(base)
+                if parsed_base.scheme!="https" or not parsed_base.hostname or parsed_base.username or parsed_base.password or parsed_base.query or parsed_base.fragment:
+                    return self.response(start,"503 Service Unavailable",{"error":"checkout_not_configured"})
+                from api.stripe_gateway import create_checkout_session
+                session=create_checkout_session(payment_request_id=str(payment_request["id"]),order_id=str(payment_request["order_id"]),amount_minor=int(payment_request["amount_minor"]),currency="PLN",customer_email=payment_request["email"],product_name="Astra — "+str(payment_request["service"]),success_url=base+"/panel/?payment=success&session_id={CHECKOUT_SESSION_ID}",cancel_url=base+"/panel/?payment=cancelled")
+                self.store.attach_checkout_session(payment_request["id"],session["id"],session["url"])
+                return self.response(start,"201 Created",{"payment_request_id":payment_request["id"],"checkout_url":session["url"],"amount_minor":payment_request["amount_minor"],"currency":"PLN"})
+
             if path.startswith("/api/cloud/orders/") and path.endswith("/status") and method=="PATCH":
                 if user["role"]!="admin": return self.response(start,"403 Forbidden",{"error":"admin_required"})
                 oid=path.split("/")[-2]

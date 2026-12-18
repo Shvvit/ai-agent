@@ -98,7 +98,24 @@
       addDetail(list, "Orientacyjny przedział", formatMoney(order.estimate_min_minor) + " – " + formatMoney(order.estimate_max_minor));
     }
 
+    if (order.payment && typeof order.payment === "object") {
+      addDetail(list, "Płatność", order.payment.status === "succeeded" ? "Opłacone" : "Oczekuje na płatność");
+    }
     details.append(summary, list);
+    if (order.payment && order.payment.status === "pending" && typeof order.payment.checkout_url === "string") {
+      try {
+        const checkout = new URL(order.payment.checkout_url);
+        if (checkout.protocol === "https:") {
+          const link = document.createElement("a");
+          link.href = checkout.href;
+          link.rel = "noopener noreferrer";
+          link.textContent = role === "admin" ? "Otwórz link płatności" : "Przejdź do bezpiecznej płatności";
+          details.append(link);
+        }
+      } catch {
+        // Ignore invalid provider URLs.
+      }
+    }
     const review = buildReviewDetails(order.intake_review);
     if (review) details.append(review);
     return details;
@@ -166,6 +183,51 @@
             }
           });
           item.append(select);
+          if (order.status === "proposal" && (!order.payment || order.payment.status !== "succeeded")) {
+            const paymentControls = document.createElement("div");
+            const amount = document.createElement("input");
+            amount.type = "number";
+            amount.min = "1";
+            amount.max = "1000000";
+            amount.step = "0.01";
+            amount.inputMode = "decimal";
+            amount.setAttribute("aria-label", "Kwota do zapłaty w PLN");
+            amount.value = Number.isSafeInteger(order.estimate_max_minor)
+              ? (order.estimate_max_minor / 100).toFixed(2) : "100.00";
+            const paymentButton = document.createElement("button");
+            paymentButton.type = "button";
+            paymentButton.textContent = "Utwórz link do płatności";
+            paymentButton.addEventListener("click", async () => {
+              const value = Number(amount.value);
+              const minor = Math.round(value * 100);
+              if (!Number.isFinite(value) || !Number.isSafeInteger(minor) || minor < 100 || minor > 100000000) {
+                error.textContent = "Podaj kwotę od 1 do 1 000 000 PLN.";
+                return;
+              }
+              paymentButton.disabled = true;
+              error.textContent = "";
+              try {
+                const payment = await api("/api/cloud/orders/" + encodeURIComponent(order.id) + "/checkout", {
+                  method: "POST", headers: headers(), body: JSON.stringify({ amount_minor: minor })
+                });
+                const checkout = new URL(payment.checkout_url);
+                if (checkout.protocol !== "https:" || checkout.hostname !== "checkout.stripe.com") {
+                  throw new Error("Serwer zwrócił nieprawidłowy adres płatności.");
+                }
+                const link = document.createElement("a");
+                link.href = checkout.href;
+                link.rel = "noopener noreferrer";
+                link.textContent = "Otwórz bezpieczny link płatności (" + formatMoney(payment.amount_minor) + ")";
+                paymentControls.replaceChildren(link);
+                order.payment = { amount_minor: payment.amount_minor, currency: payment.currency, status: "pending", checkout_url: payment.checkout_url };
+              } catch (failure) {
+                error.textContent = failure instanceof Error ? failure.message : "Nie udało się utworzyć płatności.";
+                paymentButton.disabled = false;
+              }
+            });
+            paymentControls.append(amount, paymentButton);
+            item.append(paymentControls);
+          }
         }
         host.append(item);
       }

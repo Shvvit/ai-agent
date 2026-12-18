@@ -22,3 +22,13 @@ def test_admin_panel_keeps_status_selection_in_sync_after_update():
     source = PANEL.read_text(encoding="utf-8")
     assert "order.status = select.value" in source
     assert "statusLabels[select.value]" in source
+
+
+
+def test_admin_panel_can_create_a_server_side_checkout_link_safely():
+    source = PANEL.read_text(encoding="utf-8")
+    assert '"/checkout"' in source
+    assert 'amount_minor: minor' in source
+    assert 'paymentButton.disabled = true' in source
+    assert 'link.rel = "noopener noreferrer"' in source
+    assert "innerHTML" not in source
