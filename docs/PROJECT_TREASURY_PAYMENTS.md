@@ -15,7 +15,7 @@ This is not a bank account, wallet, payment institution, escrow service or payme
 
 Payout requests reserve available ledger funds. A guardian-review approval only changes the request to `approved_manual_only`; Astra does not initiate a bank transfer. `reconcile_manual_payout` is for recording a transfer that has already been completed externally, with its bank reference. It does not send the transfer.
 
-Recurring hosting/domain/server costs can be scheduled. Once due, Astra creates one review request per month. It does not charge a card or transfer money automatically. This is intentional until an eligible account holder, regulated provider, legal setup, verified beneficiary account and explicit production authorization exist.
+Recurring hosting/domain/server costs can be scheduled. When the operator presses the desktop action to queue due costs, Astra creates at most one review request per schedule and month. It does not run a background billing scheduler, charge a card or transfer money automatically. This is intentional until an eligible account holder, regulated provider, legal setup, verified beneficiary account and explicit production authorization exist.
 
 ## Required before real customer payments
 

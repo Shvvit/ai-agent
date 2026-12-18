@@ -404,8 +404,10 @@
 ## 2026-12-18 — Project treasury payment-control foundation
 
 - Added a provider-neutral payment-control store with atomic, idempotent booking of normalized provider-verified payment-success events into the existing finance ledger.
-- Added available-balance calculations, payout reservations, guardian-review state, and manual reconciliation of transfers already completed outside Astra.
-- Added recurring hosting/domain cost schedules that create at most one monthly review request and refuse to over-reserve insufficient ledger funds.
+- Added available-balance calculations, payout reservations, guardian-token-gated approval state, and manual reconciliation of transfers already completed outside Astra.
+- Added recurring hosting/domain cost schedules that create at most one monthly review request after explicit operator action and refuse to over-reserve insufficient ledger funds.
 - Added a desktop Skarbonka view for ledger balance, payout requests and recurring costs.
 - Added validation, duplicate-event, duplicate-payment, insufficient-funds, replay, concurrency and desktop-surface regression tests.
+- CI passed on `bae4d102ba76be7dd664e2069d093173af90a0a9`: 3,132 passed, 48 skipped, 0 failed across Ubuntu/Windows/macOS Python 3.12/3.13; PostgreSQL integration 6 passed; Windows installer build and install/uninstall data-safety smoke test passed; dependency audits completed successfully. Artifact `17268289301`.
+- The first CI attempt revealed an underfunded recurring-cost test fixture; it was corrected in the follow-up commit before the passing full matrix.
 - No payment provider, checkout, bank account, webhook endpoint, card data, transfer API, automatic bill payment or production transaction was configured or activated. Live money movement remains blocked pending guardian/legal setup and a provider-specific adapter.

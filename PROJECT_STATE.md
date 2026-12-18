@@ -13,10 +13,10 @@ Updated: 2026-12-18 (local order notifications and moneybox boundaries; hosting 
 
 ## CURRENT AUTHORITATIVE SNAPSHOT
 - Repository: `Shvvit/ai-agent`; shared branch: `work/pc-first-no-model`; `master` unchanged.
-- Latest verified code commit: `e420ed4ea03be88a85110165f66b3868df7f15db`. It adds persistent desktop notifications for new local orders; the following documentation-only commit records this verification.
-- GitHub Actions passed on that exact code commit: Astra tests run `50389878493`, macOS compatibility run `50389878507`, Windows installer run `50389878326`.
-- Test matrix: Ubuntu Python 3.12/3.13: 509 passed, 6 skipped each; Windows Python 3.12/3.13: 505 passed, 10 skipped each; macOS Python 3.12/3.13: 507 passed, 8 skipped each. Total: 3,042 passed, 48 skipped, 0 failed.
-- PostgreSQL integration: 6 passed. Dependency audits found no known vulnerabilities. Windows installer build and executable/install/uninstall data-safety smoke tests passed. Artifact: `17267253390` (20,191,738 bytes; expires 2027-01-01).
+- Latest verified code commit: `bae4d102ba76be7dd664e2069d093173af90a0a9`. It adds the project treasury payment-control foundation and desktop Skarbonka controls; local order notifications remain included.
+- GitHub Actions passed on that exact code commit: Astra tests run `50393864765`, macOS compatibility run `50393864673`, Windows installer run `50393864663`.
+- Test matrix: Ubuntu Python 3.12/3.13: 524 passed, 6 skipped each; Windows Python 3.12/3.13: 520 passed, 10 skipped each; macOS Python 3.12/3.13: 522 passed, 8 skipped each. Total: 3,132 passed, 48 skipped, 0 failed.
+- PostgreSQL integration: 6 passed. Dependency audits completed successfully. Windows installer build and executable/install/uninstall data-safety smoke tests passed. Artifact: `17268289301` (20,204,759 bytes; expires 2027-01-01).
 - An initial CI attempt on `6c6a0907a7b7416cacd7538f4b5e9075480aa555` exposed a test fixture that expected approval before checking file existence; corrected in `7688b821500003e62529879c15f05c63d41edff3`, then the complete matrix passed.
 - One intermediate attempt, commit `02b8a280e4c3a6b6534c608af6082b4ad40a1804`, failed because a new test fixture contained literal backslash sequences rather than actual terminal control characters. The fixture was corrected in `7123cae0ff631762b2be2c9b6769d87502b3b67e`; the full CI matrix then passed. This intermediate failure is recorded rather than hidden.
 - This work is limited to local, deterministic, non-AI product/business functionality. No model provider, API key, hosting service, deployment, paid service, external contact or financial transaction was activated.
@@ -558,13 +558,16 @@ This section supersedes earlier Stage 4 snapshots above where they conflict.
 - Important sales blocker remains: the public brief builder only downloads a local file; it does not submit inquiries to Astra. The cloud order backend is still not deployed. A real inquiry channel requires a configured receiving address or the separately deployed cloud API. Do not tell prospects they can submit live orders until this is implemented and tested.
 
 
-## 2026-12-18 — Project treasury payment-control foundation (CI pending)
+## 2026-12-18 — Project treasury payment-control foundation (CI verified)
 
 - Added `business/payment_control.py`: normalized provider-verified successful payment events are atomically and idempotently recorded as income; duplicate event/payment IDs cannot double-book receipts.
-- Added balance and available-funds calculations, payout reservations, guardian-review state, manual-only payout reconciliation, and recurring cost schedules. Due schedules queue one review request per month and skip requests that would over-reserve funds.
+- Added balance and available-funds calculations, payout reservations, guardian-review state gated by the local `ASTRA_GUARDIAN_APPROVAL_TOKEN`, manual-only payout reconciliation, and recurring cost schedules. The desktop action queues due monthly bills for review; it does not run an automatic scheduler or pay bills.
 - Extended the desktop Skarbonka with available ledger balance, payout request queue, payout request creation, recurring hosting/domain cost setup and manual queueing of due costs.
-- Added focused tests for payment idempotency, invalid/unverified events, insufficient funds, payout reservation/reconciliation, recurring schedules, underfunded recurring costs and desktop actions.
+- Added focused tests for payment idempotency, invalid/unverified events, insufficient funds, payout reservation/reconciliation, recurring schedules, underfunded recurring costs, concurrent reservations and desktop actions.
+- Full CI passed on commit `bae4d102ba76be7dd664e2069d093173af90a0a9`: Ubuntu Python 3.12/3.13 524 passed + 6 skipped each; Windows Python 3.12/3.13 520 passed + 10 skipped each; macOS Python 3.12/3.13 522 passed + 8 skipped each. Total: 3,132 passed, 48 skipped, 0 failed. PostgreSQL integration: 6 passed. Dependency audits completed successfully. Windows installer build and install/uninstall data-safety smoke test passed. Artifact `17268289301` (20,204,759 bytes; expires 2027-01-01).
+- Workflow runs: Astra tests `50393864765`; macOS compatibility `50393864673`; Windows installer `50393864663`.
+- The first CI attempt on `2720a2042c15fe80a275b212171d627df2e4e4b5` exposed a recurring-cost test fixture with no seeded ledger funds. The test fixture was corrected in `bae4d102ba76be7dd664e2069d093173af90a0a9`; the complete cross-platform matrix then passed.
 - This is not a payment gateway or bank account. There is no checkout link, public webhook route, provider adapter, payout API or automatic transfer. The event-recording method trusts only an upstream provider adapter's verification result; provider-specific signature verification still needs to be implemented and reviewed before any live webhook is accepted.
-- The displayed available balance is an accounting-ledger balance, not a confirmed bank/provider balance. Payout approvals and payment reconciliation do not move funds.
+- The displayed available balance is an accounting-ledger balance, not a confirmed bank/provider balance. Payout approvals and payment reconciliation do not move funds. Recurring costs are queued only after the user presses the desktop action.
 - Because the project owner is under 18, a parent/legal guardian must arrange the legally appropriate account and contracting/tax setup. No provider, bank account, credential, paid service, production deployment or real transaction was activated.
-- Full CI, security and performance verification for this branch update is pending. Stage cannot be marked complete until all applicable tests pass and remaining provider/legal activation blockers are explicitly acknowledged.
+- Live payment intake, provider webhook signature verification, provider payout execution, real bank balance synchronization and automatic hosting settlement remain blocked pending the guardian-led account arrangement and explicit production authorization.
