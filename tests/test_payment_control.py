@@ -92,6 +92,7 @@ def test_cannot_reconcile_unapproved_or_replay_payout(tmp_path, monkeypatch):
 
 def test_recurring_costs_create_one_review_request_per_month(tmp_path):
     store = PaymentControlStore(tmp_path / "money.db")
+    _settled(store, amount=10000)
     schedule = store.add_recurring_cost("Hosting", 2500, "PLN", 5)
     first = store.queue_due_recurring_costs(date(2026, 12, 4))
     assert first == []
