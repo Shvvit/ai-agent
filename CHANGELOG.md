@@ -1,3 +1,11 @@
+# Changelog
+
+## 2026-12-18 — First-client website concept and delivery safeguards
+- Added a responsive fictional local-services website concept at `web/demo-firma.html`; it is clearly disclosed as a demo, contains no fabricated client claims or testimonials, and uses no remote assets or data collection.
+- Linked the concept from the portfolio and added static security/disclosure regression tests.
+- Added `docs/CLIENT_DELIVERY_PLAYBOOK.md` with discovery, scoping, QA, acceptance, handover, minor-status, payment and production-release safeguards for the selected Oferia opportunity.
+- No outreach, paid contact, contract, customer-data intake, payment, production deployment or master merge was performed.
+
 ## 2026-12-18 — Public project inquiry email handoff
 - Added required client name and reply-to email fields to the public and cloud project brief pages.
 - Added a prepared inquiry email addressed to `platonkindrat@gmail.com`; visitors review the message and send it themselves through their own email app. No automatic email sending, server upload, or order creation occurs.
