@@ -13,7 +13,7 @@ Updated: 2026-12-18 (local sales workflow; hosting and AI intentionally excluded
 
 ## Latest local sales workflow change
 - Added deterministic lead-record completeness scoring and a CRM sales overview exposed through CLI `/sales`.
-- Score measures completeness of the company's name, described need, public HTTPS source, verified business contact and indicative estimate. It is not a sales-conversion probability.
+- Score measures completeness of the company's name, described need, public HTTPS source, business-contact field and indicative estimate. It is not a sales-conversion probability.
 - Reports distinguish open pipeline estimates and won-record estimates; neither is actual cash. Only actual received payments belong in the finance ledger.
 - No prospect scraping, automatic contact, AI inference or network calls were introduced.
 - The CLI sales report passed the CI matrix on commit `021d3702a30a71fc99256dc94532c48c384904cf`: Ubuntu 3.12/3.13 491 passed + 6 skipped each; Windows 3.12/3.13 487 passed + 10 skipped each; macOS 3.12/3.13 489 passed + 8 skipped each; PostgreSQL integration and installer verification/build/smoke tests passed. Desktop report integration and scoring corrections in the current head are awaiting their own CI run. No local runtime or user-PC test is claimed.

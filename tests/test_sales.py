@@ -76,6 +76,6 @@ def test_sales_overview_average_includes_every_record_not_only_top_50():
 
 
 def test_terminal_control_characters_are_removed_from_company_name():
-    result = assess_lead(_lead("control", company="Firma\\n\\x1b[31m"))
-    assert "\\n" not in result.company
-    assert "\\x1b" not in result.company
+    result = assess_lead(_lead("control", company="Firma\n\x1b[31m"))
+    assert "\n" not in result.company
+    assert "\x1b" not in result.company
