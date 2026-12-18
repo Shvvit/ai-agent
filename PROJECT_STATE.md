@@ -4,23 +4,25 @@ Updated: 2026-12-18 (local sales workflow and desktop CRM report; hosting and AI
 
 ## CURRENT AUTHORITATIVE SNAPSHOT
 - Repository: `Shvvit/ai-agent`; shared branch: `work/pc-first-no-model`; `master` unchanged.
-- Latest verified code commit: `7123cae0ff631762b2be2c9b6769d87502b3b67e`. It includes the local sales overview, CLI `/sales`, desktop CRM `Raport sprzedaży`, transparent record-completeness scoring and terminal-control-character sanitization.
-- CI for that code commit passed: GitHub Actions runs `50316541986` (Astra tests), `50316541987` (macOS compatibility) and `50316542115` (Windows installer).
-- Test results on both Python versions: Ubuntu 3.12/3.13: 494 passed, 6 skipped each; Windows 3.12/3.13: 490 passed, 10 skipped each; macOS 3.12/3.13: 492 passed, 8 skipped each.
-- PostgreSQL integration: 6 passed. Dependency audits reported no known vulnerabilities. Windows installer verification, build, executable/install/uninstall smoke tests and user-data-preservation check passed. Artifact: `17236396386`.
+- Latest verified code commit: `7688b821500003e62529879c15f05c63d41edff3`. It includes the local sales workflow and managed sandbox lifecycle/executor.
+- GitHub Actions passed on that exact code commit: Astra tests run `50368961803`, macOS compatibility run `50368961846`, Windows installer run `50368961936`.
+- Test matrix: Ubuntu Python 3.12/3.13: 503 passed, 6 skipped each; Windows Python 3.12/3.13: 499 passed, 10 skipped each; macOS Python 3.12/3.13: 501 passed, 8 skipped each. Total: 3,006 passed, 48 skipped, 0 failed.
+- PostgreSQL integration: 6 passed. Dependency audits passed. Windows installer build and executable/install/uninstall data-safety smoke tests passed. Artifact: `17257999831` (20,191,318 bytes).
+- An initial CI attempt on `6c6a0907a7b7416cacd7538f4b5e9075480aa555` exposed a test fixture that expected approval before checking file existence; corrected in `7688b821500003e62529879c15f05c63d41edff3`, then the complete matrix passed.
 - One intermediate attempt, commit `02b8a280e4c3a6b6534c608af6082b4ad40a1804`, failed because a new test fixture contained literal backslash sequences rather than actual terminal control characters. The fixture was corrected in `7123cae0ff631762b2be2c9b6769d87502b3b67e`; the full CI matrix then passed. This intermediate failure is recorded rather than hidden.
 - This work is limited to local, deterministic, non-AI product/business functionality. No model provider, API key, hosting service, deployment, paid service, external contact or financial transaction was activated.
 - Existing CRM, proposals, product lifecycle, static QA, delivery packaging, finance ledger and TreasuryStore were inspected. Treasury is a local accounting planner, not a bank; default profit split remains 60/15/15/10. No real balance or revenue is assumed.
 - Public site inquiry form remains a local/manual email handoff; it is not a server-side lead intake. The cloud API remains undeployed.
-- Remaining non-hosting/non-AI gaps include real browser automation, full GUI control, Windows/macOS OS-enforced code sandboxing, user-PC acceptance, backup/restore rehearsal, browser E2E and adversarial/resource testing. These are not claimed complete.
+- Managed sandbox lifecycle now includes unique per-job directories, ownership markers, capacity limits, expiry cleanup, symlink/path validation and a least-privilege facade over Linux bubblewrap/prlimit execution. It requires explicit read/write/subprocess capabilities and one-use approval; network and host-level capabilities are rejected.
+- Remaining non-hosting/non-AI gaps include real browser automation, full GUI control, Windows/macOS OS-enforced code sandboxing, user-PC acceptance, backup/restore rehearsal, browser E2E and additional adversarial/resource testing. These are not claimed complete.
 - No local runtime test on the user's PC has been performed. CI success does not replace physical-PC acceptance or live browser testing.
 
-## 2026-12-18 — Managed sandbox lifecycle implementation (verification pending)
+## 2026-12-18 — Managed sandbox lifecycle implementation (CI verified)
 - Added per-job sandbox directory ownership, unique IDs, active-job capacity limits, expiry cleanup and strict marker/path/symlink validation.
 - Added a least-privilege executor facade requiring explicit workspace read/write and subprocess capabilities plus one-use approval; network and host-level capabilities are rejected.
 - Added focused regression tests for lifecycle, capacity, forged markers, path traversal, symlinks, expiry, capability checks and approval absence.
 - Existing managed execution still uses Linux bubblewrap/prlimit only; no Windows/macOS OS-enforced execution or full browser/GUI automation is claimed.
-- Changes are on the shared working branch. CI and security/performance verification are pending; do not treat this implementation as complete until all checks pass.
+- Verified on commit `7688b821500003e62529879c15f05c63d41edff3`: Ubuntu 503 passed/6 skipped per Python version; Windows 499 passed/10 skipped; macOS 501 passed/8 skipped; PostgreSQL integration 6 passed; Windows installer build and install/uninstall smoke test passed.
 
 ## Latest local sales workflow
 - Added deterministic lead-record completeness scoring and a sales overview through CLI `/sales` and desktop CRM.

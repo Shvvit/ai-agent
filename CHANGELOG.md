@@ -377,4 +377,5 @@
 - Added bounded per-job sandbox workspaces with ownership markers, unique identifiers, expiry cleanup and conservative refusal to delete unrecognized or symlinked directories.
 - Added a permission-gated facade for the existing Linux bubblewrap/prlimit Python executor; network and host-level capabilities are rejected.
 - Added regression coverage for lifecycle, cleanup integrity, capacity and least-privilege enforcement.
-- Verification pending; browser automation and cross-platform OS sandboxing remain separate gaps.
+- CI verified on commit `7688b821500003e62529879c15f05c63d41edff3`: 3,006 passed, 48 skipped, 0 failed across Ubuntu/Windows/macOS and Python 3.12/3.13; PostgreSQL integration 6 passed; Windows installer build and install/uninstall smoke test passed.
+- Browser automation and cross-platform OS sandboxing remain separate gaps.
