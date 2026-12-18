@@ -381,7 +381,7 @@ class CloudApp:
                 payment_request=self.store.create_payment_request(user,order_id,data.get("amount_minor"))
                 base=os.environ.get("ASTRA_PUBLIC_BASE_URL","").rstrip("/")
                 parsed_base=urlsplit(base)
-                if parsed_base.scheme!="https" or not parsed_base.hostname or parsed_base.username or parsed_base.password or parsed_base.query or parsed_base.fragment:
+                if parsed_base.scheme!="https" or not parsed_base.hostname or parsed_base.username or parsed_base.password or parsed_base.path not in ("","/") or parsed_base.query or parsed_base.fragment:
                     return self.response(start,"503 Service Unavailable",{"error":"checkout_not_configured"})
                 from api.stripe_gateway import create_checkout_session
                 session=create_checkout_session(payment_request_id=str(payment_request["id"]),order_id=str(payment_request["order_id"]),amount_minor=int(payment_request["amount_minor"]),currency="PLN",customer_email=payment_request["email"],product_name="Astra — "+str(payment_request["service"]),success_url=base+"/panel/?payment=success&session_id={CHECKOUT_SESSION_ID}",cancel_url=base+"/panel/?payment=cancelled")
