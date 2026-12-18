@@ -32,6 +32,7 @@ from storage.task_store import TaskStore
 from security.audit import AuditLog
 from business.projects import ProjectStore
 from business.treasury import TreasuryStore
+from business.payment_control import PaymentControlStore
 from business.sales import build_sales_overview, rank_leads
 from storage.finance_store import FinanceStore
 
@@ -68,6 +69,7 @@ class AstraDesktop:
         self.project_store = ProjectStore(database, workspace=self.workspace_dir)
         self.treasury = TreasuryStore(database)
         self.finance = FinanceStore(database)
+        self.payment_control = PaymentControlStore(database)
         self.storefront_server = LocalStorefrontServer(database_path=get_order_db_path())
         self.cloud_client: AstraCloudClient | None = None
         self.results: queue.Queue[tuple[str, Any]] = queue.Queue(maxsize=20)
@@ -228,6 +230,19 @@ class AstraDesktop:
         ttk.Button(treasury_actions, text="Zmień procenty", command=self.edit_treasury_split).pack(side="left", padx=(8, 0))
         ttk.Button(treasury_actions, text="Zapisz rozliczenie miesiąca", command=self.allocate_treasury).pack(side="left", padx=(8, 0))
         ttk.Label(treasury, text="Podział dotyczy zapisanego zysku netto. To lokalny zapis księgowy — Astra nie wykonuje przelewów ani wypłat.").pack(anchor="w", pady=(10, 0))
+        ttk.Separator(treasury, orient="horizontal").pack(fill="x", pady=12)
+        ttk.Label(treasury, text="Płatności projektu — saldo rejestru i dyspozycje").pack(anchor="w")
+        self.payment_summary = ttk.Label(treasury, text="", justify="left")
+        self.payment_summary.pack(anchor="w", pady=(6, 8))
+        self.payment_requests = self._list_view(
+            treasury, ("status", "kwota", "cel", "opis"), (170, 110, 220, 260)
+        )
+        payment_actions = ttk.Frame(treasury)
+        payment_actions.pack(fill="x", pady=(8, 0))
+        ttk.Button(payment_actions, text="Wniosek o wypłatę", command=self.request_treasury_payout).pack(side="left")
+        ttk.Button(payment_actions, text="Dodaj koszt cykliczny", command=self.add_recurring_treasury_cost).pack(side="left", padx=(8, 0))
+        ttk.Button(payment_actions, text="Utwórz należne dyspozycje", command=self.queue_treasury_costs).pack(side="left", padx=(8, 0))
+        ttk.Label(treasury, text="To kolejka i rejestr — nie konto bankowe. Wypłaty i rachunki wymagają zewnętrznego, uprawnionego dostawcy i zatwierdzenia opiekuna.").pack(anchor="w", pady=(8, 0))
 
         products = ttk.Frame(self.tabs, padding=10)
         self.tabs.add(products, text="Produkty")
@@ -972,6 +987,94 @@ class AstraDesktop:
                 fmt(item.shares_minor["reserve"]), fmt(item.shares_minor["growth"]),
                 fmt(item.shares_minor["operations"]),
             ))
+        money = self.payment_control.balance("PLN")
+        self.payment_summary.configure(text=(
+            f"Zaksięgowane wpływy: {fmt(money['income_minor'])} · "
+            f"koszty: {fmt(money['expense_minor'])}\n"
+            f"Saldo księgowe: {fmt(money['ledger_balance_minor'])} · "
+            f"zarezerwowane: {fmt(money['reserved_minor'])} · "
+            f"dostępne w rejestrze: {fmt(max(0, money['available_minor']))}\n"
+            "Saldo nie jest potwierdzeniem środków na rachunku bankowym."
+        ))
+        self.payment_requests.delete(*self.payment_requests.get_children())
+        status_labels = {
+            "pending_guardian_review": "Oczekuje na opiekuna",
+            "approved_manual_only": "Zatwierdzona — ręczna płatność",
+            "paid": "Rozliczona poza Astrą",
+        }
+        for item in self.payment_control.list_payouts(limit=50):
+            self.payment_requests.insert("", "end", values=(
+                status_labels.get(item["status"], item["status"]), fmt(item["amount_minor"]),
+                item["destination_label"], item["purpose"],
+            ))
+
+    def request_treasury_payout(self) -> None:
+        amount = simpledialog.askstring("Wniosek o wypłatę", "Kwota w PLN:", parent=self.root)
+        if amount is None:
+            return
+        destination = simpledialog.askstring(
+            "Wniosek o wypłatę", "Opis docelowego rachunku (bez numeru konta):",
+            parent=self.root,
+        )
+        if destination is None:
+            return
+        purpose = simpledialog.askstring("Wniosek o wypłatę", "Cel wypłaty:", parent=self.root)
+        if purpose is None:
+            return
+        try:
+            from decimal import Decimal
+            value = Decimal(amount.strip())
+            if not value.is_finite() or value <= 0 or value.as_tuple().exponent < -2:
+                raise ValueError("Kwota musi być dodatnia i mieć maksymalnie 2 miejsca dziesiętne.")
+            minor = int(value * 100)
+            payout = self.payment_control.request_payout(minor, "PLN", destination, purpose)
+            self.refresh_treasury()
+            messagebox.showinfo(
+                "Wniosek zapisany",
+                "Dyspozycja została dodana do kolejki oczekującej na opiekuna. "
+                "Astra nie wykonała przelewu.",
+            )
+        except (ValueError, TypeError) as exc:
+            messagebox.showerror("Wniosek o wypłatę", f"Nie udało się utworzyć dyspozycji: {exc}")
+
+    def add_recurring_treasury_cost(self) -> None:
+        name = simpledialog.askstring("Koszt cykliczny", "Nazwa, np. hosting:", parent=self.root)
+        if name is None:
+            return
+        amount = simpledialog.askstring("Koszt cykliczny", "Miesięczna kwota w PLN:", parent=self.root)
+        if amount is None:
+            return
+        due_day = simpledialog.askinteger(
+            "Koszt cykliczny", "Dzień miesiąca (1–28):", minvalue=1, maxvalue=28, parent=self.root
+        )
+        if due_day is None:
+            return
+        try:
+            from decimal import Decimal
+            value = Decimal(amount.strip())
+            if not value.is_finite() or value <= 0 or value.as_tuple().exponent < -2:
+                raise ValueError("Kwota musi być dodatnia i mieć maksymalnie 2 miejsca dziesiętne.")
+            self.payment_control.add_recurring_cost(name, int(value * 100), "PLN", due_day)
+            self.refresh_treasury()
+            messagebox.showinfo(
+                "Koszt cykliczny",
+                "Zapisano harmonogram. W terminie Astra utworzy dyspozycję do zatwierdzenia, "
+                "ale nie opłaci rachunku automatycznie.",
+            )
+        except (ValueError, TypeError) as exc:
+            messagebox.showerror("Koszt cykliczny", f"Nie udało się zapisać harmonogramu: {exc}")
+
+    def queue_treasury_costs(self) -> None:
+        try:
+            queued = self.payment_control.queue_due_recurring_costs()
+            self.refresh_treasury()
+            messagebox.showinfo(
+                "Koszty projektu",
+                f"Utworzono dyspozycji do zatwierdzenia: {len(queued)}. "
+                "Nie wykonano żadnego przelewu.",
+            )
+        except Exception as exc:
+            messagebox.showerror("Koszty projektu", f"Nie udało się utworzyć dyspozycji: {exc}")
 
     def add_finance_entry(self, kind: str) -> None:
         label = "przychód" if kind == "income" else "koszt"

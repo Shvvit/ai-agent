@@ -135,3 +135,13 @@ def test_desktop_sales_overview_displays_local_pipeline_without_external_actions
     assert shown
     assert "kompletności danych" in shown[0][1]
     assert "nie wysyła wiadomości" in shown[0][1]
+
+
+
+def test_desktop_exposes_project_payment_controls():
+    from apps.desktop.main import AstraDesktop
+
+    assert hasattr(AstraDesktop, "request_treasury_payout")
+    assert hasattr(AstraDesktop, "add_recurring_treasury_cost")
+    assert hasattr(AstraDesktop, "queue_treasury_costs")
+    assert hasattr(AstraDesktop, "refresh_treasury")

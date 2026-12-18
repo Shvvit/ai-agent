@@ -556,3 +556,15 @@ This section supersedes earlier Stage 4 snapshots above where they conflict.
 - Source audit verified all 12 public/cloud pages use `lang="en"`, have English titles/descriptions, and contain no Polish diacritics in visible text nodes. A browser-based live visual/E2E check could not be completed because the hosted page was not accessible to the inspection browser; successful Render deploy is confirmed, visual acceptance remains to be checked in a normal browser.
 - Lead research produced three prospects, not customers: Czarodzieje Ogrodów, Margo Schody and PestPatrol DDD. No outreach was sent. Polish PKE Article 398 requires prior consent for electronic commercial marketing; a public email address alone is not consent. Gmail connection is also not confirmed.
 - Important sales blocker remains: the public brief builder only downloads a local file; it does not submit inquiries to Astra. The cloud order backend is still not deployed. A real inquiry channel requires a configured receiving address or the separately deployed cloud API. Do not tell prospects they can submit live orders until this is implemented and tested.
+
+
+## 2026-12-18 — Project treasury payment-control foundation (CI pending)
+
+- Added `business/payment_control.py`: normalized provider-verified successful payment events are atomically and idempotently recorded as income; duplicate event/payment IDs cannot double-book receipts.
+- Added balance and available-funds calculations, payout reservations, guardian-review state, manual-only payout reconciliation, and recurring cost schedules. Due schedules queue one review request per month and skip requests that would over-reserve funds.
+- Extended the desktop Skarbonka with available ledger balance, payout request queue, payout request creation, recurring hosting/domain cost setup and manual queueing of due costs.
+- Added focused tests for payment idempotency, invalid/unverified events, insufficient funds, payout reservation/reconciliation, recurring schedules, underfunded recurring costs and desktop actions.
+- This is not a payment gateway or bank account. There is no checkout link, public webhook route, provider adapter, payout API or automatic transfer. The event-recording method trusts only an upstream provider adapter's verification result; provider-specific signature verification still needs to be implemented and reviewed before any live webhook is accepted.
+- The displayed available balance is an accounting-ledger balance, not a confirmed bank/provider balance. Payout approvals and payment reconciliation do not move funds.
+- Because the project owner is under 18, a parent/legal guardian must arrange the legally appropriate account and contracting/tax setup. No provider, bank account, credential, paid service, production deployment or real transaction was activated.
+- Full CI, security and performance verification for this branch update is pending. Stage cannot be marked complete until all applicable tests pass and remaining provider/legal activation blockers are explicitly acknowledged.

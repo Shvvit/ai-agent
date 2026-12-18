@@ -20,3 +20,8 @@ Until a compliant payment arrangement exists, use the moneybox to track verified
 ## Offline-agent boundary
 
 Without a configured remote model, Astra can run its deterministic local modules: task persistence, CRM, project records, scheduled CSV automation, order intake on the same PC, local order alerts, accounting and approved sandbox tools. It cannot autonomously understand arbitrary natural-language instructions, generate arbitrary applications/code, negotiate with clients or create a website. No local inference or paid API calls are enabled.
+
+
+## Treasury payment-control extension
+
+The local Skarbonka now includes a provider-neutral control queue for normalized provider-verified receipts, payout reservations and recurring-cost review requests. It still does not accept or hold money. A successful provider event may be recorded only after a future provider adapter performs official signature verification. Payout requests require guardian review and are reconciled only after an external transfer has actually been made. Recurring hosting/domain costs create review items, not automatic payments. See [Project treasury payment readiness](PROJECT_TREASURY_PAYMENTS.md).

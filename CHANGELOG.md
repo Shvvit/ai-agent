@@ -399,3 +399,13 @@
 - Added regression coverage for lifecycle, cleanup integrity, capacity and least-privilege enforcement.
 - CI verified on commit `7688b821500003e62529879c15f05c63d41edff3`: 3,006 passed, 48 skipped, 0 failed across Ubuntu/Windows/macOS and Python 3.12/3.13; PostgreSQL integration 6 passed; Windows installer build and install/uninstall smoke test passed.
 - Browser automation and cross-platform OS sandboxing remain separate gaps.
+
+
+## 2026-12-18 — Project treasury payment-control foundation
+
+- Added a provider-neutral payment-control store with atomic, idempotent booking of normalized provider-verified payment-success events into the existing finance ledger.
+- Added available-balance calculations, payout reservations, guardian-review state, and manual reconciliation of transfers already completed outside Astra.
+- Added recurring hosting/domain cost schedules that create at most one monthly review request and refuse to over-reserve insufficient ledger funds.
+- Added a desktop Skarbonka view for ledger balance, payout requests and recurring costs.
+- Added validation, duplicate-event, duplicate-payment, insufficient-funds, replay, concurrency and desktop-surface regression tests.
+- No payment provider, checkout, bank account, webhook endpoint, card data, transfer API, automatic bill payment or production transaction was configured or activated. Live money movement remains blocked pending guardian/legal setup and a provider-specific adapter.

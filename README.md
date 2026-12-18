@@ -75,3 +75,8 @@ The cloud control plane is an optional deployment profile. Install with `pip ins
 The desktop app checks the local order database every 10 seconds and shows a deduplicated alert for newly received orders. The first run records existing requests without generating a flood of historical alerts. This works only while Astra Desktop and the loopback-only local intake server are running on the same PC. It does not make the storefront reachable from the Internet.
 
 The moneybox is a local income/expense ledger and profit-allocation planner. It can record a payment after the owner has independently confirmed receipt in their bank/payment account; it cannot accept cards, receive transfers, hold customer funds or issue refunds. No payment provider or bank account is configured. See [order notification and payment boundaries](docs/ORDER_NOTIFICATIONS.md).
+
+
+## Project treasury payment controls
+
+The payment-control core can book a payment only after a future provider adapter has verified its signed success event. It deduplicates provider events, tracks available ledger funds, reserves payout requests, and queues monthly hosting/domain costs for review. It does **not** create checkout links, hold money, open a bank account, or send transfers. Guardian review and a separately configured eligible payment provider are required before real money movement. See [project treasury and payment readiness](docs/PROJECT_TREASURY_PAYMENTS.md).
