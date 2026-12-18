@@ -1,5 +1,13 @@
 # Astra AI — Project State
 
+## 2026-12-18 — Local order notification completion (verification pending)
+- Added a persistent desktop notification tracker for new orders in the local SQLite intake store. The first poll silently seeds existing records; new IDs trigger one alert and are deduplicated across restarts. Polling is every 10 seconds while Astra Desktop is open.
+- Added focused tests for first-run behavior, one-time delivery, multiple orders and input validation. CI verification is pending for the commit that contains these changes.
+- Existing finance ledger and TreasuryStore remain the moneybox: they record manually confirmed income/expenses and calculate profit allocations; they do not receive, hold or transfer funds.
+- Local order intake remains loopback-only and is not reachable by Internet customers. No online order acceptance, payment processing, hosting, model API, deployment or customer outreach is claimed.
+- No model means no autonomous natural-language reasoning or arbitrary code/site generation. Deterministic local modules remain available.
+
+
 Updated: 2026-12-18 (local sales workflow and desktop CRM report; hosting and AI intentionally excluded)
 
 ## CURRENT AUTHORITATIVE SNAPSHOT

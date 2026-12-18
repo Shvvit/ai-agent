@@ -13,6 +13,7 @@ from typing import Any
 
 from agents.base import BaseAgent, ModelNotConfiguredError
 from api.order_intake import OrderStore
+from business.order_notifications import OrderNotificationStore
 from api.local_server import LocalStorefrontServer
 from api.cloud_client import AstraCloudClient, CloudClientError
 from business.pipeline import BusinessPipeline
@@ -63,6 +64,7 @@ class AstraDesktop:
         )
         self.worker_stop_event = threading.Event()
         self.order_store = OrderStore(get_order_db_path())
+        self.order_notifications = OrderNotificationStore(database)
         self.project_store = ProjectStore(database, workspace=self.workspace_dir)
         self.treasury = TreasuryStore(database)
         self.finance = FinanceStore(database)
@@ -79,6 +81,7 @@ class AstraDesktop:
         )
         self.worker_thread.start()
         self.root.after(150, self._drain_results)
+        self.root.after(3000, self._poll_order_notifications)
         self.root.protocol("WM_DELETE_WINDOW", self.close)
 
     def _configure_theme(self) -> None:
@@ -305,6 +308,30 @@ class AstraDesktop:
         except queue.Empty:
             pass
         self.root.after(150, self._drain_results)
+
+    def _poll_order_notifications(self) -> None:
+        """Show a local desktop alert once for every newly received order."""
+        try:
+            new_orders = self.order_notifications.poll(self.order_store)
+            if new_orders:
+                self.refresh()
+                names = ", ".join(
+                    f\"{item.get('name', 'Klient')} ({item.get('service', 'usługa')})\"
+                    for item in new_orders[:5]
+                )
+                extra = f\"\\n…i {len(new_orders) - 5} kolejnych.\" if len(new_orders) > 5 else \"\"
+                self.root.bell()
+                messagebox.showinfo(
+                    \"Nowe zapytanie do Astry\",
+                    f\"Otrzymano {len(new_orders)} nowe zapytanie/zapytania:\\n{names}{extra}\\n\\nOtwórz zakładkę „Zapytania”, aby sprawdzić szczegóły.\",
+                    parent=self.root,
+                )
+        except Exception as exc:
+            # Keep the desktop usable; a transient database lock is retried next poll.
+            self.status.configure(text=f\"Powiadomienia oczekują na ponowienie: {type(exc).__name__}\")
+        finally:
+            if self.root.winfo_exists():
+                self.root.after(10000, self._poll_order_notifications)
 
     def show_order_details(self) -> None:
         selected = self.order_list.selection()

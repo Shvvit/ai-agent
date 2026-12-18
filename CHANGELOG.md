@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-18 — Local order alerts and offline sales safeguards
+- Added persistent, deduplicated desktop alerts for new local order-intake records; existing records are seeded silently on first launch and the notification history is bounded.
+- Desktop checks for new requests every 10 seconds while running and refreshes the order view before alerting.
+- Documented that local order intake is loopback-only and cannot accept Internet orders without approved hosting; documented the moneybox as bookkeeping rather than a payment processor and clarified minor/legal boundaries.
+- Added regression tests for initial seeding, one-time notifications, ordering and invalid limits.
+- No payment processor, bank account, public listener, hosting, model API, outbound contact or production deployment was enabled.
+
+
 - CI follow-up: first run found a portfolio disclosure assertion mismatch; the concept card now explicitly labels Concept 04 as a fictional brand. Full matrix rerun is required on the corrected branch head.
 
 ## 2026-12-18 — First-client website concept and delivery safeguards

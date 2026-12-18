@@ -49,7 +49,7 @@ astra-worker
 
 CLI commands include `/help`, `/status`, `/health`, `/tasks`, `/budget`, `/audit`, `/backup`, `/jobs`, `/leads`, `/lead-update`, `/products`, `/product-advance`, `/schedule`, `/lead-add`, `/product-new`, `/product-build`, `/product-package`, `/proposal-new`, `/proposals` and `/run-python`.
 
-See [PROJECT_STATE.md](PROJECT_STATE.md), [docs/AUTOMATION.md](docs/AUTOMATION.md), [docs/SECURITY.md](docs/SECURITY.md) and [docs/MODELS.md](docs/MODELS.md).
+See [PROJECT_STATE.md](PROJECT_STATE.md), [docs/AUTOMATION.md](docs/AUTOMATION.md), [docs/SECURITY.md](docs/SECURITY.md), [docs/MODELS.md](docs/MODELS.md) and [docs/ORDER_NOTIFICATIONS.md](docs/ORDER_NOTIFICATIONS.md).
 
 
 ## Windows desktop application
@@ -68,3 +68,10 @@ Astra includes a local accounting planner with an editable default net-profit sp
 ## Astra Cloud (Stage 4)
 
 The cloud control plane is an optional deployment profile. Install with `pip install ".[cloud]"` and configure PostgreSQL plus the environment variables documented in [docs/CLOUD_HOSTING.md](docs/CLOUD_HOSTING.md). The local `astra-api` server remains loopback-only; do not expose it publicly. The cloud service is a separate entry point (`astra-cloud`) and serves the cloud landing page, order configurator, customer/admin panel and authenticated cloud API from one origin. The desktop app includes an Astra Cloud tab for login and order sync. Remote model inference and job execution remain disabled.
+
+
+## Order alerts and moneybox boundaries
+
+The desktop app checks the local order database every 10 seconds and shows a deduplicated alert for newly received orders. The first run records existing requests without generating a flood of historical alerts. This works only while Astra Desktop and the loopback-only local intake server are running on the same PC. It does not make the storefront reachable from the Internet.
+
+The moneybox is a local income/expense ledger and profit-allocation planner. It can record a payment after the owner has independently confirmed receipt in their bank/payment account; it cannot accept cards, receive transfers, hold customer funds or issue refunds. No payment provider or bank account is configured. See [order notification and payment boundaries](docs/ORDER_NOTIFICATIONS.md).
