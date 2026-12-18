@@ -1,0 +1,1 @@
+"""Astra AI desktop application."""

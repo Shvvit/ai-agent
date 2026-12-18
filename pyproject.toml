@@ -1,16 +1,14 @@
-
 [build-system]
 requires = ["setuptools>=75"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "wlasne-ai"
-version = "0.1.0"
-description = "Modularny agent AI z lokalnymi modelami, pamięcią, narzędziami i testami"
+name = "astra-ai"
+version = "0.2.0"
+description = "Astra AI — PC-first agent with remote API models and local managed tools"
 readme = "README.md"
 requires-python = ">=3.12,<3.14"
 dependencies = [
-    "ollama>=0.6.0",
     "pydantic>=2.0",
     "pydantic-settings>=2.0",
     "httpx>=0.27",
@@ -19,37 +17,31 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = [
-    "pytest>=8.0",
-    "pytest-asyncio>=0.23",
-]
+dev = ["pytest>=8.0", "pytest-asyncio>=0.23"]
+cloud = ["psycopg[binary]>=3.2", "gunicorn>=23.0"]
+
+[project.scripts]
+astra = "apps.cli.main:main"
+astra-worker = "automation.worker:main"
+astra-desktop = "apps.desktop.main:main"
+astra-api = "api.server:main"
+astra-cloud = "api.cloud_server:main"
+astra-cloud-worker = "api.cloud_worker:main"
 
 [tool.setuptools]
 include-package-data = true
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = [
-    "agents*",
-    "api*",
-    "apps*",
-    "config*",
-    "core*",
-    "memory*",
-    "models*",
-    "sandbox*",
-    "security*",
-    "storage*",
-    "tools*",
-]
-exclude = [
-    "tests*",
-    "data*",
-    "docs*",
-    "scripts*",
-]
+include = ["agents*", "api*", "apps*", "automation*", "business*", "config*", "core*", "memory*", "models*", "sandbox*", "security*", "storage*", "tools*"]
+exclude = ["tests*", "data*", "docs*", "scripts*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 pythonpath = ["."]
+
+
+[tool.setuptools.package-data]
+"apps.web" = ["*.html", "*.js", "*.css"]

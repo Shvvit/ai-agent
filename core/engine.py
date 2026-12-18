@@ -6,6 +6,8 @@ from dataclasses import dataclass, field
 from agents.base import BaseAgent
 from agents.planner import Planner
 from core.verifier import Verifier
+from storage.task_store import TaskStore
+from security.audit import AuditLog
 
 
 @dataclass
@@ -20,21 +22,64 @@ class TaskResult:
 
 @dataclass
 class AgentEngine:
-    """Planuje zadania, uruchamia agenta i weryfikuje wybrane rezultaty."""
+    """Planuje zadania, zapisuje ich stan i weryfikuje rezultaty."""
 
     agent: BaseAgent = field(default_factory=BaseAgent)
     verifier: Verifier = field(default_factory=Verifier)
     max_repair_attempts: int = 3
+    task_store: TaskStore = field(default_factory=TaskStore)
+    audit: AuditLog = field(default_factory=AuditLog)
+
+    def __post_init__(self) -> None:
+        # Recover interrupted work before accepting new requests after a restart.
+        self.task_store.recover_interrupted_tasks()
 
     def run(self, task: str) -> TaskResult:
         task = task.strip()
         if not task:
             raise ValueError("Zadanie nie może być puste.")
 
+        record = self.task_store.create_task(task)
+        self.audit.append("task.started", details={"task_id": record.id})
+        self.task_store.transition(record.id, "running")
+        try:
+            result = self._execute(task)
+        except Exception as exc:
+            self.task_store.transition(
+                record.id,
+                "failed",
+                error=f"{type(exc).__name__}: {exc}",
+            )
+            try:
+                self.audit.append("task.failed", details={"task_id": record.id, "error_type": type(exc).__name__})
+            except Exception:
+                pass
+            raise
+
+        self.task_store.transition(
+            record.id,
+            "succeeded" if result.success else "failed",
+            result={
+                "plan": result.plan,
+                "answer": result.answer,
+                "verification": result.verification,
+                "success": result.success,
+                "attempts": result.attempts,
+            },
+            error=None if result.success else result.verification,
+        )
+        self.audit.append("task.completed" if result.success else "task.verification_failed",
+                          details={"task_id": record.id, "attempts": result.attempts})
+        return result
+
+    def _execute(self, task: str) -> TaskResult:
         plan = Planner(self.agent).create_plan(task)
         answer = self.agent.run(
             "Wykonaj zadanie za pomocą dostępnych narzędzi. "
-            "Jeśli tworzysz kod, zapisz go w workspace i przetestuj. "
+            "Przeglądaj workspace przez list_files/read_file. "
+            "Dla Python użyj validate_python_syntax, a dla statycznego HTML validate_static_html. "
+            "Jeśli tworzysz kod, zapisz go w workspace i sprawdź składnię bez uruchamiania. "
+            "Nie uruchamiaj kodu bez jawnej zgody i izolowanego executora. "
             "Nie twierdź, że coś działa, dopóki tego nie sprawdzisz.\n\n"
             f"ZADANIE:\n{task}\n\nPLAN:\n{plan}"
         )
@@ -42,13 +87,47 @@ class AgentEngine:
         relative_path = self._requested_file_path(task)
         if relative_path is None:
             return TaskResult(
-                task=task, plan=plan, answer=answer, success=False,
-                verification="Nie określono pliku, którego istnienie można automatycznie sprawdzić.",
+                task=task,
+                plan=plan,
+                answer=answer,
+                success=False,
+                verification=(
+                    "Nie określono pliku, którego istnienie można "
+                    "automatycznie sprawdzić."
+                ),
             )
 
         file_result = self.verifier.file_exists(relative_path)
         if not file_result.success:
             return TaskResult(task, plan, answer, False, file_result.message)
+
+        if relative_path.lower().endswith((".html", ".htm")):
+            html_result = self.verifier.static_html(relative_path)
+            if html_result.success:
+                return TaskResult(task, plan, answer, True, html_result.message)
+            file_manager = self.agent.tools.files
+            last_message = html_result.message
+            for attempt in range(self.max_repair_attempts):
+                current_html = file_manager.read_file(relative_path)
+                if len(current_html.encode("utf-8")) > 120_000:
+                    last_message = "HTML przekracza bezpieczny limit 120 KB dla automatycznej poprawki; wymagana jest ręczna kontrola."
+                    break
+                answer = self.agent.run(
+                    "Popraw statyczny HTML tak, aby przeszedł kontrolę jakości. "
+                    "Zapisz poprawiony plik pod tą samą ścieżką i użyj validate_static_html. "
+                    "Nie dodawaj skryptów, zewnętrznych zasobów ani niebezpiecznych URL.\n\n"
+                    f"PLIK: {relative_path}\nKOD:\n{current_html}"
+                    f"\n\nWYNIK KONTROLI:\n{last_message}"
+                )
+                html_result = self.verifier.static_html(relative_path)
+                if html_result.success:
+                    return TaskResult(task, plan, answer, True, html_result.message, attempts=attempt + 1)
+                last_message = html_result.message
+            return TaskResult(
+                task, plan, answer, False,
+                f"Statyczny HTML nie przeszedł kontroli po {self.max_repair_attempts} próbach: {last_message}",
+                attempts=self.max_repair_attempts,
+            )
 
         if relative_path.endswith(".py"):
             file_manager = self.agent.tools.files
@@ -59,19 +138,29 @@ class AgentEngine:
                 last_output = result.output
                 if result.success:
                     return TaskResult(
-                        task, plan, answer, True,
-                        f"Program uruchomił się poprawnie. Wynik: {result.output or '(brak wyjścia)'}",
+                        task,
+                        plan,
+                        answer,
+                        True,
+                        (
+                            result.output
+                        ),
                         attempts=attempt,
                     )
                 if attempt == self.max_repair_attempts:
                     break
                 current_code = file_manager.read_file(relative_path)
                 answer = self.agent.run(
-                    "Popraw błąd w pliku Python. Zapisz poprawiony kod w tym samym pliku, a potem pozwól ponownie go przetestować.\n\n"
-                    f"PLIK: {relative_path}\nKOD:\n{current_code}\n\nWYNIK BŁĘDU:\n{last_output}"
+                    "Popraw błąd w pliku Python. Zapisz poprawiony kod "
+                    "w tym samym pliku, a potem pozwól ponownie go przetestować.\n\n"
+                    f"PLIK: {relative_path}\nKOD:\n{current_code}"
+                    f"\n\nWYNIK BŁĘDU:\n{last_output}"
                 )
             return TaskResult(
-                task, plan, answer, False,
+                task,
+                plan,
+                answer,
+                False,
                 f"Program nadal nie przechodzi testu:\n{last_output}",
                 attempts=self.max_repair_attempts,
             )
@@ -82,7 +171,8 @@ class AgentEngine:
     def _requested_file_path(task: str) -> str | None:
         match = re.search(
             r"(?:utwórz|stwórz|zapisz)\s+plik\s+"
-            r"([A-Za-z0-9_.-]+(?:[/\\][A-Za-z0-9_.-]+)*)",
-            task, flags=re.IGNORECASE,
+            r"([A-Za-z0-9_.-]+(?:[/\\\\][A-Za-z0-9_.-]+)*)",
+            task,
+            flags=re.IGNORECASE,
         )
         return match.group(1) if match else None

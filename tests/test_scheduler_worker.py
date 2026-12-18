@@ -1,0 +1,163 @@
+from __future__ import annotations
+
+import sqlite3
+from datetime import datetime, timedelta, timezone
+from threading import Event
+
+import pytest
+
+from automation.scheduler import PersistentScheduler
+from automation.worker import SchedulerWorker
+
+
+def test_scheduler_reclaims_expired_lease_after_worker_crash(tmp_path):
+    database = tmp_path / "jobs.db"
+    scheduler = PersistentScheduler(database, lease_seconds=30)
+    job_id = scheduler.add("task", 60, {"task": "make a file"}, run_immediately=True)
+
+    # Simulate a worker that claimed the job and then died before finishing it.
+    with sqlite3.connect(database) as db:
+        db.execute(
+            "UPDATE scheduled_jobs SET lease_until=?,attempts=1 WHERE id=?",
+            ((datetime.now(timezone.utc) - timedelta(seconds=1)).isoformat(), job_id),
+        )
+
+    calls = []
+    assert scheduler.run_due({"task": lambda payload: calls.append(payload["task"])}) == 1
+    assert calls == ["make a file"]
+    row = scheduler.list()[0]
+    assert row["lease_until"] is None
+    assert row["attempts"] == 0
+    assert row["last_error"] is None
+
+
+def test_scheduler_does_not_claim_a_live_lease(tmp_path):
+    database = tmp_path / "jobs.db"
+    scheduler = PersistentScheduler(database, lease_seconds=60)
+    job_id = scheduler.add("task", 60, run_immediately=True)
+    with sqlite3.connect(database) as db:
+        db.execute(
+            "UPDATE scheduled_jobs SET lease_until=? WHERE id=?",
+            ((datetime.now(timezone.utc) + timedelta(seconds=60)).isoformat(), job_id),
+        )
+    assert scheduler.run_due({"task": lambda _: pytest.fail("live lease was claimed")}) == 0
+
+
+def test_scheduler_failure_uses_retry_backoff_and_releases_lease(tmp_path):
+    scheduler = PersistentScheduler(tmp_path / "jobs.db")
+    job_id = scheduler.add("task", 60, run_immediately=True)
+    assert scheduler.run_due({"task": lambda _: (_ for _ in ()).throw(RuntimeError("transient"))}) == 0
+    row = scheduler.list()[0]
+    assert row["id"] == job_id
+    assert row["lease_until"] is None
+    assert row["attempts"] == 1
+    assert "RuntimeError" in row["last_error"]
+    assert "transient" not in row["last_error"]
+    assert datetime.fromisoformat(row["next_run"]) > datetime.now(timezone.utc)
+
+
+def test_scheduler_migrates_existing_database_schema(tmp_path):
+    database = tmp_path / "legacy.db"
+    with sqlite3.connect(database) as db:
+        db.execute("""CREATE TABLE scheduled_jobs(
+            id TEXT PRIMARY KEY,name TEXT NOT NULL,interval_seconds INTEGER NOT NULL,
+            payload_json TEXT NOT NULL,next_run TEXT NOT NULL,enabled INTEGER NOT NULL DEFAULT 1,
+            last_error TEXT
+        )""")
+    scheduler = PersistentScheduler(database)
+    with sqlite3.connect(database) as db:
+        columns = {row[1] for row in db.execute("PRAGMA table_info(scheduled_jobs)")}
+    assert {"lease_until", "attempts", "last_started"} <= columns
+    assert scheduler.list() == []
+
+
+def test_worker_runs_due_agent_task_with_existing_engine_contract(tmp_path):
+    class FakeEngine:
+        def __init__(self):
+            self.tasks = []
+
+        def run(self, task):
+            self.tasks.append(task)
+            return type("Result", (), {"success": True})()
+
+    scheduler = PersistentScheduler(tmp_path / "worker.db")
+    scheduler.add("agent_task", 60, {"task": "create landing page"}, run_immediately=True)
+    engine = FakeEngine()
+    worker = SchedulerWorker(scheduler, engine=engine)
+    assert worker.run_once() == 1
+    assert engine.tasks == ["create landing page"]
+
+
+def test_worker_rejects_invalid_scheduled_payload(tmp_path):
+    class FakeEngine:
+        def run(self, task):
+            pytest.fail("invalid payload must not reach engine")
+
+    scheduler = PersistentScheduler(tmp_path / "worker.db")
+    scheduler.add("agent_task", 60, {"task": 7}, run_immediately=True)
+    worker = SchedulerWorker(scheduler, engine=FakeEngine())
+    assert worker.run_once() == 0
+    assert "ValueError" in scheduler.list()[0]["last_error"]
+
+
+def test_worker_stops_cleanly_when_stop_requested(tmp_path):
+    class FakeEngine:
+        def run(self, task):
+            return type("Result", (), {"success": True})()
+
+    worker = SchedulerWorker(
+        PersistentScheduler(tmp_path / "worker.db"),
+        engine=FakeEngine(),
+        poll_seconds=0.2,
+    )
+    stop = Event()
+    stop.set()
+    worker.run_forever(stop)
+
+
+def test_disabling_job_does_not_release_active_worker_lease(tmp_path):
+    database = tmp_path / "jobs.db"
+    scheduler = PersistentScheduler(database, lease_seconds=60)
+    job_id = scheduler.add("task", 60, run_immediately=True)
+    with sqlite3.connect(database) as db:
+        db.execute(
+            "UPDATE scheduled_jobs SET lease_until=? WHERE id=?",
+            ((datetime.now(timezone.utc) + timedelta(seconds=60)).isoformat(), job_id),
+        )
+    scheduler.set_enabled(job_id, False)
+    row = scheduler.list()[0]
+    assert row["enabled"] == 0
+    assert row["lease_until"] is not None
+    assert scheduler.run_due({"task": lambda _: pytest.fail("disabled job was claimed")}) == 0
+
+def test_worker_background_thread_stops_after_signal(tmp_path):
+    from threading import Thread
+
+    stop = Event()
+    worker = SchedulerWorker(
+        PersistentScheduler(tmp_path / "threaded.db"),
+        poll_seconds=0.2,
+    )
+    thread = Thread(target=worker.run_forever, args=(stop,), daemon=True)
+    thread.start()
+    stop.set()
+    thread.join(timeout=2)
+    assert not thread.is_alive()
+
+
+def test_desktop_worker_executes_csv_automation_without_ai(tmp_path):
+    from automation.recipes import CsvReportAutomation
+
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    (workspace / "sales.csv").write_text(chr(10).join(["status,amount", "paid,10", "pending,5"]) + chr(10), encoding="utf-8")
+    scheduler = PersistentScheduler(tmp_path / "csv-worker.db")
+    scheduler.add(
+        "csv_report", 60,
+        {"source_path": "sales.csv", "output_path": "reports/sales.md", "group_by": "status", "sum_columns": ["amount"]},
+        run_immediately=True,
+    )
+    worker = SchedulerWorker(scheduler, csv_automation=CsvReportAutomation(workspace))
+    assert worker.run_once() == 1
+    report = (workspace / "reports" / "sales.md").read_text(encoding="utf-8")
+    assert "paid" in report and "pending" in report

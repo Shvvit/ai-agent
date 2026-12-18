@@ -1,44 +1,379 @@
 from __future__ import annotations
 
+import os
+from pathlib import Path
+
+from agents.base import BaseAgent, ModelNotConfiguredError
+from config.model_config import ModelConfig
 from core.engine import AgentEngine
+from core.paths import get_data_dir, get_workspace_dir, get_order_db_path
+from storage.task_store import TaskStore
+from core.health import collect_health
+from core.logging_config import configure_logging
+from automation.scheduler import PersistentScheduler
+from business.pipeline import BusinessPipeline
+from business.proposals import ProposalManager
+from business.treasury import TreasuryStore
+from business.sales import build_sales_overview, rank_leads
+from storage.finance_store import FinanceStore
+from models.budget import BudgetLedger
+from security.audit import AuditLog
+from security.approval import ApprovalManager
+from tools.managed_executor import ManagedExecutor
+from tools.managed_computer import ManagedComputer
+from tools.path_security import resolve_workspace_path
+from tools.file_manager import FileManager
+from tools.tool_executor import ToolExecutor
+from storage.backup import create_backup, create_directory_backup
+from datetime import datetime, timezone
+
+
+def _print_status() -> None:
+    config = ModelConfig.from_env()
+    key_present = bool(os.getenv("OPENROUTER_API_KEY", "").strip() or os.getenv("AI_API_KEY", "").strip())
+    print("\nAstra AI — status")
+    print(f"Tryb modelu: {'zdalny' if os.getenv('AI_ENABLED','false').lower() in {'1','true','yes'} else 'offline'}")
+    print(f"Provider: {config.provider} | model: {config.model or 'nie wybrano'}")
+    print(f"Klucz API: {'ustawiony' if key_present else 'brak'}")
+    print(f"Workspace: {get_workspace_dir()}")
 
 
 def main() -> None:
-    """Uruchamia interaktywny terminal agenta Własne AI."""
     print("=" * 48)
-    print("WŁASNE AI — agent w terminalu")
-    print("Wpisz zadanie i naciśnij Enter.")
-    print("Komendy: /help, /clear, /exit")
+    print("ASTRA AI — lokalny agent")
+    print("Komendy: /help, /status, /health, /tasks, /budget, /audit, /backup, /jobs, /leads, /lead-history, /lead-tasks, /lead-task-add, /lead-task-update, /products, /product-advance, /product-package, /lead-update, /sales, /schedule, /schedule-csv-report, /processes, /process-stop, /exit")
     print("=" * 48)
-    engine = AgentEngine()
+    logger = configure_logging()
+    data_dir = get_data_dir()
+    workspace = get_workspace_dir()
+    database = data_dir / "astra.db"
+    audit = AuditLog(database)
+    engine = AgentEngine(agent=BaseAgent(tools=ToolExecutor(FileManager(workspace))), task_store=TaskStore(database), audit=audit)
+    scheduler = PersistentScheduler(database)
+    business = BusinessPipeline(database, workspace=workspace)
+    proposals = ProposalManager(database, workspace=workspace)
+    finance = FinanceStore(database)
+    treasury = TreasuryStore(database)
+    budget = BudgetLedger(database, monthly_limit_pln=os.getenv("AI_MONTHLY_BUDGET_PLN", "30"))
+    approvals = ApprovalManager()
+    managed_executor = ManagedExecutor(workspace, approval_check=approvals.consume)
+    managed_computer = ManagedComputer(approval_check=approvals.consume)
+    handlers = {"agent_task": lambda payload: engine.run(payload["task"])}
     while True:
         try:
+            scheduler.run_due(handlers, limit=5)
             task = input("\nTy > ").strip()
         except (EOFError, KeyboardInterrupt):
-            print("\nZamykanie Własne AI.")
+            print("\nZamykanie Astra AI.")
             break
         if not task:
             continue
         command = task.lower()
         if command in {"/exit", "/quit"}:
-            print("Zamykanie Własne AI.")
             break
-        if command == "/help":
-            print("\nDostępne komendy:\n  /help  — wyświetla pomoc\n  /clear — czyści historię rozmowy\n  /exit  — kończy działanie\n\nPozostałe wpisy są traktowane jako zadania dla agenta.")
-            continue
-        if command == "/clear":
+        elif command == "/help":
+            print("/status /health /tasks /budget /audit /backup /jobs /leads /products /processes /process-stop <pid>")
+            print("/product-advance <id> | <notatki_QA> — zmiana stanu; dostarczenie wymaga potwierdzenia DELIVER")
+            print("/product-package <id> — przygotuj ZIP z zatwierdzonym produktem i instrukcją przekazania")
+            print("/lead-update <id> | <status> | <notatki>")
+            print("/lead-tasks <lead_id> | /lead-task-add <lead_id> | <tytuł> | <termin ISO 8601 lub pusty> | <opis>")
+            print("/lead-task-update <task_id> | <open, done lub cancelled>")
+            print("/schedule <minuty> <zadanie> | /schedule-csv-report <minuty> <plik.csv> <raport.md> [kolumna_grupowania] | /lead-add <firma> | <potrzeba>")
+            print("/product-new <nazwa> | <opis> | /product-build <id> | <nagłówek> | <treść>")
+            print("/run-python <plik.py> — wykonanie wyłącznie po potwierdzeniu, w sandboxie Linux")
+            print("/proposal-new <lead_id> | <tytuł> | <zakres> | <rezultaty> | <cena_grosze> | <waluta>")
+            print("/proposals")
+            print("/finance-add income|expense | kwota_PLN | kategoria | opis")
+            print("/treasury — podgląd miesięcznego zysku i podziału; /treasury-split właściciel,rezerwa,rozwój,operacje (procenty)")
+            print("/treasury-allocate — zapisuje jednorazowy podział miesiąca po wpisaniu ALLOCATE")
+            print("/sales — lokalny raport sprzedaży i lista leadów według kompletności danych")
+            print("/clear /exit")
+        elif command == "/status":
+            _print_status()
+        elif command == "/health":
+            h = collect_health()
+            print(f"CPU {h.cpu_percent:.1f}% | RAM {h.memory_percent:.1f}% | dysk {h.disk_percent:.1f}%")
+        elif command == "/processes":
+            try:
+                for proc in managed_computer.list_processes(limit=50):
+                    print(f"{proc.pid} | {proc.name} | RAM {proc.memory_percent:.1f}%")
+            except (PermissionError, RuntimeError, ValueError) as exc:
+                print(f"Nie można bezpiecznie odczytać procesów: {type(exc).__name__}: {exc}")
+        elif command.startswith("/process-stop "):
+            try:
+                pid = int(task[len("/process-stop "):].strip())
+                process = managed_computer.get_process(pid)
+                confirmation = input(
+                    f"Zakończyć proces {process.name} (PID {process.pid})? Wpisz dokładnie STOP: "
+                )
+                if confirmation != "STOP":
+                    print("Anulowano. Proces nie został zakończony.")
+                    continue
+                approval = approvals.issue(f"terminate_process:{process.pid}:{process.create_time:.6f}")
+                audit.append("computer.process_termination_approved", details={"pid": process.pid, "name": process.name})
+                result = managed_computer.terminate_process(process.pid, process.create_time, approval.token)
+                audit.append("computer.process_termination_result", details={"pid": process.pid, "terminated": result.terminated})
+                print(result.message)
+            except (ValueError, RuntimeError, PermissionError) as exc:
+                print(f"Nie można zakończyć procesu: {type(exc).__name__}: {exc}")
+        elif command == "/tasks":
+            for item in engine.task_store.list_tasks(limit=10):
+                print(f"{item.status.upper()} | {item.title}")
+        elif command.startswith("/finance-add "):
+            try:
+                parts = task[len("/finance-add "):].split("|", 3)
+                if len(parts) != 4:
+                    raise ValueError("Użyj: /finance-add income|expense | kwota | kategoria | opis")
+                kind, amount, category, description = (part.strip() for part in parts)
+                entry = finance.add_entry(kind, amount, "PLN", category, description)
+                audit.append("finance.entry_recorded", details={"entry_id": entry.id, "kind": entry.kind, "amount_minor": entry.amount_minor, "currency": entry.currency, "category": entry.category})
+                print(f"Zapisano {entry.kind}: {entry.amount_minor / 100:.2f} PLN. To wpis księgowy, nie przelew.")
+            except (ValueError, TypeError) as exc:
+                print(f"Nieprawidłowy wpis finansowy: {exc}")
+        elif command == "/treasury":
+            try:
+                month = datetime.now(timezone.utc).strftime("%Y-%m")
+                preview = treasury.preview(month, "PLN")
+                split, shares = preview["split_bps"], preview["shares_minor"]
+                print(f"Zysk netto {month}: {preview['net_profit_minor'] / 100:.2f} PLN")
+                for key, label in (("owner", "Właściciel"), ("reserve", "Rezerwa"), ("growth", "Rozwój/serwer"), ("operations", "Operacje")):
+                    print(f"{label}: {split[key] / 100:.0f}% — {shares[key] / 100:.2f} PLN")
+                print("Status: już rozliczono" if preview["already_allocated"] else "Podgląd — bez zapisu.")
+                for item in treasury.list_allocations(limit=12):
+                    print(f"Historia {item.month}: {item.net_profit_minor / 100:.2f} PLN")
+            except Exception as exc:
+                print(f"Nie można odczytać skarbonki: {type(exc).__name__}: {exc}")
+        elif command.startswith("/treasury-split "):
+            try:
+                parts = [int(value.strip()) for value in task[len("/treasury-split "):].split(",")]
+                if len(parts) != 4:
+                    raise ValueError("Podaj cztery udziały procentowe.")
+                split = dict(zip(("owner", "reserve", "growth", "operations"), (value * 100 for value in parts)))
+                treasury.set_split(split, "PLN")
+                print("Zapisano podział. Suma musi wynosić 100%; historyczne rozliczenia nie zmieniają się.")
+            except (ValueError, TypeError) as exc:
+                print(f"Nieprawidłowy podział: {exc}")
+        elif command == "/treasury-allocate":
+            try:
+                month = datetime.now(timezone.utc).strftime("%Y-%m")
+                preview = treasury.preview(month, "PLN")
+                if preview["already_allocated"] or int(preview["net_profit_minor"]) <= 0:
+                    raise ValueError("Brak dodatniego zysku do podziału albo miesiąc już rozliczono.")
+                confirmation = input(f"Zapisać podział {preview['net_profit_minor'] / 100:.2f} PLN za {month}? Wpisz ALLOCATE: ")
+                if confirmation != "ALLOCATE":
+                    print("Anulowano. Nie zapisano rozliczenia.")
+                    continue
+                allocation = treasury.allocate(month, "PLN")
+                audit.append("finance.profit_allocated", details={"month": month, "currency": "PLN", "net_profit_minor": allocation.net_profit_minor, "shares_minor": dict(allocation.shares_minor)})
+                print("Zapisano rozliczenie księgowe. Nie wykonano przelewów ani wypłat.")
+            except Exception as exc:
+                print(f"Nie można rozliczyć zysku: {type(exc).__name__}: {exc}")
+        elif command == "/budget":
+            print(budget.status())
+        elif command == "/audit":
+            print(audit.verify())
+        elif command == "/backup":
+            try:
+                stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+                target = create_backup(database, data_dir / "backups" / f"astra-{stamp}.db")
+                print(f"Utworzono i zweryfikowano kopię bazy Astra: {target}")
+                order_db = get_order_db_path()
+                if order_db.exists():
+                    order_target = create_backup(order_db, data_dir / "backups" / f"orders-{stamp}.db")
+                    print(f"Utworzono i zweryfikowano kopię zapytań: {order_target}")
+                    upload_dir = order_db.parent / "order_uploads"
+                    if upload_dir.is_dir():
+                        upload_target = create_directory_backup(upload_dir, data_dir / "backups" / f"order-uploads-{stamp}.zip")
+                        print(f"Utworzono i zweryfikowano kopię plików referencyjnych: {upload_target}")
+            except Exception as exc:
+                print(f"Nie udało się ukończyć kopii zapasowej: {type(exc).__name__}. Sprawdź dostępne miejsce i uprawnienia.")
+        elif command == "/jobs":
+            for job in scheduler.list():
+                print(f"{job['id']} | {job['name']} | {job['next_run']} | enabled={bool(job['enabled'])} | {job['last_error'] or ''}")
+        elif command == "/sales":
+            try:
+                leads = business.list_leads()
+                overview = build_sales_overview(leads)
+                print(f"\nCRM: {overview['total']} leadów")
+                for status in ("new", "qualified", "proposal", "won", "lost"):
+                    print(f"{status}: {overview['by_status'][status]}")
+                print(f"Szacowana wartość otwartego pipeline'u: {overview['open_estimated_value_minor'] / 100:.2f} PLN")
+                print(f"Szacowana wartość leadów wygranych: {overview['won_estimated_value_minor'] / 100:.2f} PLN")
+                print("Uwaga: to wartości szacunkowe z CRM, nie otrzymane płatności ani prognoza przychodu.")
+                print("\nNajbardziej kompletne rekordy — kolejny krok:")
+                for item in rank_leads(leads, limit=10):
+                    missing = ", ".join(item.missing_fields) or "brak"
+                    print(f"{item.score:3d}/100 | {item.status:9s} | {item.company} | braki: {missing} | {item.next_step}")
+            except (TypeError, ValueError, KeyError) as exc:
+                print(f"Nie można przygotować raportu sprzedaży: {type(exc).__name__}: {exc}")
+        elif command == "/leads":
+            for lead in business.list_leads():
+                print(f"{lead['id']} | {lead['company']} | {lead['status']} | {lead['need']}")
+        elif command == "/products":
+            for product in business.list_products():
+                print(f"{product['id']} | {product['status']} | {product['title']} | {product['artifact_path'] or '-'}")
+        elif command.startswith("/product-package "):
+            try:
+                product_id = task[len("/product-package "):].strip()
+                artifact = business.create_delivery_package(product_id)
+                audit.append("business.product_package_created", details={"product_id": product_id, "artifact": artifact})
+                print(f"Utworzono paczkę przekazania: {Path('workspace') / artifact}")
+                print("Paczka jest lokalna; nie została wysłana ani opublikowana.")
+            except (ValueError, KeyError, TypeError, PermissionError, FileNotFoundError, RuntimeError) as exc:
+                print(f"Nie można utworzyć paczki: {type(exc).__name__}: {exc}")
+        elif command.startswith("/product-advance "):
+            try:
+                parts = [part.strip() for part in task[len("/product-advance "):].split("|", 1)]
+                product_id = parts[0]
+                product = next((item for item in business.list_products() if item["id"] == product_id), None)
+                if product is None:
+                    raise KeyError(product_id)
+                if product["status"] == "ready":
+                    confirmation = input(
+                        f"To dostarczy produkt {product_id}. Wpisz dokładnie DELIVER, aby potwierdzić: "
+                    )
+                    if confirmation != "DELIVER":
+                        print("Anulowano. Produkt nie został dostarczony.")
+                        continue
+                    status = business.advance_product(product_id, approved_delivery=True)
+                else:
+                    notes = parts[1] if len(parts) > 1 else None
+                    status = business.advance_product(product_id, qa_notes=notes)
+                print(f"Produkt {product_id}: {status}")
+            except (ValueError, KeyError, TypeError, PermissionError) as exc:
+                print(f"Nie można zmienić stanu produktu: {type(exc).__name__}: {exc}")
+        elif command.startswith("/lead-tasks "):
+            try:
+                lead_id = task[len("/lead-tasks "):].strip()
+                for item in business.list_lead_tasks(lead_id, limit=200):
+                    print(f"{item['id']} | {item['status']} | {item['due_at'] or 'bez terminu'} | {item['title']} | {item['description']}")
+            except (ValueError, KeyError) as exc:
+                print(f"Nie można odczytać zadań CRM: {type(exc).__name__}: {exc}")
+        elif command.startswith("/lead-task-add "):
+            try:
+                parts = [part.strip() for part in task[len("/lead-task-add "):].split("|", 3)]
+                if len(parts) != 4:
+                    raise ValueError("Wymagane: lead_id | tytuł | termin ISO 8601 lub pusty | opis.")
+                task_id = business.add_lead_task(parts[0], parts[1], parts[3], parts[2] or None)
+                print(f"Utworzono zadanie CRM: {task_id}")
+            except (ValueError, KeyError, TypeError) as exc:
+                print(f"Nie można utworzyć zadania CRM: {type(exc).__name__}: {exc}")
+        elif command.startswith("/lead-task-update "):
+            try:
+                parts = [part.strip() for part in task[len("/lead-task-update "):].split("|", 1)]
+                if len(parts) != 2:
+                    raise ValueError("Wymagane: task_id | open, done lub cancelled.")
+                business.update_lead_task(parts[0], parts[1])
+                print(f"Zaktualizowano zadanie CRM: {parts[0]}")
+            except (ValueError, KeyError, TypeError) as exc:
+                print(f"Nie można zaktualizować zadania CRM: {type(exc).__name__}: {exc}")
+        elif command.startswith("/lead-history "):
+            try:
+                lead_id = task[len("/lead-history "):].strip()
+                if not lead_id:
+                    raise ValueError("Podaj identyfikator leada.")
+                for event in business.list_lead_events(lead_id, limit=200):
+                    print(f"{event['created_at']} | {event['event_type']} | {event['summary']}")
+            except (ValueError, KeyError) as exc:
+                print(f"Nie można odczytać historii CRM: {type(exc).__name__}: {exc}")
+        elif command.startswith("/lead-update "):
+            try:
+                parts = [part.strip() for part in task[len("/lead-update "):].split("|", 2)]
+                if len(parts) != 3:
+                    raise ValueError("Wymagane: id | status | notatki.")
+                business.update_lead(parts[0], parts[1], parts[2])
+                print(f"Zaktualizowano leada {parts[0]}.")
+            except (ValueError, KeyError, TypeError) as exc:
+                print(f"Nie można zaktualizować leada: {type(exc).__name__}: {exc}")
+        elif command == "/proposals":
+            for proposal in proposals.list():
+                print(f"{proposal['id']} | {proposal['status']} | {proposal['title']} | {proposal['price_minor']} {proposal['currency']} | {proposal['artifact_path']}")
+        elif command.startswith("/proposal-new "):
+            try:
+                parts = [part.strip() for part in task[len("/proposal-new "):].split("|")]
+                if len(parts) != 6:
+                    raise ValueError("Wymagane jest 6 pól oddzielonych znakiem |.")
+                proposal_id, artifact = proposals.create(
+                    parts[0], title=parts[1], scope=parts[2], deliverables=parts[3],
+                    price_minor=int(parts[4]), currency=parts[5],
+                )
+                business.record_lead_event(parts[0], "proposal.created", f"Utworzono lokalny szkic oferty: {parts[1]}")
+                print(f"Utworzono wersję roboczą oferty {proposal_id}: {Path('workspace') / artifact}")
+                print("Oferta nie została wysłana. Przed wysłaniem sprawdź zakres, cenę i warunki.")
+            except (ValueError, KeyError) as exc:
+                print(f"Nie można utworzyć oferty: {exc}")
+        elif command.startswith("/schedule "):
+            try:
+                _, minutes, description = task.split(maxsplit=2)
+                job_id = scheduler.add("agent_task", int(minutes) * 60, {"task": description})
+                print(f"Zapisano harmonogram: {job_id}")
+            except (ValueError, TypeError) as exc:
+                print(f"Błędna składnia: {exc}")
+        elif command.startswith("/schedule-csv-report "):
+            try:
+                parts = task.split(maxsplit=4)
+                if len(parts) not in {4, 5}:
+                    raise ValueError("Użycie: /schedule-csv-report <minuty> <plik.csv> <raport.md> [kolumna_grupowania]")
+                payload = {
+                    "source_path": parts[2],
+                    "output_path": parts[3],
+                    "group_by": parts[4] if len(parts) == 5 else "",
+                    "sum_columns": [],
+                }
+                job_id = scheduler.add("csv_report", int(parts[1]) * 60, payload)
+                print(f"Zapisano lokalny raport CSV: {job_id}")
+                print("Uruchom astra-worker, aby wykonać zaplanowane automatyzacje.")
+            except (ValueError, TypeError) as exc:
+                print(f"Błędna składnia: {exc}")
+        elif command.startswith("/lead-add "):
+            try:
+                company, need = (part.strip() for part in task[len("/lead-add "):].split("|", 1))
+                print(f"Zapisano leada: {business.add_lead(company, need)}")
+            except ValueError as exc:
+                print(f"Błędne dane: {exc}")
+        elif command.startswith("/product-new "):
+            try:
+                title, description = (part.strip() for part in task[len("/product-new "):].split("|", 1))
+                print(f"Utworzono produkt: {business.create_product(title, description)}")
+            except ValueError as exc:
+                print(f"Błędne dane: {exc}")
+        elif command.startswith("/product-build "):
+            try:
+                product_id, headline, body = (part.strip() for part in task[len("/product-build "):].split("|", 2))
+                print(f"Utworzono artefakt: {business.build_static_site(product_id, headline=headline, body=body)}")
+            except (ValueError, KeyError) as exc:
+                print(f"Nie można zbudować produktu: {exc}")
+        elif command.startswith("/run-python "):
+            relative = task[len("/run-python "):].strip()
+            try:
+                resolved = resolve_workspace_path("workspace", relative)
+                normalized = resolved.relative_to(Path("workspace").resolve()).as_posix()
+                confirmation = input(
+                    f"UWAGA: uruchomisz {normalized} w izolowanym sandboxie. "
+                    "To wykona kod z workspace. Wpisz dokładnie RUN, aby potwierdzić: "
+                )
+                if confirmation != "RUN":
+                    print("Anulowano. Kod nie został uruchomiony.")
+                    continue
+                approval = approvals.issue(f"python:{normalized}")
+                audit.append("python.execution_approved", details={"path": normalized})
+                result = managed_executor.run_python(relative, approval.token)
+                print(f"Kod wyjścia: {result.return_code} | timeout: {result.timed_out}\\n{result.output}")
+            except Exception as exc:
+                logger.exception("Nie udało się bezpiecznie uruchomić kodu")
+                print(f"Uruchomienie zablokowane: {type(exc).__name__}: {exc}")
+        elif command == "/clear":
             engine.agent.history.clear()
-            print("Historia rozmowy została wyczyszczona.")
-            continue
-        try:
-            print("\nWłasne AI > Pracuję nad zadaniem...")
-            result = engine.run(task)
-            print(f"\nPlan:\n{result.plan}")
-            print(f"\nOdpowiedź:\n{result.answer}")
-            print(f"\nWeryfikacja: {result.verification}")
-            print("Status: " + ("SUKCES" if result.success else "NIEPOTWIERDZONE"))
-        except Exception as exc:
-            print(f"\nBłąd: {type(exc).__name__}: {exc}\nSprawdź, czy Ollama działa i czy wybrany model jest dostępny.")
+            print("Wyczyszczono historię rozmowy.")
+        else:
+            try:
+                result = engine.run(task)
+                print(f"Plan:\n{result.plan}\nOdpowiedź:\n{result.answer}\nWeryfikacja: {result.verification}")
+            except ModelNotConfiguredError as exc:
+                print(exc)
+            except Exception as exc:
+                logger.exception("Błąd wykonania")
+                print(f"Błąd: {type(exc).__name__}: {exc}")
 
 
 if __name__ == "__main__":

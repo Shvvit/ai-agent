@@ -1,0 +1,131 @@
+name: Astra Windows installer
+
+on:
+  push:
+    branches:
+      - work/pc-first-no-model
+    paths:
+      - "apps/**"
+      - "agents/**"
+      - "api/**"
+      - "automation/**"
+      - "business/**"
+      - "config/**"
+      - "core/**"
+      - "memory/**"
+      - "models/**"
+      - "sandbox/**"
+      - "security/**"
+      - "storage/**"
+      - "tools/**"
+      - "packaging/windows/**"
+      - "scripts/build-windows-installer.ps1"
+      - "tests/**"
+      - "pyproject.toml"
+      - ".github/workflows/windows-installer.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Keep one active installer verification/build and do not interrupt it on a new push.
+# The newest pending run will build the current branch head after the active run finishes.
+concurrency:
+  group: astra-windows-installer-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Install project and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+      - name: Compile Python modules
+        run: python -m compileall -q agents apps automation business config core memory models sandbox security storage tools
+      - name: Run full test suite
+        run: python -m pytest -q
+      - name: Validate PowerShell build script
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PWD "scripts/build-windows-installer.ps1"), [ref]$tokens, [ref]$errors) | Out-Null
+          if ($errors.Count -gt 0) { $errors | ForEach-Object { Write-Error $_ }; exit 1 }
+
+  build:
+    needs: verify
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Install application dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install .
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup --yes --no-progress
+      - name: Build installer
+        shell: pwsh
+        run: ./scripts/build-windows-installer.ps1 -Version "0.2.0"
+      - name: Smoke-test executable, installer, and uninstall data safety
+        shell: pwsh
+        run: |
+          $exe = Join-Path $PWD "dist/desktop/AstraAI/AstraAI.exe"
+          $installer = Join-Path $PWD "dist/AstraAI-Setup.exe"
+          $checksum = Join-Path $PWD "dist/AstraAI-Setup.exe.sha256"
+          if (-not (Test-Path -LiteralPath $exe)) { throw "Packaged desktop executable missing." }
+          if ((Get-Item -LiteralPath $exe).Length -lt 100000) { throw "Packaged executable is unexpectedly small." }
+          if (-not (Test-Path -LiteralPath $installer)) { throw "Setup executable missing." }
+          if (-not (Test-Path -LiteralPath $checksum)) { throw "Installer checksum file missing." }
+          $expectedHash = ((Get-Content -LiteralPath $checksum -Raw).Trim() -split '\s+')[0]
+          $actualHash = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($expectedHash -ne $actualHash) { throw "Installer SHA-256 checksum mismatch." }
+
+          $installResult = Start-Process -FilePath $installer -ArgumentList @("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-") -Wait -PassThru
+          if ($installResult.ExitCode -ne 0) { throw "Silent installer returned exit code $($installResult.ExitCode)." }
+
+          $installDir = Join-Path $env:LOCALAPPDATA "Programs/AstraAI"
+          $installedExe = Join-Path $installDir "AstraAI.exe"
+          if (-not (Test-Path -LiteralPath $installedExe)) { throw "Installed AstraAI.exe missing." }
+          $app = Start-Process -FilePath $installedExe -PassThru
+          try {
+            Start-Sleep -Seconds 5
+            $app.Refresh()
+            if ($app.HasExited) { throw "Installed desktop app exited during startup smoke test (code $($app.ExitCode))." }
+          }
+          finally {
+            if (-not $app.HasExited) { Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue }
+          }
+
+          $dataDir = Join-Path $env:LOCALAPPDATA "AstraAI/data"
+          New-Item -ItemType Directory -Force -Path $dataDir | Out-Null
+          $marker = Join-Path $dataDir "installer-uninstall-preservation-test.txt"
+          Set-Content -LiteralPath $marker -Value "preserve-user-data" -Encoding ascii
+          $uninstaller = Join-Path $installDir "unins000.exe"
+          if (-not (Test-Path -LiteralPath $uninstaller)) { throw "Inno Setup uninstaller missing." }
+          $uninstallResult = Start-Process -FilePath $uninstaller -ArgumentList @("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART") -Wait -PassThru
+          if ($uninstallResult.ExitCode -ne 0) { throw "Silent uninstaller returned exit code $($uninstallResult.ExitCode)." }
+          if (Test-Path -LiteralPath $installDir) { throw "Application installation directory remains after uninstall." }
+          if (-not (Test-Path -LiteralPath $marker)) { throw "Uninstaller removed user data outside the application directory." }
+          Remove-Item -LiteralPath $marker -Force
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AstraAI-Windows-Setup-${{ github.sha }}
+          path: |
+            dist/AstraAI-Setup.exe
+            dist/AstraAI-Setup.exe.sha256
+          if-no-files-found: error
+          retention-days: 14

@@ -1,0 +1,88 @@
+from __future__ import annotations
+
+import pytest
+
+from business.treasury import DEFAULT_SPLIT_BPS, TreasuryStore
+from storage.finance_store import FinanceStore
+
+
+def test_default_profit_split_is_owner_focused_and_exact(tmp_path):
+    treasury = TreasuryStore(tmp_path / "astra.db")
+    assert treasury.get_split() == DEFAULT_SPLIT_BPS
+    assert sum(treasury.get_split().values()) == 10_000
+    assert treasury.get_split()["owner"] == 6_000
+
+
+def test_custom_split_validation_and_persistence(tmp_path):
+    db = tmp_path / "astra.db"
+    treasury = TreasuryStore(db)
+    split = {"owner": 7000, "reserve": 1000, "growth": 1000, "operations": 1000}
+    assert treasury.set_split(split) == split
+    assert TreasuryStore(db).get_split() == split
+    with pytest.raises(ValueError):
+        treasury.set_split({"owner": 7000, "reserve": 1000, "growth": 1000, "operations": 500})
+
+
+@pytest.mark.parametrize("split", [
+    {"owner": True, "reserve": 0, "growth": 0, "operations": 10000},
+    {"owner": -1, "reserve": 1, "growth": 0, "operations": 10000},
+    {"owner": 10000, "reserve": 0, "growth": 0},
+])
+def test_invalid_split_is_rejected(tmp_path, split):
+    with pytest.raises(ValueError):
+        TreasuryStore(tmp_path / "astra.db").set_split(split)
+
+
+def test_preview_and_allocate_net_profit_after_expenses(tmp_path):
+    db = tmp_path / "astra.db"
+    ledger = FinanceStore(db)
+    ledger.add_entry("income", "1000.00", "PLN", "client_payment")
+    ledger.add_entry("expense", "200.00", "PLN", "hosting_and_tax")
+    treasury = TreasuryStore(db)
+    preview = treasury.preview("2026-12")
+    assert preview["net_profit_minor"] == 80_000
+    assert preview["shares_minor"] == {
+        "owner": 48_000, "reserve": 12_000, "growth": 12_000, "operations": 8_000
+    }
+    allocation = treasury.allocate("2026-12")
+    assert allocation.net_profit_minor == 80_000
+    assert sum(allocation.shares_minor.values()) == 80_000
+    assert treasury.list_allocations()[0] == allocation
+
+
+def test_allocation_is_idempotency_guarded_and_snapshot_immutable(tmp_path):
+    db = tmp_path / "astra.db"
+    FinanceStore(db).add_entry("income", "1.01", "PLN", "client_payment")
+    treasury = TreasuryStore(db)
+    allocation = treasury.allocate("2026-12")
+    treasury.set_split({"owner": 10000, "reserve": 0, "growth": 0, "operations": 0})
+    assert treasury.list_allocations()[0] == allocation
+    with pytest.raises(ValueError, match="już rozliczony"):
+        treasury.allocate("2026-12")
+
+
+def test_no_loss_or_zero_profit_allocation(tmp_path):
+    db = tmp_path / "astra.db"
+    ledger = FinanceStore(db)
+    ledger.add_entry("expense", "10.00", "PLN", "cost")
+    treasury = TreasuryStore(db)
+    assert treasury.preview("2026-12")["net_profit_minor"] == -1000
+    with pytest.raises(ValueError, match="dodatniego zysku"):
+        treasury.allocate("2026-12")
+
+
+def test_largest_remainder_preserves_every_grosz(tmp_path):
+    db = tmp_path / "astra.db"
+    FinanceStore(db).add_entry("income", "0.01", "PLN", "client_payment")
+    treasury = TreasuryStore(db)
+    preview = treasury.preview("2026-12")
+    assert sum(preview["shares_minor"].values()) == 1
+    assert preview["shares_minor"]["owner"] == 1
+
+
+def test_currency_and_month_validation(tmp_path):
+    treasury = TreasuryStore(tmp_path / "astra.db")
+    with pytest.raises(ValueError):
+        treasury.preview("2026-13")
+    with pytest.raises(ValueError):
+        treasury.preview("2026-12", "PLN;DROP")

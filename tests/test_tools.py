@@ -53,3 +53,115 @@ def test_tool_executor_writes_file(tmp_path):
     result = executor.execute("write_file", {"path": "created.txt", "content": "OK"})
     assert "Zapisano plik" in result
     assert files.read_file("created.txt") == "OK"
+
+
+
+@pytest.mark.parametrize("path", [r"C:\Windows\system.ini", r"\\server\share\secret.txt"])
+def test_windows_absolute_paths_are_blocked(tmp_path, path):
+    files = FileManager(tmp_path / "workspace")
+    with pytest.raises(PermissionError):
+        files.read_file(path)
+
+
+def test_null_byte_path_is_rejected(tmp_path):
+    files = FileManager(tmp_path / "workspace")
+    with pytest.raises(ValueError):
+        files.read_file("bad\x00name.txt")
+
+
+def test_test_runner_blocks_windows_style_traversal(tmp_path):
+    files = FileManager(tmp_path / "workspace")
+    runner = TestRunner(workspace=files.workspace)
+    with pytest.raises(PermissionError):
+        runner.run_python(r"..\outside.py")
+
+
+
+def test_python_validation_never_executes_workspace_code(tmp_path):
+    files = FileManager(tmp_path / "workspace")
+    runner = TestRunner(workspace=files.workspace)
+    marker = tmp_path / "should-not-exist.txt"
+    files.write_file(
+        "payload.py",
+        "from pathlib import Path\n"
+        f"Path({str(marker)!r}).write_text('executed')\n"
+    )
+    result = runner.run_python("payload.py")
+    assert result.success
+    assert "nie został uruchomiony" in result.output
+    assert not marker.exists()
+
+
+def test_python_validation_reports_syntax_error_without_execution(tmp_path):
+    files = FileManager(tmp_path / "workspace")
+    runner = TestRunner(workspace=files.workspace)
+    files.write_file("broken.py", "def unfinished(:\n    pass\n")
+    result = runner.run_python("broken.py")
+    assert not result.success
+    assert "Błąd składni" in result.output
+
+
+
+def test_file_manager_enforces_size_limit_and_preserves_existing_file(tmp_path):
+    files = FileManager(tmp_path / "workspace", max_file_bytes=8)
+    files.write_file("bounded.txt", "safe")
+    with pytest.raises(ValueError, match="przekracza limit"):
+        files.write_file("bounded.txt", "this is too large")
+    assert files.read_file("bounded.txt") == "safe"
+
+
+def test_file_manager_rejects_oversized_existing_file(tmp_path):
+    files = FileManager(tmp_path / "workspace", max_file_bytes=8)
+    (files.workspace / "large.txt").write_bytes(b"x" * 9)
+    with pytest.raises(ValueError, match="przekracza limit"):
+        files.read_file("large.txt")
+
+
+
+@pytest.mark.parametrize(
+    "path",
+    [".env", ".env.production", "credentials.json", "secrets.json", "id_rsa", "private.pem", "data.db", ".ssh/id_ed25519", ".git/config"],
+)
+def test_file_manager_blocks_secret_and_database_paths(tmp_path, path):
+    files = FileManager(tmp_path / "workspace")
+    with pytest.raises(PermissionError):
+        files.read_file(path)
+    with pytest.raises(PermissionError):
+        files.write_file(path, "secret")
+
+
+def test_file_manager_allows_env_example_template(tmp_path):
+    files = FileManager(tmp_path / "workspace")
+    files.write_file(".env.example", "AI_ENABLED=false")
+    assert files.read_file(".env.example") == "AI_ENABLED=false"
+
+
+def test_file_listing_is_bounded_and_hides_secrets(tmp_path):
+    files = FileManager(tmp_path / "workspace")
+    files.write_file("app.py", "print('ok')")
+    (files.workspace / ".env").write_text("API_KEY=secret", encoding="utf-8")
+    (files.workspace / "nested").mkdir()
+    result = files.list_files(".", limit=10)
+    names = {item["name"] for item in result["entries"]}
+    assert "app.py" in names and "nested" in names
+    assert ".env" not in names
+    assert result["truncated"] is False
+
+
+def test_tool_executor_exposes_safe_inspection_tools(tmp_path):
+    import json
+
+    files = FileManager(tmp_path / "workspace")
+    runner = TestRunner(workspace=files.workspace)
+    executor = ToolExecutor(file_manager=files, test_runner=runner)
+    files.write_file("check.py", "value = 1" + chr(10))
+    syntax = json.loads(executor.execute("validate_python_syntax", {"path": "check.py"}))
+    assert syntax["passed"] is True
+    files.write_file(
+        "index.html",
+        "<!doctype html><html lang='pl'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Test</title></head><body><main><h1>Test</h1><a href='#contact'>Contact</a><section id='contact'>Contact</section></main></body></html>",
+    )
+    html_result = json.loads(executor.execute("validate_static_html", {"path": "index.html"}))
+    assert html_result["passed"] is True
+    listing = json.loads(executor.execute("list_files", {"path": ".", "limit": 10}))
+    assert any(item["name"] == "index.html" for item in listing["entries"])

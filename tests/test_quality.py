@@ -1,0 +1,141 @@
+from business.quality import inspect_static_html
+
+
+def _page(body: str) -> str:
+    return (
+        '<!doctype html><html lang="pl"><head><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width,initial-scale=1">'
+        '<title>Example</title></head><body><main>'
+        '<h1>Example</h1>' + body + '</main></body></html>'
+    )
+
+
+def test_static_html_quality_accepts_generated_safe_page(tmp_path):
+    page = tmp_path / "index.html"
+    page.write_text(_page('<a href="#contact">Contact</a>'), encoding="utf-8")
+    report = inspect_static_html(page)
+    assert report["passed"] is True
+    assert not report["failures"]
+
+
+def test_static_html_quality_rejects_active_content_and_unsafe_links(tmp_path):
+    page = tmp_path / "index.html"
+    page.write_text(_page(
+        '<script>alert(1)</script><a href="javascript:alert(1)" onclick="run()">bad</a>'
+    ), encoding="utf-8")
+    report = inspect_static_html(page)
+    assert report["passed"] is False
+    assert any("forbidden element" in item for item in report["failures"])
+    assert any("unsafe URL" in item for item in report["failures"])
+    assert any("inline event" in item for item in report["failures"])
+
+
+def test_static_html_quality_rejects_unsafe_attributes_and_accessibility_defects(tmp_path):
+    page = tmp_path / "index.html"
+    page.write_text(_page(
+        '<img src="javascript:alert(1)"><a target="_blank" href="https://example.com">x</a>'
+        '<h3>Skipped level</h3><div id="dup"></div><div id="dup"></div>'
+        '<div style="background:url(https://evil.example/x)"></div>'
+    ), encoding="utf-8")
+    report = inspect_static_html(page)
+    assert report["passed"] is False
+    assert any("unsafe URL attribute" in item for item in report["failures"])
+    assert any("alt text" in item for item in report["failures"])
+    assert any("noopener" in item for item in report["failures"])
+    assert any("heading hierarchy" in item for item in report["failures"])
+    assert any("duplicate element id" in item for item in report["failures"])
+    assert any("unsafe inline CSS" in item for item in report["failures"])
+
+
+def test_static_html_quality_rejects_missing_semantics(tmp_path):
+    page = tmp_path / "index.html"
+    page.write_text("<html><body>plain text</body></html>", encoding="utf-8")
+    report = inspect_static_html(page)
+    assert report["passed"] is False
+    assert any("missing <main>" in item for item in report["failures"])
+    assert any("viewport" in item for item in report["failures"])
+    assert any("document language" in item for item in report["failures"])
+
+
+def test_static_html_quality_rejects_oversized_and_invalid_utf8(tmp_path):
+    page = tmp_path / "index.html"
+    page.write_bytes(b"x" * (2 * 1024 * 1024 + 1))
+    assert inspect_static_html(page)["passed"] is False
+    page.write_bytes(bytes([255]))
+    assert inspect_static_html(page)["passed"] is False
+
+
+def test_static_html_quality_rejects_embedded_content_and_external_css_fetches(tmp_path):
+    page = tmp_path / "index.html"
+    page.write_text(_page(
+        '<iframe srcdoc="<script>run()</script>"></iframe>'
+        '<style>@import url(https://evil.example/x);</style>'
+        '<img src="https://example.com/a.png" srcset="https://evil.example/b.png 2x" alt="x">'
+    ), encoding="utf-8")
+    report = inspect_static_html(page)
+    assert report["passed"] is False
+    assert any("forbidden element" in item for item in report["failures"])
+    assert any("srcdoc" in item for item in report["failures"])
+    assert any("unsafe CSS" in item for item in report["failures"])
+    assert any("srcset" in item for item in report["failures"])
+
+
+def test_static_html_quality_rejects_invalid_port_and_backslash_url(tmp_path):
+    page = tmp_path / "index.html"
+    page.write_text(_page(
+        '<a href="https://example.com:bad/path">bad port</a>'
+        '<a href="https://example.com\\\\@evil.example/">bad slash</a>'
+    ), encoding="utf-8")
+    report = inspect_static_html(page)
+    assert report["passed"] is False
+    assert any("unsafe URL" in item for item in report["failures"])
+
+
+def test_static_html_quality_rejects_unbalanced_or_duplicate_document_structure(tmp_path):
+    page = tmp_path / "index.html"
+    page.write_text(
+        '<!doctype html><html lang="pl"><head><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width"><title>x</title>'
+        '</head><body><main><h1>x</h1><a href="#x">x</a></main><main></body></html>',
+        encoding="utf-8",
+    )
+    report = inspect_static_html(page)
+    assert report["passed"] is False
+    assert any("multiple <main>" in item for item in report["failures"])
+    assert any("unbalanced HTML" in item for item in report["failures"])
+
+
+def test_static_html_quality_rejects_unclosed_elements_and_bad_viewport(tmp_path):
+    page = tmp_path / "index.html"
+    page.write_text(
+        '<!doctype html><html lang="pl"><head><meta charset="utf-8">'
+        '<meta name="viewport" content="initial-scale=1"><title>x</title>'
+        '</head><body><main><h1>x</h1><a href="#x">x</a></main>',
+        encoding="utf-8",
+    )
+    report = inspect_static_html(page)
+    assert report["passed"] is False
+    assert any("unclosed HTML elements" in item for item in report["failures"])
+    assert any("width=device-width" in item for item in report["failures"])
+
+
+
+def test_quality_allows_scroll_behavior_but_rejects_legacy_behavior_property(tmp_path):
+    safe = tmp_path / "safe.html"
+    safe.write_text(
+        '<!doctype html><html lang="pl"><head><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width,initial-scale=1"><title>Demo</title>'
+        '<style>.x{scroll-behavior:auto}</style></head><body><main><h1>Demo</h1>'
+        '<a href="#end">Go</a><p id="end">End</p></main></body></html>',
+        encoding="utf-8",
+    )
+    assert inspect_static_html(safe)["passed"] is True
+    unsafe = tmp_path / "unsafe.html"
+    unsafe.write_text(
+        '<!doctype html><html lang="pl"><head><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width,initial-scale=1"><title>Demo</title>'
+        '<style>.x{behavior:none}</style></head><body><main><h1>Demo</h1>'
+        '<a href="#end">Go</a><p id="end">End</p></main></body></html>',
+        encoding="utf-8",
+    )
+    assert inspect_static_html(unsafe)["passed"] is False

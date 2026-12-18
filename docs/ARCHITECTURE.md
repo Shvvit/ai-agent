@@ -1,0 +1,45 @@
+# Astra AI architecture
+
+## Runtime
+- Local Python CLI and SQLite persistence.
+- AgentEngine records task lifecycle and recovers interrupted work at startup.
+- BaseAgent selects the offline model by default. RemoteModelClient is selected only when `AI_ENABLED=true`.
+- No local inference, model weights, Ollama or vector database.
+
+## Model and budget path
+- HTTPS OpenAI-compatible chat-completions client; redirects disabled.
+- A SQLite monthly ledger reserves the maximum estimated cost before sending.
+- Prices per million input/output tokens and USD/PLN rate must be configured explicitly.
+- Provider usage is reconciled after successful responses; uncertain outcomes consume the full reservation.
+- Provider-reported overages are recorded truthfully and block future requests. The local ledger cannot cap a provider invoice when external prices or usage differ from configured estimates.
+
+## Local modules
+- TaskStore: task state, atomic claiming and crash recovery.
+- WorkspaceStore: project metadata and explicit project-scoped text memory.
+- FinanceStore: informational ledger only.
+- PersistentScheduler: SQLite jobs, cross-process leases, expired-lease recovery and bounded retry backoff.
+- SchedulerWorker: standalone cross-platform `astra-worker` process; uses registered handler names only.
+- BusinessPipeline: local CRM and product lifecycle; static landing-page generation is currently supported. Artifacts are atomically written, gated by deterministic HTML structure/safety checks, fingerprinted with SHA-256 at QA and revalidated before delivery.
+- AuditLog: append-only SQLite events linked by SHA-256 hashes, with common secret-field redaction and a chain verifier.
+- SQLite backup utility: online consistent snapshots, integrity validation and atomic restore.
+
+## Computer execution
+- Workspace file operations are confined by path validation.
+- ManagedComputer provides bounded process listing and same-user graceful process termination on Windows/Linux/macOS; it never exposes shell execution, command lines or environment variables. Termination requires exact interactive confirmation and a one-use action-bound approval, validates PID creation time to mitigate PID reuse, protects known system processes and never escalates to forced kill.
+- Agent-generated Python is syntax-checked only; it is never run automatically.
+- The CLI's `/run-python <file.py>` command requires the user to type `RUN`, consumes a one-use action-bound approval, and then invokes the managed executor.
+- Linux execution uses bubblewrap namespaces/network isolation and prlimit resource limits.
+- Unsupported hosts and missing sandbox dependencies fail closed; this is not cross-platform full desktop automation.
+
+## Operational safety
+- Backups are explicit CLI operations (`/backup`); restore is a maintenance operation and requires stopping Astra and the worker first.
+- Audit integrity can be checked with `/audit`.
+- Audit hash chains are tamper-evident, not tamper-proof against an administrator with full database access.
+- Scheduled job delivery is at-least-once. Handler side effects must be idempotent.
+
+## Treasury
+- FinanceStore records manually entered income and expenses in an append-only local ledger.
+- TreasuryStore previews net monthly profit and snapshots an editable allocation (default 60/15/15/10). Allocation is explicit, one-time per month and rounded in integer grosz. Desktop and CLI expose the planner; all actions are local accounting records only and never transfer funds.
+
+## Deliverable verification
+- Python deliverables are syntax-parsed without execution. HTML deliverables are checked with the deterministic static quality gate for document landmarks, metadata, headings, CTA/navigation links and unsafe active content. The engine can request bounded repairs from the same configured model, with finite attempts and a 120 KB prompt cap.
