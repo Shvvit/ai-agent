@@ -74,14 +74,14 @@ The cloud control plane is an optional deployment profile. Install with `pip ins
 
 The desktop app checks the local order database every 10 seconds and shows a deduplicated alert for newly received orders. The first run records existing requests without generating a flood of historical alerts. This works only while Astra Desktop and the loopback-only local intake server are running on the same PC. It does not make the storefront reachable from the Internet.
 
-The moneybox is a local income/expense ledger and profit-allocation planner. It can record a payment after the owner has independently confirmed receipt in their bank/payment account; it cannot accept cards, receive transfers, hold customer funds or issue refunds. No payment provider or bank account is configured. See [order notification and payment boundaries](docs/ORDER_NOTIFICATIONS.md).
+The desktop moneybox remains a local income/expense ledger and profit-allocation planner; it does not hold or transfer funds. Separately, the cloud backend contains a Stripe Checkout adapter for one-time PLN payments in test mode. The Stripe account has not been connected, and the cloud backend is not deployed. See [Stripe Sandbox setup and readiness](docs/STRIPE_SANDBOX_SETUP.md) and [project treasury payment readiness](docs/PROJECT_TREASURY_PAYMENTS.md).
 
 
 ## Project treasury payment controls
 
-The payment-control core can book a payment only after a future provider adapter has verified its signed success event. It deduplicates provider events, tracks available ledger funds, reserves payout requests, and queues monthly hosting/domain costs for review. It does **not** create checkout links, hold money, open a bank account, or send transfers. Guardian review and a separately configured eligible payment provider are required before real money movement. See [project treasury and payment readiness](docs/PROJECT_TREASURY_PAYMENTS.md).
+The local payment-control core supports manual treasury planning; the cloud PostgreSQL payment ledger separately records Stripe Checkout receipts only after a valid signed paid webhook. Stripe integration code is present, but no account credentials are configured and no real or Sandbox checkout has been connected end-to-end. Astra does not hold customer funds or initiate payouts. See [project treasury and payment readiness](docs/PROJECT_TREASURY_PAYMENTS.md).
 
 
 ## Stripe payment integration
 
-The cloud backend now includes a test-mode-ready Stripe Checkout adapter, admin quote-to-checkout flow, signed webhook verification and PostgreSQL gross-revenue ledger. Live payments remain disabled and require guardian-led legal/provider setup, private backend secrets and a separately approved backend deployment. See [Project treasury payment readiness](docs/PROJECT_TREASURY_PAYMENTS.md).
+The cloud backend includes a test-mode-ready Stripe Checkout adapter, admin quote-to-checkout flow, signed webhook verification and PostgreSQL gross-revenue ledger. The existing Render resource is only a Static Site; the separate cloud backend is not deployed, so the Sandbox account is not yet connected. Live payments remain disabled. A parent/legal guardian must handle the account representative and legal/provider setup. See [Stripe Sandbox setup](docs/STRIPE_SANDBOX_SETUP.md) and [Project treasury payment readiness](docs/PROJECT_TREASURY_PAYMENTS.md).
