@@ -111,3 +111,27 @@ def test_desktop_exposes_lead_task_management():
     from apps.desktop.main import AstraDesktop
 
     assert hasattr(AstraDesktop, "manage_lead_tasks")
+
+
+
+def test_desktop_sales_overview_displays_local_pipeline_without_external_actions(monkeypatch):
+    from apps.desktop import main as desktop_module
+    from apps.desktop.main import AstraDesktop
+
+    class Business:
+        def list_leads(self):
+            return [{
+                "id": "lead-1", "company": "Firma", "need": "Strona",
+                "contact": "kontakt@example.test", "source_url": "https://example.test",
+                "status": "qualified", "estimated_value_minor": 10000,
+            }]
+
+    app = AstraDesktop.__new__(AstraDesktop)
+    app.business = Business()
+    app.root = object()
+    shown = []
+    monkeypatch.setattr(desktop_module.messagebox, "showinfo", lambda *args, **kwargs: shown.append(args))
+    app.show_sales_overview()
+    assert shown
+    assert "kompletności danych" in shown[0][1]
+    assert "nie wysyła wiadomości" in shown[0][1]

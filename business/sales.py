@@ -61,8 +61,8 @@ def assess_lead(lead: Mapping[str, Any]) -> LeadReadiness:
     }
     labels = {
         "company": "nazwa firmy", "need": "konkretna potrzeba",
-        "source_url": "publiczne źródło HTTPS",
-        "contact": "zweryfikowany kontakt biznesowy",
+        "source_url": "adres źródła HTTPS",
+        "contact": "kontakt biznesowy (do ręcznej weryfikacji)",
         "estimated_value_minor": "orientacyjna wycena",
     }
     score = sum(_WEIGHTS[field] for field, valid in checks.items() if valid)
@@ -80,8 +80,11 @@ def assess_lead(lead: Mapping[str, Any]) -> LeadReadiness:
         next_step = "Przygotuj szkic zakresu, kosztów i oferty do ręcznej akceptacji."
     else:
         next_step = "Sprawdź ręcznie, czy dalszy kontakt jest oczekiwany i dozwolony."
+    raw_company = company if _present(company) else "(bez nazwy)"
+    safe_company = "".join(" " if ord(char) < 32 or ord(char) == 127 else char for char in raw_company)
+    safe_company = safe_company.strip()[:200] or "(bez nazwy)"
     return LeadReadiness(
-        lead_id=identifier, company=company.strip() if _present(company) else "(bez nazwy)",
+        lead_id=identifier, company=safe_company,
         status=status, score=score, missing_fields=missing, next_step=next_step,
         estimated_value_minor=estimate,
     )
@@ -100,17 +103,16 @@ def build_sales_overview(leads: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
     records = list(leads)
     counts = {status: 0 for status in _STATUSES}
     open_estimate = won_estimate = 0
-    for lead in records:
-        item = assess_lead(lead)
+    assessed = [assess_lead(lead) for lead in records]
+    for item in assessed:
         counts[item.status] += 1
         if item.status in {"new", "qualified", "proposal"}:
             open_estimate += item.estimated_value_minor
         elif item.status == "won":
             won_estimate += item.estimated_value_minor
-    readiness = rank_leads(records)
     return {
         "total": len(records), "by_status": counts,
         "open_estimated_value_minor": open_estimate,
         "won_estimated_value_minor": won_estimate,
-        "average_record_completeness": round(sum(item.score for item in readiness) / len(readiness), 1) if readiness else 0.0,
+        "average_record_completeness": round(sum(item.score for item in assessed) / len(assessed), 1) if assessed else 0.0,
     }

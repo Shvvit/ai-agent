@@ -31,6 +31,7 @@ from storage.task_store import TaskStore
 from security.audit import AuditLog
 from business.projects import ProjectStore
 from business.treasury import TreasuryStore
+from business.sales import build_sales_overview, rank_leads
 from storage.finance_store import FinanceStore
 
 
@@ -166,6 +167,7 @@ class AstraDesktop:
         lead_actions = ttk.Frame(leads)
         lead_actions.pack(fill="x", pady=(10, 0))
         ttk.Button(lead_actions, text="Dodaj lead", command=self.add_lead).pack(side="left")
+        ttk.Button(lead_actions, text="Raport sprzedaży", command=self.show_sales_overview).pack(side="left", padx=(8, 0))
         ttk.Button(lead_actions, text="Status / notatka", command=self.update_selected_lead).pack(side="left", padx=(8, 0))
         ttk.Button(lead_actions, text="Zadania leada", command=self.manage_lead_tasks).pack(side="left", padx=(8, 0))
         ttk.Button(lead_actions, text="Importuj CSV", command=self.import_leads_csv).pack(side="left", padx=(8, 0))
@@ -515,6 +517,32 @@ class AstraDesktop:
                 )
         except Exception as exc:
             messagebox.showerror("Historia CRM", f"Nie udało się odczytać historii: {type(exc).__name__}: {exc}")
+
+    def show_sales_overview(self) -> None:
+        try:
+            leads = self.business.list_leads()
+            overview = build_sales_overview(leads)
+            lines = [
+                f"Liczba leadów: {overview['total']}",
+                *(f"{status}: {overview['by_status'][status]}" for status in ("new", "qualified", "proposal", "won", "lost")),
+                f"Otwarty pipeline (szacunki): {overview['open_estimated_value_minor'] / 100:.2f} PLN",
+                f"Wygrane rekordy (szacunki): {overview['won_estimated_value_minor'] / 100:.2f} PLN",
+                f"Średnia kompletność danych: {overview['average_record_completeness']:.1f}/100",
+                "",
+                "Najbardziej kompletne rekordy:",
+            ]
+            for item in rank_leads(leads, limit=10):
+                missing = ", ".join(item.missing_fields) or "brak"
+                lines.append(f"{item.score}/100 | {item.company} | braki: {missing}")
+                lines.append(f"  Następny krok: {item.next_step}")
+            lines.extend((
+                "",
+                "Wyniki są oceną kompletności danych, nie szansą sprzedaży. Wartości CRM nie oznaczają otrzymanych pieniędzy.",
+                "Raport nie wyszukuje firm i nie wysyła wiadomości.",
+            ))
+            messagebox.showinfo("Raport sprzedaży", "\n".join(lines), parent=self.root)
+        except (TypeError, ValueError, KeyError) as exc:
+            messagebox.showerror("Raport sprzedaży", f"Nie udało się przygotować raportu: {type(exc).__name__}: {exc}", parent=self.root)
 
     def add_lead(self) -> None:
         company = simpledialog.askstring("Nowy lead", "Nazwa firmy:", parent=self.root)

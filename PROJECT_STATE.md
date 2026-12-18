@@ -4,7 +4,7 @@ Updated: 2026-12-18 (local sales workflow; hosting and AI intentionally excluded
 
 ## CURRENT AUTHORITATIVE SNAPSHOT
 - Repository: `Shvvit/ai-agent`; shared branch: `work/pc-first-no-model`; `master` unchanged.
-- Starting branch head inspected: `f83a389cadd72057bef9f3e3aba468048b9f7ca7`.
+- Previously verified starting head: `f83a389cadd72057bef9f3e3aba468048b9f7ca7`; sales report commit `021d3702a30a71fc99256dc94532c48c384904cf` passed Ubuntu/Windows/macOS suites.
 - GitHub Actions for that starting head: Astra tests, macOS compatibility and Windows installer workflows all completed successfully. No new code is considered verified until CI completes on the resulting commit.
 - This work is limited to local, deterministic, non-AI product/business functionality. No model provider, API key, hosting service, deployment, paid service, external contact or financial transaction is activated.
 - Existing CRM, proposals, product lifecycle, static QA, delivery packaging, finance ledger and TreasuryStore were inspected. Treasury is already implemented as a local accounting planner, not a bank; default profit split remains 60/15/15/10 and no real balance or revenue is assumed.
@@ -16,7 +16,7 @@ Updated: 2026-12-18 (local sales workflow; hosting and AI intentionally excluded
 - Score measures completeness of the company's name, described need, public HTTPS source, verified business contact and indicative estimate. It is not a sales-conversion probability.
 - Reports distinguish open pipeline estimates and won-record estimates; neither is actual cash. Only actual received payments belong in the finance ledger.
 - No prospect scraping, automatic contact, AI inference or network calls were introduced.
-- Verification status: awaiting GitHub Actions for the new commit; no local runtime or user-PC test is claimed.
+- The CLI sales report passed the CI matrix on commit `021d3702a30a71fc99256dc94532c48c384904cf`: Ubuntu 3.12/3.13 491 passed + 6 skipped each; Windows 3.12/3.13 487 passed + 10 skipped each; macOS 3.12/3.13 489 passed + 8 skipped each; PostgreSQL integration and installer verification/build/smoke tests passed. Desktop report integration and scoring corrections in the current head are awaiting their own CI run. No local runtime or user-PC test is claimed.
 
 ## Repository rules
 - One shared working branch: `work/pc-first-no-model`.

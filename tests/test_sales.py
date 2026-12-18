@@ -27,7 +27,7 @@ def test_readiness_score_is_transparent_and_not_a_win_probability():
 def test_missing_or_invalid_evidence_reduces_readiness():
     result = assess_lead(_lead("lead-2", contact="", source_url="http://example.test", estimated_value_minor=0))
     assert result.score == 45
-    assert result.missing_fields == ("publiczne źródło HTTPS", "zweryfikowany kontakt biznesowy", "orientacyjna wycena")
+    assert result.missing_fields == ("adres źródła HTTPS", "kontakt biznesowy (do ręcznej weryfikacji)", "orientacyjna wycena")
     assert result.next_step.startswith("Uzupełnij i ręcznie zweryfikuj")
 
 
@@ -65,3 +65,17 @@ def test_sales_overview_keeps_estimates_separate_by_pipeline_state():
 def test_lost_and_won_leads_receive_safe_next_steps():
     assert assess_lead(_lead("lost", status="lost")).next_step.startswith("Nie kontaktuj")
     assert "faktycznym otrzymaniu płatności" in assess_lead(_lead("won", status="won")).next_step
+
+
+
+def test_sales_overview_average_includes_every_record_not_only_top_50():
+    leads = [_lead(f"lead-{index}") for index in range(60)]
+    leads[-1]["contact"] = ""
+    result = build_sales_overview(leads)
+    assert result["average_record_completeness"] == 99.7
+
+
+def test_terminal_control_characters_are_removed_from_company_name():
+    result = assess_lead(_lead("control", company="Firma\\n\\x1b[31m"))
+    assert "\\n" not in result.company
+    assert "\\x1b" not in result.company

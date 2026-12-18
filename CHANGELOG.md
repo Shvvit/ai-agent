@@ -356,3 +356,11 @@
 - Added a sales overview that separates open-pipeline estimates from estimated won-record value and never treats either as received cash.
 - Added the CLI `/sales` report; no scraping, web access, AI inference, outreach, hosting or external service is involved.
 - Added unit tests for scoring, malformed records, ranking, status-specific next steps and estimate separation.
+
+
+## 2026-12-18 — Sales report desktop integration and scoring corrections
+- Added the CRM desktop **Raport sprzedaży** action, reusing the offline sales report.
+- Corrected average completeness to include every CRM record, not only the top 50 ranked records.
+- Clarified that a non-empty contact field and HTTPS-shaped source URL still require human verification.
+- Neutralized terminal control characters in company names before displaying ranked records.
+- Added regression tests for large CRM lists, terminal control characters and the desktop report.
