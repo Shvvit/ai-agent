@@ -1,5 +1,7 @@
 # Changelog
 
+- Verification: local order notification changes passed CI on `e420ed4ea03be88a85110165f66b3868df7f15db`: 3,042 passed, 48 skipped, 0 failed across Ubuntu/Windows/macOS Python 3.12/3.13; PostgreSQL integration 6 passed; Windows installer build and install/uninstall smoke tests passed; no known dependency vulnerabilities. Installer artifact: `17267253390`.
+
 ## 2026-12-18 — Local order alerts and offline sales safeguards
 - Added persistent, deduplicated desktop alerts for new local order-intake records; existing records are seeded silently on first launch and the notification history is bounded.
 - Desktop checks for new requests every 10 seconds while running and refreshes the order view before alerting.

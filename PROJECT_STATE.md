@@ -1,11 +1,12 @@
 # Astra AI — Project State
 
-## 2026-12-18 — Local order notification completion (verification pending)
+## 2026-12-18 — Local order notification completion (CI verified on e420ed4ea03be88a85110165f66b3868df7f15db)
 - Added a persistent desktop notification tracker for new orders in the local SQLite intake store. The first poll silently seeds existing records; new IDs trigger one alert and are deduplicated across restarts. Polling is every 10 seconds while Astra Desktop is open.
-- Added focused tests for first-run behavior, one-time delivery, multiple orders and input validation. CI verification is pending for the commit that contains these changes.
+- Added focused tests for first-run behavior, one-time delivery, multiple orders and input validation. GitHub Actions passed on `e420ed4ea03be88a85110165f66b3868df7f15db`: Ubuntu Python 3.12/3.13 509 passed + 6 skipped each; Windows Python 3.12/3.13 505 passed + 10 skipped each; macOS Python 3.12/3.13 507 passed + 8 skipped each. Total: 3,042 passed, 48 skipped, 0 failed. PostgreSQL integration 6 passed; dependency audits found no known vulnerabilities; package smoke tests passed; Windows installer build and install/uninstall data-safety smoke test passed. Artifact `17267253390` (20,191,738 bytes; expires 2027-01-01).
 - Existing finance ledger and TreasuryStore remain the moneybox: they record manually confirmed income/expenses and calculate profit allocations; they do not receive, hold or transfer funds.
 - Local order intake remains loopback-only and is not reachable by Internet customers. No online order acceptance, payment processing, hosting, model API, deployment or customer outreach is claimed.
 - No model means no autonomous natural-language reasoning or arbitrary code/site generation. Deterministic local modules remain available.
+- The user-PC acceptance test, real incoming order test through an external network, real payment receipt and restore-from-backup rehearsal have not been performed. No public deployment or payment provider is configured.
 
 
 Updated: 2026-12-18 (local sales workflow and desktop CRM report; hosting and AI intentionally excluded)
