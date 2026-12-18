@@ -316,19 +316,19 @@ class AstraDesktop:
             if new_orders:
                 self.refresh()
                 names = ", ".join(
-                    f\"{item.get('name', 'Klient')} ({item.get('service', 'usługa')})\"
+                    f"{item.get('name', 'Klient')} ({item.get('service', 'usługa')})"
                     for item in new_orders[:5]
                 )
-                extra = f\"\\n…i {len(new_orders) - 5} kolejnych.\" if len(new_orders) > 5 else \"\"
+                extra = f"\n…i {len(new_orders) - 5} kolejnych." if len(new_orders) > 5 else ""
                 self.root.bell()
                 messagebox.showinfo(
-                    \"Nowe zapytanie do Astry\",
-                    f\"Otrzymano {len(new_orders)} nowe zapytanie/zapytania:\\n{names}{extra}\\n\\nOtwórz zakładkę „Zapytania”, aby sprawdzić szczegóły.\",
+                    "Nowe zapytanie do Astry",
+                    f"Otrzymano {len(new_orders)} nowe zapytanie/zapytania:\n{names}{extra}\n\nOtwórz zakładkę „Zapytania”, aby sprawdzić szczegóły.",
                     parent=self.root,
                 )
         except Exception as exc:
             # Keep the desktop usable; a transient database lock is retried next poll.
-            self.status.configure(text=f\"Powiadomienia oczekują na ponowienie: {type(exc).__name__}\")
+            self.status.configure(text=f"Powiadomienia oczekują na ponowienie: {type(exc).__name__}")
         finally:
             if self.root.winfo_exists():
                 self.root.after(10000, self._poll_order_notifications)

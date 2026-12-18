@@ -14,7 +14,8 @@ class OrderNotificationStore:
         self.path = Path(database_path).expanduser().resolve()
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self._lock = threading.RLock()
-        with self._connect() as db:
+        db = self._connect()
+        try:
             db.execute(
                 """CREATE TABLE IF NOT EXISTS order_notification_state (
                     order_id TEXT PRIMARY KEY,
@@ -27,6 +28,12 @@ class OrderNotificationStore:
                     value TEXT NOT NULL
                 )"""
             )
+            db.commit()
+        except Exception:
+            db.rollback()
+            raise
+        finally:
+            db.close()
 
     def _connect(self):
         db = sqlite3.connect(self.path, timeout=5, isolation_level=None)
