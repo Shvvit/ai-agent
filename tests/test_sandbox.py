@@ -108,7 +108,8 @@ def test_executor_rejects_network_and_host_capabilities(tmp_path):
 def test_executor_requires_approval_provider(tmp_path):
     workspace = tmp_path / "workspace"
     workspace.mkdir()
+    (workspace / "task.py").write_text("print(1)", encoding="utf-8")
     permissions = SandboxPermissions(subprocesses=True, write_workspace=True)
     executor = SandboxExecutor(workspace, permissions=permissions)
     with pytest.raises(PermissionError):
-        executor.run_python("missing.py", "token")
+        executor.run_python("task.py", "token")
