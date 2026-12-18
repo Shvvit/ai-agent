@@ -349,3 +349,10 @@
 - Render deployment `dep-dci7bl1ksfps73frv7vg` is live for website commit `8e48135aee35dd4214ac4d26ba191a55898e35bd`.
 - All twelve HTML pages were source-audited for English language metadata and remaining Polish UI strings.
 - No prospect emails were sent. Lead research is not customer acquisition; electronic marketing requires prior consent. The current public brief remains local-only and the cloud inquiry backend remains undeployed.
+
+
+## 2026-12-18 — Local sales overview and lead-readiness ranking
+- Added a deterministic, offline CRM completeness score with transparent field weights and missing-evidence explanations.
+- Added a sales overview that separates open-pipeline estimates from estimated won-record value and never treats either as received cash.
+- Added the CLI `/sales` report; no scraping, web access, AI inference, outreach, hosting or external service is involved.
+- Added unit tests for scoring, malformed records, ranking, status-specific next steps and estimate separation.

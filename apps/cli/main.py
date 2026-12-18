@@ -14,6 +14,7 @@ from automation.scheduler import PersistentScheduler
 from business.pipeline import BusinessPipeline
 from business.proposals import ProposalManager
 from business.treasury import TreasuryStore
+from business.sales import build_sales_overview, rank_leads
 from storage.finance_store import FinanceStore
 from models.budget import BudgetLedger
 from security.audit import AuditLog
@@ -40,7 +41,7 @@ def _print_status() -> None:
 def main() -> None:
     print("=" * 48)
     print("ASTRA AI — lokalny agent")
-    print("Komendy: /help, /status, /health, /tasks, /budget, /audit, /backup, /jobs, /leads, /lead-history, /lead-tasks, /lead-task-add, /lead-task-update, /products, /product-advance, /product-package, /lead-update, /schedule, /schedule-csv-report, /processes, /process-stop, /exit")
+    print("Komendy: /help, /status, /health, /tasks, /budget, /audit, /backup, /jobs, /leads, /lead-history, /lead-tasks, /lead-task-add, /lead-task-update, /products, /product-advance, /product-package, /lead-update, /sales, /schedule, /schedule-csv-report, /processes, /process-stop, /exit")
     print("=" * 48)
     logger = configure_logging()
     data_dir = get_data_dir()
@@ -85,6 +86,7 @@ def main() -> None:
             print("/finance-add income|expense | kwota_PLN | kategoria | opis")
             print("/treasury — podgląd miesięcznego zysku i podziału; /treasury-split właściciel,rezerwa,rozwój,operacje (procenty)")
             print("/treasury-allocate — zapisuje jednorazowy podział miesiąca po wpisaniu ALLOCATE")
+            print("/sales — lokalny raport sprzedaży i lista leadów według kompletności danych")
             print("/clear /exit")
         elif command == "/status":
             _print_status()
@@ -188,6 +190,22 @@ def main() -> None:
         elif command == "/jobs":
             for job in scheduler.list():
                 print(f"{job['id']} | {job['name']} | {job['next_run']} | enabled={bool(job['enabled'])} | {job['last_error'] or ''}")
+        elif command == "/sales":
+            try:
+                leads = business.list_leads()
+                overview = build_sales_overview(leads)
+                print(f"\nCRM: {overview['total']} leadów")
+                for status in ("new", "qualified", "proposal", "won", "lost"):
+                    print(f"{status}: {overview['by_status'][status]}")
+                print(f"Szacowana wartość otwartego pipeline'u: {overview['open_estimated_value_minor'] / 100:.2f} PLN")
+                print(f"Szacowana wartość leadów wygranych: {overview['won_estimated_value_minor'] / 100:.2f} PLN")
+                print("Uwaga: to wartości szacunkowe z CRM, nie otrzymane płatności ani prognoza przychodu.")
+                print("\nNajbardziej kompletne rekordy — kolejny krok:")
+                for item in rank_leads(leads, limit=10):
+                    missing = ", ".join(item.missing_fields) or "brak"
+                    print(f"{item.score:3d}/100 | {item.status:9s} | {item.company} | braki: {missing} | {item.next_step}")
+            except (TypeError, ValueError, KeyError) as exc:
+                print(f"Nie można przygotować raportu sprzedaży: {type(exc).__name__}: {exc}")
         elif command == "/leads":
             for lead in business.list_leads():
                 print(f"{lead['id']} | {lead['company']} | {lead['status']} | {lead['need']}")

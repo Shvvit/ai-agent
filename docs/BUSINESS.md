@@ -41,3 +41,10 @@ The desktop CRM provides a per-lead task list. Tasks support an optional ISO 860
 ```
 
 Deadlines are normalized to UTC. These tasks are local reminders/workflow records; they do not send messages or trigger external actions.
+
+
+## Sales overview and lead readiness
+
+The CLI command `/sales` reports CRM counts by pipeline state, estimated value of open leads, estimated value of won records, and the ten most complete lead records. It uses only locally stored CRM fields and does not search the web, scrape businesses, infer buying intent or contact anyone.
+
+The 0–100 readiness score measures record completeness only: company name (15), described need (30), public HTTPS source (25), verified business contact (20), and an indicative estimate (10). It is **not** a probability of winning a sale or a recommendation to contact a person. Each record includes missing evidence and a suggested manual next step. A lost lead is explicitly marked as do-not-contact; a won lead is not counted as received revenue. CRM estimates remain separate from the finance ledger, where only actual received income should be recorded.

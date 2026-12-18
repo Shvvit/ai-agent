@@ -1,5 +1,35 @@
 # Astra AI — Project State
 
+Updated: 2026-12-18 (local sales workflow; hosting and AI intentionally excluded from this work)
+
+## CURRENT AUTHORITATIVE SNAPSHOT
+- Repository: `Shvvit/ai-agent`; shared branch: `work/pc-first-no-model`; `master` unchanged.
+- Starting branch head inspected: `f83a389cadd72057bef9f3e3aba468048b9f7ca7`.
+- GitHub Actions for that starting head: Astra tests, macOS compatibility and Windows installer workflows all completed successfully. No new code is considered verified until CI completes on the resulting commit.
+- This work is limited to local, deterministic, non-AI product/business functionality. No model provider, API key, hosting service, deployment, paid service, external contact or financial transaction is activated.
+- Existing CRM, proposals, product lifecycle, static QA, delivery packaging, finance ledger and TreasuryStore were inspected. Treasury is already implemented as a local accounting planner, not a bank; default profit split remains 60/15/15/10 and no real balance or revenue is assumed.
+- Public site inquiry form remains a local/manual email handoff; it is not a server-side lead intake. The cloud API remains undeployed.
+- Remaining non-hosting/non-AI gaps documented in the historical project notes include real browser automation, full GUI control, Windows/macOS OS-enforced code sandboxing, user-PC acceptance, backup/restore rehearsal, browser E2E and adversarial/resource testing. These are not claimed complete by the sales workflow change.
+
+## Latest local sales workflow change
+- Added deterministic lead-record completeness scoring and a CRM sales overview exposed through CLI `/sales`.
+- Score measures completeness of the company's name, described need, public HTTPS source, verified business contact and indicative estimate. It is not a sales-conversion probability.
+- Reports distinguish open pipeline estimates and won-record estimates; neither is actual cash. Only actual received payments belong in the finance ledger.
+- No prospect scraping, automatic contact, AI inference or network calls were introduced.
+- Verification status: awaiting GitHub Actions for the new commit; no local runtime or user-PC test is claimed.
+
+## Repository rules
+- One shared working branch: `work/pc-first-no-model`.
+- Do not change or merge `master` without separate approval.
+- Keep API models disabled by default; no local inference, Ollama or additional models.
+- No paid services, spending, production deployment, publishing or outbound offers without separate approval.
+
+---
+
+Historical project log follows. Older status statements below are historical and are superseded by the authoritative snapshot above.
+
+# Astra AI — Project State
+
 Updated: 2026-12-18 (public inquiry email handoff; Stage 4 still in progress)
 
 
