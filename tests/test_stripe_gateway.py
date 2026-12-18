@@ -4,6 +4,7 @@ import hashlib
 import hmac
 import io
 import json
+import time
 from urllib.parse import parse_qs
 
 import pytest
@@ -38,7 +39,8 @@ def _event():
     }
 
 
-def _signed(event, timestamp=1_800_000_000):
+def _signed(event, timestamp=None):
+    timestamp = int(time.time()) if timestamp is None else timestamp
     payload = json.dumps(event, separators=(",", ":")).encode()
     signed = str(timestamp).encode() + b"." + payload
     digest = hmac.new(WEBHOOK_SECRET.encode(), signed, hashlib.sha256).hexdigest()
@@ -95,7 +97,7 @@ def test_stripe_checkout_rejects_invalid_amounts(amount):
 
 
 def test_stripe_webhook_signature_verifies_and_rejects_replay():
-    payload, signature = _signed(_event())
+    payload, signature = _signed(_event(), timestamp=1_800_000_000)
     event = verify_webhook_signature(payload, signature, WEBHOOK_SECRET, now=1_800_000_000)
     assert event["id"] == "evt_test_123"
     with pytest.raises(StripeGatewayError):
@@ -146,7 +148,7 @@ def test_cloud_stripe_webhook_records_only_verified_event(monkeypatch):
 
 def test_cloud_stripe_webhook_rejects_invalid_signature(monkeypatch):
     from api.cloud import CloudApp
-    payload, _ = _signed(_event())
+    payload, signature = _signed(_event())
     monkeypatch.setenv("STRIPE_WEBHOOK_SECRET", WEBHOOK_SECRET)
     app = CloudApp(object(), allowed_origin=None, secure_cookie=False)
     status = {}
@@ -154,7 +156,7 @@ def test_cloud_stripe_webhook_rejects_invalid_signature(monkeypatch):
         status["value"] = value
     env = {
         "PATH_INFO": "/api/cloud/stripe/webhook", "REQUEST_METHOD": "POST",
-        "CONTENT_LENGTH": str(len(payload)), "HTTP_STRIPE_SIGNATURE": "t=1800000000,v1=bad",
+        "CONTENT_LENGTH": str(len(payload)), "HTTP_STRIPE_SIGNATURE": signature.rsplit("v1=", 1)[0] + "v1=bad",
         "wsgi.input": io.BytesIO(payload),
     }
     app(env, start)
