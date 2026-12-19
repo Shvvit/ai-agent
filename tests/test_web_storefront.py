@@ -69,6 +69,16 @@ class StorefrontTests(unittest.TestCase):
         self.assertIn('id="email-draft-link"', self.html)
         self.assertIn("Nie została wysłana automatycznie", self.js)
 
+    def test_mobile_menu_and_return_navigation_are_available_without_javascript(self):
+        self.assertIn('<details class="mobile-menu">', self.html)
+        self.assertIn('<summary class="menu-toggle"', self.html)
+        self.assertIn('class="mobile-panel"', self.html)
+        self.assertIn('href="/cloud-index.html"', self.html)
+        self.assertIn('class="return-link"', self.html)
+        self.assertIn('class="return-home-button"', self.html)
+        self.assertIn(".mobile-menu[open] .mobile-panel{display:grid}", self.css)
+        self.assertIn("@media(max-width:700px)", self.css)
+
     def test_form_has_basic_client_validation(self):
         self.assertIn('type="email"', self.html)
         self.assertIn('id="privacy-consent"', self.html)
