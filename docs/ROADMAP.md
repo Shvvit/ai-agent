@@ -28,3 +28,7 @@ Roadmapa uzupełnia katalog źródłowy z `docs/MODULE_CATALOG.md`. Status katal
 - Katalog modułów jest opisowy, nie jest jeszcze globalnym wyłącznikiem wszystkich legacy entrypointów.
 - Brakuje pełnego versioned API, wspólnego lifecycle modułów, pełnego browser E2E i automatycznego updatera/rollbacku.
 - Cloud production E2E, pełny restore rehearsal i testy na fizycznym PC pozostają do wykonania.
+
+
+## Aktualizacja: runtime modułów
+Pierwszy jawny koordynator cyklu życia znajduje się w `core/module_runtime.py`. Obsługuje zależności, start/stop, rollback, ochronę aktywnych zależności i diagnostykę w obrębie jednego procesu. Pozostaje pamięciowy i nie obejmuje automatycznie legacy entrypointów. Kolejna praca w tym obszarze: integracja runtime z kontrolowanym composition root, politykami uprawnień i read-only control plane, z testami regresji dla dotychczasowych ścieżek uruchamiania.
