@@ -668,3 +668,13 @@ This section supersedes earlier Stage 4 snapshots above where they conflict.
 - Added PostgreSQL `cloud_public_leads`, schema-validated intake, exact Origin enforcement, existing per-IP rate limiter and admin-only read endpoint `/api/cloud/leads`.
 - Admin panel lead inbox added; customer sessions cannot read the lead inbox. No email or push notification is configured; admin must check the panel.
 - Automated CI, PostgreSQL integration, security and failure-path tests are pending. Deployment is held pending test evidence and adult approval of customer privacy/retention arrangements. No changes to master.
+
+
+## 2026-12-19 — Anonymous lead intake verification result
+- Implementation commit under test: `441a8376128b7c62a0fd02808fb59e4494a3000d`.
+- GitHub Actions Astra tests: Ubuntu Python 3.12 544 passed / 9 skipped; Ubuntu Python 3.13 544 passed / 9 skipped; Windows Python 3.12 540 passed / 13 skipped; Windows Python 3.13 540 passed / 13 skipped.
+- PostgreSQL 16 integration: 9 passed, including anonymous lead persistence and admin-only visibility.
+- macOS Python 3.12 rerun: 542 passed / 11 skipped. The first run had one unrelated timing-sensitive scheduler lease test failure; rerun passed. macOS Python 3.13 passed.
+- Windows installer verification/build passed; Python compilation and storefront JavaScript syntax validation passed; dependency audit passed.
+- Not deployed. Real customer lead collection remains gated on adult approval of privacy notice, retention/deletion policy and operational backup/restore. No SMTP/email/push notification is configured; leads appear in the authenticated admin panel only.
+- Latest code commit remains on `work/pc-first-no-model`; `master` unchanged.
