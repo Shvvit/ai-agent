@@ -19,6 +19,7 @@ Astra udostępnia dwa jawne zakresy pamięci:
 - Wpis projektu: domyślnie maks. 32 KiB UTF-8.
 - Metadane: poprawny JSON, maks. 8 KiB; NaN/Infinity i obiekty nie-JSON są odrzucane.
 - Zapytanie: maks. 256 znaków; wyniki: maks. 100.
+- Opcjonalny TTL wpisu projektu: 1 sekunda–10 lat; domyślnie brak TTL. Wyszukiwanie usuwa wygasłe wpisy danego projektu; dostępne jest też jawne `purge_expired_memory`.
 - Dane wejściowe są parametryzowane w SQLite; projekt nie jest tworzony automatycznie podczas zapisu pamięci.
 
 ## Przykład użycia
@@ -28,7 +29,7 @@ from memory import MemoryManager
 
 memory = MemoryManager()
 project = memory.create_project("Demo", "/path/to/existing/project")
-entry = memory.remember_project(project.id, "Klient wymaga formularza kontaktowego", kind="requirement")
+entry = memory.remember_project(project.id, "Klient wymaga formularza kontaktowego", kind="requirement", ttl_seconds=30 * 24 * 60 * 60)
 results = memory.search_project(project.id, "formularz kontaktowy")
 memory.forget_project(project.id, entry.id)
 
@@ -37,4 +38,4 @@ memory.add_session_message("session-1", "assistant", "Zacznę od zakresu")
 context = memory.get_session_messages("session-1")
 ```
 
-Wpisy projektowe są trwałe i wymagają jawnego usunięcia. Polityka TTL/retencji i automatyczne sprzątanie wpisów nie są jeszcze wdrożone. Przed przechowywaniem prawdziwych danych klientów należy zweryfikować podstawę prawną, retencję i kontrolę dostępu. Nie zapisuj sekretów, haseł, kluczy API ani danych płatniczych.
+Wpisy bez TTL są trwałe i wymagają jawnego usunięcia. TTL jest opt-in; Astra nie zgaduje okresu retencji. Wyszukiwanie usuwa wygasłe wpisy danego projektu, a `purge_expired_memory` umożliwia jawne sprzątanie. Nie jest to kompletna polityka zgodności prawnej dla danych klientów. Przed przechowywaniem prawdziwych danych klientów należy zweryfikować podstawę prawną, retencję i kontrolę dostępu. Nie zapisuj sekretów, haseł, kluczy API ani danych płatniczych.
