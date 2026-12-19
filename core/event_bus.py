@@ -28,6 +28,15 @@ def _freeze(value: Any) -> Any:
     return value
 
 
+def _thaw(value: Any) -> Any:
+    """Convert immutable event payload containers back to JSON values."""
+    if isinstance(value, Mapping):
+        return {key: _thaw(item) for key, item in value.items()}
+    if isinstance(value, tuple):
+        return [_thaw(item) for item in value]
+    return value
+
+
 @dataclass(frozen=True, slots=True)
 class AstraEvent:
     event_id: str
@@ -226,7 +235,12 @@ class EventBus:
                 if item.event_name is None or item.event_name == name
             )
             if self._history_enabled:
-                self._persist_event(event)
+                try:
+                    self._persist_event(event)
+                except Exception as exc:
+                    raise RuntimeError(
+                        "Nie udało się trwale zapisać zdarzenia; dystrybucja została wstrzymana."
+                    ) from exc
                 self._history.append(event)
         failed: list[str] = []
         delivered = 0
