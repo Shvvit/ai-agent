@@ -162,3 +162,40 @@ def test_agent_engine_persists_sanitized_errors(tmp_path):
     failure = next(item for item in store.transitions if item[0] == "failed")
     assert failure[1]["error"] == "RuntimeError"
     assert "/private/user/path" not in failure[1]["error"]
+
+
+def test_error_handler_maps_common_failures_to_sanitized_contracts():
+    from core.error_handler import ErrorHandler
+    from core.exceptions import DependencyUnavailableError, PermissionDeniedError
+
+    handler = ErrorHandler()
+    denied = handler.classify(PermissionDeniedError("secret token /private/path"))
+    assert denied.code == "permission_denied"
+    assert denied.retryable is False
+    assert "secret token" not in denied.message
+    dependency = handler.classify(DependencyUnavailableError("private endpoint and key"))
+    assert dependency.code == "dependency_unavailable"
+    assert dependency.retryable is True
+    assert "private endpoint" not in dependency.message
+    invalid = handler.classify(ValueError("customer input"))
+    assert invalid.code == "invalid_input"
+    assert "customer input" not in invalid.message
+    missing = handler.classify(FileNotFoundError("/private/path"))
+    assert missing.code == "not_found"
+    assert "/private/path" not in missing.message
+
+
+def test_error_handler_does_not_retry_unknown_internal_errors():
+    from core.error_handler import ErrorHandler
+
+    info = ErrorHandler.classify(RuntimeError("database password"))
+    assert info.code == "internal_error"
+    assert info.retryable is False
+    assert "database password" not in info.message
+
+
+def test_error_handler_rejects_non_exception():
+    from core.error_handler import ErrorHandler
+
+    with pytest.raises(TypeError):
+        ErrorHandler.classify("not an exception")
