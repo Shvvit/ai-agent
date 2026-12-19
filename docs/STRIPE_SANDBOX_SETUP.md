@@ -4,7 +4,7 @@
 
 Astra's Stripe Checkout adapter is implemented in the cloud API. It creates one-time PLN Checkout Sessions, verifies signed Stripe webhook events and records verified gross receipts in the PostgreSQL cloud ledger. The adapter has automated tests, but it is not currently connected to the Stripe account created in the Dashboard.
 
-The existing Render resource named `Astra` is a **Static Site** with root directory `web`. It serves the marketing website only; it does not run `api.cloud_server:create_app()`. The repository already contains a separate backend Blueprint in `render.yaml`, but no backend Web Service has been provisioned. Therefore there is currently nowhere public to receive Stripe webhooks, and a real Stripe Sandbox checkout cannot yet be completed end-to-end.
+The existing Render resource named `Astra` is a **Static Site** with root directory `web`. It serves the marketing website only; it does not run `api.cloud_server:create_app()`. The separate `astra-cloud` backend and PostgreSQL database are described in the Blueprint. The backend must be provisioned in the Frankfurt region before Stripe webhooks can be received.
 
 ## Adult account representative
 
@@ -27,18 +27,17 @@ The Stripe webhook signing secret is different from the API secret key. Both are
 
 ## Backend configuration required
 
-The existing Render Blueprint `render.yaml` describes a free Python Web Service called `astra-cloud`. Its initial deployment requires private configuration for:
+The Blueprint defines a free Python Web Service and a free PostgreSQL database in Frankfurt. It derives `ASTRA_ALLOWED_ORIGIN` and `ASTRA_PUBLIC_BASE_URL` from Render's own `RENDER_EXTERNAL_URL`, and keeps public registration disabled. The database connection is the private Render connection string; the application now enforces TLS by adding `sslmode=require` when Render omits that parameter.
 
-- `DATABASE_URL` — PostgreSQL connection string with TLS.
-- `ASTRA_ALLOWED_ORIGIN` — exact HTTPS origin served by the cloud backend.
-- `ASTRA_ADMIN_EMAIL` and `ASTRA_ADMIN_PASSWORD` — administrator bootstrap credentials (password minimum 16 characters).
-- `STRIPE_SECRET_KEY` — Sandbox `sk_test_` key.
-- `STRIPE_WEBHOOK_SECRET` — Sandbox endpoint `whsec_` signing secret.
-- `ASTRA_PUBLIC_BASE_URL` — backend HTTPS origin.
+The initial Blueprint setup asks for only:
+- `ASTRA_ADMIN_EMAIL` — the administrator login email.
+- `ASTRA_ADMIN_PASSWORD` — a private password of at least 16 characters.
 
-The first four variables are already part of the Blueprint; Stripe variables are set in the backend's secret manager after provisioning. Public registration must remain disabled until privacy, retention and customer-data handling are ready.
+Do not enter either value in ChatGPT or commit them to Git. After the backend is created, add `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` privately in Render's Environment page once the Stripe Sandbox credentials are ready. Keep `ASTRA_STRIPE_LIVE_ENABLED=false`.
 
-**Do not create a paid database or service.** The current deployment is intentionally not provisioned. Creating/deploying a public backend is a separate hosting action and must be reviewed before it is performed. No Render deployment has been triggered as part of this documentation/configuration update.
+**Free-tier limitations:** the Render Postgres free database is limited to 1 GB, has no backups, and expires 30 days after creation. It is suitable only for short-lived integration testing, not customer production data. After expiry, Render provides a 14-day upgrade grace period and then deletes the database. The free web service spins down after 15 minutes without inbound traffic and may take about a minute to wake. Free services can also be suspended if workspace usage limits are exceeded. Check the Render Billing page and set a workspace spend limit before applying the Blueprint if a payment method is attached. Never upgrade any resource to a paid plan.
+
+The Blueprint is configured for manual deploys (`autoDeployTrigger: off`) so later commits to the shared work branch do not silently redeploy the public test backend.
 
 ## End-to-end test checklist (after an authorized test backend is available)
 
@@ -60,6 +59,7 @@ A successful checkout page redirect alone is not proof of payment. Only the veri
 - The gross ledger is not a live Stripe balance and does not subtract Stripe fees, refunds or disputes.
 - Astra does not currently initiate payouts or pay Render directly.
 - Live payments, live payouts, production deployment, paid resources and automatic hosting billing remain disabled.
+- The free Render database is disposable test infrastructure with a 30-day lifetime; do not store real customer data or rely on it for durable records.
 - A real payment setup requires the adult representative, legal/business verification, an appropriate project bank account and separate authorization.
 
 ## Verification
