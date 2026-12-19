@@ -5,6 +5,9 @@ import pytest
 from agents.base import BaseAgent, UnconfiguredModel
 from agents.errors import AgentError, AgentUnavailableError
 from agents.manager import AgentManager
+from tools.file_manager import FileManager
+from tools.registry import ToolRegistry, ToolSpec
+from tools.tool_executor import ToolExecutor
 
 
 class FakeRunner:
