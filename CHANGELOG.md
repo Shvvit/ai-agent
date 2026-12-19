@@ -477,3 +477,9 @@
 - Added PostgreSQL lead inbox and admin-only API/panel view, schema validation, explicit consent requirement, strict Origin check and rate limiting.
 - No automatic email/push notification is configured. New requests are available in the administrator panel.
 - CI, database integration, security/failure tests and production deployment pending; deployment requires adult privacy/retention review.
+
+
+## 2026-12-19 — Anonymous lead intake verification
+- CI passed across Ubuntu and Windows Python 3.12/3.13; macOS 3.12/3.13 passed (one unrelated flaky lease-timing test passed on rerun).
+- PostgreSQL 16 integration: 9 passed. Windows installer verification/build, JS syntax check, Python compilation and dependency audit passed.
+- Production deployment deliberately held pending adult privacy/retention approval and backup/restore readiness. Lead submissions are stored in the admin panel; email/push notification is not configured.
