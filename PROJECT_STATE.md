@@ -653,3 +653,11 @@ This section supersedes earlier Stage 4 snapshots above where they conflict.
 - Kept the Astra recipient fixed at `platonkindrat@gmail.com`; the customer's entered email remains included in the brief as the reply-to contact.
 - Gmail compose is opened as a reviewable draft; no automatic sending or data upload was introduced. Gmail sign-in/availability is required in the browser or Gmail app.
 - Added regression assertions for the Gmail compose URL and absence of `mailto:`. Automated CI, iPhone browser acceptance and deployment are pending.
+
+
+## 2026-12-19 — Gmail-only inquiry handoff deployed
+- CI on commit `01925d05e22f374e57c3f11417fa6f0206f56be6`: Astra tests, macOS compatibility and Windows installer workflows all completed successfully.
+- Render service `astra-cloud-1f34` deployed that exact commit; deploy `dep-dcjfdk59el5s739et0rg` reached `live`.
+- Render build succeeded; service startup returned HTTP 200 on `/` and health endpoint `/healthz` returned HTTP 200.
+- Production deploy is live at `https://astra-cloud-1f34.onrender.com`. Manual iPhone acceptance test is still needed to confirm Gmail opens as expected on the tester's device.
+- Auto-deploy remains disabled; no changes to `master`. No emails were sent by this change.
