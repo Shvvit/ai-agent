@@ -62,3 +62,8 @@
 - `MemoryManager` exposes explicit session memory (bounded process-local RAM) and project memory (existing local SQLite `WorkspaceStore`). No conversation is persisted automatically.
 - Project-memory search is deterministic text matching/ranking; there is no vector database, embedding provider, network call or local inference. Embedding requests fail closed.
 - Input sizes, metadata JSON, session count and message count are bounded. Project records can be explicitly deleted; persistent-memory TTL/retention policy remains a documented gap.
+
+## Agent and tool registries
+- `AgentManager` stores explicit agent records and only dispatches records in `ready` state. Default BaseAgent/Planner entries are disabled while the model is unconfigured; specialist roles are registered as planned and cannot run.
+- `ToolRegistry` is the single source for the five model-callable tool schemas. `BaseAgent` reads definitions from it and `ToolExecutor` rejects unknown/disabled tools and unknown/missing arguments, invalid types and out-of-range values.
+- `run_python` is not model-callable and is rejected even if a model guesses its name. Python validation remains syntax-only. Tool risk labels are descriptive metadata; workspace path guards remain enforced by `FileManager`.

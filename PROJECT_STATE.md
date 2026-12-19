@@ -1,5 +1,13 @@
 # Astra AI — Project State
 
+## 2026-12-19 — Agent and tool registry foundation
+- Added `AgentManager`, `AgentInfo` and fail-closed errors. General agent and planner are disabled when `UnconfiguredModel` is active; specialist roles are registered as `planned`.
+- Added `ToolRegistry`/`ToolSpec` as the single source of callable schemas. `BaseAgent` consumes its definitions; `ToolExecutor` checks registered/enabled tools, required/extra arguments, types and numeric bounds. `run_python` is blocked from agent tool dispatch.
+- Added tests for registry lifecycle, disabled model, specialist-role denial, invalid input, schema mutation and tool-dispatch failures.
+- Local Python 3.13 full suite: 578 passed, 9 skipped, 0 failed; compileall passed. CI for this commit is pending.
+- Tool risk labels are descriptive metadata; they are not yet a complete per-user approval/permission system. Specialist agent implementations and multi-agent orchestration remain outstanding.
+
+
 ## 2026-12-19 — Local memory subsystem foundation
 - Implemented `ShortTermMemory` as bounded process-local RAM storage and `LongTermMemory` as explicit project-scoped persistence through the existing SQLite `WorkspaceStore`.
 - Added `MemoryManager`, deterministic `MemoryIndex`/ranking, project-scoped delete, strict byte/JSON bounds and fail-closed embeddings API. No automatic conversation persistence, model inference, network access or vector database was added.

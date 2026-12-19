@@ -54,9 +54,9 @@ _MODULES: tuple[ModuleDefinition, ...] = (
     ),
     ModuleDefinition(
         key="agents", name="Agenci i narzędzia", status="partial",
-        summary="Działa bazowy agent z ograniczonym zestawem narzędzi; role specjalistyczne nie są kompletne.",
-        current_capabilities=("BaseAgent i Planner", "ograniczone wywołania narzędzi", "walidacja składni i statycznego HTML"),
-        known_gaps=("większość plików agentów specjalistycznych jest pusta", "brak pełnego rejestru uprawnień i cyklu życia agentów"),
+        summary="Działa rejestr AgentManager, BaseAgent i Planner; role specjalistyczne są jawnie oznaczone jako planowane.",
+        current_capabilities=("rejestr agentów z walidacją i stanami ready/disabled/planned", "włączanie/wyłączanie z blokadą niezkonfigurowanego AI Gateway", "wspólny rejestr pięciu narzędzi agenta"),
+        known_gaps=("role specjalistyczne nie mają implementacji", "brak orkiestracji wielu agentów i trwałego stanu rejestru"),
         dependencies=("core", "memory", "ai_gateway", "security"),
     ),
     ModuleDefinition(

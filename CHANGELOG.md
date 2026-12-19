@@ -1,3 +1,11 @@
+## 2026-12-19 — Agent and tool registries
+
+- Added `AgentManager` with explicit `ready`/`disabled`/`planned` states, safe registration, bounded metadata and fail-closed dispatch. Default agent/planner remain disabled without a configured model; specialist roles are visible but unavailable.
+- Added `ToolRegistry` as the single source of callable tool schemas and integrated it with `BaseAgent` and `ToolExecutor`. Unknown/disabled tools, invalid types, missing/extra arguments and out-of-range values are rejected. `run_python` is blocked from agent tool dispatch.
+- Added tests for role lifecycle, malformed registration, model-off behavior, schema validation, registry immutability and tool-dispatch failures.
+- Scheduler lease-renewal test fix is committed separately as `80fc4ba`; its GitHub Actions matrix passed on Ubuntu, Windows and macOS, including PostgreSQL integration and Windows installer checks.
+- Local full suite: 578 passed, 9 skipped, 0 failed; compileall passed. CI for the agent/tool changes is pending.
+
 ## 2026-12-19 — Local memory foundation (explicit and offline)
 
 - Implemented bounded process-local session memory and explicit project-scoped SQLite memory using the existing `WorkspaceStore`.

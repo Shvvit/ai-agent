@@ -18,7 +18,7 @@ Katalog jest rejestrem prawdziwego stanu implementacji, a nie obietnicą funkcji
 | Astra Core | ready_local | silnik zadań, SQLite, diagnostyka, polityki | wspólny kontrakt i trwały rejestr modułów |
 | AI Gateway | disabled | klient API, konfiguracja modeli, kontrola budżetu | brak aktywnego dostawcy i testu E2E; brak gwarancji limitu faktury |
 | Pamięć i wiedza | partial | pamięć sesji w RAM, pamięć projektowa SQLite i deterministyczny retrieval | brak automatycznego zapisu rozmów i TTL; embeddingi wyłączone |
-| Agenci i narzędzia | partial | BaseAgent, Planner, ograniczone narzędzia | role specjalistyczne i pełny rejestr uprawnień niekompletne |
+| Agenci i narzędzia | partial | AgentManager, BaseAgent, Planner, rejestr narzędzi | role specjalistyczne planowane; brak orkiestracji wielu agentów |
 | Fabryka produktów | partial | pipeline, statyczny HTML, QA, ZIP handover | brak pełnej fabryki aplikacji/sklepów i pełnych testów E2E |
 | CRM | partial | leady, aktywności, zadania i szkice ofert | brak pełnego obiegu umów i synchronizacji zewnętrznej |
 | Centrum finansowe | partial | lokalna księga, skarbonka, kod Checkout | brak aktywnych płatności, rozliczeń netto, zwrotów i wypłat |
@@ -33,6 +33,10 @@ Katalog jest rejestrem prawdziwego stanu implementacji, a nie obietnicą funkcji
 ## Pamięć lokalna
 
 `MemoryManager` łączy ograniczoną pamięć sesji w RAM z jawną pamięcią projektową w lokalnym SQLite. Wyszukiwanie jest deterministyczne i tekstowe. Rozmowy nie są zapisywane automatycznie, embeddingi są wyłączone, a trwała retencja/TTL pozostaje do wdrożenia.
+
+## Rejestr agentów i narzędzi
+
+`AgentManager` rejestruje role i odmawia uruchomienia ról wyłączonych lub planowanych. Domyślny agent i planista pozostają wyłączeni, gdy AI Gateway nie jest skonfigurowany. `ToolRegistry` jest źródłem definicji pięciu narzędzi; `run_python` nie jest dostępne przez interfejs wywołań agenta. Klasy ryzyka narzędzi są metadanymi, a nie osobnym systemem zatwierdzeń.
 
 ## Zależności architektoniczne
 

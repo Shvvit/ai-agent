@@ -1,13 +1,21 @@
-# Agent tools
+# Astra AI — rejestr narzędzi
 
-The agent receives only explicitly registered function tools. Current tools:
+`ToolRegistry` jest pojedynczym źródłem definicji narzędzi, które `BaseAgent` udostępnia modelowi. `ToolExecutor` sprawdza nazwę, stan, schemat wymaganych i dodatkowych argumentów, a następnie przekazuje wykonanie do istniejących komponentów.
 
-- `list_files(path, limit)`: single-level workspace listing, bounded to 200 returned entries and 1,000 scanned entries; omits symlinks, credentials, private keys, local databases and sensitive credential directories.
-- `read_file(path)`: bounded UTF-8 reads within the workspace; secret and database paths are denied.
-- `write_file(path, content)`: bounded atomic UTF-8 writes within the workspace; secret and database paths are denied.
-- `validate_python_syntax(path)`: parses Python syntax without executing the file.
-- `validate_static_html(path)`: runs deterministic structural, accessibility and active-content checks on static HTML.
+## Narzędzia wystawione agentowi
 
-No shell, arbitrary process execution, browser network access or automatic code execution is exposed to model tool calling. Actual Python execution remains a separate, explicit approval-gated Linux sandbox operation.
+| Narzędzie | Cel | Klasa ryzyka |
+|---|---|---|
+| `list_files` | ograniczone listowanie workspace | read_only |
+| `read_file` | odczyt tekstu z workspace | read_only |
+| `write_file` | zapis w obrębie workspace przez FileManager | workspace_write |
+| `validate_python_syntax` | kontrola składni bez wykonywania kodu | read_only |
+| `validate_static_html` | deterministyczna kontrola statycznego HTML | validation |
 
-The engine also runs the static-HTML quality gate after an HTML deliverable is created. If the gate fails, it asks the same configured model to repair the file, with a bounded 120 KB repair context and a finite retry limit. Oversized files are not sent back for automatic repair.
+## Granice
+
+- `run_python` nie jest w definicjach modelu i jest odrzucane przez `ToolExecutor`, nawet jeśli model zgadnie nazwę.
+- Nieznane narzędzia, dodatkowe argumenty, brak wymaganych argumentów, błędne typy i wartości poza zakresem są odrzucane.
+- Schematy zwracane modelowi są kopiami; mutacja kopii nie zmienia rejestru.
+- `write_file` nadal działa tylko wewnątrz workspace i podlega `FileManager` path guards.
+- Pole `risk` jest obecnie metadanymi klasyfikacyjnymi, a nie pełnym systemem approval. Narzędzia nie mają dostępu do dowolnej sieci ani produkcyjnego deployu.

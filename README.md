@@ -95,3 +95,8 @@ Aktualny, jawny stan 14 obszarów produktu i ich ograniczenia opisuje [`docs/MOD
 ## Pamięć lokalna
 
 Pamięć sesji w RAM i jawna pamięć projektowa SQLite są opisane w [`docs/MEMORY.md`](docs/MEMORY.md). Rozmowy nie są zapisywane automatycznie; wyszukiwanie jest deterministyczne, a embeddingi pozostają wyłączone.
+
+
+## Agenci i narzędzia
+
+Rejestr ról agentów i stany ich dostępności opisuje [`docs/AGENTS.md`](docs/AGENTS.md), a wspólny rejestr i kontrakty narzędzi — [`docs/TOOLS.md`](docs/TOOLS.md). Role planowane pozostają niedostępne, a `run_python` nie jest wystawione modelowi.
