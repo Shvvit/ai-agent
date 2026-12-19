@@ -1,3 +1,9 @@
+## 2026-12-20 — Event journal CI correction
+- Fixed recursive serialization of immutable nested event payloads for the SQLite journal.
+- Wrapped all journal persistence failures in a stable fail-closed error so raw storage exception messages are not surfaced to callers.
+- Corrected the test assertion to match the existing history-disabled validation message.
+- GitHub Actions rerun required; no passing result is claimed yet.
+
 ## 2026-12-20 — Optional bounded SQLite event journal
 - Added opt-in SQLite persistence for the bounded core event history; the default EventBus remains in-memory and creates no database.
 - Events are committed before subscriber dispatch; storage errors fail closed and prevent handlers from running.
