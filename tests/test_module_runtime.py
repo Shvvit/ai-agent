@@ -74,7 +74,7 @@ def test_start_failure_rolls_back_dependencies_started_by_call():
     assert error.value.code == "start_failed"
     assert events == [
         ("start", "core"), ("start", "security"), ("start", "app"),
-        ("stop", "security"), ("stop", "core"),
+        ("stop", "app"), ("stop", "security"), ("stop", "core"),
     ]
     assert runtime.snapshot("core")[0].lifecycle is ModuleLifecycle.STOPPED
     assert runtime.snapshot("app")[0].lifecycle is ModuleLifecycle.FAILED
@@ -182,3 +182,17 @@ def test_failed_module_requires_explicit_reset_before_retry():
     assert runtime.snapshot("core")[0].lifecycle is ModuleLifecycle.STOPPED
     with pytest.raises(ModuleRuntimeError):
         runtime.start("core")
+
+
+def test_start_failure_cleanup_failure_is_reported_without_raw_details():
+    events = []
+    runtime = ModuleRuntime(catalog(), {
+        "core": adapter(events, "core", fail_start=True, fail_stop=True),
+    })
+    with pytest.raises(ModuleRuntimeError) as error:
+        runtime.start("core")
+    assert error.value.code == "start_cleanup_failed"
+    snapshot = runtime.snapshot("core")[0]
+    assert snapshot.lifecycle is ModuleLifecycle.FAILED
+    assert snapshot.error_code == "start_cleanup_failed"
+    assert "private" not in str(error.value)
