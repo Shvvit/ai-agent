@@ -44,6 +44,14 @@ CREATE TABLE IF NOT EXISTS cloud_sessions(token_hash CHAR(64) PRIMARY KEY,user_i
 CREATE INDEX IF NOT EXISTS cloud_sessions_expiry_idx ON cloud_sessions(expires_at);
 CREATE TABLE IF NOT EXISTS cloud_orders(id UUID PRIMARY KEY,tenant_id UUID NOT NULL REFERENCES cloud_tenants(id) ON DELETE CASCADE,customer_id UUID NOT NULL REFERENCES cloud_users(id) ON DELETE CASCADE,name TEXT NOT NULL,email TEXT NOT NULL,service TEXT NOT NULL,detail TEXT NOT NULL,style TEXT NOT NULL,description TEXT NOT NULL,requirements JSONB NOT NULL,complexity TEXT NOT NULL,estimate_min_minor BIGINT NOT NULL,estimate_max_minor BIGINT NOT NULL,status TEXT NOT NULL DEFAULT 'new' CHECK(status IN ('new','reviewed','proposal','won','lost')),created_at TIMESTAMPTZ NOT NULL DEFAULT now());
 CREATE INDEX IF NOT EXISTS cloud_orders_tenant_created_idx ON cloud_orders(tenant_id,created_at DESC);
+CREATE TABLE IF NOT EXISTS cloud_public_leads(
+ id UUID PRIMARY KEY,name TEXT NOT NULL,email TEXT NOT NULL,service TEXT NOT NULL,detail TEXT NOT NULL,
+ style TEXT NOT NULL,description TEXT NOT NULL,requirements JSONB NOT NULL,complexity TEXT NOT NULL,
+ estimate_min_minor BIGINT NOT NULL,estimate_max_minor BIGINT NOT NULL,
+ status TEXT NOT NULL DEFAULT 'new' CHECK(status IN ('new','reviewed','proposal','won','lost')),
+ created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS cloud_public_leads_created_idx ON cloud_public_leads(created_at DESC);
 CREATE TABLE IF NOT EXISTS cloud_messages(id UUID PRIMARY KEY,tenant_id UUID NOT NULL REFERENCES cloud_tenants(id) ON DELETE CASCADE,order_id UUID NOT NULL REFERENCES cloud_orders(id) ON DELETE CASCADE,author_id UUID NOT NULL REFERENCES cloud_users(id) ON DELETE CASCADE,body TEXT NOT NULL CHECK(length(body) BETWEEN 1 AND 4000),created_at TIMESTAMPTZ NOT NULL DEFAULT now());
 CREATE TABLE IF NOT EXISTS cloud_jobs(id UUID PRIMARY KEY,tenant_id UUID NOT NULL REFERENCES cloud_tenants(id) ON DELETE CASCADE,order_id UUID NOT NULL REFERENCES cloud_orders(id) ON DELETE CASCADE,job_type TEXT NOT NULL CHECK(job_type IN ('order_intake_review')),payload JSONB NOT NULL,status TEXT NOT NULL DEFAULT 'queued' CHECK(status IN ('queued','running','succeeded','failed')),attempts INTEGER NOT NULL DEFAULT 0 CHECK(attempts>=0 AND attempts<=10),available_at TIMESTAMPTZ NOT NULL DEFAULT now(),lease_owner TEXT,lease_until TIMESTAMPTZ,result JSONB,last_error TEXT,created_at TIMESTAMPTZ NOT NULL DEFAULT now(),updated_at TIMESTAMPTZ NOT NULL DEFAULT now());
 CREATE INDEX IF NOT EXISTS cloud_jobs_claim_idx ON cloud_jobs(status,available_at,created_at);
@@ -136,6 +144,24 @@ class CloudStore:
         with self.connect() as db: return db.execute("SELECT u.id,u.tenant_id,u.email,u.role,s.csrf_hash FROM cloud_sessions s JOIN cloud_users u ON u.id=s.user_id WHERE s.token_hash=%s AND s.expires_at>now()",(token_hash(token),)).fetchone()
     def session_delete(self,token):
         with self.connect() as db: db.execute("DELETE FROM cloud_sessions WHERE token_hash=%s",(token_hash(token),))
+    def create_public_lead(self,payload,estimate):
+        lead_id=uuid.uuid4()
+        with self.connect() as db:
+            db.execute("""INSERT INTO cloud_public_leads
+                (id,name,email,service,detail,style,description,requirements,complexity,estimate_min_minor,estimate_max_minor)
+                VALUES(%s,%s,%s,%s,%s,%s,%s,%s::jsonb,%s,%s,%s)""",
+                (lead_id,payload["name"],payload["email"],payload["service"],payload["detail"],payload["style"],
+                 payload["description"],json.dumps(payload["requirements"]),payload["complexity"],estimate[0],estimate[1]))
+        return str(lead_id)
+
+    def list_public_leads(self,user):
+        if user.get("role")!="admin": raise PermissionError("admin_required")
+        with self.connect() as db:
+            rows=db.execute("""SELECT id,name,email,service,detail,style,description,requirements,complexity,
+                estimate_min_minor,estimate_max_minor,status,created_at
+                FROM cloud_public_leads ORDER BY created_at DESC LIMIT 200""").fetchall()
+        return [dict(row) for row in rows]
+
     def create_order(self,user,payload,estimate):
         oid=uuid.uuid4()
         with self.connect() as db:
@@ -354,6 +380,22 @@ class CloudApp:
                 self.store.session_create(token,csrf,str(row["id"]))
                 user={"id":str(row["id"]),"tenant_id":str(row["tenant_id"]),"email":row["email"],"role":row["role"]}
                 return self.response(start,"200 OK",{"user":user,"csrf":csrf},[self.cookie(token)])
+            if path=="/api/cloud/public-leads":
+                if method!="POST": return self.response(start,"405 Method Not Allowed",{"error":"method_not_allowed"})
+                if not self.origin or origin!=self.origin:
+                    return self.response(start,"403 Forbidden",{"error":"origin_rejected"})
+                if not self.allow_auth(env,"public-lead"):
+                    return self.response(start,"429 Too Many Requests",{"error":"rate_limited"})
+                from api.order_intake import validate_order
+                from business.pricing import estimate_project
+                clean=validate_order(data)
+                estimate=estimate_project(clean["service"],clean["detail"],clean["complexity"])
+                lead_id=self.store.create_public_lead(clean,(estimate.min_minor,estimate.max_minor))
+                return self.response(start,"201 Created",{
+                    "id":lead_id,"status":"received",
+                    "message":"Zapytanie zostało zapisane. Skontaktujemy się po sprawdzeniu zakresu.",
+                    "estimate":{"min_pln":estimate.min_minor/100,"max_pln":estimate.max_minor/100}
+                })
             user,token=self.user(env)
             if path=="/api/cloud/logout" and method=="POST":
                 if user: self.csrf(env,user); self.store.session_delete(token)
@@ -365,6 +407,9 @@ class CloudApp:
                 process_pending_job(self.store,"request-"+uuid.uuid4().hex)
             if path=="/api/cloud/me" and method=="GET":
                 return self.response(start,"200 OK",{"user":{k:str(user[k]) if k in {"id","tenant_id"} else user[k] for k in ("id","tenant_id","email","role")}})
+            if path=="/api/cloud/leads" and method=="GET":
+                if user["role"]!="admin": return self.response(start,"403 Forbidden",{"error":"admin_required"})
+                return self.response(start,"200 OK",{"leads":self.store.list_public_leads(user)})
             if path=="/api/cloud/orders" and method=="GET": return self.response(start,"200 OK",{"orders":self.store.list_orders(user)})
             if path=="/api/cloud/orders" and method=="POST":
                 if not self.allow_auth(env,"order:"+str(user["id"])):
