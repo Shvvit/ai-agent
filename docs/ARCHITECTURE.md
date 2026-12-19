@@ -61,7 +61,7 @@
 ## Local memory
 - `MemoryManager` exposes explicit session memory (bounded process-local RAM) and project memory (existing local SQLite `WorkspaceStore`). No conversation is persisted automatically.
 - Project-memory search is deterministic text matching/ranking; there is no vector database, embedding provider, network call or local inference. Embedding requests fail closed.
-- Input sizes, metadata JSON, session count and message count are bounded. Project records can be explicitly deleted; persistent-memory TTL/retention policy remains a documented gap.
+- Input sizes, metadata JSON, session count and message count are bounded. Project records can be explicitly deleted or assigned an opt-in TTL (1 second–10 years). Expired records are removed during project-scoped search; explicit global/project cleanup is also available. Existing records migrate with no expiry and no default TTL is imposed.
 
 ## Agent and tool registries
 - `AgentManager` stores explicit agent records and only dispatches records in `ready` state. Default BaseAgent/Planner entries are disabled while the model is unconfigured; specialist roles are registered as planned and cannot run.
@@ -88,3 +88,10 @@ The local WSGI server wraps the existing storefront and exposes versioned, read-
 - The 16 KiB content-length limit applies only to those versioned control-plane routes. It must not be applied globally to legacy storefront endpoints.
 - The desktop server remains loopback-only. This integration does not expose a public cloud API or add mutation endpoints.
 
+
+
+## Project-memory expiry
+- `WorkspaceStore` adds nullable `expires_at` through a backwards-compatible SQLite schema migration; existing records remain non-expiring.
+- `MemoryManager.remember_project(..., ttl_seconds=N)` accepts 1 second–10 years; `None` preserves indefinite retention.
+- Project search physically deletes expired records in that project before returning matches. `WorkspaceStore.purge_expired_memory` supports explicit cleanup.
+- TTL is opt-in and is not a substitute for a legally reviewed customer-data retention policy.
