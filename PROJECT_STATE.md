@@ -1,5 +1,13 @@
 # Astra AI — Project State
 
+## 2026-12-19 — Bounded core event bus and error contracts
+- Added `core.event_bus.EventBus`: bounded in-memory event history, subscriber count, payload size, immutable JSON event payloads, correlation IDs, handler failure isolation and thread-safe subscription changes. No durability/retry guarantee.
+- Added `core.exceptions` and `core.error_handler` with stable safe error codes and retryability metadata. The task engine persists only the safe error code rather than raw exception details.
+- Hardened `AgentEngine` task input length/type and repair attempt bounds. Model tool schemas now come from the same registry used by the executor; raw tool exception messages are no longer returned to the model.
+- Added tests for event dispatch, immutability, size limits, handler failures, error classification, task engine limits and tool schema consistency.
+- Current HEAD CI has not yet completed. No local execution of the current HEAD test suite is claimed.
+
+
 ## 2026-12-19 — Read-only local control plane API
 - Added `LocalControlPlaneApp` exposing read-only `GET/HEAD /api/v1/status`, `/api/v1/modules`, and `/api/v1/health` endpoints. The wrapper passes other paths to the existing storefront/API app.
 - Local server bind is restricted to loopback; status reports `remote_requested` when `AI_ENABLED` is set and does not claim successful provider configuration. Health failures are sanitized as 503.

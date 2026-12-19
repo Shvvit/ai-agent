@@ -71,3 +71,9 @@
 
 ## Local read-only control plane
 The local WSGI server wraps the existing storefront and exposes versioned, read-only `GET/HEAD` endpoints: `/api/v1/status`, `/api/v1/modules`, and `/api/v1/health`. It binds only to loopback. Non-control-plane routes are delegated to the existing application. Resource failures return a generic 503 without leaking filesystem or OS details. This is a local development/control API, not an authenticated public cloud API.
+
+
+## Eventing and error contracts
+- `core.event_bus.EventBus` provides bounded synchronous in-process pub/sub. It does not persist events or retry failed handlers; use the existing scheduler/worker for long-running work.
+- `core.error_handler.ErrorHandler` maps exceptions to stable, sanitized public codes. Raw exception messages are not returned to the model or persisted by the task engine.
+- `AgentEngine` validates task bounds and repair attempts; it does not retry arbitrary task execution automatically.

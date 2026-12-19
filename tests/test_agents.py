@@ -99,7 +99,7 @@ def test_agent_exposes_the_same_registry_as_its_executor(tmp_path):
     assert [item["function"]["name"] for item in agent._tool_definitions()] == ["read_file"]
 
 
-def test_agent_does_not_send_sensitive_exception_text_back_to_model():
+def test_agent_does_not_send_sensitive_exception_text_back_to_model(tmp_path):
     class ToolFailingModel:
         def __init__(self):
             self.calls = 0
@@ -120,7 +120,8 @@ def test_agent_does_not_send_sensitive_exception_text_back_to_model():
             raise FileNotFoundError("/private/user/home/secret.txt")
 
     model = ToolFailingModel()
-    agent = BaseAgent(model=model, tools=FailingExecutor())
+    executor = FailingExecutor(file_manager=FileManager(tmp_path / "workspace"))
+    agent = BaseAgent(model=model, tools=executor)
     assert agent.run("Odczytaj plik") == "Zakończono."
     tool_message = next(item for item in model.seen if item["role"] == "tool")
     assert "/private/user/home/secret.txt" not in tool_message["content"]

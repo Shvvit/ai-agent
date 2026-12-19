@@ -1,3 +1,11 @@
+## 2026-12-19 — Bounded core event bus and error contracts
+
+- Added a synchronous in-process event bus with bounded subscribers/history/payloads, immutable JSON payloads, wildcard or exact-name subscriptions and per-handler failure isolation. It is not a durable queue.
+- Added stable domain error codes and a sanitizer that never returns raw exception messages; task engine now stores only safe error codes.
+- Hardened task engine input validation and repair-attempt limits.
+- Aligned model-visible tool definitions with the exact registry used by the executor and stopped returning raw tool exception text to the model.
+- Added unit tests and module documentation. Latest full cross-platform CI is still pending; earlier source snapshot passed 605 tests with 9 skips.
+
 ## 2026-12-19 — Read-only local control plane API
 
 - Added loopback-only WSGI status, module catalog and local resource health endpoints under `/api/v1`; existing routes continue to pass through.

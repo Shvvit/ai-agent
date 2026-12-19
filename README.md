@@ -100,3 +100,10 @@ Pamięć sesji w RAM i jawna pamięć projektowa SQLite są opisane w [`docs/MEM
 ## Agenci i narzędzia
 
 Rejestr ról agentów i stany ich dostępności opisuje [`docs/AGENTS.md`](docs/AGENTS.md), a wspólny rejestr i kontrakty narzędzi — [`docs/TOOLS.md`](docs/TOOLS.md). Role planowane pozostają niedostępne, a `run_python` nie jest wystawione modelowi.
+
+
+## Core internals
+
+- [Event bus contract](docs/EVENT_BUS.md)
+- [Error handling contract](docs/ERROR_HANDLING.md)
+- [Agent registry](docs/AGENTS.md)
