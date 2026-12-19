@@ -65,3 +65,5 @@ Obszar można oznaczyć jako kompletny dopiero wtedy, gdy ma działające API/ko
 `core.module_runtime.ModuleRuntime` zapewnia jawne, synchroniczne uruchamianie i zatrzymywanie modułów w jednym procesie. Adaptery `start/stop` są przekazywane jawnie; import modułu nie uruchamia usług ani sieci. Start uruchamia zależności w kolejności, a błąd uruchomienia wycofuje zależności uruchomione w ramach tej operacji. Nie można zatrzymać zależności, gdy działa jej bezpośredni moduł zależny. Błąd zatrzymania zachowuje stan `running`, ponieważ wynik operacji jest niepewny. Błąd startu wymaga jawnego `reset_failed` przed ponowną próbą.
 
 Runtime jest pamięciowy, lokalny dla procesu i nie steruje jeszcze wszystkimi historycznymi punktami wejścia. Nie uruchamia AI Gateway, Stripe, workerów ani połączeń sieciowych samodzielnie.
+
+Błąd startu uruchamia próbę sprzątania częściowo utworzonych zasobów przez hook `stop`. Jeżeli sprzątanie się nie powiedzie, moduł pozostaje w stanie `failed` z kodem `start_cleanup_failed`; szczegóły wyjątku nie trafiają do diagnostyki.
