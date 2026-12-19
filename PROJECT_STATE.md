@@ -56,3 +56,13 @@ Updated: 2026-12-19
 
 ## Next stage
 Wait for all CI workflows on the latest commit. Do not start BOS or another stage until the user explicitly requests it.
+
+
+## 2026-12-20 — Optional project-memory TTL
+- Added a backwards-compatible SQLite migration for nullable `project_memory.expires_at`; existing records remain non-expiring.
+- Added optional TTL to `MemoryManager.remember_project` and `LongTermMemory.remember` (1 second to 10 years). Invalid booleans, floats, strings, zero/negative and over-limit values are rejected.
+- Expired records are physically removed from the queried project during search; `WorkspaceStore.purge_expired_memory` provides explicit cleanup. No default TTL is imposed and conversations are not automatically persisted.
+- Added tests for expiry, preservation of non-expiring records, invalid input and migration from the pre-TTL schema.
+- Local Python 3.13 suite: 654 passed, 9 skipped. `compileall`, Node syntax checks and Bash syntax checks passed. Local package build and `pip-audit` were blocked because this runtime has no network and the packages are unavailable. Cross-platform CI for this exact commit is pending/not yet available.
+- Implementation commit: `e87112c438de5f85eb0b2affa26d25be9e6163ef`. Shared branch remains `work/pc-first-no-model`; no master merge.
+- No production deployment, payment, AI activation, outreach, BOS or master merge.
