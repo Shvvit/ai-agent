@@ -96,3 +96,5 @@ Wait for all CI workflows on the latest commit. Do not start BOS or another stag
 - Verification: GitHub Actions for the latest commit must complete before this runtime is considered tested. No local execution is claimed for the current GitHub connector-only workspace.
 - Limitation: runtime state is in-memory and only governs callers that explicitly use it; it is not yet wired as a universal kill switch across all legacy application entrypoints.
 - No AI provider, model API, Stripe Live, payments, production deployment, external outreach, BOS or master merge.
+
+- Additional hardening: a failed adapter start now invokes best-effort local cleanup. If cleanup also fails, runtime retains `failed` and reports only `start_cleanup_failed`; retry is blocked until explicit `reset_failed`. Regression coverage added.
