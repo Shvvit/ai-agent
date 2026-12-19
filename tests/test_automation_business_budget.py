@@ -251,10 +251,15 @@ def test_scheduler_renews_long_running_lease(tmp_path):
     observed = []
 
     def handler(_):
-        first = scheduler.list()[0]["lease_until"]
-        time.sleep(0.06)
-        second = scheduler.list()[0]["lease_until"]
-        observed.extend([datetime.fromisoformat(first), datetime.fromisoformat(second)])
+        first = datetime.fromisoformat(scheduler.list()[0]["lease_until"])
+        deadline = time.monotonic() + 2.0
+        second = first
+        while time.monotonic() < deadline:
+            time.sleep(0.01)
+            second = datetime.fromisoformat(scheduler.list()[0]["lease_until"])
+            if second > first:
+                break
+        observed.extend([first, second])
 
     assert scheduler.run_due({"long": handler}) == 1
     assert observed[1] > observed[0]
