@@ -95,3 +95,12 @@ The local WSGI server wraps the existing storefront and exposes versioned, read-
 - `MemoryManager.remember_project(..., ttl_seconds=N)` accepts 1 second–10 years; `None` preserves indefinite retention.
 - Project search physically deletes expired records in that project before returning matches. `WorkspaceStore.purge_expired_memory` supports explicit cleanup.
 - TTL is opt-in and is not a substitute for a legally reviewed customer-data retention policy.
+
+
+## Module runtime lifecycle
+- `core.module_runtime.ModuleRuntime` is an explicit, synchronous in-process lifecycle coordinator layered over the descriptive `ModuleCatalog`.
+- Adapters must be passed by the application composition root as `ModuleAdapter(start, stop)`; there is no dynamic import, plugin discovery, implicit worker launch, network connection or persistence.
+- Starting a module recursively starts enabled dependencies first. A failed start marks that module failed and rolls back only dependencies started by that call.
+- A running dependency cannot be stopped while a direct dependent remains running. A stop failure preserves the module as running because the outcome is uncertain; it never reports a false stopped state.
+- Failed modules require explicit operator-directed `reset_failed` before retry. `snapshot()` and `health()` expose bounded lifecycle state and stable error codes, never raw exception text.
+- The runtime is process-local and non-persistent. It is not yet a universal kill switch for legacy entrypoints and must not be interpreted as production orchestration.
