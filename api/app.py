@@ -22,6 +22,8 @@ class LocalControlPlaneApp:
         path = environ.get("PATH_INFO", "")
         if not isinstance(path, str) or len(path) > 2048 or "\x00" in path or "\\" in path:
             return self._reply(start_response, "400 Bad Request", {"ok": False, "error": {"code": "invalid_path", "message": "Nieprawidłowa ścieżka."}})
+        if path not in {"/api/v1/status", "/api/v1/modules", "/api/v1/health"}:
+            return self.app(environ, start_response)
         raw_length = environ.get("CONTENT_LENGTH", "0") or "0"
         try:
             length = int(raw_length)
@@ -29,8 +31,6 @@ class LocalControlPlaneApp:
             length = 16_385
         if length < 0 or length > 16_384:
             return self._reply(start_response, "413 Payload Too Large", {"ok": False, "error": {"code": "payload_too_large", "message": "Żądanie przekracza limit rozmiaru."}})
-        if path not in {"/api/v1/status", "/api/v1/modules", "/api/v1/health"}:
-            return self.app(environ, start_response)
         raw_method = environ.get("REQUEST_METHOD", "GET")
         method = raw_method.upper() if isinstance(raw_method, str) else ""
         if method not in {"GET", "HEAD"}:
