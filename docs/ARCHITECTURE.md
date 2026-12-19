@@ -81,3 +81,10 @@ The local WSGI server wraps the existing storefront and exposes versioned, read-
 
 ## Kontekst wykonania
 `core.context.ExecutionContext` przenosi correlation ID, opcjonalny task ID, aktora i ograniczone metadane w zakresie jednego kontekstu wykonania. Kontekst używa `contextvars`, jest przywracany po wyjściu ze scope i automatycznie dostarcza correlation ID do zdarzeń, jeśli publikujący go nie podał. Sekrety i pola przypominające dane uwierzytelniające są odrzucane.
+
+## Desktop local control-plane wiring
+- The desktop-owned `LocalStorefrontServer` wraps `AstraWebApp` with `LocalControlPlaneApp`, keeping the control-plane routes available in the desktop runtime as well as the other local server entrypoint.
+- The wrapper handles only `/api/v1/status`, `/api/v1/modules` and `/api/v1/health`; all other paths are delegated to the existing storefront application.
+- The 16 KiB content-length limit applies only to those versioned control-plane routes. It must not be applied globally to legacy storefront endpoints.
+- The desktop server remains loopback-only. This integration does not expose a public cloud API or add mutation endpoints.
+

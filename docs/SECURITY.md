@@ -32,3 +32,9 @@
 
 ## Lokalny limiter żądań
 `security.rate_limiter.SlidingWindowRateLimiter` zapewnia ograniczenie sliding-window w pamięci procesu. Limit liczby kluczy jest twardy; po jego osiągnięciu nowe klucze są odrzucane, zamiast usuwać aktywne liczniki. Dane nie są utrwalane ani logowane. To prymityw lokalny — usługi wieloinstancyjne wymagają współdzielonego magazynu i atomowych operacji.
+
+## Desktop local control-plane boundary
+- The desktop storefront server exposes the same read-only control-plane routes through the wrapper; it remains restricted to loopback addresses.
+- Only the three versioned `/api/v1` routes receive the 16 KiB request-size guard. Legacy storefront routes preserve their existing request handling.
+- The control-plane rejects methods other than GET/HEAD, returns sanitized health failures, and uses no-store/security response headers. This is not an authenticated public API.
+

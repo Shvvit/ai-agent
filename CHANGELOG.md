@@ -1,5 +1,13 @@
 ## 2026-12-19 — Bounded core event bus and error contracts
 
+## 2026-12-20 — Desktop control-plane integration and legacy request compatibility
+- Wired the desktop-owned local storefront server through the read-only versioned control-plane wrapper.
+- Added HTTP integration tests for desktop server lifecycle, storefront compatibility, loopback binding, occupied ports, optional IPv6, module inventory and read-only control-plane methods.
+- Restricted the 16 KiB content-length guard to the versioned control-plane routes so legacy storefront routes retain their existing request-size behavior.
+- Added a regression test for downstream handling of larger legacy requests.
+- CI for exact commit `dc9a072f9aca2dc29cd6ffa4a7b9d242677925c7` is pending; no passing result is claimed.
+
+
 - Added a synchronous in-process event bus with bounded subscribers/history/payloads, immutable JSON payloads, wildcard or exact-name subscriptions and per-handler failure isolation. It is not a durable queue.
 - Added stable domain error codes and a sanitizer that never returns raw exception messages; task engine now stores only safe error codes.
 - Hardened task engine input validation and repair-attempt limits.

@@ -1,5 +1,14 @@
 # Astra AI — Project State
 
+## 2026-12-20 — Desktop local control-plane wiring and compatibility boundary
+- The desktop-owned `LocalStorefrontServer` now wraps its existing storefront WSGI app with `LocalControlPlaneApp`, so the local desktop server exposes the same read-only `/api/v1/status`, `/api/v1/modules`, and `/api/v1/health` endpoints as the other local server entrypoint.
+- Added real HTTP integration coverage for desktop startup/idempotent start/stop, storefront health and HTML, loopback-only binding, occupied ports, IPv6 loopback when available, control-plane read-only methods and module inventory.
+- Moved the 16 KiB request-body guard behind the control-plane route check. It applies only to the three versioned control-plane endpoints and does not change legacy storefront request handling. Added a downstream regression test for a larger legacy request.
+- Commits: `6b380b9b15a789d3de2cb5c8595f2b8132455341`, `ef104fe51436cc6b3a8d930d8367939a8126008e`, `80717bc92db7a94ffa41d488af8c4fa2516ca5c7`, `dc9a072f9aca2dc29cd6ffa4a7b9d242677925c7`.
+- Verification status: GitHub Actions runs for exact HEAD `dc9a072f9aca2dc29cd6ffa4a7b9d242677925c7` were created (Astra tests, macOS compatibility, Windows installer) but currently report `pending` with no jobs exposed yet. No test result for this HEAD is claimed; local execution is not available through the current GitHub connector-only runtime.
+- No production deployment, live payment, model activation, BOS exercise or merge to `master` occurred.
+
+
 ## 2026-12-19 — Bounded core event bus and error contracts
 - Added `core.event_bus.EventBus`: bounded in-memory event history, subscriber count, payload size, immutable JSON event payloads, correlation IDs, handler failure isolation and thread-safe subscription changes. No durability/retry guarantee.
 - Added `core.exceptions` and `core.error_handler` with stable safe error codes and retryability metadata. The task engine persists only the safe error code rather than raw exception details.
