@@ -1,5 +1,12 @@
 # Astra AI — Project State
 
+## 2026-12-19 — Read-only local control plane API
+- Added `LocalControlPlaneApp` exposing read-only `GET/HEAD /api/v1/status`, `/api/v1/modules`, and `/api/v1/health` endpoints. The wrapper passes other paths to the existing storefront/API app.
+- Local server bind is restricted to loopback; status reports `remote_requested` when `AI_ENABLED` is set and does not claim successful provider configuration. Health failures are sanitized as 503.
+- Added `tests/test_api.py` covering read-only methods, payload bounds, malformed paths, status/module/health payloads, HEAD semantics, downstream pass-through and loopback binding.
+- GitHub Actions for the current commit is pending; no local test execution was available in this connector-only environment.
+
+
 Updated: 2026-12-19
 
 ## Current authoritative snapshot

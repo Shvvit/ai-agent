@@ -67,3 +67,7 @@
 - `AgentManager` stores explicit agent records and only dispatches records in `ready` state. Default BaseAgent/Planner entries are disabled while the model is unconfigured; specialist roles are registered as planned and cannot run.
 - `ToolRegistry` is the single source for the five model-callable tool schemas. `BaseAgent` reads definitions from it and `ToolExecutor` rejects unknown/disabled tools and unknown/missing arguments, invalid types and out-of-range values.
 - `run_python` is not model-callable and is rejected even if a model guesses its name. Python validation remains syntax-only. Tool risk labels are descriptive metadata; workspace path guards remain enforced by `FileManager`.
+
+
+## Local read-only control plane
+The local WSGI server wraps the existing storefront and exposes versioned, read-only `GET/HEAD` endpoints: `/api/v1/status`, `/api/v1/modules`, and `/api/v1/health`. It binds only to loopback. Non-control-plane routes are delegated to the existing application. Resource failures return a generic 503 without leaking filesystem or OS details. This is a local development/control API, not an authenticated public cloud API.

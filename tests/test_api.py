@@ -61,7 +61,7 @@ def test_module_catalog_endpoint_has_stable_envelope(tmp_path):
     assert state["status"] == "200 OK"
     assert payload["ok"] is True
     assert payload["schema_version"] == 1
-    assert {item["key"] for item in payload["data"]} >= {"core", "ai_gateway", "agents"}
+    assert {item["key"] for item in payload["data"]["modules"]} >= {"core", "ai_gateway", "agents"}
 
 
 def test_health_endpoint_returns_bounded_resource_snapshot(tmp_path):
