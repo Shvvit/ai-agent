@@ -661,3 +661,10 @@ This section supersedes earlier Stage 4 snapshots above where they conflict.
 - Render build succeeded; service startup returned HTTP 200 on `/` and health endpoint `/healthz` returned HTTP 200.
 - Production deploy is live at `https://astra-cloud-1f34.onrender.com`. Manual iPhone acceptance test is still needed to confirm Gmail opens as expected on the tester's device.
 - Auto-deploy remains disabled; no changes to `master`. No emails were sent by this change.
+
+
+## 2026-12-19 — Anonymous server-side lead intake (implementation pending verification)
+- Guest configurator submits directly to `/api/cloud/public-leads`; customer devices do not launch Gmail or another mail app.
+- Added PostgreSQL `cloud_public_leads`, schema-validated intake, exact Origin enforcement, existing per-IP rate limiter and admin-only read endpoint `/api/cloud/leads`.
+- Admin panel lead inbox added; customer sessions cannot read the lead inbox. No email or push notification is configured; admin must check the panel.
+- Automated CI, PostgreSQL integration, security and failure-path tests are pending. Deployment is held pending test evidence and adult approval of customer privacy/retention arrangements. No changes to master.
