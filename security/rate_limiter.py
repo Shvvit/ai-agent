@@ -58,7 +58,10 @@ class SlidingWindowRateLimiter:
 
     def _now(self) -> float:
         try:
-            value = float(self._clock())
+            raw_value = self._clock()
+            if isinstance(raw_value, bool) or not isinstance(raw_value, (int, float)):
+                raise TypeError("invalid clock value")
+            value = float(raw_value)
         except (TypeError, ValueError, OverflowError) as exc:
             raise RuntimeError("Zegar monotoniczny zwrócił nieprawidłową wartość.") from exc
         if not math.isfinite(value) or value < 0:

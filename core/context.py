@@ -11,7 +11,7 @@ from types import MappingProxyType
 from typing import Any, Iterator, Mapping
 
 
-_CONTEXT_KEY = re.compile(r"[a-z][a-z0-9_.-]{0,63}\\Z")
+_CONTEXT_KEY = re.compile(r"[a-z][a-z0-9_.-]{0,63}")
 _SENSITIVE = ("password", "secret", "token", "credential", "apikey", "authorization")
 
 
@@ -27,7 +27,7 @@ class ExecutionContext:
             raise ValueError("correlation_id musi być 32-znakowym identyfikatorem hex.")
         if self.task_id is not None and (not isinstance(self.task_id, str) or not self.task_id or len(self.task_id) > 128):
             raise ValueError("task_id musi mieć 1–128 znaków.")
-        if not isinstance(self.actor, str) or not self.actor.strip() or len(self.actor) > 128:
+        if not isinstance(self.actor, str) or not self.actor.strip() or len(self.actor) > 128 or any(ord(char) < 32 for char in self.actor):
             raise ValueError("actor musi mieć 1–128 znaków.")
         if not isinstance(self.metadata, Mapping) or len(self.metadata) > 32:
             raise ValueError("metadata musi być mapą maksymalnie 32 pól.")

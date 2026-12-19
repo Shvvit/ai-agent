@@ -77,3 +77,7 @@ The local WSGI server wraps the existing storefront and exposes versioned, read-
 - `core.event_bus.EventBus` provides bounded synchronous in-process pub/sub. It does not persist events or retry failed handlers; use the existing scheduler/worker for long-running work.
 - `core.error_handler.ErrorHandler` maps exceptions to stable, sanitized public codes. Raw exception messages are not returned to the model or persisted by the task engine.
 - `AgentEngine` validates task bounds and repair attempts; it does not retry arbitrary task execution automatically.
+
+
+## Kontekst wykonania
+`core.context.ExecutionContext` przenosi correlation ID, opcjonalny task ID, aktora i ograniczone metadane w zakresie jednego kontekstu wykonania. Kontekst używa `contextvars`, jest przywracany po wyjściu ze scope i automatycznie dostarcza correlation ID do zdarzeń, jeśli publikujący go nie podał. Sekrety i pola przypominające dane uwierzytelniające są odrzucane.

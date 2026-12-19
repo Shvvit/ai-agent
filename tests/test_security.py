@@ -94,3 +94,10 @@ def test_limiter_is_thread_safe_under_concurrent_requests():
     for thread in threads:
         thread.join()
     assert sum(decisions) == 20
+
+
+def test_clock_rejects_non_numeric_and_non_finite_values():
+    for value in (True, "not-a-clock", float("nan"), float("inf"), -1):
+        limiter = SlidingWindowRateLimiter(clock=lambda value=value: value)
+        with pytest.raises(RuntimeError, match="Zegar monotoniczny"):
+            limiter.allow("client")
