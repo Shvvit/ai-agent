@@ -17,7 +17,7 @@ from core.context import get_execution_context
 
 
 EventHandler = Callable[["AstraEvent"], None]
-_EVENT_NAME = re.compile(r"[a-z][a-z0-9_.-]{1,95}\\Z")
+_EVENT_NAME = re.compile(r"[a-z][a-z0-9_.-]{1,95}\Z")
 
 
 def _freeze(value: Any) -> Any:
