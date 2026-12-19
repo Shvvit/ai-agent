@@ -15,7 +15,7 @@ Katalog jest rejestrem prawdziwego stanu implementacji, a nie obietnicą funkcji
 
 | Obszar | Status | Działające podstawy | Główne braki |
 |---|---|---|---|
-| Astra Core | ready_local | silnik zadań, SQLite, diagnostyka, polityki, magistrala zdarzeń i bezpieczne kody błędów | wspólny kontrakt i trwały rejestr modułów; magistrala jest tylko in-memory |
+| Astra Core | ready_local | silnik zadań, SQLite, diagnostyka, polityki, magistrala zdarzeń, opcjonalny ograniczony dziennik SQLite i bezpieczne kody błędów | wspólny kontrakt i trwały rejestr modułów; dziennik nie jest kolejką z gwarancją dostarczenia |
 | AI Gateway | disabled | klient API, konfiguracja modeli, kontrola budżetu | brak aktywnego dostawcy i testu E2E; brak gwarancji limitu faktury |
 | Pamięć i wiedza | partial | pamięć sesji w RAM, pamięć projektowa SQLite i deterministyczny retrieval | brak automatycznego zapisu rozmów; embeddingi wyłączone |
 | Agenci i narzędzia | partial | AgentManager, BaseAgent, Planner, rejestr narzędzi | role specjalistyczne planowane; brak orkiestracji wielu agentów |
