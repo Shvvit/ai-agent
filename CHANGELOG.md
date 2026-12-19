@@ -451,3 +451,9 @@
 - Added focused adapter/API/PostgreSQL integration tests. CI passed on `f275e6e55c0659300d8ae1ffce76f102934bae2d`: 3,222 passed, 60 skipped, 0 failed across Ubuntu/Windows/macOS Python 3.12/3.13; PostgreSQL integration 8 passed; dependency audits and Windows installer smoke test passed. Artifact `17270739889`.
 - No Stripe account, API key, webhook secret, live mode, payout, bank account, production deployment or real transaction activated.
 - Payouts and automatic supplier billing remain external: funds must settle to the verified project bank account, and the hosting provider must charge a payment method attached to that same account.
+
+
+## 2026-12-19 — Mobile navigation and configurator return path
+- Added a native, keyboard-operable mobile menu to the Polish storefront, with no JavaScript dependency.
+- Added persistent and post-completion links back to the Astra home page from the project configurator.
+- Added regression checks for the menu and return links. CI and production deployment are pending.
