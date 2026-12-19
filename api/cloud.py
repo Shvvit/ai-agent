@@ -80,8 +80,13 @@ class CloudStore:
         if parsed.scheme not in ("postgres","postgresql") or not parsed.hostname:
             raise CloudConfigError("DATABASE_URL must be PostgreSQL")
         if parsed.hostname not in {"localhost","127.0.0.1","::1"}:
-            sslmode=parse_qs(parsed.query).get("sslmode",[""])[0].lower()
-            if sslmode not in {"require","verify-ca","verify-full"}:
+            query=parse_qs(parsed.query,keep_blank_values=True)
+            if "sslmode" not in query:
+                # Render's private Postgres connection string omits sslmode.
+                # Require TLS explicitly rather than weakening the remote-DB policy.
+                separator="&" if parsed.query else "?"
+                url=url+separator+"sslmode=require"
+            elif query["sslmode"][0].lower() not in {"require","verify-ca","verify-full"}:
                 raise CloudConfigError("Remote PostgreSQL requires sslmode=require or stronger")
         self.url=url
     def connect(self):
