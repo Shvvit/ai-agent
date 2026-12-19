@@ -47,7 +47,7 @@ Run the automation worker in a second terminal:
 astra-worker
 ```
 
-CLI commands include `/help`, `/status`, `/health`, `/tasks`, `/budget`, `/audit`, `/backup`, `/jobs`, `/leads`, `/lead-update`, `/products`, `/product-advance`, `/schedule`, `/lead-add`, `/product-new`, `/product-build`, `/product-package`, `/proposal-new`, `/proposals` and `/run-python`.
+CLI commands include `/help`, `/status`, `/health`, `/modules`, `/tasks`, `/budget`, `/audit`, `/backup`, `/jobs`, `/leads`, `/lead-update`, `/products`, `/product-advance`, `/schedule`, `/lead-add`, `/product-new`, `/product-build`, `/product-package`, `/proposal-new`, `/proposals` and `/run-python`.
 
 See [PROJECT_STATE.md](PROJECT_STATE.md), [docs/AUTOMATION.md](docs/AUTOMATION.md), [docs/SECURITY.md](docs/SECURITY.md), [docs/MODELS.md](docs/MODELS.md) and [docs/ORDER_NOTIFICATIONS.md](docs/ORDER_NOTIFICATIONS.md).
 
@@ -85,3 +85,8 @@ The local payment-control core supports manual treasury planning; the cloud Post
 ## Stripe payment integration
 
 The cloud backend includes a test-mode-ready Stripe Checkout adapter, admin quote-to-checkout flow, signed webhook verification and PostgreSQL gross-revenue ledger. The existing Render resource is only a Static Site; the separate cloud backend is not deployed, so the Sandbox account is not yet connected. Live payments remain disabled. A parent/legal guardian must handle the account representative and legal/provider setup. See [Stripe Sandbox setup](docs/STRIPE_SANDBOX_SETUP.md) and [Project treasury payment readiness](docs/PROJECT_TREASURY_PAYMENTS.md).
+
+
+## Astra „Miasto” — katalog modułów
+
+Aktualny, jawny stan 14 obszarów produktu i ich ograniczenia opisuje [`docs/MODULE_CATALOG.md`](docs/MODULE_CATALOG.md); roadmapa realizacji znajduje się w [`docs/ROADMAP.md`](docs/ROADMAP.md). W CLI użyj `/modules`. Statusy są informacyjne i nie aktywują usług, modeli ani płatności.

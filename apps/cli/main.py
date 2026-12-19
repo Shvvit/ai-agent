@@ -9,6 +9,7 @@ from core.engine import AgentEngine
 from core.paths import get_data_dir, get_workspace_dir, get_order_db_path
 from storage.task_store import TaskStore
 from core.health import collect_health
+from core.module_catalog import DEFAULT_MODULE_CATALOG
 from core.logging_config import configure_logging
 from automation.scheduler import PersistentScheduler
 from business.pipeline import BusinessPipeline
@@ -38,10 +39,27 @@ def _print_status() -> None:
     print(f"Workspace: {get_workspace_dir()}")
 
 
+def _print_modules() -> None:
+    summary = DEFAULT_MODULE_CATALOG.readiness_summary()
+    print(
+        f"Moduły Astra: {summary['total']} | lokalnie gotowe: {summary['ready_local']} "
+        f"| częściowe: {summary['partial']} | wyłączone: {summary['disabled']} "
+        f"| planowane: {summary['planned']}"
+    )
+    labels = {
+        "ready_local": "LOKALNIE GOTOWY",
+        "partial": "CZĘŚCIOWY",
+        "disabled": "WYŁĄCZONY",
+        "planned": "PLANOWANY",
+    }
+    for module in DEFAULT_MODULE_CATALOG.list_modules():
+        print(f"{labels[module.status]:16} | {module.name} — {module.summary}")
+
+
 def main() -> None:
     print("=" * 48)
     print("ASTRA AI — lokalny agent")
-    print("Komendy: /help, /status, /health, /tasks, /budget, /audit, /backup, /jobs, /leads, /lead-history, /lead-tasks, /lead-task-add, /lead-task-update, /products, /product-advance, /product-package, /lead-update, /sales, /schedule, /schedule-csv-report, /processes, /process-stop, /exit")
+    print("Komendy: /help, /status, /health, /modules, /tasks, /budget, /audit, /backup, /jobs, /leads, /lead-history, /lead-tasks, /lead-task-add, /lead-task-update, /products, /product-advance, /product-package, /lead-update, /sales, /schedule, /schedule-csv-report, /processes, /process-stop, /exit")
     print("=" * 48)
     logger = configure_logging()
     data_dir = get_data_dir()
@@ -93,6 +111,8 @@ def main() -> None:
         elif command == "/health":
             h = collect_health()
             print(f"CPU {h.cpu_percent:.1f}% | RAM {h.memory_percent:.1f}% | dysk {h.disk_percent:.1f}%")
+        elif command == "/modules":
+            _print_modules()
         elif command == "/processes":
             try:
                 for proc in managed_computer.list_processes(limit=50):

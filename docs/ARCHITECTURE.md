@@ -51,3 +51,9 @@
 - `SandboxExecutor` is a least-privilege facade over the existing Linux bubblewrap/prlimit executor. Execution requires explicit workspace read/write and subprocess capabilities plus the existing action-bound one-use approval.
 - Network and host-filesystem/process-control capabilities are rejected. There is no shell or unsandboxed fallback; unsupported platforms and missing OS sandbox dependencies continue to fail closed.
 - The manager/executor are reusable library components. They do not automatically run agent-generated code or enable browser/GUI automation.
+
+
+## Product module catalog
+- `core.module_catalog` is the canonical, immutable inventory of the 14 Astra product areas. It records readiness, capabilities, gaps and dependencies without activating modules or changing runtime configuration.
+- The CLI `/modules` command renders this inventory. `ready_local` means a tested local foundation, not production readiness; `partial`, `disabled` and `planned` remain explicit.
+- The catalog is descriptive rather than an authorization system. Runtime permissions continue to be enforced by the existing security and execution components.

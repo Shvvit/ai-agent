@@ -1,3 +1,11 @@
+## 2026-12-19 — Astra 14-area module catalog and readiness visibility
+
+- Added an immutable, validated catalog for the 14 agreed Astra product areas, including truthful readiness states, current capabilities, known gaps and dependency validation.
+- Added CLI `/modules` so the local application reports module readiness without pretending partial or disabled features are complete.
+- Replaced the empty roadmap with the full „Miasto” scope, integration order, test gates and operational/legal boundaries; added `docs/MODULE_CATALOG.md`.
+- The catalog is descriptive only: it does not activate AI, workers, network access, payments or production deployment.
+- Local verification on the source snapshot: 553 passed, 9 skipped, 0 failed; compileall passed. Cross-platform CI for the resulting commit is pending.
+
 ## 2026-12-19 — Public website customer journey (deployed)
 
 - Fixed the cloud homepage's canonical `/cloud-index.html` route.

@@ -1,0 +1,52 @@
+# Astra AI — katalog 14 obszarów produktu
+
+Status dokumentu: audyt kodu gałęzi `work/pc-first-no-model`, źródło `3004479b6c6b831a5343e2f263d5e4afa5fd1cde`.
+
+Katalog jest rejestrem prawdziwego stanu implementacji, a nie obietnicą funkcji. CLI `/modules` pokazuje go użytkownikowi. `core.module_catalog` jest celowo opisowy: nie uruchamia agentów, workerów, sieci, płatności ani modeli i nie zmienia flag konfiguracyjnych.
+
+## Statusy
+
+- `ready_local` — podstawowy zakres działa lokalnie i ma pokrycie testami; nie oznacza gotowości produkcyjnej.
+- `partial` — istnieje część funkcji, ale opisane luki blokują uznanie modułu za kompletny.
+- `disabled` — kod może istnieć, ale funkcja pozostaje świadomie wyłączona.
+- `planned` — brak działającej implementacji.
+
+## Stan obszarów
+
+| Obszar | Status | Działające podstawy | Główne braki |
+|---|---|---|---|
+| Astra Core | ready_local | silnik zadań, SQLite, diagnostyka, polityki | wspólny kontrakt i trwały rejestr modułów |
+| AI Gateway | disabled | klient API, konfiguracja modeli, kontrola budżetu | brak aktywnego dostawcy i testu E2E; brak gwarancji limitu faktury |
+| Pamięć i wiedza | partial | pamięć workspace i metadane projektów | większość `memory/*` to puste pliki; brak kompletnego retrieval i retencji |
+| Agenci i narzędzia | partial | BaseAgent, Planner, ograniczone narzędzia | role specjalistyczne i pełny rejestr uprawnień niekompletne |
+| Fabryka produktów | partial | pipeline, statyczny HTML, QA, ZIP handover | brak pełnej fabryki aplikacji/sklepów i pełnych testów E2E |
+| CRM | partial | leady, aktywności, zadania i szkice ofert | brak pełnego obiegu umów i synchronizacji zewnętrznej |
+| Centrum finansowe | partial | lokalna księga, skarbonka, kod Checkout | brak aktywnych płatności, rozliczeń netto, zwrotów i wypłat |
+| Infrastruktura | partial | lokalne backupy, konfiguracje i skrypty | brak potwierdzonego kompletnego środowiska produkcyjnego i próby restore |
+| Security Center | partial | approval, audit, path guards, sandbox Linux | brak równoważnego sandboxa OS Windows/macOS i pełnych testów adversarial |
+| Automation Center | partial | harmonogram SQLite, worker, retry i leases | brak pełnego edytora workflow i zewnętrznych powiadomień |
+| Analytics | partial | raporty sprzedaży, budżet i snapshot zasobów | brak wspólnego KPI i historii rentowności end-to-end |
+| Astra Cloud i panel | partial | kod API, panelu i integracji PostgreSQL w testach | brak potwierdzonego live backendu, browser E2E i gotowości prawnej |
+| Instalacja PC-first | partial | CLI, desktop, instalatory i CI | brak odbioru na komputerze użytkownika i pełnego kanału aktualizacji |
+| Knowledge & Developer Experience | partial | CI, dokumentacja, stan projektu i changelog | pusta roadmapa, brak automatycznego raportu pokrycia i macierzy gotowości |
+
+## Zależności architektoniczne
+
+- Core jest fundamentem pozostałych obszarów.
+- Security jest wymaganiem dla AI Gateway, agentów, fabryki produktów, finansów, infrastruktury, automatyzacji, Cloud i instalacji.
+- Memory wspiera agentów; AI Gateway pozostaje wyłączony, dopóki właściciel nie zdecyduje o aktywacji i nie ustawi limitów.
+- CRM i Finance zasilają Analytics.
+- Automation korzysta z Core i Security; jej handlery muszą być idempotentne.
+- Cloud łączy Core, CRM i Finance, ale nie może omijać zabezpieczeń ani bramek prawnych.
+
+## Ograniczenia i zasady
+
+- Status `ready_local` nie jest deklaracją gotowości produkcyjnej.
+- Nie włączamy AI, lokalnego inference, Ollama, dodatkowych modeli, płatnych usług ani automatycznego kontaktu.
+- Nie aktywujemy Stripe Live, nie wykonujemy transakcji i nie wdrażamy produkcyjnie bez osobnej zgody.
+- Prawdziwe dane klientów pozostają zablokowane do czasu weryfikacji wymogów prawnych, prywatności i udziału rodzica/opiekuna.
+- BOS jest osobnym, przyszłym etapem ograniczonym do autoryzowanego stagingu; nie jest częścią bieżącego katalogu.
+
+## Kryterium ukończenia obszaru
+
+Obszar można oznaczyć jako kompletny dopiero wtedy, gdy ma działające API/kontrakty, interfejs lub jawnie określony brak interfejsu, uprawnienia, logowanie i obsługę błędów, testy jednostkowe/integracyjne/bezpieczeństwa/regresji oraz dokumentację. Nie wolno podnosić statusu na podstawie samego istnienia pliku lub przycisku.
