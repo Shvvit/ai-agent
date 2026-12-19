@@ -65,10 +65,16 @@ def test_public_registration_is_disabled_by_default():
     assert json.loads(body)["error"]=="registration_disabled"
 
 def test_remote_postgres_requires_tls():
+    remote = CloudStore("postgresql://user:secret@db.example.test/astra")
+    assert "sslmode=require" in remote.url
+    assert "sslmode=require" in CloudStore(
+        "postgresql://user:secret@db.example.test/astra?sslmode=require"
+    ).url
     with pytest.raises(CloudConfigError):
-        CloudStore("postgresql://user:secret@db.example.test/astra")
-    assert CloudStore("postgresql://user:secret@db.example.test/astra?sslmode=require")
-    assert CloudStore("postgresql://postgres:postgres@localhost:5432/astra_test")
+        CloudStore("postgresql://user:secret@db.example.test/astra?sslmode=disable")
+    assert "sslmode=" not in CloudStore(
+        "postgresql://postgres:postgres@localhost:5432/astra_test"
+    ).url
 
 def test_cloud_server_requires_admin_and_https_origin(monkeypatch):
     from api.cloud_server import create_app
