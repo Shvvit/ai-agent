@@ -167,3 +167,18 @@ def test_health_reports_failed_module_without_exception_text():
     assert health["healthy"] is False
     assert health["modules"][0]["error_code"] == "start_failed"
     assert "private path" not in repr(health)
+
+
+def test_failed_module_requires_explicit_reset_before_retry():
+    events = []
+    runtime = ModuleRuntime(catalog(), {"core": adapter(events, "core", fail_start=True)})
+    with pytest.raises(ModuleRuntimeError) as first:
+        runtime.start("core")
+    assert first.value.code == "start_failed"
+    with pytest.raises(ModuleRuntimeError) as blocked:
+        runtime.start("core")
+    assert blocked.value.code == "failed_module_requires_recovery"
+    runtime.reset_failed("core")
+    assert runtime.snapshot("core")[0].lifecycle is ModuleLifecycle.STOPPED
+    with pytest.raises(ModuleRuntimeError):
+        runtime.start("core")
