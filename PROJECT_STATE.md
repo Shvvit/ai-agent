@@ -646,3 +646,10 @@ This section supersedes earlier Stage 4 snapshots above where they conflict.
 - User reported that the three-line mobile menu did not work and that there was no clear way back from project creation.
 - Added a native HTML disclosure menu to the Polish storefront so mobile navigation does not depend on JavaScript; added a visible return-to-home link in the configurator and after completion.
 - Added storefront regression assertions. Full CI and production deployment are pending; production remains unchanged until separately authorized.
+
+
+## 2026-12-19 — Gmail-only guest inquiry handoff (verification pending)
+- Replaced the guest configurator `mailto:` target with Gmail web compose (`mail.google.com`) so iPhone no longer redirects the visitor to its default mail app such as Proton Mail.
+- Kept the Astra recipient fixed at `platonkindrat@gmail.com`; the customer's entered email remains included in the brief as the reply-to contact.
+- Gmail compose is opened as a reviewable draft; no automatic sending or data upload was introduced. Gmail sign-in/availability is required in the browser or Gmail app.
+- Added regression assertions for the Gmail compose URL and absence of `mailto:`. Automated CI, iPhone browser acceptance and deployment are pending.
