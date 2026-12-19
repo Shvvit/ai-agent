@@ -104,3 +104,5 @@ The local WSGI server wraps the existing storefront and exposes versioned, read-
 - A running dependency cannot be stopped while a direct dependent remains running. A stop failure preserves the module as running because the outcome is uncertain; it never reports a false stopped state.
 - Failed modules require explicit operator-directed `reset_failed` before retry. `snapshot()` and `health()` expose bounded lifecycle state and stable error codes, never raw exception text.
 - The runtime is process-local and non-persistent. It is not yet a universal kill switch for legacy entrypoints and must not be interpreted as production orchestration.
+
+- Startup failure triggers a best-effort adapter stop to clean up partially acquired resources. Cleanup failure is exposed only as the stable `start_cleanup_failed` code; the module remains failed until explicit recovery.
