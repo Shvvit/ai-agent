@@ -56,3 +56,10 @@ Earlier detailed history remains in Git commit history.
 - Added backwards-compatible `expires_at` migration for local SQLite project memory.
 - Added opt-in TTL (1 second–10 years), expiration-aware project search and explicit expired-record cleanup. Existing records remain non-expiring unless callers set a TTL.
 - Added migration, expiry, preservation and invalid-input tests. Updated memory, architecture, module catalog and project-state documentation.
+
+
+## 2026-12-20 — Explicit module lifecycle runtime
+- Added a process-local module runtime with explicit adapters, dependency-ordered startup, rollback, dependent-aware stop/disable and sanitized health snapshots.
+- Added fail-closed behavior for uncertain stop outcomes and explicit recovery before retrying failed modules.
+- Added regression tests for startup/stop failures, missing adapters, dependency order, rollback, enablement and recovery.
+- Runtime does not discover plugins, launch workers, connect to networks or persist module state.
