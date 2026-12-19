@@ -41,3 +41,5 @@ def test_registration_is_not_advertised_while_public_signup_is_disabled():
     assert "Publiczne zakładanie kont jest obecnie wyłączone" in panel
     assert 'href="/zamowienie/"' in panel
     assert '$("register").addEventListener' not in source
+
+    assert "albo utwórz konto klienta" not in panel
