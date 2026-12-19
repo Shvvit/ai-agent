@@ -170,7 +170,7 @@ class EventBus:
             return
         if self._journal is None:
             raise RuntimeError("Dziennik zdarzeń został zamknięty.")
-        payload_json = json.dumps(dict(event.payload), ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+        payload_json = json.dumps(_thaw(event.payload), ensure_ascii=False, allow_nan=False, separators=(",", ":"))
         try:
             with self._journal:
                 self._journal.execute(
