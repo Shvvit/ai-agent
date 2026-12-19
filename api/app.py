@@ -3,6 +3,8 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
+
+import psutil
 from typing import Callable
 
 from core.health import collect_health
@@ -29,17 +31,21 @@ class LocalControlPlaneApp:
             return self._reply(start_response, "413 Payload Too Large", {"ok": False, "error": {"code": "payload_too_large", "message": "Żądanie przekracza limit rozmiaru."}})
         if path not in {"/api/v1/status", "/api/v1/modules", "/api/v1/health"}:
             return self.app(environ, start_response)
-        method = environ.get("REQUEST_METHOD", "GET").upper()
+        raw_method = environ.get("REQUEST_METHOD", "GET")
+        method = raw_method.upper() if isinstance(raw_method, str) else ""
         if method not in {"GET", "HEAD"}:
             return self._reply(start_response, "405 Method Not Allowed", {"ok": False, "error": {"code": "method_not_allowed", "message": "Dozwolone są wyłącznie GET i HEAD."}})
         if path == "/api/v1/modules":
             data = DEFAULT_MODULE_CATALOG.to_dict()
         elif path == "/api/v1/health":
-            data = collect_health(self.data_dir).to_dict()
+            try:
+                data = collect_health(self.data_dir).to_dict()
+            except (OSError, psutil.Error):
+                return self._reply(start_response, "503 Service Unavailable", {"ok": False, "error": {"code": "health_unavailable", "message": "Lokalny pomiar zasobów jest chwilowo niedostępny."}})
         else:
             summary = DEFAULT_MODULE_CATALOG.readiness_summary()
             ai_enabled = os.environ.get("AI_ENABLED", "false").strip().lower() in {"1", "true", "yes"}
-            data = {"application": "Astra AI", "schema_version": 1, "mode": "remote_configured" if ai_enabled else "offline", "ai_enabled": ai_enabled, "local_inference": False, "module_summary": summary}
+            data = {"application": "Astra AI", "schema_version": 1, "mode": "remote_requested" if ai_enabled else "offline", "ai_enabled": ai_enabled, "local_inference": False, "module_summary": summary}
         return self._reply(start_response, "200 OK", {"ok": True, "schema_version": 1, "data": data}, head=method == "HEAD")
 
     @staticmethod
