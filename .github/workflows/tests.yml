@@ -120,21 +120,17 @@ jobs:
       - name: Create sanitized source archive
         shell: bash
         run: |
-          tar -czf /tmp/astra-source.tar.gz \
-            --exclude=.git \
-            --exclude=.env \
-            --exclude=.env.* \
-            --exclude=.venv \
-            --exclude=venv \
-            --exclude=data \
-            --exclude='*.db' \
-            --exclude='*.sqlite' \
-            --exclude='*.sqlite3' \
-            --exclude='*.pem' \
-            --exclude='*.key' \
-            --exclude='*.p12' \
-            --exclude='*.pfx' \
-            .
+          git archive --format=tar HEAD \
+            ':(exclude).env' \
+            ':(exclude).env.*' \
+            ':(exclude)**/*.db' \
+            ':(exclude)**/*.sqlite' \
+            ':(exclude)**/*.sqlite3' \
+            ':(exclude)**/*.pem' \
+            ':(exclude)**/*.key' \
+            ':(exclude)**/*.p12' \
+            ':(exclude)**/*.pfx' \
+            | gzip -n > /tmp/astra-source.tar.gz
       - name: Upload temporary source archive
         uses: actions/upload-artifact@v4
         with:
