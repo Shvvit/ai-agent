@@ -1,3 +1,10 @@
+## 2026-12-20 — Optional bounded SQLite event journal
+- Added opt-in SQLite persistence for the bounded core event history; the default EventBus remains in-memory and creates no database.
+- Events are committed before subscriber dispatch; storage errors fail closed and prevent handlers from running.
+- Added restart recovery, event-name filtering, bounded retention, symlink-path rejection, POSIX owner-only permissions for newly created journals and explicit close lifecycle.
+- Added regression, failure-mode, lifecycle and filesystem-permission tests.
+- Clarified that this is a bounded history journal, not a durable queue or at-least-once delivery system.
+
 ## 2026-12-19 — Bounded core event bus and error contracts
 
 ## 2026-12-20 — Desktop control-plane integration and legacy request compatibility

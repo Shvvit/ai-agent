@@ -74,7 +74,7 @@ The local WSGI server wraps the existing storefront and exposes versioned, read-
 
 
 ## Eventing and error contracts
-- `core.event_bus.EventBus` provides bounded synchronous in-process pub/sub. It does not persist events or retry failed handlers; use the existing scheduler/worker for long-running work.
+- `core.event_bus.EventBus` provides bounded synchronous in-process pub/sub. Optional `journal_path` enables a bounded SQLite event history with full-sync commits, restart recovery, event-name filtering and owner-only permissions for newly created POSIX files. Persistence occurs before subscriber dispatch; a write failure stops delivery. This is an audit/history journal, not a durable queue: it does not retry handlers or guarantee at-least-once delivery; use the scheduler/worker for long-running work. The journal is opt-in and does not create a database by default.
 - `core.error_handler.ErrorHandler` maps exceptions to stable, sanitized public codes. Raw exception messages are not returned to the model or persisted by the task engine.
 - `AgentEngine` validates task bounds and repair attempts; it does not retry arbitrary task execution automatically.
 

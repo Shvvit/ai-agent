@@ -36,7 +36,7 @@ _MODULES: tuple[ModuleDefinition, ...] = (
         key="core", name="Astra Core", status="ready_local",
         summary="Lokalny rdzeń zadań, polityk, diagnostyki, obsługi błędów i zdarzeń procesowych.",
         current_capabilities=("silnik zadań i odzyskiwanie przerwanych zadań", "lokalny stan zadań SQLite", "podstawowa diagnostyka zasobów", "polityki i obsługa błędów", "ograniczona pamięciowo magistrala zdarzeń synchronicznych"),
-        known_gaps=("brak jednego centralnego, wersjonowanego kontraktu wszystkich modułów", "brak trwałego rejestru stanu modułów", "magistrala zdarzeń nie jest trwała i nie zapewnia dostawy co najmniej raz"),
+        known_gaps=("brak jednego centralnego, wersjonowanego kontraktu wszystkich modułów", "brak trwałego rejestru stanu modułów", "dziennik zdarzeń zapisuje historię, ale magistrala nie gwarantuje dostawy co najmniej raz"),
     ),
     ModuleDefinition(
         key="ai_gateway", name="AI Gateway", status="disabled",
@@ -49,7 +49,7 @@ _MODULES: tuple[ModuleDefinition, ...] = (
         key="memory", name="Pamięć i wiedza", status="partial",
         summary="Działa jawna pamięć sesji w RAM i pamięć projektowa w lokalnym SQLite z deterministycznym wyszukiwaniem.",
         current_capabilities=("pamięć sesji ograniczona liczbą sesji i wiadomości", "pamięć projektowa w istniejącej bazie SQLite", "wyszukiwanie tekstowe z deterministycznym rankingiem", "jawne usuwanie wpisów i walidacja rozmiarów"),
-        known_gaps=("brak automatycznego zapisu rozmów — zapis jest wyłącznie jawny", "brak retencji/TTL dla trwałych wpisów", "embeddingi i inference pozostają wyłączone"),
+        known_gaps=("brak automatycznego zapisu rozmów — zapis jest wyłącznie jawny", "brak centralnej polityki retencji dla danych klientów", "embeddingi i inference pozostają wyłączone"),
         dependencies=("core",),
     ),
     ModuleDefinition(

@@ -1,5 +1,15 @@
 # Astra AI — Project State
 
+## 2026-12-20 — Optional SQLite event journal
+- Extended `core.event_bus.EventBus` with an opt-in bounded SQLite journal. Default construction remains in-memory only and does not create files or databases.
+- The journal persists event identity, type, timestamp, correlation ID and JSON payload before subscriber dispatch; a failed write aborts dispatch and does not add the event to in-memory history.
+- Restores the newest bounded history on startup, supports event-name filtering, uses SQLite full synchronous commits, rejects symlink paths, and applies owner-only permissions to newly created POSIX journal files.
+- Added close/context-manager lifecycle and tests for restart recovery, retention, filtering, write-failure fail-closed behavior, invalid paths, permissions and lifecycle.
+- This is history/audit persistence only, not a durable delivery queue: there are no retries, consumer offsets or at-least-once guarantees. The journal is not enabled by default.
+- Verification: awaiting GitHub Actions for this exact commit. No local execution is claimed in this connector-only environment.
+
+# Astra AI — Project State
+
 ## 2026-12-20 — Desktop local control-plane wiring and compatibility boundary
 - The desktop-owned `LocalStorefrontServer` now wraps its existing storefront WSGI app with `LocalControlPlaneApp`, so the local desktop server exposes the same read-only `/api/v1/status`, `/api/v1/modules`, and `/api/v1/health` endpoints as the other local server entrypoint.
 - Added real HTTP integration coverage for desktop startup/idempotent start/stop, storefront health and HTML, loopback-only binding, occupied ports, IPv6 loopback when available, control-plane read-only methods and module inventory.

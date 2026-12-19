@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import pytest
 
 from core.event_bus import EventBus
@@ -238,3 +239,72 @@ def test_event_bus_inherits_correlation_id_from_execution_context():
     with bind_execution_context(context):
         result = EventBus().publish("task.started", {})
     assert result.event.correlation_id == context.correlation_id
+
+
+def test_sqlite_journal_survives_restart_and_keeps_bounded_history(tmp_path):
+    path = tmp_path / "events.sqlite3"
+    bus = EventBus(history_limit=2, journal_path=path)
+    bus.publish("task.started", {"n": 1}, correlation_id="c1")
+    bus.publish("task.finished", {"n": 2}, correlation_id="c2")
+    bus.publish("task.started", {"n": 3}, correlation_id="c3")
+    bus.close()
+    restored = EventBus(history_limit=2, journal_path=path)
+    assert [event.payload["n"] for event in restored.history()] == [2, 3]
+    assert [event.name for event in restored.history(event_name="task.started")] == ["task.started"]
+    assert restored.history()[-1].correlation_id == "c3"
+    restored.close()
+
+
+def test_sqlite_journal_persists_before_dispatch_and_fails_closed(tmp_path):
+    path = tmp_path / "events.sqlite3"
+    bus = EventBus(journal_path=path)
+    received = []
+    bus.subscribe(lambda event: received.append(event.event_id))
+    def fail(_event):
+        raise RuntimeError("disk unavailable")
+    bus._persist_event = fail
+    with pytest.raises(RuntimeError, match="dystrybucja została wstrzymana"):
+        bus.publish("task.started", {})
+    assert received == []
+    assert bus.history() == ()
+    bus.close()
+
+
+def test_sqlite_journal_rejects_directory_and_symlink_paths(tmp_path):
+    directory = tmp_path / "not-a-database"
+    directory.mkdir()
+    with pytest.raises(RuntimeError, match="dziennika"):
+        EventBus(journal_path=directory)
+    if hasattr(os, "symlink"):
+        target = tmp_path / "target.sqlite3"
+        target.touch()
+        link = tmp_path / "link.sqlite3"
+        try:
+            link.symlink_to(target)
+        except (OSError, NotImplementedError):
+            return
+        with pytest.raises(ValueError, match="dowiązania"):
+            EventBus(journal_path=link)
+
+
+def test_sqlite_journal_uses_owner_only_permissions_on_posix(tmp_path):
+    if os.name != "posix":
+        pytest.skip("Uprawnienia POSIX nie dotyczą tej platformy.")
+    path = tmp_path / "private-events.sqlite3"
+    bus = EventBus(journal_path=path)
+    bus.publish("system.ready", {})
+    bus.close()
+    assert path.stat().st_mode & 0o777 == 0o600
+
+
+def test_sqlite_journal_requires_enabled_history(tmp_path):
+    with pytest.raises(ValueError, match="historię"):
+        EventBus(history_limit=0, journal_path=tmp_path / "events.sqlite3")
+
+
+def test_sqlite_journal_close_is_idempotent_and_blocks_future_persistence(tmp_path):
+    bus = EventBus(journal_path=tmp_path / "events.sqlite3")
+    bus.close()
+    bus.close()
+    with pytest.raises(RuntimeError, match="zamknięty"):
+        bus.publish("task.started", {})
