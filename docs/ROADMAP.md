@@ -32,3 +32,5 @@ Roadmapa uzupełnia katalog źródłowy z `docs/MODULE_CATALOG.md`. Status katal
 
 ## Aktualizacja: runtime modułów
 Pierwszy jawny koordynator cyklu życia znajduje się w `core/module_runtime.py`. Obsługuje zależności, start/stop, rollback, ochronę aktywnych zależności i diagnostykę w obrębie jednego procesu. Pozostaje pamięciowy i nie obejmuje automatycznie legacy entrypointów. Kolejna praca w tym obszarze: integracja runtime z kontrolowanym composition root, politykami uprawnień i read-only control plane, z testami regresji dla dotychczasowych ścieżek uruchamiania.
+
+- Startup cleanup is best-effort and in-process; process-crash recovery and durable module-state reconciliation remain future work.
