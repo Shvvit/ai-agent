@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 import threading
 import time
 from collections import deque
@@ -39,38 +40,51 @@ class SlidingWindowRateLimiter:
         self._events: dict[str, deque[float]] = {}
         self._lock = threading.Lock()
 
-    def _purge(self, now: float) -> None:
+    def _purge_key(self, key: str, now: float) -> deque[float] | None:
+        events = self._events.get(key)
+        if events is None:
+            return None
         cutoff = now - self.window_seconds
-        expired = []
-        for key, events in self._events.items():
-            while events and events[0] <= cutoff:
-                events.popleft()
-            if not events:
-                expired.append(key)
-        for key in expired:
+        while events and events[0] <= cutoff:
+            events.popleft()
+        if not events:
             self._events.pop(key, None)
+            return None
+        return events
+
+    def _purge(self, now: float) -> None:
+        for key in tuple(self._events):
+            self._purge_key(key, now)
+
+    def _now(self) -> float:
+        try:
+            value = float(self._clock())
+        except (TypeError, ValueError, OverflowError) as exc:
+            raise RuntimeError("Zegar monotoniczny zwrócił nieprawidłową wartość.") from exc
+        if not math.isfinite(value) or value < 0:
+            raise RuntimeError("Zegar monotoniczny zwrócił nieprawidłową wartość.")
+        return value
 
     def allow(self, key: str, *, cost: int = 1) -> RateLimitDecision:
         if not isinstance(key, str) or not key or len(key) > 256 or any(ord(char) < 32 for char in key):
             raise ValueError("Klucz limitu musi mieć 1–256 znaków bez znaków sterujących.")
         if isinstance(cost, bool) or not isinstance(cost, int) or not 1 <= cost <= self.limit:
             raise ValueError("cost musi być dodatnią liczbą całkowitą nie większą niż limit.")
-        now = self._clock()
-        if isinstance(now, bool) or not isinstance(now, (int, float)) or now < 0:
-            raise RuntimeError("Zegar monotoniczny zwrócił nieprawidłową wartość.")
+        now = self._now()
         with self._lock:
-            self._purge(float(now))
-            events = self._events.get(key)
+            events = self._purge_key(key, now)
             if events is None:
                 if len(self._events) >= self.max_keys:
-                    return RateLimitDecision(False, self.limit, 0, self.window_seconds)
+                    self._purge(now)
+                    if len(self._events) >= self.max_keys:
+                        return RateLimitDecision(False, self.limit, 0, self.window_seconds)
                 events = deque()
                 self._events[key] = events
             used = len(events)
             if used + cost > self.limit:
-                retry = max(0.0, self.window_seconds - (float(now) - events[0]))
+                retry = max(0.0, self.window_seconds - (now - events[0]))
                 return RateLimitDecision(False, self.limit, max(0, self.limit - used), retry)
-            events.extend([float(now)] * cost)
+            events.extend([now] * cost)
             return RateLimitDecision(True, self.limit, self.limit - used - cost, 0.0)
 
     def clear(self, key: str) -> bool:
@@ -80,7 +94,7 @@ class SlidingWindowRateLimiter:
             return self._events.pop(key, None) is not None
 
     def active_keys(self) -> int:
-        now = self._clock()
+        now = self._now()
         with self._lock:
-            self._purge(float(now))
+            self._purge(now)
             return len(self._events)
