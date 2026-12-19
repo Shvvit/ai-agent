@@ -299,7 +299,7 @@ def test_sqlite_journal_uses_owner_only_permissions_on_posix(tmp_path):
 
 
 def test_sqlite_journal_requires_enabled_history(tmp_path):
-    with pytest.raises(ValueError, match="historię"):
+    with pytest.raises(ValueError, match="historii"):
         EventBus(history_limit=0, journal_path=tmp_path / "events.sqlite3")
 
 
