@@ -406,3 +406,70 @@ def test_stripe_checkout_endpoint_rejects_customer_role(monkeypatch):
     }, start)[0]
     assert status["value"].startswith("403")
     assert json.loads(body)["error"] == "admin_required"
+
+
+
+def test_public_lead_submission_is_saved_without_customer_account():
+    from api.cloud import CloudApp
+    class FakeStore:
+        created = None
+        def create_public_lead(self, payload, estimate):
+            self.created = (payload, estimate)
+            return "00000000-0000-4000-8000-000000000001"
+    store = FakeStore()
+    app = CloudApp(store, allowed_origin="https://astra.example", secure_cookie=True)
+    payload = {
+        "name":"Guest Customer","email":"guest@example.test","service":"website","detail":"landing",
+        "style":"modern","description":"A landing page","complexity":"simple",
+        "requirements":{"pages":"Start","features":"Contact form"},"consent":True,
+    }
+    raw=json.dumps(payload).encode()
+    status={}
+    body=app({
+        "PATH_INFO":"/api/cloud/public-leads","REQUEST_METHOD":"POST",
+        "CONTENT_LENGTH":str(len(raw)),"CONTENT_TYPE":"application/json",
+        "HTTP_ORIGIN":"https://astra.example","REMOTE_ADDR":"192.0.2.88",
+        "wsgi.input":io.BytesIO(raw),
+    },lambda value,headers:status.update(value=value))[0]
+    result=json.loads(body)
+    assert status["value"].startswith("201")
+    assert result["status"]=="received"
+    assert result["id"]=="00000000-0000-4000-8000-000000000001"
+    assert store.created[0]["email"]=="guest@example.test"
+    assert store.created[1][0]>0
+
+
+def test_public_lead_rejects_missing_or_foreign_origin_and_invalid_consent():
+    from api.cloud import CloudApp
+    class FakeStore:
+        def create_public_lead(self,*args): raise AssertionError("must not store rejected input")
+    app=CloudApp(FakeStore(),allowed_origin="https://astra.example",secure_cookie=True)
+    payload={"name":"Guest","email":"guest@example.test","service":"website","detail":"landing",
+        "style":"modern","description":"","complexity":"simple","requirements":{"pages":"Start","features":"Form"},"consent":True}
+    for origin in (None,"https://attacker.example"):
+        raw=json.dumps(payload).encode(); status={}
+        env={"PATH_INFO":"/api/cloud/public-leads","REQUEST_METHOD":"POST","CONTENT_LENGTH":str(len(raw)),
+             "CONTENT_TYPE":"application/json","REMOTE_ADDR":"192.0.2.89","wsgi.input":io.BytesIO(raw)}
+        if origin: env["HTTP_ORIGIN"]=origin
+        app(env,lambda value,headers:status.update(value=value))
+        assert status["value"].startswith("403")
+    payload["consent"]=False; raw=json.dumps(payload).encode(); status={}
+    app({"PATH_INFO":"/api/cloud/public-leads","REQUEST_METHOD":"POST","CONTENT_LENGTH":str(len(raw)),
+         "CONTENT_TYPE":"application/json","HTTP_ORIGIN":"https://astra.example","REMOTE_ADDR":"192.0.2.90",
+         "wsgi.input":io.BytesIO(raw)},lambda value,headers:status.update(value=value))
+    assert status["value"].startswith("400")
+
+
+def test_public_leads_admin_endpoint_is_role_restricted():
+    from api.cloud import CloudApp
+    class FakeStore:
+        def list_public_leads(self,user):
+            if user["role"]!="admin": raise PermissionError("admin_required")
+            return [{"id":"lead-1"}]
+    app=CloudApp(FakeStore(),allowed_origin=None,secure_cookie=False)
+    for role,expected in (("customer","403"),("admin","200")):
+        app.user=lambda env,role=role:({"id":"u","tenant_id":"t","email":"u@example.test","role":role},"token")
+        status={}
+        body=app({"PATH_INFO":"/api/cloud/leads","REQUEST_METHOD":"GET"},lambda value,headers:status.update(value=value))[0]
+        assert status["value"].startswith(expected)
+        if role=="admin": assert json.loads(body)["leads"]==[{"id":"lead-1"}]
