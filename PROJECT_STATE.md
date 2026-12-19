@@ -86,3 +86,13 @@ Wait for all CI workflows on the latest commit. Do not start BOS or another stag
 - Local Python 3.13 suite: 654 passed, 9 skipped. `compileall`, Node syntax checks and Bash syntax checks passed. Local package build and `pip-audit` were blocked because this runtime has no network and the packages are unavailable. Cross-platform CI for this exact commit is pending/not yet available.
 - Implementation commit: `e87112c438de5f85eb0b2affa26d25be9e6163ef`. Shared branch remains `work/pc-first-no-model`; no master merge.
 - No production deployment, payment, AI activation, outreach, BOS or master merge.
+
+
+## 2026-12-20 — Explicit module lifecycle runtime
+- Added `core.module_runtime.ModuleRuntime` on the shared working branch. It accepts only explicitly supplied start/stop adapters and has no import-time, discovery, network, worker or persistence side effects.
+- Implemented dependency-first startup, idempotent starts, rollback of dependencies started by a failed operation, dependent-aware stop/disable, fail-closed stop handling, explicit failed-state recovery, and bounded secret-free health snapshots.
+- Added lifecycle tests for ordering, idempotency, disabled/planned modules, missing adapters, startup rollback, dependent protection, stop failures, recovery and diagnostics.
+- Commits: `103f29dd0876b29bf9fb5d05c5d582949b2de3fb`, `ef7f21724e06b77e64892b90d19ef2f3fa2e38b7`, `dbd97a71e1c10fa36a47d65a55a705d7c6456b99`, `ffaa1e431960d753c9166b81000b26e352c88aa9`, `e81f5bcfe6bd45c946eccb020ad985f2702bfd93`.
+- Verification: GitHub Actions for the latest commit must complete before this runtime is considered tested. No local execution is claimed for the current GitHub connector-only workspace.
+- Limitation: runtime state is in-memory and only governs callers that explicitly use it; it is not yet wired as a universal kill switch across all legacy application entrypoints.
+- No AI provider, model API, Stripe Live, payments, production deployment, external outreach, BOS or master merge.
