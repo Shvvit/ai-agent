@@ -152,7 +152,7 @@
         "", "Wstępny przedział cenowy ma charakter orientacyjny.", "", "Pozdrawiam"
       ];
       const draft = document.getElementById("email-draft-link");
-      draft.href = "mailto:platonkindrat@gmail.com?subject=" + encodeURIComponent("Zapytanie o projekt Astra") + "&body=" + encodeURIComponent(lines.join("\n"));
+      draft.href = "https://mail.google.com/mail/?view=cm&fs=1&to=" + encodeURIComponent("platonkindrat@gmail.com") + "&su=" + encodeURIComponent("Zapytanie o projekt Astra") + "&body=" + encodeURIComponent(lines.join("\n"));
       draft.hidden = false;
       form.hidden = true;
       document.getElementById("success-panel").hidden = false;
