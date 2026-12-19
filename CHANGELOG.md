@@ -63,3 +63,5 @@ Earlier detailed history remains in Git commit history.
 - Added fail-closed behavior for uncertain stop outcomes and explicit recovery before retrying failed modules.
 - Added regression tests for startup/stop failures, missing adapters, dependency order, rollback, enablement and recovery.
 - Runtime does not discover plugins, launch workers, connect to networks or persist module state.
+
+- Startup exceptions now trigger best-effort cleanup for partially acquired resources; cleanup failures remain failed and require explicit recovery.
