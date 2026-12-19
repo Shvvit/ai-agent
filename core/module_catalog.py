@@ -126,7 +126,7 @@ _MODULES: tuple[ModuleDefinition, ...] = (
         key="devex", name="Knowledge i Developer Experience", status="partial",
         summary="Repozytorium ma testy, CI i dokumentację, ale roadmapa i część modułów szkieletowych wymagają uporządkowania.",
         current_capabilities=("GitHub Actions dla testów i kompatybilności", "dokumentacja architektury, instalacji i bezpieczeństwa", "rejestr stanu projektu i changelog"),
-        known_gaps=("roadmapa była pusta", "brak automatycznego raportu pokrycia i macierzy gotowości", "część historycznych wpisów stanu wymaga dalszego porządkowania"),
+        known_gaps=("brak automatycznego raportu pokrycia i macierzy gotowości", "część historycznych wpisów stanu wymaga dalszego porządkowania", "brak automatycznego audytu driftu dokumentacji względem kodu"),
         dependencies=("core", "security", "automation"),
     ),
 )

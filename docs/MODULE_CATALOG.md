@@ -1,6 +1,6 @@
 # Astra AI — katalog 14 obszarów produktu
 
-Status dokumentu: audyt kodu gałęzi `work/pc-first-no-model`, źródło `3004479b6c6b831a5343e2f263d5e4afa5fd1cde`.
+Status dokumentu: katalog utrzymywany na bieżąco dla gałęzi `work/pc-first-no-model`; statusy opisują stan kodu, nie gotowość produkcyjną.
 
 Katalog jest rejestrem prawdziwego stanu implementacji, a nie obietnicą funkcji. CLI `/modules` pokazuje go użytkownikowi. `core.module_catalog` jest celowo opisowy: nie uruchamia agentów, workerów, sieci, płatności ani modeli i nie zmienia flag konfiguracyjnych.
 
@@ -15,7 +15,7 @@ Katalog jest rejestrem prawdziwego stanu implementacji, a nie obietnicą funkcji
 
 | Obszar | Status | Działające podstawy | Główne braki |
 |---|---|---|---|
-| Astra Core | ready_local | silnik zadań, SQLite, diagnostyka, polityki | wspólny kontrakt i trwały rejestr modułów |
+| Astra Core | ready_local | silnik zadań, SQLite, diagnostyka, polityki, magistrala zdarzeń i bezpieczne kody błędów | wspólny kontrakt i trwały rejestr modułów; magistrala jest tylko in-memory |
 | AI Gateway | disabled | klient API, konfiguracja modeli, kontrola budżetu | brak aktywnego dostawcy i testu E2E; brak gwarancji limitu faktury |
 | Pamięć i wiedza | partial | pamięć sesji w RAM, pamięć projektowa SQLite i deterministyczny retrieval | brak automatycznego zapisu rozmów i TTL; embeddingi wyłączone |
 | Agenci i narzędzia | partial | AgentManager, BaseAgent, Planner, rejestr narzędzi | role specjalistyczne planowane; brak orkiestracji wielu agentów |
@@ -28,7 +28,7 @@ Katalog jest rejestrem prawdziwego stanu implementacji, a nie obietnicą funkcji
 | Analytics | partial | raporty sprzedaży, budżet i snapshot zasobów | brak wspólnego KPI i historii rentowności end-to-end |
 | Astra Cloud i panel | partial | kod API, panelu i integracji PostgreSQL w testach | brak potwierdzonego live backendu, browser E2E i gotowości prawnej |
 | Instalacja PC-first | partial | CLI, desktop, instalatory i CI | brak odbioru na komputerze użytkownika i pełnego kanału aktualizacji |
-| Knowledge & Developer Experience | partial | CI, dokumentacja, stan projektu i changelog | pusta roadmapa, brak automatycznego raportu pokrycia i macierzy gotowości |
+| Knowledge & Developer Experience | partial | CI, dokumentacja, roadmapa, stan projektu i changelog | brak automatycznego raportu pokrycia i macierzy gotowości; część historii wymaga porządkowania |
 
 ## Pamięć lokalna
 
