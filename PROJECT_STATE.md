@@ -1,3 +1,8 @@
+## 2026-12-20 — Event journal macOS CI follow-up
+- macOS Python 3.12 and 3.13 CI ran the full suite and exposed two issues (656 passed, 2 failed, 11 skipped): the nested payload assertion inspected an event correctly evicted by bounded history, and publish wrapped the explicit closed-journal lifecycle error.
+- Moved the nested payload fixture to the retained event and preserved the explicit closed-journal error before the generic fail-closed persistence wrapper.
+- Re-run all CI matrices before considering the event journal verified.
+
 ## 2026-12-20 — Event journal CI correction
 - GitHub Actions exposed four failures in the optional SQLite event-journal tests on Python 3.12 and 3.13: missing immutable-payload thaw helper, an unwrapped persistence exception, and a mismatched Polish assertion phrase.
 - Added recursive thawing for mapping/tuple payloads before JSON persistence and made publication fail closed with a stable sanitized RuntimeError if any persistence implementation fails.
