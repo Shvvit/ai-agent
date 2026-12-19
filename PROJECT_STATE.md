@@ -627,12 +627,16 @@ This section supersedes earlier Stage 4 snapshots above where they conflict.
 - No Render resources have yet been created, no deployment has been triggered, and no Stripe secrets have been configured. The next action is Blueprint planning/review, followed by applying only the free staging resources and entering admin credentials privately in Render.
 
 
-## 2026-12-19 — Public website customer journey (implementation pending CI/deploy verification)
-- Branch remains `work/pc-first-no-model`; `master` is unchanged.
+## 2026-12-19 — Public website customer journey (completed and deployed)
+- Repository `Shvvit/ai-agent`; shared branch `work/pc-first-no-model`; `master` unchanged. Runtime code commit deployed: `d21d5890dd9d36989dd967ba1ab9570a1648dd1e`.
 - Fixed CloudSite routing for the canonical `/cloud-index.html` homepage.
-- The public Polish configurator supports visitors without accounts by preparing a reviewable mailto draft; it does not auto-send or upload reference images.
+- Public Polish configurator supports visitors without accounts by preparing a reviewable mailto draft. It does not auto-send, upload reference images or store visitor details on the server.
 - Authenticated customers retain server-side order creation, deterministic intake review and panel status tracking.
-- Removed misleading public signup UI while registration remains disabled. Signup is gated pending adult approval and publication of privacy/retention/legal materials.
-- Added route, guest inquiry and panel regression tests. Results are pending CI.
-- Public deployment was authorized by the user; Render manual deployment will occur only after CI passes. Stripe Live remains disabled; no payments or outbound messages are enabled.
+- Removed misleading public signup UI while registration remains disabled. Do not enable signup until an adult responsible operator has approved and published privacy/retention/legal materials.
+- CI passed on the deployed code: Ubuntu Python 3.12/3.13: 540 passed, 8 skipped each; Windows Python 3.12/3.13: 536 passed, 12 skipped each; macOS Python 3.12/3.13: 538 passed, 10 skipped each. PostgreSQL integration: 8 passed. Windows installer verification, build and install/uninstall data-safety smoke test passed. Both storefront JavaScript files passed Node syntax checks.
+- Dependency audit found no known vulnerabilities in audited third-party packages; local `astra-ai` is not published on PyPI and therefore was not covered by pip-audit.
+- Render deploy `dep-dcjdcjq9lscs73ahg2sg` is `live`; Render logs show `/healthz` HTTP 200 and homepage GET HTTP 200. Public URL: https://astra-cloud-1f34.onrender.com.
+- Render remains Free / Frankfurt with manual deploys (auto-deploy off). PostgreSQL is Free and expires 2027-01-18; it has no backups and must not hold sensitive/production customer data.
+- Public registration remains off, Stripe Live remains off, and no payment or outbound message was activated. Guest inquiries require the visitor to review and send their own email draft; no automatic sending or server-side guest lead storage.
+- External browser fetch of Render pages was unavailable in this verification environment; route behavior is covered by passing CloudSite integration tests and Render's health/root request logs.
 - See `docs/WEBSITE_CUSTOMER_FLOW.md` for routes, request flow and operating boundaries.

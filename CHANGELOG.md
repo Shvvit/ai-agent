@@ -1,11 +1,13 @@
-## 2026-12-19 — Public website customer journey
+## 2026-12-19 — Public website customer journey (deployed)
 
-- Fixed the cloud homepage's canonical `/cloud-index.html` route so Home links on standalone pages resolve instead of returning 404.
-- Completed the unauthenticated configurator path: visitors can build a website/app/automation brief and prepare a reviewable email draft without creating an account.
-- Clarified that email drafts are not sent automatically; authenticated customers still submit orders to the cloud API and can track them in the portal.
-- Removed the nonfunctional public registration form while server-side registration remains deliberately disabled; added a clear path to the no-account configurator.
-- Added route, configurator and panel regression coverage plus customer-flow documentation.
-- No registration was enabled, no live payments or outbound messages were activated, no paid resources were used, and `master` remains untouched.
+- Fixed the cloud homepage's canonical `/cloud-index.html` route.
+- Added a no-account configurator path that prepares a reviewable email draft; nothing is sent automatically and guest details are not stored by Astra.
+- Kept authenticated order creation, deterministic intake review and customer/admin order status panel.
+- Removed the misleading public registration form while signup remains deliberately disabled pending adult approval and published privacy/retention terms.
+- Added route, configurator and panel regression coverage and `docs/WEBSITE_CUSTOMER_FLOW.md`.
+- CI passed: Ubuntu 540 passed / 8 skipped per Python version; Windows 536 / 12 per version; macOS 538 / 10 per version; PostgreSQL 8 passed; Windows installer build and smoke tests passed.
+- Deployed commit `d21d5890dd9d36989dd967ba1ab9570a1648dd1e` to Render Free in Frankfurt; health check and homepage request returned HTTP 200. Auto-deploy remains off.
+- Public registration, Stripe Live, payments and automatic outbound messages remain disabled; `master` remains untouched.
 
 ## 2026-12-19 — Render staging Blueprint and PostgreSQL TLS hardening
 
