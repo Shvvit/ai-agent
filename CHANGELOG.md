@@ -463,3 +463,10 @@
 - Replaced the guest configurator mailto link with a direct Gmail web compose URL, preventing iPhone from selecting its default mail client (such as Proton Mail).
 - Preserved the Astra recipient and customer reply contact in the draft; the visitor must still review and send manually.
 - Added regression checks for the Gmail target and absence of mailto. CI, iPhone acceptance and deployment pending.
+
+
+## 2026-12-19 — Gmail-only inquiry handoff deployed
+- CI passed for Astra tests, macOS compatibility and Windows installer workflows.
+- Deployed commit `01925d05e22f374e57c3f11417fa6f0206f56be6` to Render; deployment `dep-dcjfdk59el5s739et0rg` reached `live`.
+- Render build succeeded and post-deploy HTTP checks returned 200 for the home route and `/healthz`.
+- Manual iPhone acceptance remains pending. Render auto-deploy remains disabled and `master` was not changed.
