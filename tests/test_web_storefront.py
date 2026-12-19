@@ -65,7 +65,9 @@ class StorefrontTests(unittest.TestCase):
         self.assertIn("Płatności zostaną dodane dopiero", self.html)
         self.assertNotIn("fonts.googleapis.com", self.css)
         self.assertIn("Wyślij zapytanie", self.js)
-        self.assertIn("mailto:platonkindrat@gmail.com", self.js)
+        self.assertIn('https://mail.google.com/mail/?view=cm&fs=1&to=', self.js)
+        self.assertIn('encodeURIComponent("platonkindrat@gmail.com")', self.js)
+        self.assertNotIn("mailto:", self.js)
         self.assertIn('id="email-draft-link"', self.html)
         self.assertIn("Nie została wysłana automatycznie", self.js)
 
