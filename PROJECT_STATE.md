@@ -640,3 +640,9 @@ This section supersedes earlier Stage 4 snapshots above where they conflict.
 - Public registration remains off, Stripe Live remains off, and no payment or outbound message was activated. Guest inquiries require the visitor to review and send their own email draft; no automatic sending or server-side guest lead storage.
 - External browser fetch of Render pages was unavailable in this verification environment; route behavior is covered by passing CloudSite integration tests and Render's health/root request logs.
 - See `docs/WEBSITE_CUSTOMER_FLOW.md` for routes, request flow and operating boundaries.
+
+
+## 2026-12-19 — Mobile menu and configurator return-path fix (in progress)
+- User reported that the three-line mobile menu did not work and that there was no clear way back from project creation.
+- Added a native HTML disclosure menu to the Polish storefront so mobile navigation does not depend on JavaScript; added a visible return-to-home link in the configurator and after completion.
+- Added storefront regression assertions. Full CI and production deployment are pending; production remains unchanged until separately authorized.
