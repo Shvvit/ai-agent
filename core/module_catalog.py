@@ -34,9 +34,9 @@ class ModuleDefinition:
 _MODULES: tuple[ModuleDefinition, ...] = (
     ModuleDefinition(
         key="core", name="Astra Core", status="ready_local",
-        summary="Lokalny rdzeń zadań, polityk, diagnostyki i obsługi błędów.",
-        current_capabilities=("silnik zadań i odzyskiwanie przerwanych zadań", "lokalny stan zadań SQLite", "podstawowa diagnostyka zasobów", "polityki i obsługa błędów"),
-        known_gaps=("brak jednego centralnego, wersjonowanego kontraktu wszystkich modułów", "brak trwałego rejestru stanu modułów"),
+        summary="Lokalny rdzeń zadań, polityk, diagnostyki, obsługi błędów i zdarzeń procesowych.",
+        current_capabilities=("silnik zadań i odzyskiwanie przerwanych zadań", "lokalny stan zadań SQLite", "podstawowa diagnostyka zasobów", "polityki i obsługa błędów", "ograniczona pamięciowo magistrala zdarzeń synchronicznych"),
+        known_gaps=("brak jednego centralnego, wersjonowanego kontraktu wszystkich modułów", "brak trwałego rejestru stanu modułów", "magistrala zdarzeń nie jest trwała i nie zapewnia dostawy co najmniej raz"),
     ),
     ModuleDefinition(
         key="ai_gateway", name="AI Gateway", status="disabled",

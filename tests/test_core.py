@@ -1,0 +1,112 @@
+from __future__ import annotations
+
+import pytest
+
+from core.event_bus import EventBus
+
+
+def test_publish_dispatches_to_matching_and_wildcard_subscribers():
+    bus = EventBus()
+    received = []
+    bus.subscribe(lambda event: received.append(("all", event.name)))
+    bus.subscribe(lambda event: received.append(("specific", event.name)), event_name="project.created")
+    bus.subscribe(lambda event: received.append(("other", event.name)), event_name="project.deleted")
+    result = bus.publish("project.created", {"project_id": "p-1"}, correlation_id="request-1")
+    assert result.delivered == 2
+    assert result.failed_subscriber_ids == ()
+    assert received == [("all", "project.created"), ("specific", "project.created")]
+    assert result.event.correlation_id == "request-1"
+
+
+def test_payload_is_copied_and_immutable():
+    bus = EventBus()
+    source = {"nested": {"items": [1, 2]}}
+    result = bus.publish("data.changed", source)
+    source["nested"]["items"].append(3)
+    assert result.event.payload["nested"]["items"] == (1, 2)
+    with pytest.raises(TypeError):
+        result.event.payload["new"] = "value"
+    with pytest.raises(TypeError):
+        result.event.payload["nested"]["other"] = "value"
+
+
+def test_bad_subscriber_does_not_block_later_subscribers_or_leak_error():
+    bus = EventBus()
+    seen = []
+    bad_id = bus.subscribe(lambda event: (_ for _ in ()).throw(RuntimeError("secret details")))
+    bus.subscribe(lambda event: seen.append(event.name))
+    result = bus.publish("system.ready", {})
+    assert result.delivered == 1
+    assert result.failed_subscriber_ids == (bad_id,)
+    assert seen == ["system.ready"]
+
+
+def test_unsubscribe_is_idempotent():
+    bus = EventBus()
+    subscriber = bus.subscribe(lambda event: None)
+    assert bus.unsubscribe(subscriber) is True
+    assert bus.unsubscribe(subscriber) is False
+
+
+def test_history_is_bounded_and_can_be_filtered():
+    bus = EventBus(history_limit=2)
+    bus.publish("task.started", {"n": 1})
+    bus.publish("task.finished", {"n": 2})
+    bus.publish("task.started", {"n": 3})
+    assert [event.payload["n"] for event in bus.history()] == [2, 3]
+    assert [event.name for event in bus.history(event_name="task.started")] == ["task.started"]
+
+
+def test_history_can_be_disabled():
+    bus = EventBus(history_limit=0)
+    bus.publish("task.started", {})
+    assert bus.history() == ()
+
+
+@pytest.mark.parametrize("name", ["", "A", "with spaces", "x" * 97, "bad/name"])
+def test_invalid_event_names_are_rejected(name):
+    with pytest.raises(ValueError):
+        EventBus().publish(name, {})
+
+
+@pytest.mark.parametrize("payload", [[], "text", {"x": float("nan")}, {"x": object()}, {1: "bad"}])
+def test_invalid_payloads_are_rejected(payload):
+    with pytest.raises(ValueError):
+        EventBus().publish("event.valid", payload)
+
+
+def test_payload_size_limit_is_enforced():
+    bus = EventBus(max_payload_bytes=128)
+    with pytest.raises(ValueError, match="limit"):
+        bus.publish("event.large", {"data": "x" * 256})
+
+
+def test_subscriber_and_history_limits_are_validated():
+    with pytest.raises(ValueError):
+        EventBus(max_subscribers=0)
+    with pytest.raises(ValueError):
+        EventBus(history_limit=4097)
+    bus = EventBus(max_subscribers=1)
+    bus.subscribe(lambda event: None)
+    with pytest.raises(RuntimeError, match="limit"):
+        bus.subscribe(lambda event: None)
+
+
+def test_unsubscribe_and_history_validate_inputs():
+    bus = EventBus()
+    with pytest.raises(TypeError):
+        bus.unsubscribe(None)
+    with pytest.raises(ValueError):
+        bus.history(limit=0)
+    with pytest.raises(ValueError):
+        bus.history(event_name="Bad Event")
+
+
+def test_event_name_subscription_validation():
+    with pytest.raises(ValueError):
+        EventBus().subscribe(lambda event: None, event_name="../event")
+
+
+def test_invalid_correlation_id_is_rejected():
+    with pytest.raises(ValueError):
+        EventBus().publish("event.valid", {}, correlation_id="bad\nvalue")
