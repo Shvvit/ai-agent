@@ -110,3 +110,55 @@ def test_event_name_subscription_validation():
 def test_invalid_correlation_id_is_rejected():
     with pytest.raises(ValueError):
         EventBus().publish("event.valid", {}, correlation_id="bad\nvalue")
+
+
+def test_agent_engine_validates_task_type_size_and_repair_budget(tmp_path):
+    from core.engine import AgentEngine
+    from storage.task_store import TaskStore
+
+    store = TaskStore(tmp_path / "engine.db")
+    with pytest.raises(ValueError, match="max_repair_attempts"):
+        AgentEngine(task_store=store, max_repair_attempts=6)
+    with pytest.raises(ValueError, match="max_repair_attempts"):
+        AgentEngine(task_store=store, max_repair_attempts=True)
+    engine = AgentEngine(task_store=store, max_repair_attempts=0)
+    with pytest.raises(TypeError, match="tekst"):
+        engine.run(None)
+    with pytest.raises(ValueError, match="64 KiB"):
+        engine.run("x" * 65_537)
+
+
+def test_agent_engine_persists_sanitized_errors(tmp_path):
+    from types import SimpleNamespace
+    from core.engine import AgentEngine
+    from storage.task_store import TaskStore
+
+    class RecordingStore(TaskStore):
+        def __init__(self):
+            self.transitions = []
+
+        def recover_interrupted_tasks(self):
+            return 0
+
+        def create_task(self, title):
+            return SimpleNamespace(id="task-1")
+
+        def transition(self, task_id, status, **kwargs):
+            self.transitions.append((status, kwargs))
+            return SimpleNamespace(id=task_id)
+
+    class RecordingAudit:
+        def append(self, event, details=None):
+            return None
+
+    store = RecordingStore()
+    engine = AgentEngine(task_store=store, audit=RecordingAudit())
+    def fail(_task):
+        raise RuntimeError("secret token and /private/user/path")
+    engine._execute = fail
+
+    with pytest.raises(RuntimeError, match="secret token"):
+        engine.run("Zrób test")
+    failure = next(item for item in store.transitions if item[0] == "failed")
+    assert failure[1]["error"] == "RuntimeError"
+    assert "/private/user/path" not in failure[1]["error"]

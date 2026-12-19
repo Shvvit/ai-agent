@@ -31,13 +31,19 @@ class AgentEngine:
     audit: AuditLog = field(default_factory=AuditLog)
 
     def __post_init__(self) -> None:
+        if isinstance(self.max_repair_attempts, bool) or not isinstance(self.max_repair_attempts, int) or not 0 <= self.max_repair_attempts <= 5:
+            raise ValueError("max_repair_attempts musi mieścić się w zakresie 0–5.")
         # Recover interrupted work before accepting new requests after a restart.
         self.task_store.recover_interrupted_tasks()
 
     def run(self, task: str) -> TaskResult:
+        if not isinstance(task, str):
+            raise TypeError("Zadanie musi być tekstem.")
         task = task.strip()
         if not task:
             raise ValueError("Zadanie nie może być puste.")
+        if len(task.encode("utf-8")) > 65_536:
+            raise ValueError("Zadanie przekracza limit 64 KiB.")
 
         record = self.task_store.create_task(task)
         self.audit.append("task.started", details={"task_id": record.id})
@@ -48,7 +54,8 @@ class AgentEngine:
             self.task_store.transition(
                 record.id,
                 "failed",
-                error=f"{type(exc).__name__}: {exc}",
+                # Exception messages may contain absolute paths, tokens or user data.
+                error=type(exc).__name__,
             )
             try:
                 self.audit.append("task.failed", details={"task_id": record.id, "error_type": type(exc).__name__})
