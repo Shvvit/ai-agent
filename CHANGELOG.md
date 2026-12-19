@@ -1,3 +1,13 @@
+## 2026-12-19 — Render staging Blueprint and PostgreSQL TLS hardening
+
+- Prepared the existing `render.yaml` for a separate Frankfurt staging API and PostgreSQL database; the existing public static site is unchanged.
+- Configured the smallest free web plan and free 1 GB Postgres plan, disabled automatic deploys, kept public registration off, and forced Stripe Live mode off.
+- Bound allowed/public origin to Render's documented `RENDER_EXTERNAL_URL`; admin credentials remain private Dashboard prompts.
+- Hardened remote PostgreSQL connection handling: Render's private connection URL now gets `sslmode=require` automatically when omitted; explicitly weaker SSL modes are rejected. Local test DB URLs remain unchanged.
+- Added regression coverage for TLS defaulting and explicit insecure-mode rejection.
+- Documented free database expiry (30 days), 1 GB storage, lack of backups, free web sleep and the staging-only boundary.
+- No resources were provisioned or deployed by this commit; no secrets or Stripe credentials were added. `master` remains untouched.
+
 # Changelog
 
 ## 2026-12-18 — Stripe Sandbox onboarding and configuration readiness
