@@ -59,6 +59,7 @@ class StorefrontTests(unittest.TestCase):
         self.assertIn('"X-CSRF-Token"', self.js)
         self.assertIn("if (!sessionStorage.getItem(\"astra_csrf\"))", self.js)
         self.assertIn("email-draft-link", self.js)
+        self.assertIn('sessionStorage.setItem("astra_return_to", "/zamowienie/")', self.js)
         self.assertNotIn('headers: {"Content-Type": referenceFile.type}', self.js)
         self.assertNotIn("checkout", self.html.lower())
         self.assertIn("Płatności zostaną dodane dopiero", self.html)
