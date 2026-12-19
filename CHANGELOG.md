@@ -32,3 +32,9 @@
 - No model API, Stripe Live, payments, production deployment, paid service, customer outreach, BOS or master merge was activated.
 
 Earlier detailed history remains in Git commit history.
+
+
+## 2026-12-20 — Optional project-memory TTL
+- Added backwards-compatible `expires_at` migration for local SQLite project memory.
+- Added opt-in TTL (1 second–10 years), expiration-aware project search and explicit expired-record cleanup. Existing records remain non-expiring unless callers set a TTL.
+- Added migration, expiry, preservation and invalid-input tests. Updated memory, architecture, module catalog and project-state documentation.
