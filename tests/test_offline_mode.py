@@ -58,4 +58,4 @@ def test_engine_persists_failed_task_when_no_model_is_configured(tmp_path):
     tasks = store.list_tasks(limit=10)
     assert len(tasks) == 1
     assert tasks[0].status == "failed"
-    assert "ModelNotConfiguredError" in (tasks[0].error or "")
+    assert tasks[0].error == "model_not_configured"

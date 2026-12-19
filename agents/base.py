@@ -6,11 +6,16 @@ from dataclasses import dataclass, field
 from typing import Any, Protocol
 
 from config.model_config import ModelConfig
+from core.exceptions import DependencyUnavailableError
 from tools.tool_executor import ToolExecutor
 
 
-class ModelNotConfiguredError(RuntimeError):
+class ModelNotConfiguredError(DependencyUnavailableError):
     """Raised when no paid remote model has been configured."""
+
+    code = "model_not_configured"
+    public_message = "Model AI nie jest jeszcze skonfigurowany. Astra działa offline."
+    retryable = False
 
 
 class LanguageModel(Protocol):
