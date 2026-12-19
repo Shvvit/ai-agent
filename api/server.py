@@ -7,7 +7,8 @@ from wsgiref.simple_server import WSGIServer, make_server
 
 from api.order_intake import OrderIntakeApp, OrderStore
 from api.web_app import AstraWebApp
-from core.paths import get_order_db_path
+from api.app import wrap_local_app
+from core.paths import get_data_dir, get_order_db_path
 
 
 def validate_bind_host(host: str) -> str:
@@ -49,7 +50,7 @@ def main() -> None:
 
     db_path = get_order_db_path()
     api_app = OrderIntakeApp(OrderStore(db_path))
-    app = AstraWebApp(api_app)
+    app = wrap_local_app(AstraWebApp(api_app), get_data_dir())
     display_host = f"[{host}]" if ":" in host else host
     print(f"Astra Web + API nasłuchuje na http://{display_host}:{port} (Ctrl+C kończy pracę)")
     with create_server(host, port, app) as server:
