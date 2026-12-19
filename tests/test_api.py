@@ -137,3 +137,12 @@ def test_server_rejects_non_loopback_bind_addresses(host):
 @pytest.mark.parametrize("host", ["127.0.0.1", "::1", "localhost"])
 def test_server_accepts_loopback_bind_addresses(host):
     assert validate_bind_host(host) == host
+
+
+def test_control_plane_payload_limit_does_not_change_legacy_routes(tmp_path):
+    downstream = Downstream()
+    app = LocalControlPlaneApp(downstream, tmp_path)
+    state, body = request(app, "/existing-route", method="POST", length="20000")
+    assert state["status"] == "204 No Content"
+    assert body == b""
+    assert downstream.calls == 1
