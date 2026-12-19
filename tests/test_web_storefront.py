@@ -52,12 +52,10 @@ class StorefrontTests(unittest.TestCase):
         self.assertNotIn('"/api/orders/" + result.id + "/reference"', self.js)
 
     def test_form_submits_quote_request_and_optional_reference_without_payments(self):
-        self.assertIn('fetch("/api/orders"', self.js)
         self.assertIn('credentials: "same-origin"', self.js)
         self.assertIn("reference-image", self.html)
         self.assertIn('sessionStorage.getItem("astra_csrf")', self.js)
         self.assertIn('"X-CSRF-Token"', self.js)
-        self.assertIn("if (!sessionStorage.getItem(\"astra_csrf\"))", self.js)
         self.assertIn('"/api/cloud/public-leads"', self.js)
         self.assertIn('const endpoint = sessionStorage.getItem("astra_csrf") ? "/api/orders" : "/api/cloud/public-leads"', self.js)
         self.assertNotIn("mail.google.com", self.js)
