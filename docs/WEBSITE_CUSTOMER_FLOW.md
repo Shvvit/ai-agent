@@ -7,7 +7,7 @@
 - `/panel/`: sign-in and existing customer/admin order panel.
 
 ## Customer request flow
-- Visitors can use the configurator without an account. It prepares a reviewable `mailto:` draft containing the brief. The visitor must review and send it; Astra does not send automatically or upload the local reference image.
+- Visitors can use the configurator without an account. It opens a prefilled Gmail compose window addressed to `platonkindrat@gmail.com`, containing the brief. The visitor must review and send it; Astra does not send automatically or upload the local reference image. This intentionally uses the Gmail web compose URL instead of `mailto:`, which would launch the iPhone default mail app (for example Proton Mail). Gmail must be available in the browser or installed and signed in; the page cannot silently switch the iPhone default mail app.
 - Authenticated customers submit the request to the cloud API. The server validates and stores the order in PostgreSQL, estimates a range, and queues deterministic intake review.
 - Existing customers can sign in to view order status. Admins can review orders, update status, prepare proposals and create a Stripe Checkout link only when Stripe test configuration is separately completed and authorized.
 - Public account registration remains disabled. The portal no longer advertises a registration action that the API rejects. Do not enable signup until an adult responsible operator has approved and published privacy, retention and legal/business arrangements.
@@ -23,3 +23,8 @@
 - The Polish configurator includes a native HTML disclosure menu on small screens; it opens without depending on JavaScript.
 - The configurator provides a persistent return-to-home link and a return link after the inquiry has been prepared or submitted.
 - The browser's native back navigation and the existing step-level **Wstecz** button remain available.
+
+
+## Gmail-only inquiry handoff
+- Guest configurator opens Gmail web compose directly with the Astra inbox as recipient and the generated brief as the message body.
+- It does not use `mailto:` and therefore does not invoke the iPhone default mail application. Sending remains a deliberate action by the visitor after reviewing the draft.
