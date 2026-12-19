@@ -177,3 +177,22 @@ def test_postgres_payment_request_requires_admin_and_proposal_status(store):
         store.create_payment_request(admin, order_id, 12500)
     with pytest.raises(ValueError, match="invalid_payment_amount"):
         store.create_payment_request(admin, order_id, True)
+
+
+
+def test_postgres_public_lead_is_saved_and_visible_only_to_admin(store):
+    payload = {
+        "name":"Public Lead","email":f"lead-{uuid.uuid4().hex}@example.test",
+        "service":"website","detail":"landing","style":"modern","description":"Public inquiry",
+        "requirements":{"pages":"Start","features":"Contact"},"complexity":"simple",
+    }
+    estimate=(10000,20000)
+    lead_id=store.create_public_lead(payload,estimate)
+    admin_email=f"lead-admin-{uuid.uuid4().hex}@example.test"
+    store.bootstrap_admin(admin_email,"a-very-strong-admin-password")
+    row=store.find_user(admin_email)
+    admin={k:row[k] for k in ("id","tenant_id","email","role")}
+    leads=store.list_public_leads(admin)
+    assert any(str(lead["id"])==lead_id and lead["email"]==payload["email"] for lead in leads)
+    with pytest.raises(PermissionError):
+        store.list_public_leads(_customer(store))
