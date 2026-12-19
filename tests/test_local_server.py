@@ -67,3 +67,51 @@ def test_desktop_local_server_supports_ipv6_loopback_when_available(tmp_path):
             assert json.loads(response.read()) == {"status": "ok"}
     finally:
         server.stop()
+
+
+def test_desktop_local_server_exposes_read_only_control_plane(tmp_path, monkeypatch):
+    monkeypatch.delenv("AI_ENABLED", raising=False)
+    server = LocalStorefrontServer(port=0, database_path=tmp_path / "control-plane.db")
+    url = server.start()
+    try:
+        with urlopen(url + "api/v1/status", timeout=5) as response:
+            status = json.loads(response.read())
+            assert response.status == 200
+            assert status["ok"] is True
+            assert status["data"]["mode"] == "offline"
+            assert status["data"]["local_inference"] is False
+
+        with urlopen(url + "api/v1/modules", timeout=5) as response:
+            modules = json.loads(response.read())
+            assert response.status == 200
+            assert modules["ok"] is True
+            assert len(modules["data"]["modules"]) == 14
+
+        with urlopen(url + "api/v1/health", timeout=5) as response:
+            health = json.loads(response.read())
+            assert response.status == 200
+            assert health["ok"] is True
+            assert health["data"]["memory_total_bytes"] > 0
+    finally:
+        server.stop()
+
+
+def test_desktop_control_plane_rejects_mutation_and_preserves_storefront(tmp_path):
+    from urllib.error import HTTPError
+    from urllib.request import Request
+
+    server = LocalStorefrontServer(port=0, database_path=tmp_path / "control-plane-methods.db")
+    url = server.start()
+    try:
+        request = Request(url + "api/v1/status", data=b"{}", method="POST")
+        with pytest.raises(HTTPError) as error:
+            urlopen(request, timeout=5)
+        assert error.value.code == 405
+        payload = json.loads(error.value.read())
+        assert payload["error"]["code"] == "method_not_allowed"
+
+        with urlopen(url + "api/health", timeout=5) as response:
+            assert response.status == 200
+            assert json.loads(response.read()) == {"status": "ok"}
+    finally:
+        server.stop()
