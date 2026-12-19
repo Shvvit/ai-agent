@@ -123,6 +123,8 @@ class ModuleRuntime:
         state = self._states[key]
         if state is ModuleLifecycle.RUNNING:
             return
+        if state is ModuleLifecycle.FAILED:
+            raise ModuleRuntimeError("failed_module_requires_recovery", key)
         self._require_enabled(key)
         adapter = self._adapters.get(key)
         if adapter is None:
@@ -214,6 +216,20 @@ class ModuleRuntime:
             self._enabled.add(key)
             if self._states[key] is ModuleLifecycle.DISABLED:
                 self._states[key] = ModuleLifecycle.STOPPED
+            self._errors[key] = None
+
+    def reset_failed(self, key: str) -> None:
+        """Explicitly clear a failed state after an operator-reviewed recovery."""
+        with self._lock:
+            self._definition(key)
+            if self._states[key] is not ModuleLifecycle.FAILED:
+                raise ModuleRuntimeError("module_not_failed", key)
+            if self._running_dependents(key):
+                raise ModuleRuntimeError("running_dependents", key)
+            self._states[key] = (
+                ModuleLifecycle.STOPPED if key in self._enabled
+                else ModuleLifecycle.DISABLED
+            )
             self._errors[key] = None
 
     def disable(self, key: str) -> None:
