@@ -457,3 +457,9 @@
 - Added a native, keyboard-operable mobile menu to the Polish storefront, with no JavaScript dependency.
 - Added persistent and post-completion links back to the Astra home page from the project configurator.
 - Added regression checks for the menu and return links. CI and production deployment are pending.
+
+
+## 2026-12-19 — Gmail-only guest inquiry handoff
+- Replaced the guest configurator mailto link with a direct Gmail web compose URL, preventing iPhone from selecting its default mail client (such as Proton Mail).
+- Preserved the Astra recipient and customer reply contact in the draft; the visitor must still review and send manually.
+- Added regression checks for the Gmail target and absence of mailto. CI, iPhone acceptance and deployment pending.
