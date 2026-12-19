@@ -45,7 +45,9 @@ def test_runtime_blocks_disabled_or_unready_modules():
     with pytest.raises(ModuleRuntimeError) as disabled:
         runtime.start("future")
     assert disabled.value.code == "module_disabled"
-    runtime.enable("future") if False else None
+    with pytest.raises(ModuleRuntimeError) as not_ready:
+        runtime.enable("future")
+    assert not_ready.value.code == "module_not_ready"
     with pytest.raises(ModuleRuntimeError) as unknown:
         runtime.start("missing")
     assert unknown.value.code == "unknown_module"
@@ -125,3 +127,43 @@ def test_constructor_rejects_unknown_adapter_and_invalid_enabled_set():
         ModuleRuntime(catalog(), {"missing": ModuleAdapter(lambda: None, lambda: None)})
     with pytest.raises(ValueError):
         ModuleRuntime(catalog(), {}, enabled_modules={"future"})
+
+
+def test_missing_dependency_adapter_prevents_dependent_start():
+    events = []
+    runtime = ModuleRuntime(catalog(), {
+        "core": adapter(events, "core"),
+        "app": adapter(events, "app"),
+    })
+    with pytest.raises(ModuleRuntimeError) as error:
+        runtime.start("app")
+    assert error.value.code == "adapter_missing"
+    assert events == [("start", "core"), ("stop", "core")]
+    assert runtime.snapshot("app")[0].lifecycle is ModuleLifecycle.STOPPED
+
+
+def test_disable_active_module_with_dependent_does_not_change_enablement():
+    events = []
+    runtime = ModuleRuntime(catalog(), {
+        "core": adapter(events, "core"),
+        "security": adapter(events, "security"),
+        "app": adapter(events, "app"),
+    })
+    runtime.start("app")
+    with pytest.raises(ModuleRuntimeError) as error:
+        runtime.disable("security")
+    assert error.value.code == "running_dependents"
+    security = runtime.snapshot("security")[0]
+    assert security.lifecycle is ModuleLifecycle.RUNNING
+    assert security.enabled is True
+
+
+def test_health_reports_failed_module_without_exception_text():
+    events = []
+    runtime = ModuleRuntime(catalog(), {"core": adapter(events, "core", fail_start=True)})
+    with pytest.raises(ModuleRuntimeError):
+        runtime.start("core")
+    health = runtime.health()
+    assert health["healthy"] is False
+    assert health["modules"][0]["error_code"] == "start_failed"
+    assert "private path" not in repr(health)
