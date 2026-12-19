@@ -136,9 +136,18 @@ class ModuleRuntime:
         try:
             adapter.start()
         except Exception:
+            # start() may have partially acquired resources before failing.
+            # Attempt local cleanup, but keep the module FAILED until reviewed.
+            cleanup_failed = False
+            try:
+                adapter.stop()
+            except Exception:
+                cleanup_failed = True
             self._states[key] = ModuleLifecycle.FAILED
-            self._errors[key] = "start_failed"
-            raise ModuleRuntimeError("start_failed", key) from None
+            self._errors[key] = (
+                "start_cleanup_failed" if cleanup_failed else "start_failed"
+            )
+            raise ModuleRuntimeError(self._errors[key] or "start_failed", key) from None
         self._states[key] = ModuleLifecycle.RUNNING
 
     def _start_recursive(self, key: str, started: list[str]) -> None:
