@@ -1,3 +1,8 @@
+## 2026-12-20 — Event journal macOS CI follow-up
+- Corrected the bounded-history persistence test to inspect a retained event rather than one intentionally evicted by the configured limit.
+- Preserved the explicit closed-journal lifecycle error while retaining sanitized fail-closed handling for unexpected persistence failures.
+- CI rerun pending; no passing result claimed.
+
 ## 2026-12-20 — Event journal CI correction
 - Fixed recursive serialization of immutable nested event payloads for the SQLite journal.
 - Wrapped all journal persistence failures in a stable fail-closed error so raw storage exception messages are not surfaced to callers.
