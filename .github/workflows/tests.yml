@@ -110,3 +110,35 @@ jobs:
           python -m pip install -e ".[dev,cloud]"
       - name: Test PostgreSQL tenancy, sessions and admin controls
         run: python -m pytest -q tests/test_cloud_postgres.py
+
+  source-bundle:
+    name: Create temporary source bundle for full audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+      - name: Create sanitized source archive
+        shell: bash
+        run: |
+          tar -czf astra-source.tar.gz \
+            --exclude=.git \
+            --exclude=.env \
+            --exclude=.env.* \
+            --exclude=.venv \
+            --exclude=venv \
+            --exclude=data \
+            --exclude='*.db' \
+            --exclude='*.sqlite' \
+            --exclude='*.sqlite3' \
+            --exclude='*.pem' \
+            --exclude='*.key' \
+            --exclude='*.p12' \
+            --exclude='*.pfx' \
+            .
+      - name: Upload temporary source archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: astra-source-audit
+          path: astra-source.tar.gz
+          if-no-files-found: error
+          retention-days: 1
