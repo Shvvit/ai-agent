@@ -246,11 +246,11 @@ def test_sqlite_journal_survives_restart_and_keeps_bounded_history(tmp_path):
     bus = EventBus(history_limit=2, journal_path=path)
     bus.publish("task.started", {"n": 1, "meta": {"tags": ["first"]}}, correlation_id="c1")
     bus.publish("task.finished", {"n": 2}, correlation_id="c2")
-    bus.publish("task.started", {"n": 3}, correlation_id="c3")
+    bus.publish("task.started", {"n": 3, "meta": {"tags": ["retained"]}}, correlation_id="c3")
     bus.close()
     restored = EventBus(history_limit=2, journal_path=path)
     assert [event.payload["n"] for event in restored.history()] == [2, 3]
-    assert restored.history(event_name="task.started")[0].payload["meta"]["tags"] == ("first",)
+    assert restored.history(event_name="task.started")[0].payload["meta"]["tags"] == ("retained",)
     assert [event.name for event in restored.history(event_name="task.started")] == ["task.started"]
     assert restored.history()[-1].correlation_id == "c3"
     restored.close()
