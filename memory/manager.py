@@ -33,8 +33,9 @@ class MemoryManager:
         return self.workspace.create_project(name, root)
 
     def remember_project(self, project_id: str, content: str, *, kind: str = "note",
-                         metadata: dict[str, object] | None = None) -> MemoryItem:
-        return self.project.remember(project_id, content, kind=kind, metadata=metadata)
+                         metadata: dict[str, object] | None = None,
+                         ttl_seconds: int | None = None) -> MemoryItem:
+        return self.project.remember(project_id, content, kind=kind, metadata=metadata, ttl_seconds=ttl_seconds)
 
     def search_project(self, project_id: str, query: str, *, limit: int = 20) -> list[MemoryItem]:
         return self.project.search(project_id, query, limit=limit)

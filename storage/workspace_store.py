@@ -6,7 +6,7 @@ import threading
 import uuid
 from contextlib import contextmanager
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -32,6 +32,7 @@ class MemoryItem:
     content: str
     metadata: dict[str, Any]
     created_at: str
+    expires_at: str | None = None
 
 
 class WorkspaceStore:
@@ -59,6 +60,10 @@ class WorkspaceStore:
                 CREATE INDEX IF NOT EXISTS idx_memory_project_created
                     ON project_memory(project_id, created_at);
             """)
+            columns = {row[1] for row in db.execute("PRAGMA table_info(project_memory)")}
+            if "expires_at" not in columns:
+                db.execute("ALTER TABLE project_memory ADD COLUMN expires_at TEXT")
+            db.execute("CREATE INDEX IF NOT EXISTS idx_memory_expiry ON project_memory(expires_at)")
 
     @contextmanager
     def _connection(self):
@@ -106,22 +111,29 @@ class WorkspaceStore:
     def remember(
         self, project_id: str, content: str, *, kind: str = "note",
         metadata: dict[str, Any] | None = None,
+        ttl_seconds: int | None = None,
     ) -> MemoryItem:
         if not isinstance(content, str) or not content.strip():
             raise ValueError("Treść pamięci nie może być pusta.")
         if not isinstance(kind, str) or not kind.strip():
             raise ValueError("Rodzaj pamięci nie może być pusty.")
-        encoded = json.dumps(metadata or {}, ensure_ascii=False)
+        encoded = json.dumps(metadata or {}, ensure_ascii=False, allow_nan=False)
+        if ttl_seconds is not None and (
+            isinstance(ttl_seconds, bool) or not isinstance(ttl_seconds, int)
+            or not 1 <= ttl_seconds <= 315_360_000
+        ):
+            raise ValueError("ttl_seconds musi być liczbą całkowitą z zakresu 1–315360000 albo None.")
         identifier, now = str(uuid.uuid4()), _now()
+        expires_at = (datetime.fromisoformat(now) + timedelta(seconds=ttl_seconds)).isoformat() if ttl_seconds is not None else None
         with self._lock, self._connection() as db:
             exists = db.execute("SELECT 1 FROM projects WHERE id=?", (project_id,)).fetchone()
             if exists is None:
                 raise KeyError(f"Nie znaleziono projektu: {project_id}")
             db.execute(
-                "INSERT INTO project_memory VALUES (?, ?, ?, ?, ?, ?)",
-                (identifier, project_id, kind.strip(), content.strip(), encoded, now),
+                "INSERT INTO project_memory (id, project_id, kind, content, metadata_json, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (identifier, project_id, kind.strip(), content.strip(), encoded, now, expires_at),
             )
-        return MemoryItem(identifier, project_id, kind.strip(), content.strip(), metadata or {}, now)
+        return MemoryItem(identifier, project_id, kind.strip(), content.strip(), metadata or {}, now, expires_at)
 
     def search_memory(self, project_id: str, query: str, limit: int = 20) -> list[MemoryItem]:
         if not isinstance(query, str) or not query.strip():
@@ -129,18 +141,31 @@ class WorkspaceStore:
         if not 1 <= limit <= 200:
             raise ValueError("limit musi mieścić się w zakresie 1–200.")
         needle = f"%{query.strip()}%"
+        now = _now()
         with self._lock, self._connection() as db:
+            db.execute("DELETE FROM project_memory WHERE project_id=? AND expires_at IS NOT NULL AND expires_at<=?", (project_id, now))
             rows = db.execute(
                 """SELECT * FROM project_memory WHERE project_id=?
+                   AND (expires_at IS NULL OR expires_at>?)
                    AND (content LIKE ? OR kind LIKE ?)
                    ORDER BY created_at DESC LIMIT ?""",
-                (project_id, needle, needle, limit),
+                (project_id, now, needle, needle, limit),
             ).fetchall()
         return [
             MemoryItem(row["id"], row["project_id"], row["kind"], row["content"],
-                       json.loads(row["metadata_json"]), row["created_at"])
+                       json.loads(row["metadata_json"]), row["created_at"], row["expires_at"])
             for row in rows
         ]
+
+    def purge_expired_memory(self, *, project_id: str | None = None) -> int:
+        """Permanently delete expired project memories; safe to call repeatedly."""
+        now = _now()
+        with self._lock, self._connection() as db:
+            if project_id is None:
+                cursor = db.execute("DELETE FROM project_memory WHERE expires_at IS NOT NULL AND expires_at<=?", (now,))
+            else:
+                cursor = db.execute("DELETE FROM project_memory WHERE project_id=? AND expires_at IS NOT NULL AND expires_at<=?", (project_id, now))
+        return max(0, cursor.rowcount)
 
     def delete_memory(self, memory_id: str, *, project_id: str) -> bool:
         with self._lock, self._connection() as db:

@@ -119,3 +119,41 @@ def test_short_term_memory_lru_evicts_oldest_session():
     assert memory.get("a")
     assert memory.get("b") == []
     assert memory.get("c")
+
+
+def test_project_memory_ttl_expires_and_is_physically_purged(tmp_path):
+    import time
+
+    manager = MemoryManager(tmp_path / "ttl.db")
+    project = _project(manager, tmp_path)
+    expiring = manager.remember_project(project.id, "temporary client context", ttl_seconds=1)
+    permanent = manager.remember_project(project.id, "permanent project requirement")
+    assert expiring.expires_at is not None
+    assert permanent.expires_at is None
+    assert manager.search_project(project.id, "temporary")
+    time.sleep(1.05)
+    assert manager.search_project(project.id, "temporary") == []
+    assert manager.search_project(project.id, "permanent")[0].id == permanent.id
+    assert manager.workspace.purge_expired_memory(project_id=project.id) == 0
+
+
+def test_project_memory_ttl_validation_and_legacy_schema_migration(tmp_path):
+    import sqlite3
+
+    database = tmp_path / "legacy.db"
+    with sqlite3.connect(database) as db:
+        db.executescript("""
+            CREATE TABLE projects (id TEXT PRIMARY KEY, name TEXT NOT NULL, root TEXT NOT NULL,
+                created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
+            CREATE TABLE project_memory (id TEXT PRIMARY KEY,
+                project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+                kind TEXT NOT NULL, content TEXT NOT NULL, metadata_json TEXT NOT NULL,
+                created_at TEXT NOT NULL);
+        """)
+    store = WorkspaceStore(database)
+    assert "expires_at" in {row[1] for row in sqlite3.connect(database).execute("PRAGMA table_info(project_memory)")}
+    manager = MemoryManager(workspace_store=store)
+    project = _project(manager, tmp_path)
+    for invalid in (True, 0, -1, 315_360_001, 1.5, "60"):
+        with pytest.raises(MemoryValidationError):
+            manager.remember_project(project.id, "invalid ttl", ttl_seconds=invalid)

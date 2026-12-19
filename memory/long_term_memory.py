@@ -16,7 +16,8 @@ class LongTermMemory:
         self.max_content_bytes = max_content_bytes
 
     def remember(self, project_id: str, content: str, *, kind: str = "note",
-                 metadata: dict[str, object] | None = None) -> MemoryItem:
+                 metadata: dict[str, object] | None = None,
+                 ttl_seconds: int | None = None) -> MemoryItem:
         if not isinstance(project_id, str) or not project_id.strip() or len(project_id) > 64:
             raise MemoryValidationError("Nieprawidłowy identyfikator projektu.")
         if not isinstance(content, str) or not content.strip():
@@ -26,6 +27,11 @@ class LongTermMemory:
             raise MemoryValidationError("Treść pamięci przekracza skonfigurowany limit.")
         if not isinstance(kind, str) or not kind.strip() or len(kind) > 64:
             raise MemoryValidationError("Rodzaj pamięci jest pusty lub zbyt długi.")
+        if ttl_seconds is not None and (
+            isinstance(ttl_seconds, bool) or not isinstance(ttl_seconds, int)
+            or not 1 <= ttl_seconds <= 315_360_000
+        ):
+            raise MemoryValidationError("ttl_seconds musi należeć do zakresu 1–315360000 albo być None.")
         if metadata is not None and not isinstance(metadata, dict):
             raise MemoryValidationError("Metadane pamięci muszą być obiektem JSON.")
         try:
@@ -34,7 +40,7 @@ class LongTermMemory:
             raise MemoryValidationError("Metadane muszą być poprawnym JSON-em.") from exc
         if len(encoded.encode("utf-8")) > 8_192:
             raise MemoryValidationError("Metadane przekraczają limit 8 KiB.")
-        return self.store.remember(project_id, normalized, kind=kind.strip(), metadata=metadata or {})
+        return self.store.remember(project_id, normalized, kind=kind.strip(), metadata=metadata or {}, ttl_seconds=ttl_seconds)
 
     def search(self, project_id: str, query: str, *, limit: int = 20) -> list[MemoryItem]:
         if not isinstance(project_id, str) or not project_id.strip() or len(project_id) > 64:
