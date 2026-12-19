@@ -160,7 +160,7 @@ def test_agent_engine_persists_sanitized_errors(tmp_path):
     with pytest.raises(RuntimeError, match="secret token"):
         engine.run("Zrób test")
     failure = next(item for item in store.transitions if item[0] == "failed")
-    assert failure[1]["error"] == "RuntimeError"
+    assert failure[1]["error"] == "internal_error"
     assert "/private/user/path" not in failure[1]["error"]
 
 

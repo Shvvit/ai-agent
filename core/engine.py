@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from agents.base import BaseAgent
 from agents.planner import Planner
 from core.verifier import Verifier
+from core.error_handler import ErrorHandler
 from storage.task_store import TaskStore
 from security.audit import AuditLog
 
@@ -51,14 +52,15 @@ class AgentEngine:
         try:
             result = self._execute(task)
         except Exception as exc:
+            error_info = ErrorHandler.classify(exc)
             self.task_store.transition(
                 record.id,
                 "failed",
-                # Exception messages may contain absolute paths, tokens or user data.
-                error=type(exc).__name__,
+                # Store only a stable safe code, never exception details.
+                error=error_info.code,
             )
             try:
-                self.audit.append("task.failed", details={"task_id": record.id, "error_type": type(exc).__name__})
+                self.audit.append("task.failed", details={"task_id": record.id, "error_code": error_info.code})
             except Exception:
                 pass
             raise
