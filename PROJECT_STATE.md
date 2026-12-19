@@ -1,3 +1,8 @@
+## 2026-12-20 — Event journal CI correction
+- GitHub Actions exposed four failures in the optional SQLite event-journal tests on Python 3.12 and 3.13: missing immutable-payload thaw helper, an unwrapped persistence exception, and a mismatched Polish assertion phrase.
+- Added recursive thawing for mapping/tuple payloads before JSON persistence and made publication fail closed with a stable sanitized RuntimeError if any persistence implementation fails.
+- Corrected the assertion to match the constructor's existing message. Full CI rerun is required; this is not yet considered verified.
+
 # Astra AI — Project State
 
 ## 2026-12-20 — Optional SQLite event journal
