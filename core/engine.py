@@ -7,6 +7,7 @@ from agents.base import BaseAgent
 from agents.planner import Planner
 from core.verifier import Verifier
 from core.error_handler import ErrorHandler
+from core.context import ExecutionContext, bind_execution_context
 from storage.task_store import TaskStore
 from security.audit import AuditLog
 
@@ -50,7 +51,8 @@ class AgentEngine:
         self.audit.append("task.started", details={"task_id": record.id})
         self.task_store.transition(record.id, "running")
         try:
-            result = self._execute(task)
+            with bind_execution_context(ExecutionContext(task_id=record.id)):
+                result = self._execute(task)
         except Exception as exc:
             error_info = ErrorHandler.classify(exc)
             self.task_store.transition(

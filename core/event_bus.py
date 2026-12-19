@@ -10,6 +10,8 @@ from datetime import datetime, timezone
 from types import MappingProxyType
 from typing import Any, Callable, Mapping
 
+from core.context import get_execution_context
+
 
 EventHandler = Callable[["AstraEvent"], None]
 _EVENT_NAME = re.compile(r"[a-z][a-z0-9_.-]{1,95}\Z")
@@ -91,6 +93,10 @@ class EventBus:
     def publish(self, name: str, payload: Mapping[str, Any], *,
                 correlation_id: str | None = None) -> EventDispatchResult:
         self._validate_event_name(name)
+        if correlation_id is None:
+            context = get_execution_context()
+            if context is not None:
+                correlation_id = context.correlation_id
         if not isinstance(payload, Mapping) or any(not isinstance(key, str) for key in payload):
             raise ValueError("Payload zdarzenia musi być mapą z tekstowymi kluczami.")
         if correlation_id is not None and (

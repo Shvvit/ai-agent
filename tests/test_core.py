@@ -199,3 +199,42 @@ def test_error_handler_rejects_non_exception():
 
     with pytest.raises(TypeError):
         ErrorHandler.classify("not an exception")
+
+
+def test_execution_context_nests_and_restores_correlation_scope():
+    from core.context import ExecutionContext, bind_execution_context, get_execution_context
+
+    outer = ExecutionContext(task_id="task-outer", metadata={"source": "cli"})
+    inner = ExecutionContext(task_id="task-inner")
+    assert get_execution_context() is None
+    with bind_execution_context(outer):
+        assert get_execution_context() is outer
+        with bind_execution_context(inner):
+            assert get_execution_context() is inner
+        assert get_execution_context() is outer
+    assert get_execution_context() is None
+
+
+def test_execution_context_metadata_is_bounded_and_immutable():
+    from core.context import ExecutionContext
+
+    source = {"source": "cli"}
+    context = ExecutionContext(metadata=source)
+    source["source"] = "changed"
+    assert context.metadata["source"] == "cli"
+    with pytest.raises(TypeError):
+        context.metadata["source"] = "changed"
+    with pytest.raises(ValueError):
+        ExecutionContext(metadata={"api_key": "do-not-store"})
+    with pytest.raises(ValueError):
+        ExecutionContext(metadata={"source": "x" * 513})
+
+
+def test_event_bus_inherits_correlation_id_from_execution_context():
+    from core.context import ExecutionContext, bind_execution_context
+    from core.event_bus import EventBus
+
+    context = ExecutionContext(task_id="task-123")
+    with bind_execution_context(context):
+        result = EventBus().publish("task.started", {})
+    assert result.event.correlation_id == context.correlation_id
