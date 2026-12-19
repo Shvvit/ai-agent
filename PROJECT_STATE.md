@@ -1,10 +1,17 @@
 # Astra AI — Project State
 
+## 2026-12-19 — Local memory subsystem foundation
+- Implemented `ShortTermMemory` as bounded process-local RAM storage and `LongTermMemory` as explicit project-scoped persistence through the existing SQLite `WorkspaceStore`.
+- Added `MemoryManager`, deterministic `MemoryIndex`/ranking, project-scoped delete, strict byte/JSON bounds and fail-closed embeddings API. No automatic conversation persistence, model inference, network access or vector database was added.
+- Added `docs/MEMORY.md`; updated module catalog, architecture and README. Memory remains partial because persistent TTL/retention, consent workflows and automatic project-level access policy are not implemented.
+- Local Python 3.13 verification: 563 passed, 9 skipped, 0 failed; compileall passed. CI for the memory commit is pending.
+
+
 ## 2026-12-19 — Astra 14-area catalog and roadmap baseline (latest change)
 - Repository: `Shvvit/ai-agent`; shared branch: `work/pc-first-no-model`; `master` unchanged. Source snapshot used: `3004479b6c6b831a5343e2f263d5e4afa5fd1cde`.
 - Added `core/module_catalog.py`: immutable catalog of the 14 agreed areas with readiness states, current capabilities, known gaps and dependency/cycle validation. Added CLI `/modules`. The catalog is descriptive only and does not enable any service or feature.
 - Added `docs/MODULE_CATALOG.md` and replaced the previously empty `docs/ROADMAP.md` with the full „Miasto” scope, dependencies, quality gates and legal/operational boundaries. Updated architecture and changelog.
-- Local verification on Python 3.13: full suite 553 passed, 9 skipped, 0 failed; compileall passed. Focused catalog + CLI tests: 11 passed. Cross-platform CI for the new commit is pending.
+- Local verification on Python 3.13: full suite 553 passed, 9 skipped, 0 failed; compileall passed. Focused catalog + CLI tests: 11 passed. GitHub Actions dla commita c2e160d zakończyły się sukcesem: Ubuntu 3.12/3.13 (553 passed, 9 skipped), Windows 3.12/3.13 (549 passed, 13 skipped), macOS 3.12/3.13 (551 passed, 11 skipped), PostgreSQL integration (9 passed), package smoke, pip-audit bez znanych podatności oraz Windows installer build/install/uninstall smoke.
 - Audit found many zero-byte scaffold modules, notably most files under `memory/`, several specialist agent files and legacy `api/`, `config/`, `core/`, `models/`, `storage/` and `tools/` stubs. These are not treated as implemented functionality.
 - The 14-area product stage is NOT COMPLETE. This change establishes truthful readiness visibility and a roadmap; remaining implementations, integration, adversarial testing, PC acceptance and restore rehearsal remain outstanding.
 - `pip check` in the audit container reports an unrelated environment conflict: installed `moviepy 2.2.1` requires `pillow<12`, while the container has Pillow 12.3.0. The project's own declared runtime dependencies do not include either package. `pip-audit` is not installed in the audit container; CI dependency audit remains the authoritative dependency scan.

@@ -90,3 +90,8 @@ The cloud backend includes a test-mode-ready Stripe Checkout adapter, admin quot
 ## Astra „Miasto” — katalog modułów
 
 Aktualny, jawny stan 14 obszarów produktu i ich ograniczenia opisuje [`docs/MODULE_CATALOG.md`](docs/MODULE_CATALOG.md); roadmapa realizacji znajduje się w [`docs/ROADMAP.md`](docs/ROADMAP.md). W CLI użyj `/modules`. Statusy są informacyjne i nie aktywują usług, modeli ani płatności.
+
+
+## Pamięć lokalna
+
+Pamięć sesji w RAM i jawna pamięć projektowa SQLite są opisane w [`docs/MEMORY.md`](docs/MEMORY.md). Rozmowy nie są zapisywane automatycznie; wyszukiwanie jest deterministyczne, a embeddingi pozostają wyłączone.

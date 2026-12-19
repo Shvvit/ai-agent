@@ -47,9 +47,9 @@ _MODULES: tuple[ModuleDefinition, ...] = (
     ),
     ModuleDefinition(
         key="memory", name="Pamięć i wiedza", status="partial",
-        summary="Dane projektowe i kontekst są przechowywane lokalnie; dedykowany pakiet memory jest w dużej części pustym szkieletem.",
-        current_capabilities=("metadane projektów i tekstowa pamięć workspace", "lokalne przechowywanie kontekstu zadań"),
-        known_gaps=("puste moduły memory/* wymagają implementacji", "brak kompletnego wyszukiwania wiedzy i retencji pamięci długoterminowej"),
+        summary="Działa jawna pamięć sesji w RAM i pamięć projektowa w lokalnym SQLite z deterministycznym wyszukiwaniem.",
+        current_capabilities=("pamięć sesji ograniczona liczbą sesji i wiadomości", "pamięć projektowa w istniejącej bazie SQLite", "wyszukiwanie tekstowe z deterministycznym rankingiem", "jawne usuwanie wpisów i walidacja rozmiarów"),
+        known_gaps=("brak automatycznego zapisu rozmów — zapis jest wyłącznie jawny", "brak retencji/TTL dla trwałych wpisów", "embeddingi i inference pozostają wyłączone"),
         dependencies=("core",),
     ),
     ModuleDefinition(

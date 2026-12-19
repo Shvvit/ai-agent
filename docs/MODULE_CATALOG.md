@@ -17,7 +17,7 @@ Katalog jest rejestrem prawdziwego stanu implementacji, a nie obietnicą funkcji
 |---|---|---|---|
 | Astra Core | ready_local | silnik zadań, SQLite, diagnostyka, polityki | wspólny kontrakt i trwały rejestr modułów |
 | AI Gateway | disabled | klient API, konfiguracja modeli, kontrola budżetu | brak aktywnego dostawcy i testu E2E; brak gwarancji limitu faktury |
-| Pamięć i wiedza | partial | pamięć workspace i metadane projektów | większość `memory/*` to puste pliki; brak kompletnego retrieval i retencji |
+| Pamięć i wiedza | partial | pamięć sesji w RAM, pamięć projektowa SQLite i deterministyczny retrieval | brak automatycznego zapisu rozmów i TTL; embeddingi wyłączone |
 | Agenci i narzędzia | partial | BaseAgent, Planner, ograniczone narzędzia | role specjalistyczne i pełny rejestr uprawnień niekompletne |
 | Fabryka produktów | partial | pipeline, statyczny HTML, QA, ZIP handover | brak pełnej fabryki aplikacji/sklepów i pełnych testów E2E |
 | CRM | partial | leady, aktywności, zadania i szkice ofert | brak pełnego obiegu umów i synchronizacji zewnętrznej |
@@ -29,6 +29,10 @@ Katalog jest rejestrem prawdziwego stanu implementacji, a nie obietnicą funkcji
 | Astra Cloud i panel | partial | kod API, panelu i integracji PostgreSQL w testach | brak potwierdzonego live backendu, browser E2E i gotowości prawnej |
 | Instalacja PC-first | partial | CLI, desktop, instalatory i CI | brak odbioru na komputerze użytkownika i pełnego kanału aktualizacji |
 | Knowledge & Developer Experience | partial | CI, dokumentacja, stan projektu i changelog | pusta roadmapa, brak automatycznego raportu pokrycia i macierzy gotowości |
+
+## Pamięć lokalna
+
+`MemoryManager` łączy ograniczoną pamięć sesji w RAM z jawną pamięcią projektową w lokalnym SQLite. Wyszukiwanie jest deterministyczne i tekstowe. Rozmowy nie są zapisywane automatycznie, embeddingi są wyłączone, a trwała retencja/TTL pozostaje do wdrożenia.
 
 ## Zależności architektoniczne
 

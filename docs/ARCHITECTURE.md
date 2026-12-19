@@ -57,3 +57,8 @@
 - `core.module_catalog` is the canonical, immutable inventory of the 14 Astra product areas. It records readiness, capabilities, gaps and dependencies without activating modules or changing runtime configuration.
 - The CLI `/modules` command renders this inventory. `ready_local` means a tested local foundation, not production readiness; `partial`, `disabled` and `planned` remain explicit.
 - The catalog is descriptive rather than an authorization system. Runtime permissions continue to be enforced by the existing security and execution components.
+
+## Local memory
+- `MemoryManager` exposes explicit session memory (bounded process-local RAM) and project memory (existing local SQLite `WorkspaceStore`). No conversation is persisted automatically.
+- Project-memory search is deterministic text matching/ranking; there is no vector database, embedding provider, network call or local inference. Embedding requests fail closed.
+- Input sizes, metadata JSON, session count and message count are bounded. Project records can be explicitly deleted; persistent-memory TTL/retention policy remains a documented gap.

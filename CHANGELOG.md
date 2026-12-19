@@ -1,3 +1,11 @@
+## 2026-12-19 — Local memory foundation (explicit and offline)
+
+- Implemented bounded process-local session memory and explicit project-scoped SQLite memory using the existing `WorkspaceStore`.
+- Added deterministic text retrieval/ranking, project-scoped deletion, JSON metadata validation and strict input-size limits.
+- Added `MemoryManager`, `MemoryIndex`, compatibility exports and explicit fail-closed embeddings API; no automatic conversation persistence, network calls or inference.
+- Added focused tests for project isolation, ranking, deletion, session bounds/LRU, invalid roles, malformed/oversized metadata and disabled embeddings.
+- Full local suite: 563 passed, 9 skipped, 0 failed; compileall passed. Cross-platform CI for this change is pending.
+
 ## 2026-12-19 — Astra 14-area module catalog and readiness visibility
 
 - Added an immutable, validated catalog for the 14 agreed Astra product areas, including truthful readiness states, current capabilities, known gaps and dependency validation.
