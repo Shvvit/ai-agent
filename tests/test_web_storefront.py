@@ -63,6 +63,9 @@ class StorefrontTests(unittest.TestCase):
         self.assertIn("Płatności zostaną dodane dopiero", self.html)
         self.assertNotIn("fonts.googleapis.com", self.css)
         self.assertIn("Wyślij zapytanie", self.js)
+        self.assertIn("mailto:platonkindrat@gmail.com", self.js)
+        self.assertIn('id="email-draft-link"', self.html)
+        self.assertIn("Nie została wysłana automatycznie", self.js)
 
     def test_form_has_basic_client_validation(self):
         self.assertIn('type="email"', self.html)

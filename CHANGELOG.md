@@ -1,3 +1,12 @@
+## 2026-12-19 — Public website customer journey
+
+- Fixed the cloud homepage's canonical `/cloud-index.html` route so Home links on standalone pages resolve instead of returning 404.
+- Completed the unauthenticated configurator path: visitors can build a website/app/automation brief and prepare a reviewable email draft without creating an account.
+- Clarified that email drafts are not sent automatically; authenticated customers still submit orders to the cloud API and can track them in the portal.
+- Removed the nonfunctional public registration form while server-side registration remains deliberately disabled; added a clear path to the no-account configurator.
+- Added route, configurator and panel regression coverage plus customer-flow documentation.
+- No registration was enabled, no live payments or outbound messages were activated, no paid resources were used, and `master` remains untouched.
+
 ## 2026-12-19 — Render staging Blueprint and PostgreSQL TLS hardening
 
 - Prepared the existing `render.yaml` for a separate Frankfurt staging API and PostgreSQL database; the existing public static site is unchanged.

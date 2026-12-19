@@ -65,7 +65,7 @@
     document.getElementById("step-percent").textContent = ((step + 1) * 25) + "%";
     document.getElementById("progress-fill").style.width = ((step + 1) * 25) + "%";
     back.disabled = step === 0;
-    next.textContent = step === 3 ? "Wyślij zapytanie" : "Dalej →";
+    next.textContent = step === 3 ? (sessionStorage.getItem("astra_csrf") ? "Wyślij zapytanie" : "Przygotuj e-mail") : "Dalej →";
     error.textContent = "";
   }
   function validStep() {
@@ -125,15 +125,6 @@
     target.hidden = false;
   });
   async function submitOrder() {
-    if (!sessionStorage.getItem("astra_csrf")) {
-      sessionStorage.setItem("astra_return_to", "/zamowienie/");
-      window.location.href = "/panel/";
-      return;
-    }
-    const button = next;
-    button.disabled = true;
-    button.textContent = "Wysyłanie…";
-    error.textContent = "";
     const payload = {
       name: document.getElementById("customer-name").value.trim(),
       email: document.getElementById("customer-email").value.trim(),
@@ -145,6 +136,34 @@
       requirements: Object.fromEntries([...document.querySelectorAll("#service-extra-fields textarea")].map(field => [field.name, field.value.trim()])),
       consent: document.getElementById("privacy-consent").checked
     };
+    if (!sessionStorage.getItem("astra_csrf")) {
+      const serviceLabels = {website:"Strona internetowa",app:"Aplikacja webowa",automation:"Automatyzacja"};
+      const lines = [
+        "Dzień dobry,", "",
+        "proszę o kontakt w sprawie wyceny projektu.", "",
+        "Imię / firma: " + payload.name,
+        "E-mail: " + payload.email,
+        "Usługa: " + (serviceLabels[payload.service] || payload.service),
+        "Rodzaj: " + payload.detail,
+        "Styl: " + payload.style,
+        "Złożoność: " + payload.complexity,
+        "Opis: " + (payload.description || "Nie podano"),
+        ...Object.entries(payload.requirements).map(([key,value]) => key + ": " + (value || "Nie podano")),
+        "", "Wstępny przedział cenowy ma charakter orientacyjny.", "", "Pozdrawiam"
+      ];
+      const draft = document.getElementById("email-draft-link");
+      draft.href = "mailto:platonkindrat@gmail.com?subject=" + encodeURIComponent("Zapytanie o projekt Astra") + "&body=" + encodeURIComponent(lines.join("\n"));
+      draft.hidden = false;
+      form.hidden = true;
+      document.getElementById("success-panel").hidden = false;
+      document.querySelector("#success-panel h3").textContent = "Szkic zapytania przygotowany";
+      document.getElementById("success-message").textContent = "Przygotowaliśmy wiadomość e-mail. Nie została wysłana automatycznie — sprawdź jej treść i kliknij Wyślij. Jeśli aplikacja pocztowa się nie otworzy, użyj przycisku poniżej.";
+      return;
+    }
+    const button = next;
+    button.disabled = true;
+    button.textContent = "Wysyłanie…";
+    error.textContent = "";
     try {
       const response = await fetch("/api/orders", {
         method: "POST",
@@ -192,6 +211,8 @@
   document.getElementById("restart-button").addEventListener("click", () => {
     form.reset(); form.hidden = false;
     document.getElementById("success-panel").hidden = true;
+    document.getElementById("email-draft-link").hidden = true;
+    document.getElementById("email-draft-link").removeAttribute("href");
     step = 0; service = "website"; detail = "landing"; style = "modern";
     document.querySelector('input[name="service"][value="website"]').checked = true;
     document.querySelectorAll(".service-card").forEach((item,index) => item.classList.toggle("selected", index === 0));

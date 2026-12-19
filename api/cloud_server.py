@@ -22,7 +22,7 @@ class CloudSite:
         if path in {"/zamowienie","/zamowienie/"}: root=self.order; name="index.html"
         elif path.startswith("/zamowienie/"): root=self.order; name=path.removeprefix("/zamowienie/")
         elif path in {"/","/panel","/panel/"}: root=self.public; name="cloud-index.html" if path=="/" else "panel.html"
-        elif path in {"/cloud-oferta.html","/cloud-realizacje.html","/cloud-proces.html","/cloud-wycena.html","/cloud-faq.html"}: root=self.public; name=path.lstrip("/")
+        elif path in {"/cloud-index.html","/cloud-oferta.html","/cloud-realizacje.html","/cloud-proces.html","/cloud-wycena.html","/cloud-faq.html"}: root=self.public; name=path.lstrip("/")
         elif path.startswith("/panel/"): root=self.public; name=path.removeprefix("/panel/")
         elif path in {"/app.js","/styles.css"}: root=self.order; name=path.lstrip("/")
         else: return self.reply(start,"404 Not Found",b"Not found","text/plain")

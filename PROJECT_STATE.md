@@ -625,3 +625,14 @@ This section supersedes earlier Stage 4 snapshots above where they conflict.
 - Remote Postgres now defaults to enforced TLS (`sslmode=require`) when the provider's private connection string omits the option; explicit `disable`/weaker SSL modes fail closed. Regression test added.
 - Free Render Postgres expires 30 days after creation, has 1 GB capacity and no backups; this is only for short-lived integration tests, not customer data or production.
 - No Render resources have yet been created, no deployment has been triggered, and no Stripe secrets have been configured. The next action is Blueprint planning/review, followed by applying only the free staging resources and entering admin credentials privately in Render.
+
+
+## 2026-12-19 — Public website customer journey (implementation pending CI/deploy verification)
+- Branch remains `work/pc-first-no-model`; `master` is unchanged.
+- Fixed CloudSite routing for the canonical `/cloud-index.html` homepage.
+- The public Polish configurator supports visitors without accounts by preparing a reviewable mailto draft; it does not auto-send or upload reference images.
+- Authenticated customers retain server-side order creation, deterministic intake review and panel status tracking.
+- Removed misleading public signup UI while registration remains disabled. Signup is gated pending adult approval and publication of privacy/retention/legal materials.
+- Added route, guest inquiry and panel regression tests. Results are pending CI.
+- Public deployment was authorized by the user; Render manual deployment will occur only after CI passes. Stripe Live remains disabled; no payments or outbound messages are enabled.
+- See `docs/WEBSITE_CUSTOMER_FLOW.md` for routes, request flow and operating boundaries.

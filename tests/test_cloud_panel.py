@@ -32,3 +32,12 @@ def test_admin_panel_can_create_a_server_side_checkout_link_safely():
     assert 'paymentButton.disabled = true' in source
     assert 'link.rel = "noopener noreferrer"' in source
     assert "innerHTML" not in source
+
+
+def test_registration_is_not_advertised_while_public_signup_is_disabled():
+    panel = (Path(__file__).resolve().parents[1] / "web" / "panel.html").read_text(encoding="utf-8")
+    source = PANEL.read_text(encoding="utf-8")
+    assert 'id="register"' not in panel
+    assert "Publiczne zakładanie kont jest obecnie wyłączone" in panel
+    assert 'href="/zamowienie/"' in panel
+    assert '$("register").addEventListener' not in source

@@ -261,28 +261,6 @@
     }
   });
 
-  $("register").addEventListener("submit", async event => {
-    event.preventDefault();
-    $("auth-error").textContent = "";
-    try {
-      await api("/api/cloud/register", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: $("register-name").value,
-          email: $("register-email").value,
-          password: $("register-password").value,
-          consent: $("register-consent").checked
-        })
-      });
-      $("login-email").value = $("register-email").value;
-      $("login-password").value = $("register-password").value;
-      $("login").requestSubmit();
-    } catch (failure) {
-      $("auth-error").textContent = failure instanceof Error ? failure.message : "Nie udało się utworzyć konta.";
-    }
-  });
-
   $("logout").addEventListener("click", async () => {
     try {
       await api("/api/cloud/logout", {
