@@ -1,48 +1,30 @@
 # Astra AI — roadmapa „Miasto”
 
-Status: plan realizacji jednego dużego etapu; nie oznacza ukończenia żadnego z poniższych obszarów.
+Roadmapa uzupełnia katalog źródłowy z `docs/MODULE_CATALOG.md`. Status katalogu jest nadrzędny; plan nie podnosi statusu modułu.
 
-Punkt odniesienia i aktualne statusy: [`MODULE_CATALOG.md`](MODULE_CATALOG.md). Zasady: jedna gałąź `work/pc-first-no-model`, `master` nietknięty, PC-first/local-first, zero lokalnego inference, brak płatnych usług i brak produkcyjnego wdrożenia bez osobnej zgody.
+## Kolejność rozwoju
+1. Wspólne kontrakty, uprawnienia, zdarzenia, diagnostyka i obsługa błędów.
+2. Pamięć, agenci/narzędzia i fabryka produktów w trybie local-first.
+3. CRM, finanse i automatyzacja z idempotencją oraz ręcznym zatwierdzaniem skutków zewnętrznych.
+4. Analityka i infrastruktura: metryki, kopie zapasowe, odtwarzanie i kontrolowane aktualizacje.
+5. Cloud/panel i integracje po weryfikacji prawnej, bezpieczeństwa i procesu danych.
+6. BOS jako osobny, późniejszy etap na autoryzowanym, izolowanym stagingu.
 
-## Zakres docelowy
+## Kryteria ukończenia modułu
+- Działający kod i jawny kontrakt; brak atrap i pustych przycisków.
+- Uprawnienia, walidacja wejścia, limity zasobów, bezpieczne błędy i audyt.
+- Testy jednostkowe, integracyjne, bezpieczeństwa, awarii, regresji i wydajności odpowiednie do ryzyka.
+- Dokumentacja konfiguracji, ograniczeń, backup/restore i wyłączenia.
+- Potwierdzony CI dla aktualnego commita oraz test PC, jeśli wymagany.
 
-1. **Astra Core** — wspólne kontrakty modułów, rejestr cyklu życia, wersjonowane API, zdarzenia, logi, konfiguracja i kontrola uprawnień.
-2. **AI Gateway** — adaptery providerów, limity kosztów i tokenów, pomiar użycia, wyłącznik awaryjny; do aktywacji pozostaje wyłączony.
-3. **Pamięć i wiedza** — pamięć sesji/projektu/długoterminowa, indeksowanie i wyszukiwanie, retencja, eksport i usuwanie.
-4. **Agenci i narzędzia** — rejestr agentów, jawne uprawnienia, ograniczone narzędzia, limity wywołań i pełny ślad audytowy.
-5. **Fabryka produktów** — strony, aplikacje i automatyzacje, projekty, pliki, wersje, testy, QA, paczki dostawcze; publikacja tylko po ręcznej zgodzie.
-6. **CRM** — klienci, zgłoszenia, wyceny, oferty, umowy, zadania i historia kontaktów; bez automatycznego outreach.
-7. **Centrum finansowe** — księga, koszty, fees, refunds, payouts, budżety i raporty; żadnych automatycznych płatności ani transferów.
-8. **Infrastruktura** — hosting, API, bazy, pliki, domeny, monitoring, backup i odtwarzanie; wdrożenia produkcyjne wymagają zgody.
-9. **Security Center** — izolacja, konta, audyt, wykrywanie nadużyć, rate limits, uprawnienia i testy awaryjne.
-10. **Automation Center** — harmonogramy, kolejki, procesy, powiadomienia i zadania cykliczne z idempotencją.
-11. **Analytics** — KPI, koszty, rentowność, wykorzystanie zasobów i raporty z rozróżnieniem prognoz od rzeczywistej gotówki.
-12. **Astra Cloud / panel** — spójny panel dla wszystkich modułów, osobne ustawienia i czytelne stany niedostępności.
-13. **Instalacja PC-first / aktualizacje** — Windows/Linux/macOS, diagnostyka, migracje, backup i restore.
-14. **Knowledge & Development Experience** — dokumentacja, historia, testy, diagnostyka, roadmapa i rejestr problemów.
+## Globalne bramki
+- AI zdalne i wyłączone domyślnie; bez Ollama i lokalnego inference.
+- Budżet aplikacyjny API maks. 30 PLN/miesiąc plus niezależny limit u providera.
+- Stripe Live, transfery, płatności, zakupy, wdrożenia produkcyjne i wysyłka ofert wymagają osobnej zgody.
+- Dane klientów dopiero po weryfikacji wymogów prawnych, prywatności, retencji i udziału rodzica/opiekuna.
+- Jedna gałąź robocza `work/pc-first-no-model`; `master` pozostaje nietknięty.
 
-## Kolejność integracji
-
-- Najpierw wspólne kontrakty i rejestr modułów, aby żaden moduł nie był atrapą ani luźnym zestawem przycisków.
-- Następnie zabezpieczenia i pamięć jako zależności wspólne.
-- Potem agent/tools i fabryka produktów, CRM i finanse.
-- Następnie automatyzacja, analityka, infrastruktura i Cloud.
-- Na końcu instalacja/aktualizacje, pełna dokumentacja, regresja i odbiór na PC.
-- BOS pozostaje odrębnym etapem po zakończeniu „Miasta”. Wyłącznie lokalny/izolowany staging, bez rzeczywistych ataków na produkcję lub cudze systemy.
-
-## Bramy jakości
-
-Każdy obszar musi przejść odpowiednie testy jednostkowe, integracyjne, bezpieczeństwa, błędów/awarii, kompatybilności, wydajności/zasobów i regresji. Testy CI nie zastępują odbioru na komputerze użytkownika, testów przeglądarkowych ani prób backup/restore. Błędy naprawiamy i powtarzamy pełny zestaw.
-
-## Bramy operacyjne i prawne
-
-- Brak kluczy API, modeli i wydatków do czasu osobnej decyzji; docelowy limit API 30 PLN/miesiąc musi być egzekwowany bez auto-doładowania.
-- Brak Stripe Live, przelewów, transakcji, subskrypcji i zakupów.
-- Brak publikacji, wysyłania ofert i kontaktowania klientów bez osobnej zgody.
-- Użytkownik jest niepełnoletni; umowy, konto dostawcy płatności, dane firmowe i formalności muszą być obsłużone przez rodzica/opiekuna.
-- Nie zbierać prawdziwych danych klientów, dopóki nie ma zweryfikowanej podstawy prawnej, polityki prywatności, retencji i procedur obsługi żądań.
-- `master` pozostaje nietknięty; nie tworzyć dodatkowych gałęzi etapowych.
-
-## Kryterium ukończenia całego etapu
-
-Wszystkie 14 obszarów mają udokumentowany stan, działające funkcje w zadeklarowanym zakresie, jawne zależności i uprawnienia, brak pustych atrap, pełny zestaw testów i zaktualizowaną dokumentację. Dopiero wtedy raportujemy etap jako ukończony i czekamy na osobną komendę do BOS.
+## Znane luki globalne
+- Katalog modułów jest opisowy, nie jest jeszcze globalnym wyłącznikiem wszystkich legacy entrypointów.
+- Brakuje pełnego versioned API, wspólnego lifecycle modułów, pełnego browser E2E i automatycznego updatera/rollbacku.
+- Cloud production E2E, pełny restore rehearsal i testy na fizycznym PC pozostają do wykonania.
