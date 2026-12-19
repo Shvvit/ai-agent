@@ -470,3 +470,10 @@
 - Deployed commit `01925d05e22f374e57c3f11417fa6f0206f56be6` to Render; deployment `dep-dcjfdk59el5s739et0rg` reached `live`.
 - Render build succeeded and post-deploy HTTP checks returned 200 for the home route and `/healthz`.
 - Manual iPhone acceptance remains pending. Render auto-deploy remains disabled and `master` was not changed.
+
+
+## 2026-12-19 — Anonymous server-side lead intake
+- Replaced guest Gmail compose handoff with direct same-origin submission to the cloud API; the customer's device no longer opens Gmail or Proton Mail.
+- Added PostgreSQL lead inbox and admin-only API/panel view, schema validation, explicit consent requirement, strict Origin check and rate limiting.
+- No automatic email/push notification is configured. New requests are available in the administrator panel.
+- CI, database integration, security/failure tests and production deployment pending; deployment requires adult privacy/retention review.
