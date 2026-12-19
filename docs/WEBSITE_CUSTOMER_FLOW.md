@@ -17,3 +17,9 @@
 - Cloud backend remains on Render Free in Frankfurt, with manual deploys and a temporary free PostgreSQL database. Do not store sensitive or production customer data until durable backups, retention and restore procedures are in place.
 - CloudSite serves only allowlisted static assets via GET/HEAD; API routes are delegated to CloudApp.
 - No customer messages are sent automatically. Email drafts require the visitor to review and send them.
+
+
+## Mobile navigation and return path
+- The Polish configurator includes a native HTML disclosure menu on small screens; it opens without depending on JavaScript.
+- The configurator provides a persistent return-to-home link and a return link after the inquiry has been prepared or submitted.
+- The browser's native back navigation and the existing step-level **Wstecz** button remain available.
