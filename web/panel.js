@@ -129,6 +129,42 @@
       ? "Widok administratora — możesz przeglądać zgłoszenia i aktualizować ich status."
       : "Tutaj zobaczysz swoje zapytania i status realizacji.";
     loadOrders(user.role);
+    if (user.role === "admin") { $("leads-card").classList.remove("hidden"); loadLeads(); }
+  }
+
+  async function loadLeads() {
+    const host = $("leads");
+    const error = $("leads-error");
+    error.textContent = "";
+    host.replaceChildren();
+    try {
+      const data = await api("/api/cloud/leads");
+      if (!Array.isArray(data.leads) || data.leads.length === 0) {
+        host.textContent = "Nie ma jeszcze nowych zapytań ze strony.";
+        return;
+      }
+      for (const lead of data.leads) {
+        const item = document.createElement("article");
+        item.className = "order";
+        const heading = document.createElement("h3");
+        heading.textContent = String(lead.name || "Nowe zapytanie") + " · " + String(lead.service || "");
+        const meta = document.createElement("p");
+        meta.className = "muted";
+        meta.textContent = "Nr " + String(lead.id) + " · " + new Date(lead.created_at).toLocaleString("pl-PL");
+        const contact = document.createElement("p");
+        contact.textContent = "Kontakt: " + String(lead.email || "");
+        const details = document.createElement("details");
+        const summary = document.createElement("summary");
+        const list = document.createElement("dl");
+        summary.textContent = "Szczegóły zapytania";
+        for (const [label,value] of [["Rodzaj",lead.detail],["Styl",lead.style],["Złożoność",lead.complexity],["Opis",lead.description],["Wymagania",JSON.stringify(lead.requirements || {})],["Szacunkowy zakres",formatMoney(lead.estimate_min_minor)+" – "+formatMoney(lead.estimate_max_minor)]]) addDetail(list,label,value);
+        details.append(summary,list);
+        item.append(heading,meta,contact,details);
+        host.append(item);
+      }
+    } catch (failure) {
+      error.textContent = failure instanceof Error ? failure.message : "Nie udało się pobrać zapytań.";
+    }
   }
 
   async function loadOrders(role) {
