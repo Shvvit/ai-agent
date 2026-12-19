@@ -614,3 +614,14 @@ This section supersedes earlier Stage 4 snapshots above where they conflict.
 - Stripe's agreement requires a parent/legal guardian to act as representative when an account holder is under the age of majority (and does not permit users under 13). Adult representative and legal/tax arrangement remain external prerequisites.
 - Payouts are not automated by Astra. A verified Stripe merchant can request a payout from Stripe to the appropriate project bank account. Automatic hosting billing must then charge a payment method attached to that same project account; Stripe funds are not sent directly to Render by this implementation.
 - Current stage status: code and CI complete; real-money activation, account verification, test/live credentials, backend deployment, payout setup and automatic supplier billing remain blocked pending guardian/account-holder arrangements and separate authorization.
+
+
+## 2026-12-19 — Astra Cloud staging preparation
+
+- Scope: prepare a test-only Render Blueprint for a separate `astra-cloud` backend and PostgreSQL database, preserving the existing static website.
+- Target branch: `work/pc-first-no-model`; `master` unchanged.
+- Blueprint: Frankfurt region, free web plan, free 1 GB Postgres, manual deploys only, public registration disabled, Stripe Live mode explicitly disabled.
+- `ASTRA_ALLOWED_ORIGIN` and `ASTRA_PUBLIC_BASE_URL` use Render's documented `RENDER_EXTERNAL_URL` self-reference. Admin email/password remain manual private environment values; never enter them in chat or source.
+- Remote Postgres now defaults to enforced TLS (`sslmode=require`) when the provider's private connection string omits the option; explicit `disable`/weaker SSL modes fail closed. Regression test added.
+- Free Render Postgres expires 30 days after creation, has 1 GB capacity and no backups; this is only for short-lived integration tests, not customer data or production.
+- No Render resources have yet been created, no deployment has been triggered, and no Stripe secrets have been configured. The next action is Blueprint planning/review, followed by applying only the free staging resources and entering admin credentials privately in Render.
