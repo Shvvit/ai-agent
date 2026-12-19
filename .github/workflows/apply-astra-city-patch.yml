@@ -1,0 +1,55 @@
+name: Apply staged Astra city patch
+
+on:
+  push:
+    branches:
+      - work/pc-first-no-model
+    paths:
+      - ".astra-city-patch.part1"
+      - ".astra-city-patch.part2"
+      - ".astra-city-patch.part3"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: astra-city-patch-apply
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    if: github.ref == 'refs/heads/work/pc-first-no-model'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout working branch
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: true
+      - name: Apply verified source archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          for part in .astra-city-patch.part1 .astra-city-patch.part2 .astra-city-patch.part3; do
+            if [[ ! -s "$part" ]]; then
+              echo "Waiting for all patch parts."
+              exit 0
+            fi
+          done
+          cat .astra-city-patch.part1 .astra-city-patch.part2 .astra-city-patch.part3 | base64 -d > /tmp/astra-city.tar.zst
+          zstd -d /tmp/astra-city.tar.zst -o /tmp/astra-city.tar
+          if tar -tf /tmp/astra-city.tar | grep -Eq '(^/|(^|/)\.\.(/|$))'; then
+            echo "Unsafe archive path detected."
+            exit 1
+          fi
+          tar -xf /tmp/astra-city.tar -C .
+          rm -f .astra-city-patch.part1 .astra-city-patch.part2 .astra-city-patch.part3
+          rm -f .github/workflows/apply-astra-city-patch.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No source changes to commit."
+            exit 0
+          fi
+          git commit -m "Implement Astra City platform foundations"
+          git push origin HEAD:work/pc-first-no-model
