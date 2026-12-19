@@ -235,6 +235,8 @@ class EventBus:
                 if item.event_name is None or item.event_name == name
             )
             if self._history_enabled:
+                if self._journal_path is not None and self._journal is None:
+                    raise RuntimeError("Dziennik zdarzeń został zamknięty.")
                 try:
                     self._persist_event(event)
                 except Exception as exc:
