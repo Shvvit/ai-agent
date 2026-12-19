@@ -8,8 +8,9 @@ from wsgiref.simple_server import WSGIServer, make_server
 
 from api.order_intake import OrderIntakeApp, OrderStore
 from api.server import validate_bind_host
+from api.app import wrap_local_app
 from api.web_app import AstraWebApp
-from core.paths import get_order_db_path
+from core.paths import get_data_dir, get_order_db_path
 
 
 class _ExclusiveLoopbackWSGIServer(WSGIServer):
@@ -71,7 +72,9 @@ class LocalStorefrontServer:
 
             api = OrderIntakeApp(OrderStore(self.database_path))
             server_class = _IPv6ExclusiveLoopbackWSGIServer if ":" in self.host else _ExclusiveLoopbackWSGIServer
-            server = make_server(self.host, self.port, AstraWebApp(api), server_class=server_class)
+            web_app = AstraWebApp(api)
+            control_plane_app = wrap_local_app(web_app, get_data_dir())
+            server = make_server(self.host, self.port, control_plane_app, server_class=server_class)
             thread = threading.Thread(
                 target=server.serve_forever,
                 name="astra-local-storefront",
