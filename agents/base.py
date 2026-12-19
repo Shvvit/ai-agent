@@ -7,7 +7,6 @@ from typing import Any, Protocol
 
 from config.model_config import ModelConfig
 from tools.tool_executor import ToolExecutor
-from tools.registry import DEFAULT_TOOL_REGISTRY
 
 
 class ModelNotConfiguredError(RuntimeError):
@@ -56,6 +55,8 @@ class BaseAgent:
             raise ValueError("max_history_messages musi mieścić się w zakresie 2–100.")
         if not isinstance(self.history, list):
             raise ValueError("Historia agenta musi być listą wiadomości.")
+        if not isinstance(self.tools, ToolExecutor):
+            raise TypeError("tools musi być instancją ToolExecutor.")
         self._trim_history()
 
     def _trim_history(self) -> None:
@@ -66,9 +67,9 @@ class BaseAgent:
         if len(self.history) > self.max_history_messages:
             self.history[:] = self.history[-self.max_history_messages:]
 
-    @staticmethod
-    def _tool_definitions() -> list[dict[str, Any]]:
-        return DEFAULT_TOOL_REGISTRY.definitions()
+    def _tool_definitions(self) -> list[dict[str, Any]]:
+        """Expose exactly the schemas accepted by this agent executor."""
+        return self.tools.registry.definitions()
 
     def run(self, task: str) -> str:
         if not isinstance(task, str):
@@ -113,7 +114,8 @@ class BaseAgent:
                             raise ValueError("Argumenty narzędzia muszą być obiektem JSON.")
                         result = self.tools.execute(name, arguments)
                     except Exception as exc:
-                        result = f"Błąd narzędzia: {type(exc).__name__}: {exc}"
+                        # Do not expose paths, secret-bearing exception messages or internals to the model.
+                        result = f"Operacja narzędzia odrzucona ({type(exc).__name__}). Zweryfikuj argumenty i uprawnienia."
                     messages.append({"role": "tool", "tool_call_id": call.get("id", ""), "content": str(result)})
                 else:
                     continue

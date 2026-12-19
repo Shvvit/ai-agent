@@ -77,3 +77,48 @@ def test_agent_manager_rejects_non_string_lookup_keys():
         manager.run([], "task")
     with pytest.raises(TypeError):
         manager.disable([])
+
+
+def test_agent_exposes_the_same_registry_as_its_executor(tmp_path):
+    registry = ToolRegistry((ToolSpec(
+        "read_file", "Read", {
+            "type": "object",
+            "properties": {"path": {"type": "string"}},
+            "required": ["path"],
+            "additionalProperties": False,
+        }
+    ),))
+    executor = ToolExecutor(
+        file_manager=FileManager(tmp_path / "workspace"),
+        registry=registry,
+    )
+    agent = BaseAgent(model=UnconfiguredModel(), tools=executor)
+    assert [item["function"]["name"] for item in agent._tool_definitions()] == ["read_file"]
+
+
+def test_agent_does_not_send_sensitive_exception_text_back_to_model():
+    class ToolFailingModel:
+        def __init__(self):
+            self.calls = 0
+            self.seen = []
+
+        def generate_with_tools(self, messages, definitions):
+            self.calls += 1
+            if self.calls == 1:
+                return {"tool_calls": [{
+                    "id": "call-1",
+                    "function": {"name": "read_file", "arguments": {"path": "missing.txt"}},
+                }]}
+            self.seen = list(messages)
+            return {"content": "Zakończono."}
+
+    class FailingExecutor(ToolExecutor):
+        def execute(self, name, arguments):
+            raise FileNotFoundError("/private/user/home/secret.txt")
+
+    model = ToolFailingModel()
+    agent = BaseAgent(model=model, tools=FailingExecutor())
+    assert agent.run("Odczytaj plik") == "Zakończono."
+    tool_message = next(item for item in model.seen if item["role"] == "tool")
+    assert "/private/user/home/secret.txt" not in tool_message["content"]
+    assert "FileNotFoundError" in tool_message["content"]
