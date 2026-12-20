@@ -165,6 +165,39 @@ class AnalyticsHistoryStore:
                 db.rollback()
                 raise
 
+    def trend(self, *, limit: int = 12, currency: str = "PLN") -> list[dict[str, Any]]:
+        """Return monthly aggregate KPI points with deltas from the prior captured month."""
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 24:
+            raise ValueError("Limit trendu Analytics musi należeć do zakresu 1–24.")
+        if not isinstance(currency, str) or not re.fullmatch(r"[A-Z]{3}", currency):
+            raise ValueError("Waluta trendu Analytics musi być kodem ASCII, np. PLN.")
+        with self._connect() as db:
+            rows = db.execute(
+                """SELECT current.* FROM analytics_snapshots AS current
+                   WHERE current.currency=? AND current.id=(
+                       SELECT MAX(previous.id) FROM analytics_snapshots AS previous
+                       WHERE previous.month=current.month AND previous.currency=current.currency
+                   )
+                   ORDER BY current.month DESC LIMIT ?""",
+                (currency, limit),
+            ).fetchall()
+        points: list[dict[str, Any]] = []
+        previous: dict[str, int] | None = None
+        for row in reversed(rows):
+            values = {
+                "sales_total": int(json.loads(row["sales_json"])["total"]),
+                "projects_total": int(row["projects_total"]),
+                "products_total": int(row["products_total"]),
+                "balance_minor": int(row["balance_minor"]),
+                "treasury_net_profit_minor": int(row["treasury_net_profit_minor"]),
+            }
+            delta = None if previous is None else {
+                key: values[key] - previous[key] for key in values
+            }
+            points.append({"month": row["month"], "currency": row["currency"], **values, "delta": delta})
+            previous = values
+        return points
+
     def list_history(self, *, limit: int = 30, month: str | None = None) -> list[dict[str, Any]]:
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 100:
             raise ValueError("Limit historii Analytics musi należeć do zakresu 1–100.")
