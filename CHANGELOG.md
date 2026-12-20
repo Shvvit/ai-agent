@@ -1,3 +1,10 @@
+## 2026-12-20 — Dalsze utwardzenie pięciu bloków Astra City
+- Product Factory: licznik projektów SQL COUNT(*) bez ładowania opisów i ścieżek.
+- Finance: normalizacja kodu waluty po walidacji, aby wpisy z białymi znakami nie rozjeżdżały się z podsumowaniami.
+- Analytics: snapshot korzysta z dokładnego licznika projektów, nie pobiera listy rekordów.
+- Testy: parser CSV sprawdzany przez konkretny wyjątek csv.Error; dodano test wydajnościowy kontraktu licznika i normalizacji waluty.
+- Testy pełne CI dla najnowszego commita oczekują na wynik.
+
 ## 2026-12-20 — Pięć bloków Astra City
 - Product Factory: dodano bezpieczny odczyt i aktualizację metadanych projektów bez możliwości zmiany ścieżki workspace.
 - CRM: zaostrzono walidację statusów, identyfikatorów i notatek leada; usunięto ciche obcinanie nadmiarowych notatek.
