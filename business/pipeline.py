@@ -371,6 +371,84 @@ footer{{padding:32px 0 48px;opacity:.8}}
                 temporary.unlink(missing_ok=True)
             raise
         return package_relative
+    def verify_delivery_package(self, product_id: str) -> dict[str, Any]:
+        """Verify the exact bounded handover archive against the QA-approved artifact."""
+        if not isinstance(product_id, str) or len(product_id) != 36:
+            raise ValueError("Nieprawidłowy identyfikator produktu.")
+        try:
+            if str(uuid.UUID(product_id)) != product_id:
+                raise ValueError("Identyfikator produktu musi być kanonicznym UUID.")
+        except (ValueError, TypeError, AttributeError) as exc:
+            raise ValueError("Nieprawidłowy identyfikator produktu.") from exc
+        with self._lock, self._connection() as db:
+            row = db.execute("SELECT * FROM products WHERE id=?", (product_id,)).fetchone()
+        if row is None:
+            raise KeyError(product_id)
+        if row["status"] not in {"ready", "delivered"}:
+            raise PermissionError("Weryfikacja paczki wymaga produktu po zatwierdzeniu QA.")
+        if not row["artifact_path"] or not row["artifact_sha256"]:
+            raise ValueError("Produkt nie ma zatwierdzonego artefaktu i sumy kontrolnej.")
+        artifact = resolve_workspace_path(self.workspace, row["artifact_path"])
+        package_relative = f"products/{product_id}/delivery-package.zip"
+        package = resolve_workspace_path(self.workspace, package_relative)
+        for candidate, label in ((artifact, "artefakt"), (package, "paczka")):
+            if candidate.is_symlink() or not candidate.is_file():
+                raise ValueError(f"{label.capitalize()} nie jest zwykłym plikiem.")
+        artifact_size = artifact.stat().st_size
+        package_size = package.stat().st_size
+        if not 0 < artifact_size <= 2 * 1024 * 1024 or not 0 < package_size <= 4 * 1024 * 1024:
+            raise ValueError("Rozmiar artefaktu lub paczki wykracza poza limit.")
+        source = artifact.read_bytes()
+        digest = hashlib.sha256(source).hexdigest()
+        if digest != row["artifact_sha256"]:
+            raise ValueError("Artefakt źródłowy zmienił się po zatwierdzeniu QA.")
+        from business.quality import inspect_static_html
+        report = inspect_static_html(artifact)
+        if not report["passed"]:
+            raise ValueError("Artefakt źródłowy nie przechodzi ponownej kontroli QA.")
+        try:
+            with zipfile.ZipFile(package, "r") as archive:
+                infos = archive.infolist()
+                names = [item.filename for item in infos]
+                expected = {"index.html", "HANDOVER.md", "manifest.json"}
+                if len(names) != 3 or set(names) != expected or len(set(names)) != len(names):
+                    raise ValueError("Paczka musi zawierać dokładnie trzy oczekiwane pliki.")
+                for item in infos:
+                    if item.is_dir() or item.flag_bits & 0x1 or item.file_size > 2 * 1024 * 1024:
+                        raise ValueError("Paczka zawiera katalog, plik szyfrowany lub nadmiernie duży wpis.")
+                    if item.compress_size > 4 * 1024 * 1024:
+                        raise ValueError("Wpis paczki przekracza limit rozmiaru.")
+                if sum(item.file_size for item in infos) > 2 * 1024 * 1024 + 16 * 1024:
+                    raise ValueError("Łączny rozmiar rozpakowanej paczki przekracza limit.")
+                packaged_html = archive.read("index.html")
+                manifest_raw = archive.read("manifest.json")
+                handover = archive.read("HANDOVER.md")
+                if len(packaged_html) != len(source) or hashlib.sha256(packaged_html).hexdigest() != digest:
+                    raise ValueError("HTML w paczce nie odpowiada artefaktowi zatwierdzonemu przez QA.")
+                manifest = json.loads(manifest_raw.decode("utf-8"))
+                if not isinstance(manifest, dict):
+                    raise ValueError("Manifest paczki ma nieprawidłowy format.")
+                expected_manifest = {
+                    "schema_version": 1, "product_id": product_id, "title": row["title"],
+                    "description": row["description"], "artifact": "index.html",
+                    "artifact_sha256": digest, "artifact_bytes": len(source), "qa_passed": True,
+                    "qa_checks": report["passed_checks"],
+                }
+                if manifest != expected_manifest:
+                    raise ValueError("Manifest paczki nie odpowiada bieżącemu artefaktowi i wynikowi QA.")
+                if not handover.startswith(f"# {row['title']}\\n".encode("utf-8")):
+                    raise ValueError("Dokument przekazania nie odpowiada produktowi.")
+                if archive.testzip() is not None:
+                    raise ValueError("Paczka zawiera uszkodzony wpis ZIP.")
+        except (OSError, zipfile.BadZipFile, UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise ValueError("Nie można bezpiecznie odczytać paczki ZIP.") from exc
+        return {
+            "passed": True, "product_id": product_id, "package_path": package_relative,
+            "artifact_sha256": digest, "artifact_bytes": len(source),
+            "entries": ["index.html", "HANDOVER.md", "manifest.json"],
+            "qa_checks": report["passed_checks"],
+        }
+
     def add_lead(self, company: str, need: str, contact: str | None = None,
                  estimated_value_minor: int = 0, *, source: str = "manual",
                  source_url: str = "") -> str:
