@@ -3,6 +3,7 @@ from __future__ import annotations
 import html
 import os
 import sqlite3
+import stat
 import tempfile
 import uuid
 from contextlib import contextmanager
@@ -136,7 +137,7 @@ class ProposalManager:
             descriptor = os.open(target, flags)
             with os.fdopen(descriptor, "rb") as stream:
                 metadata = os.fstat(stream.fileno())
-                if not __import__("stat").S_ISREG(metadata.st_mode):
+                if not stat.S_ISREG(metadata.st_mode):
                     raise ValueError("Artefakt oferty nie jest zwykłym plikiem.")
                 if metadata.st_size <= 0 or metadata.st_size > 128 * 1024:
                     raise ValueError("Rozmiar artefaktu oferty jest poza dozwolonym zakresem.")
