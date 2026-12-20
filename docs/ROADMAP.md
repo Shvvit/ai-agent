@@ -58,4 +58,4 @@ Static-site QA is hardened against external resource fetches and unsafe file typ
 
 ## CRM proposal workflow increment
 
-The local proposal manager now supports canonical-ID lookup, bounded newest-first pagination, and a single conditional decision from `draft` to `approved` or `rejected`. Decisions are terminal in this workflow and stale writes are rejected. External delivery, signatures, contract lifecycle, and payment reconciliation remain explicitly out of scope.
+The local proposal manager now supports canonical-ID lookup, bounded no-follow artifact reads, bounded newest-first pagination, and a single conditional decision from `draft` to `approved` or `rejected`. Decisions are terminal in this workflow and stale writes are rejected. External delivery, signatures, contract lifecycle, and payment reconciliation remain explicitly out of scope.
