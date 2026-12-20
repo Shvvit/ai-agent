@@ -99,3 +99,18 @@ def test_analytics_snapshot_is_aggregate_only_and_does_not_allocate_funds(tmp_pa
 def test_analytics_rejects_missing_store_contracts():
     with pytest.raises(TypeError):
         LocalAnalytics(pipeline=object(), projects=object(), finance=object(), treasury=object())
+
+
+def test_project_count_avoids_loading_project_descriptions(tmp_path, monkeypatch):
+    store = ProjectStore(tmp_path / "astra.db", workspace=tmp_path / "workspace")
+    store.create("Projekt A", "Opis A")
+    store.create("Projekt B", "Opis B")
+    monkeypatch.setattr(store, "list_projects", lambda *args, **kwargs: (_ for _ in ()).throw(AssertionError("should not load rows")))
+    assert store.count_projects() == 2
+
+
+def test_finance_currency_is_normalized_after_validation(tmp_path):
+    store = FinanceStore(tmp_path / "astra.db")
+    entry = store.add_entry("income", "1.00", " pln ", "test")
+    assert entry.currency == "PLN"
+    assert store.summary("PLN")["balance_minor"] == 100
