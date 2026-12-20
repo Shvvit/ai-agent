@@ -214,10 +214,11 @@ def test_delivery_package_creation_rejects_artifact_symlink(tmp_path):
 
 def test_delivery_package_verifier_rejects_artifact_symlink(tmp_path):
     business, workspace, product_id, artifact = _ready_product(tmp_path)
-    original = artifact.read_bytes()
-    artifact.unlink()
+    artifact_path = workspace / artifact
+    original = artifact_path.read_bytes()
+    artifact_path.unlink()
     outside = tmp_path / "outside.html"
     outside.write_bytes(original)
-    artifact.symlink_to(outside)
+    artifact_path.symlink_to(outside)
     with pytest.raises(PermissionError, match="dowiązania symboliczne"):
         business.verify_delivery_package(product_id)
