@@ -1,3 +1,11 @@
+## 2026-12-20 — Weryfikacja integralności paczek Product Factory
+- Dodano `BusinessPipeline.verify_delivery_package`: kontrola stanu QA, pliku artefaktu i ZIP bez rozpakowywania do workspace.
+- Weryfikator wymaga dokładnie trzech wpisów (`index.html`, `HANDOVER.md`, `manifest.json`), odrzuca duplikaty, ścieżki dodatkowe, katalogi, szyfrowanie i nadmierne rozmiary.
+- Porównuje HTML i manifest z zatwierdzonym artefaktem, ponownie uruchamia statyczne QA, sprawdza dokument przekazania i CRC ZIP.
+- Dodano CLI `/product-package-verify <id>` z audytem wyniku; brak publikacji, wysyłki lub wdrożenia.
+- Dodano testy poprawnej paczki, zmienionego manifestu, nieoczekiwanych wpisów, symlinka, brakującej paczki, identyfikatora i stanu QA.
+- Testy dla bieżącego HEAD wymagają uruchomienia CI; nie wykonano lokalnego uruchomienia.
+
 ## 2026-12-20 — Trwała historia zagregowanych KPI Analytics
 - Dodano AnalyticsHistoryStore zapisujący wyłącznie jawnie dozwolone agregaty CRM, projektów, produktów, księgi i podglądu skarbca; żadne opisy, nazwy firm ani kontakty nie są utrwalane.
 - Zapis sprawdza typy, zakresy, zgodność sum statusów, salda księgi i waluty przed transakcją SQLite.
