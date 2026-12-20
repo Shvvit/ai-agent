@@ -20,7 +20,7 @@ Katalog jest rejestrem prawdziwego stanu implementacji, a nie obietnicą funkcji
 | Pamięć i wiedza | partial | pamięć sesji w RAM, pamięć projektowa SQLite i deterministyczny retrieval | brak automatycznego zapisu rozmów; embeddingi wyłączone |
 | Agenci i narzędzia | partial | AgentManager, BaseAgent, Planner, siedem ról specjalistycznych aktywowanych jawnie na tym samym modelu, sekwencyjna orkiestracja do trzech ról, rejestr narzędzi | brak niezależnych modeli/narzędzi i trwałych historii specjalistów; brak orkiestracji równoległej |
 | Fabryka produktów | partial | pipeline, statyczny HTML, QA, ZIP handover | brak pełnej fabryki aplikacji/sklepów i pełnych testów E2E |
-| CRM | partial | leady, aktywności, zadania i szkice ofert | brak pełnego obiegu umów i synchronizacji zewnętrznej |
+| CRM | partial | leady, aktywności, zadania oraz szkice ofert z decyzją draft/approved/rejected i stronicowaniem | brak pełnego obiegu umów i synchronizacji zewnętrznej |
 | Centrum finansowe | partial | lokalna księga, skarbonka, kod Checkout | brak aktywnych płatności, rozliczeń netto, zwrotów i wypłat |
 | Infrastruktura | partial | lokalne backupy, konfiguracje i skrypty | brak potwierdzonego kompletnego środowiska produkcyjnego i próby restore |
 | Security Center | partial | approval, audit, path guards, sandbox Linux, bounded ownership markers, fixed sandbox PATH/env allowlist, thread-safe per-instance job capacity | brak globalnego cross-process quota, sandboxa OS Windows/macOS i race-free cleanup wobec złośliwego procesu tego samego użytkownika |
@@ -125,3 +125,8 @@ Finance writes acquire an immediate SQLite write transaction before reading aggr
 
 ### Order intake rate-limit boundary
 The local order-intake API reuses the bounded sliding-window limiter: at most 4,096 client/scope buckets, expired-only reclamation and fail-closed rejection of new keys at capacity. The limiter is process-local and is not a distributed edge defense.
+
+
+### Proposal lifecycle boundary
+
+Proposal drafts can be retrieved by canonical UUID, listed in bounded pages (maximum 200 rows), and explicitly approved or rejected from the draft state using a conditional SQLite update. Repeated or stale decisions fail closed. This records a local review decision only: it does not sign a contract, notify a customer, send an offer, create a payment, or move funds.
