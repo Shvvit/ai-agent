@@ -325,3 +325,8 @@ Earlier detailed history remains in Git commit history.
 ## 2026-12-20 — Wznowienie kolejki Astra City
 - Skorygowano punkt wznowienia do HEAD `05a91c9` na `work/pc-first-no-model`; CI dla tego commita było jeszcze w toku.
 - Wieloplikowa Product Factory pozostaje zaplanowana, niezaimplementowana; milestone bez zmian. Szczegóły blokady i dokładny następny krok zapisano w `PROJECT_STATE.md`.
+
+
+## 2026-12-20 — Potwierdzenie CI punktu wznowienia Astra City
+- Potwierdzono zielone CI dla HEAD `1d7008002e1ad334a33931c4e4c15726a0e28177`: Astra tests (Ubuntu/Windows Python 3.12 i 3.13 oraz cloud integration) i macOS Python 3.12/3.13.
+- Zaktualizowano punkt wznowienia; implementacja wieloplikowej Product Factory nadal nie została rozpoczęta. Licznik milestone bez zmian.
