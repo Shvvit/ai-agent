@@ -111,10 +111,62 @@ class ProposalManager:
                 raise
         return identifier, relative
 
-    def list(self, lead_id: str | None = None) -> list[dict[str, Any]]:
+    def get(self, proposal_id: str) -> dict[str, Any]:
+        """Return one proposal by its canonical identifier."""
+        try:
+            if not isinstance(proposal_id, str) or str(uuid.UUID(proposal_id)) != proposal_id:
+                raise ValueError("Nieprawidłowy identyfikator oferty.")
+        except (ValueError, TypeError, AttributeError) as exc:
+            raise ValueError("Nieprawidłowy identyfikator oferty.") from exc
         with self._connection() as db:
-            rows = db.execute(
-                "SELECT * FROM proposals" + (" WHERE lead_id=?" if lead_id else "") + " ORDER BY created_at DESC",
-                ((lead_id,) if lead_id else ()),
-            ).fetchall()
+            row = db.execute("SELECT * FROM proposals WHERE id=?", (proposal_id,)).fetchone()
+        if row is None:
+            raise KeyError(proposal_id)
+        return dict(row)
+
+    def update_status(
+        self, proposal_id: str, status: str, *, expected_status: str = "draft"
+    ) -> dict[str, Any]:
+        """Apply one explicit draft decision; stale writes and terminal-state changes fail."""
+        try:
+            if not isinstance(proposal_id, str) or str(uuid.UUID(proposal_id)) != proposal_id:
+                raise ValueError("Nieprawidłowy identyfikator oferty.")
+        except (ValueError, TypeError, AttributeError) as exc:
+            raise ValueError("Nieprawidłowy identyfikator oferty.") from exc
+        if status not in {"approved", "rejected"}:
+            raise ValueError("Dozwolone decyzje to approved albo rejected.")
+        if expected_status != "draft":
+            raise ValueError("Oczekiwany status musi wynosić draft.")
+        with self._connection() as db:
+            cursor = db.execute(
+                "UPDATE proposals SET status=? WHERE id=? AND status=?",
+                (status, proposal_id, expected_status),
+            )
+            if cursor.rowcount != 1:
+                exists = db.execute("SELECT 1 FROM proposals WHERE id=?", (proposal_id,)).fetchone()
+                if exists is None:
+                    raise KeyError(proposal_id)
+                raise ValueError("Oferta została już rozstrzygnięta lub zmieniła status.")
+            row = db.execute("SELECT * FROM proposals WHERE id=?", (proposal_id,)).fetchone()
+        return dict(row)
+
+    def list(
+        self, lead_id: str | None = None, *, limit: int = 100, offset: int = 0
+    ) -> list[dict[str, Any]]:
+        """Return a bounded newest-first page without loading the entire proposal table."""
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 200:
+            raise ValueError("Limit ofert musi należeć do zakresu 1–200.")
+        if isinstance(offset, bool) or not isinstance(offset, int) or not 0 <= offset <= 1_000_000:
+            raise ValueError("Przesunięcie ofert musi należeć do zakresu 0–1000000.")
+        if lead_id is not None and (not isinstance(lead_id, str) or not lead_id or len(lead_id) > 128):
+            raise ValueError("Nieprawidłowy identyfikator leada.")
+        query = "SELECT * FROM proposals"
+        values: tuple[Any, ...] = ()
+        if lead_id is not None:
+            query += " WHERE lead_id=?"
+            values = (lead_id,)
+        query += " ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?"
+        values += (limit, offset)
+        with self._connection() as db:
+            rows = db.execute(query, values).fetchall()
         return [dict(row) for row in rows]
