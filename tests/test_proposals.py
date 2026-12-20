@@ -138,3 +138,40 @@ def test_proposal_lookup_rejects_path_like_ids_and_reports_missing_records(tmp_p
         proposals.get("00000000-0000-4000-8000-000000000000")
     with pytest.raises(ValueError):
         proposals.update_status("../outside", "approved")
+
+
+def test_proposal_artifact_reader_is_bounded_and_rejects_symlinks(tmp_path):
+    workspace = tmp_path / "workspace"
+    business = BusinessPipeline(tmp_path / "astra.db", workspace=workspace)
+    lead_id = business.add_lead("Acme", "Website")
+    proposals = ProposalManager(tmp_path / "astra.db", workspace=workspace)
+    proposal_id, relative = proposals.create(
+        lead_id, title="Safe offer", scope="Scope", deliverables="Result", price_minor=1000
+    )
+    artifact = workspace / relative
+    assert "Safe offer" in proposals.read_artifact(proposal_id)
+
+    artifact.unlink()
+    outside = tmp_path / "outside.md"
+    outside.write_text("private", encoding="utf-8")
+    artifact.symlink_to(outside)
+    with pytest.raises((ValueError, OSError)):
+        proposals.read_artifact(proposal_id)
+    assert outside.read_text(encoding="utf-8") == "private"
+
+
+def test_proposal_artifact_reader_rejects_oversized_and_missing_files(tmp_path):
+    workspace = tmp_path / "workspace"
+    business = BusinessPipeline(tmp_path / "astra.db", workspace=workspace)
+    lead_id = business.add_lead("Acme", "Website")
+    proposals = ProposalManager(tmp_path / "astra.db", workspace=workspace)
+    proposal_id, relative = proposals.create(
+        lead_id, title="Offer", scope="Scope", deliverables="Result", price_minor=1000
+    )
+    artifact = workspace / relative
+    artifact.write_bytes(b"x" * (128 * 1024 + 1))
+    with pytest.raises(ValueError):
+        proposals.read_artifact(proposal_id)
+    artifact.unlink()
+    with pytest.raises(ValueError):
+        proposals.read_artifact(proposal_id)
