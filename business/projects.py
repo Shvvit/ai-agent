@@ -86,6 +86,12 @@ class ProjectStore:
             "workspace_path": relative, "created_at": created, "updated_at": created,
         }
 
+    def count_projects(self) -> int:
+        """Return the exact project count without loading descriptions or paths."""
+        with self._lock, self._connection() as db:
+            row = db.execute("SELECT COUNT(*) AS total FROM projects").fetchone()
+        return int(row["total"])
+
     def list_projects(self, limit: int = 200) -> list[dict[str, Any]]:
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 500:
             raise ValueError("Limit projektów musi należeć do zakresu 1–500.")
