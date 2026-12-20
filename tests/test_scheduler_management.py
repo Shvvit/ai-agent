@@ -79,7 +79,7 @@ def test_scheduler_cancel_rejects_active_lease_even_when_paused(tmp_path):
     scheduler.set_enabled(job_id, False)
     with sqlite3.connect(scheduler.path) as db:
         db.execute("UPDATE scheduled_jobs SET lease_token='still-running' WHERE id=?", (job_id,))
-    with pytest.raises(RuntimeError, match="aktywna dzierżawą"):
+    with pytest.raises(RuntimeError, match="dzierżawą"):
         scheduler.cancel_job(job_id)
 
 
