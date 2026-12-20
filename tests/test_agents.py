@@ -288,3 +288,23 @@ def test_agent_manager_rejects_invalid_unicode_task_and_result():
         manager.run("unicode", chr(0xD800))
     with pytest.raises(AgentError, match="Unicode"):
         manager.run("unicode", "valid")
+
+
+
+def test_agent_manager_run_sequence_preflights_roles_and_runs_in_order():
+    calls = []
+    manager = AgentManager(BaseAgent(model=UnconfiguredModel()), include_planned_roles=False)
+    manager.register("first", "First", lambda task: calls.append("first") or "one")
+    manager.register("second", "Second", lambda task: calls.append("second") or "two")
+    assert manager.run_sequence(("first", "second"), "same task") == ("one", "two")
+    assert calls == ["first", "second"]
+
+
+def test_agent_manager_run_sequence_rejects_unready_role_before_side_effects():
+    calls = []
+    manager = AgentManager(BaseAgent(model=UnconfiguredModel()), include_planned_roles=False)
+    manager.register("ready", "Ready", lambda task: calls.append(task) or "ok")
+    manager.register("disabled", "Disabled", lambda task: "no", status="disabled")
+    with pytest.raises(AgentUnavailableError):
+        manager.run_sequence(("ready", "disabled"), "task")
+    assert calls == []

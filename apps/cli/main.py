@@ -4,6 +4,8 @@ import os
 from pathlib import Path
 
 from agents.base import BaseAgent, ModelNotConfiguredError
+from agents.manager import AgentManager
+from agents.orchestrator import AgentOrchestrationError, AgentOrchestrator
 from config.model_config import ModelConfig
 from core.engine import AgentEngine
 from core.paths import get_data_dir, get_workspace_dir, get_order_db_path
@@ -60,7 +62,7 @@ def _print_modules() -> None:
 def main() -> None:
     print("=" * 48)
     print("ASTRA AI — lokalny agent")
-    print("Komendy: /help, /status, /health, /modules, /execution-stop, /execution-resume, /tasks, /budget, /audit, /backup, /jobs, /leads, /lead-history, /lead-tasks, /lead-task-add, /lead-task-update, /products, /product-advance, /product-package, /lead-update, /sales, /schedule, /schedule-csv-report, /processes, /process-stop, /exit")
+    print("Komendy: /help, /status, /health, /modules, /agents, /agent-enable, /agent-disable, /orchestrate, /execution-stop, /execution-resume, /tasks, /budget, /audit, /backup, /jobs, /leads, /lead-history, /lead-tasks, /lead-task-add, /lead-task-update, /products, /product-advance, /product-package, /lead-update, /sales, /schedule, /schedule-csv-report, /processes, /process-stop, /exit")
     print("=" * 48)
     logger = configure_logging()
     data_dir = get_data_dir()
@@ -68,6 +70,7 @@ def main() -> None:
     database = data_dir / "astra.db"
     audit = AuditLog(database)
     engine = AgentEngine(agent=BaseAgent(tools=ToolExecutor(FileManager(workspace))), task_store=TaskStore(database), audit=audit)
+    agent_manager = AgentManager(engine.agent)
     scheduler = PersistentScheduler(database)
     business = BusinessPipeline(database, workspace=workspace)
     proposals = ProposalManager(database, workspace=workspace)
@@ -94,7 +97,9 @@ def main() -> None:
         if command in {"/exit", "/quit"}:
             break
         elif command == "/help":
-            print("/status /health /modules /execution-stop /execution-resume /tasks /budget /audit /backup /jobs /leads /products /processes /process-stop <pid>")
+            print("/status /health /modules /agents /agent-enable <key> /agent-disable <key>")
+            print("/orchestrate <rola1,rola2> | <zadanie> — sekwencyjna praca do 3 aktywnych ról")
+            print("/execution-stop /execution-resume /tasks /budget /audit /backup /jobs /leads /products /processes /process-stop <pid>")
             print("/product-advance <id> | <notatki_QA> — zmiana stanu; dostarczenie wymaga potwierdzenia DELIVER")
             print("/product-package <id> — przygotuj ZIP z zatwierdzonym produktem i instrukcją przekazania")
             print("/lead-update <id> | <status> | <notatki>")
@@ -112,6 +117,33 @@ def main() -> None:
             print("/clear /exit")
         elif command == "/status":
             _print_status()
+        elif command == "/agents":
+            for agent in agent_manager.list_agents():
+                print(f"{agent.key} | {agent.status} | {agent.name} | {agent.description}")
+        elif command.startswith("/agent-enable "):
+            try:
+                key = task[len("/agent-enable "):].strip()
+                info = agent_manager.enable(key)
+                print(f"Włączono rolę {info.key}. Używa skonfigurowanego wspólnego modelu; nie dodano nowego dostawcy.")
+            except Exception as exc:
+                print(f"Nie można włączyć roli: {type(exc).__name__}: {exc}")
+        elif command.startswith("/agent-disable "):
+            try:
+                key = task[len("/agent-disable "):].strip()
+                info = agent_manager.disable(key)
+                print(f"Wyłączono rolę {info.key}.")
+            except Exception as exc:
+                print(f"Nie można wyłączyć roli: {type(exc).__name__}: {exc}")
+        elif command.startswith("/orchestrate "):
+            try:
+                parts = task[len("/orchestrate "):].split("|", 1)
+                if len(parts) != 2:
+                    raise ValueError("Użycie: /orchestrate analityk,recenzent | zadanie")
+                roles = tuple(item.strip() for item in parts[0].split(",") if item.strip())
+                result = AgentOrchestrator(agent_manager).run(parts[1].strip(), roles)
+                print(result.output)
+            except (AgentOrchestrationError, ValueError, KeyError, TypeError) as exc:
+                print(f"Orkiestracja nie została wykonana: {type(exc).__name__}: {exc}")
         elif command == "/execution-stop":
             if engine.execution_gate is None:
                 print("Brama wykonywania jest niedostępna.")

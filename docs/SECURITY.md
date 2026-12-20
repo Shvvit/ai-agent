@@ -115,3 +115,9 @@ Warstwa `wrap_local_app` sprawdza nagłówek HTTP `Host` dla wszystkich tras (ta
 - Desktop diagnostics show whether new agent/scheduled work is enabled, paused or unavailable.
 - The pause action requires local operator confirmation. Resume requires the exact text `RESUME`.
 - The desktop UI controls the same SQLite gate as CLI and worker processes; it does not cancel already-running tasks.
+
+
+## Sequential specialist orchestration
+- Specialist roles are explicitly materialized from the same configured model object and shared ToolExecutor as the base agent. No additional model, provider or credential is created.
+- Specialist activation fails while the base model is unconfigured. The orchestrator preflights 1–3 unique ready roles and executes them sequentially under one manager sequence lock.
+- The CLI exposes `/agents`, `/agent-enable`, `/agent-disable` and `/orchestrate`. Outputs are returned locally and are not automatically persisted as customer records or memory.

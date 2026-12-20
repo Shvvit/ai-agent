@@ -293,3 +293,10 @@ Wait for all CI workflows on the latest commit. Do not start BOS or another stag
 - Dodano lokalne, potwierdzane przyciski wstrzymania i wznowienia; wznowienie wymaga dokładnego tekstu RESUME.
 - Kontroler desktopu odczytuje stan z tej samej bazy SQLite co CLI i worker. Test integracyjny sprawdza widoczność zmiany stanu.
 - Testy CI dla tego commita wymagane.
+
+
+## 2026-12-20 — Role specjalistyczne i sekwencyjna orkiestracja
+- Dodano jawne materializowanie siedmiu ról specjalistycznych z tym samym modelem i ToolExecutor co agent bazowy; bez dodatkowego modelu i bez aktywacji przy UnconfiguredModel.
+- `AgentManager.run_sequence()` preflightuje 1–3 unikalne role i wykonuje je sekwencyjnie, blokując przeplatanie i zmiany stanu w trakcie sekwencji.
+- Dodano `AgentOrchestrator`, ograniczony raport wyników i komendy CLI `/agents`, `/agent-enable`, `/agent-disable`, `/orchestrate`.
+- Dodano testy materializacji, współdzielenia modelu, blokady przy offline, kolejności, preflightu i odzyskiwania po błędzie. CI dla nowego commita wymagane.

@@ -97,3 +97,7 @@ The execution gate is persisted in the shared local SQLite database and checked 
 
 ### Desktop execution-gate controls
 The Diagnostics tab now displays the shared execution-gate state and provides operator-confirmed pause/resume actions. It uses the same durable SQLite flag as CLI and scheduler workers; active tasks are not forcibly interrupted.
+
+
+### Specialist agents and orchestration
+The seven specialist roles can be explicitly enabled when a remote model is already configured. Each uses the existing model instance and shared tool permissions/audit executor, with a role-specific system prompt and separate bounded conversation history. The orchestrator runs up to three unique ready roles sequentially; AI Gateway remains disabled by default and no additional model is introduced.

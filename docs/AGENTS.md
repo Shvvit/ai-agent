@@ -40,3 +40,10 @@ W aktualnej konfiguracji powyższy przykład pokaże agentów ogólnego przeznac
 - Slot wykonania jest zwalniany w `finally`, także po wyjątku runnera.
 - Zadanie ma limit 256 KiB UTF-8, a wynik limit 1 MiB UTF-8. Nieprawidłowy Unicode i nadmierne payloady są odrzucane.
 - Limit jest procesowy i nie zastępuje limitów OS, sandboxa ani limitów czasu modelu. Runner, który zawiesi się bezterminowo, nadal blokuje pojedynczy slot; timeout musi być egzekwowany przez konkretny executor.
+
+
+## Specjalistyczne role i orkiestracja
+- Role `analyst`, `coordinator`, `debugger`, `programmer`, `researcher`, `reviewer` i `tester` można jawnie materializować z tym samym obiektem modelu i tym samym ToolExecutor co agent bazowy. Nie powstaje drugi model, nowy klucz API ani nowy dostawca.
+- Materializacja wymaga skonfigurowanego modelu; przy `UnconfiguredModel` rola pozostaje `planned` i nie może zostać uruchomiona.
+- `AgentManager.run_sequence()` przyjmuje od 1 do 3 unikalnych, gotowych ról, wykonuje je sekwencyjnie i blokuje przeplatanie przez inne wywołania tego rejestru. Wstępnie sprawdza wszystkie role przed pierwszym uruchomieniem.
+- `AgentOrchestrator` zwraca lokalny raport z maksymalnie trzema opiniami. Nie zapisuje go automatycznie do pamięci ani nie deklaruje, że role pracują równolegle.

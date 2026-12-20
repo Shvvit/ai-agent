@@ -232,3 +232,9 @@ Earlier detailed history remains in Git commit history.
 - Dodano potwierdzane akcje wstrzymania i wznowienia (dokładne RESUME).
 - Dodano test integracyjny współdzielonego stanu SQLite.
 
+## 2026-12-20 — Role specjalistyczne i sekwencyjna orkiestracja
+- Dodano role specjalistyczne aktywowane jawnie na istniejącym modelu, bez dodatkowych dostawców.
+- Dodano sekwencyjną orkiestrację do trzech ról, preflight i raport lokalny.
+- Dodano komendy CLI do listowania, włączania, wyłączania i uruchamiania ról.
+- Dodano testy regresji dla offline, limitów, kolejności i awarii.
+
