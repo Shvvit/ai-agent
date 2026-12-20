@@ -1,3 +1,11 @@
+## 2026-12-20 — Zarządzanie cyklem życia automatyzacji
+- Automation Center: dodano odczyt metadanych zadania po kanonicznym UUID, bez prezentowania payloadu w CLI.
+- Dodano pauzę/wznowienie, zmianę interwału (60 s–1 rok) i anulowanie wyłącznie wstrzymanych zadań bez aktywnej dzierżawy.
+- Operacje reschedule/cancel wykonują warunkowe zapisy SQLite; aktywny worker blokuje zmianę/usunięcie, a dead-letter wymaga jawnego retry.
+- CLI: `/job-show <id>`, `/job-pause <id>`, `/job-resume <id>`, `/job-reschedule <id> <minuty>`, `/job-cancel <id>`.
+- Testy dodane w `tests/test_scheduler_management.py`; testy lokalne nie zostały uruchomione, CI dla finalnego HEAD pozostaje wymagane.
+- Ograniczenia: brak edytora wieloetapowych workflow i kanałów powiadomień zewnętrznych; handlerów z efektami ubocznymi nadal dotyczy semantyka at-least-once.
+
 ## 2026-12-20 — Weryfikacja integralności paczek Product Factory
 - Dodano `BusinessPipeline.verify_delivery_package`: kontrola stanu QA, pliku artefaktu i ZIP bez rozpakowywania do workspace.
 - Weryfikator wymaga dokładnie trzech wpisów (`index.html`, `HANDOVER.md`, `manifest.json`), odrzuca duplikaty, ścieżki dodatkowe, katalogi, szyfrowanie i nadmierne rozmiary.
