@@ -23,20 +23,31 @@ class ToolExecutor:
         # The desktop Security module injects its verified local audit log.
         self.audit_log = audit_log
 
+    def _audit(self, action: str, *, tool: str = "unknown", reason: str | None = None, risk: str = "unknown") -> None:
+        if self.audit_log is None:
+            return
+        details = {"tool": tool, "risk": risk}
+        if reason is not None:
+            details["reason"] = reason
+        self.audit_log.append(action, details=details)
+
     def execute(self, name: str, arguments: dict) -> str:
+        safe_name = name if isinstance(name, str) and len(name) <= 64 and name.isascii() and name.replace("_", "").isalnum() else "unknown"
         if not isinstance(arguments, dict):
+            self._audit("tool.execution.denied", tool=safe_name, reason="invalid_arguments")
             raise ValueError("Argumenty narzędzia muszą być obiektem JSON.")
         if name == "run_python":
+            self._audit("tool.execution.denied", tool="run_python", reason="not_model_callable")
             raise PermissionError("run_python nie jest dostępne przez interfejs narzędzi agenta.")
-        self.registry.validate_arguments(name, arguments)
-        spec = self.registry.get(name)
-        if self.audit_log is not None:
-            # Record tool access intent without arguments, paths, prompts or file contents.
-            # Audit failure blocks the operation so successful access is never silently unrecorded.
-            self.audit_log.append(
-                "tool.execution.intent",
-                details={"tool": spec.name, "risk": spec.risk},
-            )
+        try:
+            self.registry.validate_arguments(name, arguments)
+            spec = self.registry.get(name)
+        except Exception as exc:
+            self._audit("tool.execution.denied", tool=safe_name, reason=type(exc).__name__)
+            raise
+        # Record tool access intent without arguments, paths, prompts or file contents.
+        # Audit failure blocks the operation so successful access is never silently unrecorded.
+        self._audit("tool.execution.intent", tool=spec.name, risk=spec.risk)
         if name == "write_file":
             path, content = arguments.get("path"), arguments.get("content")
             if not isinstance(path, str) or not isinstance(content, str):

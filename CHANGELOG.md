@@ -1,3 +1,5 @@
+- Added privacy-preserving denial audit events for invalid arguments, unknown/disabled tools and non-model-callable execution attempts.
+
 ## 2026-12-20 — Complete model-tool access audit
 - Expanded desktop audit coverage from workspace mutations to every registered model-callable tool, including reads and validation.
 - Each validated operation records only tool name and risk class before execution; arguments and workspace/customer content are excluded.

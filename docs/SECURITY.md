@@ -64,3 +64,5 @@
 - If the Security shutdown audit event cannot be persisted, the audit dependency remains attached to agent executors. The module runtime therefore retains the Security component as running instead of silently disabling write auditing.
 
 - The desktop audit integration records a minimal intent event for every successfully validated model-callable tool (read, write and validation), before the tool accesses the workspace. Only registered tool name and risk class are stored; arguments, paths, prompts and file contents are excluded. Audit-store failure blocks all such tool operations, not only writes.
+
+- Rejected tool requests are also recorded as tool.execution.denied with a bounded safe tool identifier (or "unknown") and stable exception class only. Raw arguments and user-controlled malformed names are never persisted. Attempts to call the non-model-callable run_python endpoint are explicitly audited as denied.

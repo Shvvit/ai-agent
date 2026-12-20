@@ -155,3 +155,33 @@ def test_audit_failure_blocks_read_and_validation_operations(tmp_path):
         executor.execute("read_file", {"path": "readme.txt"})
     with pytest.raises(OSError):
         executor.execute("validate_python_syntax", {"path": "readme.txt"})
+
+
+def test_denied_tool_attempts_are_audited_without_arguments(tmp_path):
+    audit = AuditRecorder()
+    executor = ToolExecutor(file_manager=FileManager(tmp_path / "workspace"), audit_log=audit)
+
+    with pytest.raises(PermissionError):
+        executor.execute("run_python", {"path": "secret.py", "token": "never-log"})
+    with pytest.raises(ValueError):
+        executor.execute("read_file", {"path": "readme.txt", "extra": "never-log"})
+
+    assert audit.events == [
+        ("tool.execution.denied", {"tool": "run_python", "risk": "unknown", "reason": "not_model_callable"}),
+        ("tool.execution.denied", {"tool": "read_file", "risk": "unknown", "reason": "ValueError"}),
+    ]
+    assert "secret.py" not in repr(audit.events)
+    assert "never-log" not in repr(audit.events)
+
+
+def test_malformed_tool_name_is_redacted_in_denial_audit(tmp_path):
+    audit = AuditRecorder()
+    executor = ToolExecutor(file_manager=FileManager(tmp_path / "workspace"), audit_log=audit)
+
+    with pytest.raises((ValueError, TypeError)):
+        executor.execute("bad\nname", {})
+
+    assert audit.events == [(
+        "tool.execution.denied",
+        {"tool": "unknown", "risk": "unknown", "reason": "ValueError"},
+    )]

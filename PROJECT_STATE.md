@@ -1,3 +1,6 @@
+- Security audit now records rejected tool attempts with only a safe bounded tool identifier and exception class; arguments and malformed names are not persisted. run_python rejection is explicitly audited.
+- Verification: pending CI on the resulting commit.
+
 ## 2026-12-20 — Complete model-tool access audit
 - Expanded verified desktop Security audit injection to every registered model-callable tool: file listing, reads, writes and validation.
 - A minimal tool.execution.intent event is appended before tool execution. It contains only registry tool name and risk class; no arguments, paths, prompts or file contents.
