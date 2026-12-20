@@ -85,7 +85,12 @@ class FileManager:
                         os.mkdir(part, 0o700, dir_fd=current)
                     except FileExistsError:
                         pass
-                    next_fd = os.open(part, flags, dir_fd=current)
+                    try:
+                        next_fd = os.open(part, flags, dir_fd=current)
+                    except OSError as exc:
+                        self._translate_symlink_error(exc)
+                except OSError as exc:
+                    self._translate_symlink_error(exc)
                 os.close(current)
                 current = next_fd
             return current
