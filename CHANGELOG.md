@@ -315,3 +315,8 @@ Earlier detailed history remains in Git commit history.
 - Inspekcja pliku jest ograniczona rozmiarem i typem, bez podążania za symlinkami na obsługiwanych systemach.
 - Dodano testy regresji dla zasobów zewnętrznych, plików specjalnych i symlinków.
 
+
+## 2026-12-20 — Punkt wznowienia Product Factory
+- Zapisano zweryfikowany bazowy HEAD i zieloną macierz CI przed implementacją wieloplikowych artefaktów.
+- Następny zakres obejmuje manifest SHA-256, limity, ochronę ZIP/path, lokalne zasoby i zgodność ze starym formatem.
+- Implementacja wieloplikowa nie została jeszcze dodana; milestone bez zmian.
