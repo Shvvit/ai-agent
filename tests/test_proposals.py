@@ -88,6 +88,9 @@ def test_proposal_status_decision_is_atomic_and_terminal(tmp_path):
     approved = proposals.update_status(proposal_id, "approved")
     assert approved["status"] == "approved"
     assert proposals.get(proposal_id)["status"] == "approved"
+    history = business.list_lead_events(lead_id)
+    assert history[-1]["event_type"] == "proposal.approved"
+    assert "zatwierdzono" in history[-1]["summary"]
     with pytest.raises(ValueError, match="rozstrzygnięta"):
         proposals.update_status(proposal_id, "rejected")
     with pytest.raises(ValueError):
