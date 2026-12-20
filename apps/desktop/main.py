@@ -70,7 +70,9 @@ class AstraDesktop:
         self.treasury = TreasuryStore(database)
         self.finance = FinanceStore(database)
         self.payment_control = PaymentControlStore(database)
-        self.runtime_controller = DesktopRuntimeController(self.scheduler_worker, audit, self.data_dir)
+        self.runtime_controller = DesktopRuntimeController(
+            self.scheduler_worker, audit, self.data_dir, engines=(self.engine, worker_engine),
+        )
         self.storefront_server = LocalStorefrontServer(
             database_path=get_order_db_path(), runtime=self.runtime_controller.runtime,
         )

@@ -73,3 +73,8 @@ Earlier detailed history remains in Git commit history.
 - Added read-only `/api/v1/runtime` diagnostics with explicit 503 behavior when no runtime is connected.
 - Added fail-closed worker shutdown and dependency-preserving timeout behavior.
 - Added desktop runtime, API, HTTP integration, eventing and failure-mode tests.
+
+
+## 2026-12-20 — Task lifecycle event integration
+- Connected interactive and scheduled AgentEngine task lifecycle events to the desktop Core EventBus.
+- Added safe task event payloads and tests confirming that prompts and raw exception details are excluded.

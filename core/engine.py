@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import re
 from dataclasses import dataclass, field
 
@@ -8,6 +9,7 @@ from agents.planner import Planner
 from core.verifier import Verifier
 from core.error_handler import ErrorHandler
 from core.context import ExecutionContext, bind_execution_context
+from core.event_bus import EventBus
 from storage.task_store import TaskStore
 from security.audit import AuditLog
 
@@ -31,6 +33,7 @@ class AgentEngine:
     max_repair_attempts: int = 3
     task_store: TaskStore = field(default_factory=TaskStore)
     audit: AuditLog = field(default_factory=AuditLog)
+    event_bus: EventBus | None = None
 
     def __post_init__(self) -> None:
         if isinstance(self.max_repair_attempts, bool) or not isinstance(self.max_repair_attempts, int) or not 0 <= self.max_repair_attempts <= 5:
@@ -50,6 +53,7 @@ class AgentEngine:
         record = self.task_store.create_task(task)
         self.audit.append("task.started", details={"task_id": record.id})
         self.task_store.transition(record.id, "running")
+        self._publish_event("task.started", {"task_id": record.id})
         try:
             with bind_execution_context(ExecutionContext(task_id=record.id)):
                 result = self._execute(task)
@@ -65,6 +69,7 @@ class AgentEngine:
                 self.audit.append("task.failed", details={"task_id": record.id, "error_code": error_info.code})
             except Exception:
                 pass
+            self._publish_event("task.failed", {"task_id": record.id, "error_code": error_info.code})
             raise
 
         self.task_store.transition(
@@ -81,7 +86,20 @@ class AgentEngine:
         )
         self.audit.append("task.completed" if result.success else "task.verification_failed",
                           details={"task_id": record.id, "attempts": result.attempts})
+        self._publish_event(
+            "task.completed" if result.success else "task.verification_failed",
+            {"task_id": record.id, "success": result.success, "attempts": result.attempts},
+        )
         return result
+
+    def _publish_event(self, name: str, payload: dict[str, object]) -> None:
+        """Publish safe task metadata without making observability a task dependency."""
+        if self.event_bus is None:
+            return
+        try:
+            self.event_bus.publish(name, payload)
+        except Exception:
+            logging.getLogger("astra.engine").exception("Task lifecycle event publication failed")
 
     def _execute(self, task: str) -> TaskResult:
         plan = Planner(self.agent).create_plan(task)

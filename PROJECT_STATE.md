@@ -108,3 +108,9 @@ Wait for all CI workflows on the latest commit. Do not start BOS or another stag
 - Added tests for startup ordering, audit-integrity fail-closed behavior, worker shutdown timeout/recovery, event emission and sanitization, runtime endpoint behavior, and real HTTP wiring.
 - Local verification on the source snapshot: 680 passed, 9 skipped. Cross-platform CI for the new commit is required before this integration is considered verified on the branch.
 - No model API, Stripe Live, payments, production deployment, external outreach, BOS or master merge.
+
+
+## 2026-12-20 — Task lifecycle event integration
+- `AgentEngine` now supports an explicitly injected EventBus and emits safe start/completion/verification-failure/failure metadata. No task prompt, answer, customer content or raw exception message is included in event payloads.
+- Desktop Core composition injects the same EventBus into interactive and scheduled AgentEngine instances, connecting actual task execution to the bounded local event journal. Event publication is best-effort and does not alter task execution outcomes.
+- Added regression tests for successful and failed task lifecycle events and payload privacy.

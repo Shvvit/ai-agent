@@ -309,3 +309,65 @@ def test_sqlite_journal_close_is_idempotent_and_blocks_future_persistence(tmp_pa
     bus.close()
     with pytest.raises(RuntimeError, match="zamknięty"):
         bus.publish("task.started", {})
+
+
+def test_agent_engine_emits_safe_task_lifecycle_events(tmp_path):
+    from types import SimpleNamespace
+    from core.engine import AgentEngine, TaskResult
+    from core.event_bus import EventBus
+
+    class Store:
+        def recover_interrupted_tasks(self):
+            return 0
+
+        def create_task(self, title):
+            assert title == "private customer task text"
+            return SimpleNamespace(id="task-safe-id")
+
+        def transition(self, task_id, status, **kwargs):
+            return SimpleNamespace(id=task_id)
+
+    class Audit:
+        def append(self, action, details=None):
+            return None
+
+    bus = EventBus(history_limit=8)
+    engine = AgentEngine(task_store=Store(), audit=Audit(), event_bus=bus)
+    engine._execute = lambda task: TaskResult(task, "plan", "answer", True, "verified")
+    result = engine.run("private customer task text")
+    assert result.success is True
+    events = bus.history(limit=8)
+    assert [event.name for event in events] == ["task.started", "task.completed"]
+    assert all("private customer" not in repr(event.payload) for event in events)
+    assert events[0].payload == {"task_id": "task-safe-id"}
+    assert events[1].payload == {"task_id": "task-safe-id", "success": True, "attempts": 0}
+
+
+def test_agent_engine_failure_event_contains_only_safe_error_code():
+    from types import SimpleNamespace
+    from core.engine import AgentEngine
+    from core.event_bus import EventBus
+
+    class Store:
+        def recover_interrupted_tasks(self):
+            return 0
+
+        def create_task(self, title):
+            return SimpleNamespace(id="task-failure-id")
+
+        def transition(self, task_id, status, **kwargs):
+            return SimpleNamespace(id=task_id)
+
+    class Audit:
+        def append(self, action, details=None):
+            return None
+
+    bus = EventBus(history_limit=8)
+    engine = AgentEngine(task_store=Store(), audit=Audit(), event_bus=bus)
+    engine._execute = lambda task: (_ for _ in ()).throw(RuntimeError("secret token /private/customer"))
+    with pytest.raises(RuntimeError):
+        engine.run("private customer task")
+    event = next(item for item in bus.history(limit=8) if item.name == "task.failed")
+    assert event.payload == {"task_id": "task-failure-id", "error_code": "internal_error"}
+    assert "secret token" not in repr(event.payload)
+    assert "/private/customer" not in repr(event.payload)

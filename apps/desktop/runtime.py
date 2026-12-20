@@ -14,12 +14,13 @@ class DesktopRuntimeController:
 
     def __init__(
         self, worker: SchedulerWorker, audit: AuditLog, data_dir: str | Path,
-        *, worker_stop_timeout_seconds: float = 10.0,
+        *, worker_stop_timeout_seconds: float = 10.0, engines: tuple[object, ...] = (),
     ) -> None:
         if isinstance(worker_stop_timeout_seconds, bool) or not isinstance(worker_stop_timeout_seconds, (int, float)) or not 0.01 <= worker_stop_timeout_seconds <= 60:
             raise ValueError("worker_stop_timeout_seconds must be between 0.01 and 60 seconds.")
         self.worker_stop_timeout_seconds = float(worker_stop_timeout_seconds)
         self.worker = worker
+        self.engines = tuple(engines)
         self.audit = audit
         self.data_dir = Path(data_dir).expanduser().resolve()
         self.event_bus: EventBus | None = None
@@ -43,6 +44,11 @@ class DesktopRuntimeController:
             journal_path=self.data_dir / "event-journal.sqlite3",
         )
         self.worker.event_bus = self.event_bus
+        for engine in self.engines:
+            if hasattr(engine, "event_bus"):
+                engine.event_bus = self.event_bus
+        if getattr(self.worker, "engine", None) is not None:
+            self.worker.engine.event_bus = self.event_bus
         self.event_bus.publish("core.runtime.started", {"component": "desktop"})
 
     def _stop_core(self) -> None:
@@ -52,6 +58,11 @@ class DesktopRuntimeController:
         self.event_bus.close()
         self.event_bus = None
         self.worker.event_bus = None
+        for engine in self.engines:
+            if hasattr(engine, "event_bus"):
+                engine.event_bus = None
+        if getattr(self.worker, "engine", None) is not None:
+            self.worker.engine.event_bus = None
 
     def _start_security(self) -> None:
         valid, checked, _reason = self.audit.verify()

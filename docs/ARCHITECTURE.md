@@ -115,3 +115,8 @@ The local WSGI server wraps the existing storefront and exposes versioned, read-
 - Automation starts the existing `SchedulerWorker` on a managed daemon thread. Shutdown joins it with a bounded timeout. If the worker does not stop, runtime remains `running`, dependent Core/Security services are not stopped, and the desktop refuses normal shutdown rather than claiming success.
 - `/api/v1/runtime` is a read-only, secret-free health snapshot of the injected process-local runtime. It does not expose lifecycle mutation endpoints. Other local server entrypoints without a runtime injection return a generic 503 for this route.
 - This integration covers the desktop Core/Security/Automation composition only. It is not a universal supervisor for all modules or standalone CLI/cloud processes; AI Gateway and payment capabilities remain disabled.
+
+
+## Task lifecycle observability
+- `AgentEngine` can publish safe task lifecycle metadata (`task.started`, `task.completed`, `task.verification_failed`, `task.failed`) to an explicitly injected EventBus. Task prompts, answers, customer content and raw exception messages are never event payloads.
+- Event publication failures are logged locally and do not change task execution outcome.

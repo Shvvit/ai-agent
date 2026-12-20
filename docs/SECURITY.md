@@ -45,3 +45,5 @@
 - The worker is stopped with a bounded join timeout. If it does not exit, the runtime preserves its `running` state and does not stop Core/Security dependencies; the desktop remains open for operator recovery.
 - Worker lifecycle events use the bounded local SQLite event journal. Failure events include only a bounded exception type, not exception messages, payloads, credentials or job content. The journal is local diagnostic history, not a durable job queue or remote telemetry channel.
 - The `/api/v1/runtime` endpoint is read-only and exposes only the runtime's bounded health summary. No public bind, remote control or mutation operation is added.
+
+- AgentEngine lifecycle events contain only task identifiers, completion metadata and stable sanitized error codes. Task content, model output and raw exception messages are excluded. Event publication is best-effort and does not change task state transitions.
