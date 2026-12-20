@@ -150,3 +150,8 @@ KPI snapshots are opt-in and local-only. The history store persists only a fixed
 
 
 The Analytics history store can return bounded monthly trend points. It selects the latest snapshot per month and computes deltas for aggregate sales, project/product counts, ledger balance and treasury result; it never reconstructs customer-level records.
+
+
+## Product Factory package verification
+
+The delivery verifier treats ZIP files as untrusted input. It never extracts archive entries, accepts only the three exact handover filenames, rejects duplicate or unexpected paths and bounded-size violations, checks CRC and validates the manifest against the current QA-approved HTML digest. CLI verification is local and audit-logged; no network or publication action is performed.
