@@ -38,3 +38,10 @@
 - Only the three versioned `/api/v1` routes receive the 16 KiB request-size guard. Legacy storefront routes preserve their existing request handling.
 - The control-plane rejects methods other than GET/HEAD, returns sanitized health failures, and uses no-store/security response headers. This is not an authenticated public API.
 
+
+
+## Desktop runtime shutdown and audit gate
+- The desktop composition root verifies the local hash-chained audit log before starting the scheduler worker. An integrity failure prevents Automation startup.
+- The worker is stopped with a bounded join timeout. If it does not exit, the runtime preserves its `running` state and does not stop Core/Security dependencies; the desktop remains open for operator recovery.
+- Worker lifecycle events use the bounded local SQLite event journal. Failure events include only a bounded exception type, not exception messages, payloads, credentials or job content. The journal is local diagnostic history, not a durable job queue or remote telemetry channel.
+- The `/api/v1/runtime` endpoint is read-only and exposes only the runtime's bounded health summary. No public bind, remote control or mutation operation is added.

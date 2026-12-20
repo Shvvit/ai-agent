@@ -115,3 +115,22 @@ def test_desktop_control_plane_rejects_mutation_and_preserves_storefront(tmp_pat
             assert json.loads(response.read()) == {"status": "ok"}
     finally:
         server.stop()
+
+
+def test_desktop_server_exposes_injected_runtime_snapshot(tmp_path):
+    class Runtime:
+        def health(self):
+            return {"healthy": True, "total": 3, "states": {"running": 3}}
+
+    server = LocalStorefrontServer(
+        port=0, database_path=tmp_path / "runtime-endpoint.db", runtime=Runtime(),
+    )
+    url = server.start()
+    try:
+        with urlopen(url + "api/v1/runtime", timeout=5) as response:
+            payload = json.loads(response.read())
+            assert response.status == 200
+            assert payload["data"]["healthy"] is True
+            assert payload["data"]["total"] == 3
+    finally:
+        server.stop()

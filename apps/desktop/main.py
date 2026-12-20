@@ -35,6 +35,7 @@ from business.treasury import TreasuryStore
 from business.payment_control import PaymentControlStore
 from business.sales import build_sales_overview, rank_leads
 from storage.finance_store import FinanceStore
+from apps.desktop.runtime import DesktopRuntimeController
 
 
 class AstraDesktop:
@@ -63,25 +64,25 @@ class AstraDesktop:
             self.scheduler, engine=worker_engine, poll_seconds=2.0, batch_size=5,
             csv_automation=CsvReportAutomation(self.workspace_dir),
         )
-        self.worker_stop_event = threading.Event()
         self.order_store = OrderStore(get_order_db_path())
         self.order_notifications = OrderNotificationStore(database)
         self.project_store = ProjectStore(database, workspace=self.workspace_dir)
         self.treasury = TreasuryStore(database)
         self.finance = FinanceStore(database)
         self.payment_control = PaymentControlStore(database)
-        self.storefront_server = LocalStorefrontServer(database_path=get_order_db_path())
+        self.runtime_controller = DesktopRuntimeController(self.scheduler_worker, audit, self.data_dir)
+        self.storefront_server = LocalStorefrontServer(
+            database_path=get_order_db_path(), runtime=self.runtime_controller.runtime,
+        )
         self.cloud_client: AstraCloudClient | None = None
         self.results: queue.Queue[tuple[str, Any]] = queue.Queue(maxsize=20)
         self.busy = False
         self._configure_theme()
         self._build()
         self.refresh()
-        self.worker_thread = threading.Thread(
-            target=self.scheduler_worker.run_forever, args=(self.worker_stop_event,),
-            name="astra-desktop-worker", daemon=True,
-        )
-        self.worker_thread.start()
+        self.runtime_controller.start()
+        self.worker_stop_event = self.runtime_controller.stop_event
+        self.worker_thread = self.runtime_controller.thread
         self.root.after(150, self._drain_results)
         self.root.after(3000, self._poll_order_notifications)
         self.root.protocol("WM_DELETE_WINDOW", self.close)
@@ -1143,16 +1144,15 @@ class AstraDesktop:
     def close(self) -> None:
         if self.busy and not messagebox.askyesno("Astra AI", "Zadanie jest w toku. Zamknąć okno?"):
             return
-        self.worker_stop_event.set()
-        self.worker_thread.join(timeout=10)
-        if self.worker_thread.is_alive():
-            if not messagebox.askyesno(
-                "Automatyzacja w toku",
-                "Worker nadal wykonuje zadanie. Zamknąć aplikację mimo to?\n"
-                "Niedokończona praca zostanie odzyskana po wygaśnięciu blokady.",
-            ):
-                self.worker_stop_event.clear()
-                return
+        try:
+            self.runtime_controller.stop()
+        except Exception as exc:
+            messagebox.showwarning(
+                "Astra AI — bezpieczne zamykanie",
+                f"Nie można potwierdzić zatrzymania usług Astry ({type(exc).__name__}).\n"
+                "Aplikacja pozostaje otwarta, aby nie pozostawić niekontrolowanego workera.",
+            )
+            return
         self.cloud_logout(silent=True)
         try:
             self.storefront_server.stop()

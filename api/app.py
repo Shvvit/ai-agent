@@ -14,15 +14,16 @@ from core.module_catalog import DEFAULT_MODULE_CATALOG
 class LocalControlPlaneApp:
     """Read-only status endpoints for the loopback-only development server."""
 
-    def __init__(self, app: Callable, data_dir: str | Path) -> None:
+    def __init__(self, app: Callable, data_dir: str | Path, runtime=None) -> None:
         self.app = app
         self.data_dir = Path(data_dir).expanduser().resolve()
+        self.runtime = runtime
 
     def __call__(self, environ, start_response):
         path = environ.get("PATH_INFO", "")
         if not isinstance(path, str) or len(path) > 2048 or "\x00" in path or "\\" in path:
             return self._reply(start_response, "400 Bad Request", {"ok": False, "error": {"code": "invalid_path", "message": "Nieprawidłowa ścieżka."}})
-        if path not in {"/api/v1/status", "/api/v1/modules", "/api/v1/health"}:
+        if path not in {"/api/v1/status", "/api/v1/modules", "/api/v1/health", "/api/v1/runtime"}:
             return self.app(environ, start_response)
         raw_length = environ.get("CONTENT_LENGTH", "0") or "0"
         try:
@@ -37,6 +38,13 @@ class LocalControlPlaneApp:
             return self._reply(start_response, "405 Method Not Allowed", {"ok": False, "error": {"code": "method_not_allowed", "message": "Dozwolone są wyłącznie GET i HEAD."}})
         if path == "/api/v1/modules":
             data = DEFAULT_MODULE_CATALOG.to_dict()
+        elif path == "/api/v1/runtime":
+            if self.runtime is None:
+                return self._reply(start_response, "503 Service Unavailable", {"ok": False, "error": {"code": "runtime_unavailable", "message": "Runtime modułów nie jest podłączony do tego procesu."}})
+            try:
+                data = self.runtime.health()
+            except Exception:
+                return self._reply(start_response, "503 Service Unavailable", {"ok": False, "error": {"code": "runtime_unavailable", "message": "Stan runtime jest chwilowo niedostępny."}})
         elif path == "/api/v1/health":
             try:
                 data = collect_health(self.data_dir).to_dict()
@@ -56,5 +64,5 @@ class LocalControlPlaneApp:
         return [b"" if head else body]
 
 
-def wrap_local_app(app: Callable, data_dir: str | Path) -> LocalControlPlaneApp:
-    return LocalControlPlaneApp(app, data_dir)
+def wrap_local_app(app: Callable, data_dir: str | Path, runtime=None) -> LocalControlPlaneApp:
+    return LocalControlPlaneApp(app, data_dir, runtime=runtime)

@@ -161,3 +161,30 @@ def test_desktop_worker_executes_csv_automation_without_ai(tmp_path):
     assert worker.run_once() == 1
     report = (workspace / "reports" / "sales.md").read_text(encoding="utf-8")
     assert "paid" in report and "pending" in report
+
+
+def test_worker_publishes_bounded_lifecycle_and_failure_events(tmp_path):
+    from core.event_bus import EventBus
+
+    class BrokenScheduler:
+        def run_due(self, handlers, *, limit):
+            raise RuntimeError("private database details")
+
+    bus = EventBus(history_limit=8)
+    worker = SchedulerWorker(BrokenScheduler(), poll_seconds=0.2, event_bus=bus)
+    stop = Event()
+    thread = __import__("threading").Thread(target=worker.run_forever, args=(stop,), daemon=True)
+    thread.start()
+    import time
+    deadline = time.monotonic() + 2
+    while time.monotonic() < deadline and not bus.history(event_name="automation.worker.poll_failed"):
+        time.sleep(0.01)
+    stop.set()
+    thread.join(timeout=2)
+    names = [event.name for event in bus.history(limit=8)]
+    assert "automation.worker.started" in names
+    assert "automation.worker.poll_failed" in names
+    assert "automation.worker.stopped" in names
+    failed = next(event for event in bus.history(limit=8) if event.name == "automation.worker.poll_failed")
+    assert failed.payload["error_type"] == "RuntimeError"
+    assert "private database" not in repr(failed.payload)

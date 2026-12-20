@@ -70,7 +70,7 @@
 
 
 ## Local read-only control plane
-The local WSGI server wraps the existing storefront and exposes versioned, read-only `GET/HEAD` endpoints: `/api/v1/status`, `/api/v1/modules`, and `/api/v1/health`. It binds only to loopback. Non-control-plane routes are delegated to the existing application. Resource failures return a generic 503 without leaking filesystem or OS details. This is a local development/control API, not an authenticated public cloud API.
+The local WSGI server wraps the existing storefront and exposes versioned, read-only `GET/HEAD` endpoints: `/api/v1/status`, `/api/v1/modules`, `/api/v1/health`, and (when a real runtime is injected) `/api/v1/runtime`. It binds only to loopback. Non-control-plane routes are delegated to the existing application. Resource failures return a generic 503 without leaking filesystem or OS details. This is a local development/control API, not an authenticated public cloud API.
 
 
 ## Eventing and error contracts
@@ -84,7 +84,7 @@ The local WSGI server wraps the existing storefront and exposes versioned, read-
 
 ## Desktop local control-plane wiring
 - The desktop-owned `LocalStorefrontServer` wraps `AstraWebApp` with `LocalControlPlaneApp`, keeping the control-plane routes available in the desktop runtime as well as the other local server entrypoint.
-- The wrapper handles only `/api/v1/status`, `/api/v1/modules` and `/api/v1/health`; all other paths are delegated to the existing storefront application.
+- The wrapper handles only `/api/v1/status`, `/api/v1/modules`, `/api/v1/health` and `/api/v1/runtime`; all other paths are delegated to the existing storefront application. Runtime diagnostics return 503 when no runtime is injected rather than fabricating state.
 - The 16 KiB content-length limit applies only to those versioned control-plane routes. It must not be applied globally to legacy storefront endpoints.
 - The desktop server remains loopback-only. This integration does not expose a public cloud API or add mutation endpoints.
 
@@ -106,3 +106,12 @@ The local WSGI server wraps the existing storefront and exposes versioned, read-
 - The runtime is process-local and non-persistent. It is not yet a universal kill switch for legacy entrypoints and must not be interpreted as production orchestration.
 
 - Startup failure triggers a best-effort adapter stop to clean up partially acquired resources. Cleanup failure is exposed only as the stable `start_cleanup_failed` code; the module remains failed until explicit recovery.
+
+
+## Desktop composition root and managed lifecycle
+- `apps.desktop.runtime.DesktopRuntimeController` is the desktop composition root for the implemented Core, Security and Automation runtime adapters. It is the only owner of the desktop scheduler worker thread.
+- Core startup opens the bounded SQLite event journal under the local data directory; the journal is closed during orderly shutdown. The worker publishes bounded lifecycle/batch/failure events, with only exception type metadata (never exception text) in failure events.
+- Security startup verifies the existing hash-chained audit log before Automation may start, then records lifecycle entries. A failed integrity gate prevents the worker from starting.
+- Automation starts the existing `SchedulerWorker` on a managed daemon thread. Shutdown joins it with a bounded timeout. If the worker does not stop, runtime remains `running`, dependent Core/Security services are not stopped, and the desktop refuses normal shutdown rather than claiming success.
+- `/api/v1/runtime` is a read-only, secret-free health snapshot of the injected process-local runtime. It does not expose lifecycle mutation endpoints. Other local server entrypoints without a runtime injection return a generic 503 for this route.
+- This integration covers the desktop Core/Security/Automation composition only. It is not a universal supervisor for all modules or standalone CLI/cloud processes; AI Gateway and payment capabilities remain disabled.

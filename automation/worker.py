@@ -17,6 +17,7 @@ from tools.tool_executor import ToolExecutor
 from storage.task_store import TaskStore
 from security.audit import AuditLog
 from core.engine import AgentEngine
+from core.event_bus import EventBus
 
 
 class SchedulerWorker:
@@ -31,6 +32,7 @@ class SchedulerWorker:
         batch_size: int = 10,
         logger: logging.Logger | None = None,
         csv_automation: CsvReportAutomation | None = None,
+        event_bus: EventBus | None = None,
     ) -> None:
         if not 0.2 <= poll_seconds <= 60:
             raise ValueError("poll_seconds musi wynosić 0.2–60.")
@@ -42,6 +44,7 @@ class SchedulerWorker:
         self.batch_size = batch_size
         self.logger = logger or logging.getLogger("astra.worker")
         self.csv_automation = csv_automation or CsvReportAutomation()
+        self.event_bus = event_bus
         self.handlers: dict[str, Callable[[dict[str, Any]], None]] = {
             "agent_task": self._run_agent_task,
             "csv_report": self._run_csv_report,
@@ -65,15 +68,30 @@ class SchedulerWorker:
     def run_once(self) -> int:
         return self.scheduler.run_due(self.handlers, limit=self.batch_size)
 
+    def _publish_lifecycle(self, name: str, payload: dict[str, Any]) -> None:
+        if self.event_bus is not None:
+            try:
+                self.event_bus.publish(name, payload)
+            except Exception:
+                # Observability must never terminate the scheduler worker.
+                self.logger.exception("Could not publish scheduler lifecycle event")
+
     def run_forever(self, stop_event: threading.Event) -> None:
         self.logger.info("Astra scheduler worker started; poll interval %.1fs", self.poll_seconds)
-        while not stop_event.is_set():
-            try:
-                self.run_once()
-            except Exception:
-                self.logger.exception("Scheduler polling failed; worker will retry")
-            stop_event.wait(self.poll_seconds)
-        self.logger.info("Astra scheduler worker stopped")
+        self._publish_lifecycle("automation.worker.started", {"poll_seconds": self.poll_seconds})
+        try:
+            while not stop_event.is_set():
+                try:
+                    processed = self.run_once()
+                    if processed:
+                        self._publish_lifecycle("automation.worker.batch_completed", {"processed": processed})
+                except Exception as exc:
+                    self._publish_lifecycle("automation.worker.poll_failed", {"error_type": type(exc).__name__[:80]})
+                    self.logger.exception("Scheduler polling failed; worker will retry")
+                stop_event.wait(self.poll_seconds)
+        finally:
+            self._publish_lifecycle("automation.worker.stopped", {})
+            self.logger.info("Astra scheduler worker stopped")
 
 
 def main() -> None:

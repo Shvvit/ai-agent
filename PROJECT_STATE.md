@@ -98,3 +98,13 @@ Wait for all CI workflows on the latest commit. Do not start BOS or another stag
 - No AI provider, model API, Stripe Live, payments, production deployment, external outreach, BOS or master merge.
 
 - Additional hardening: a failed adapter start now invokes best-effort local cleanup. If cleanup also fails, runtime retains `failed` and reports only `start_cleanup_failed`; retry is blocked until explicit `reset_failed`. Regression coverage added.
+
+
+## 2026-12-20 — Desktop runtime composition and worker lifecycle
+- Added `apps/desktop/runtime.py` as the desktop composition root for explicit Core, Security and Automation adapters. Core owns the bounded SQLite event journal; Security verifies the hash-chained audit log before worker startup; Automation owns the actual scheduler worker thread.
+- `SchedulerWorker` now emits bounded lifecycle, batch-completion and polling-failure events. Failure event payloads contain only the exception type, never raw exception text or job payloads. Event publication failures do not terminate the worker.
+- Desktop shutdown now stops Automation through the module runtime, then Security and Core in dependency order. A worker timeout preserves its `running` state and prevents dependent services from being stopped; the desktop does not claim successful shutdown.
+- Added optional runtime injection to the local control-plane wrapper and `GET/HEAD /api/v1/runtime`. The route returns a read-only health snapshot only when a real runtime is injected; otherwise it returns a generic 503. Existing server entrypoints and storefront routes remain compatible.
+- Added tests for startup ordering, audit-integrity fail-closed behavior, worker shutdown timeout/recovery, event emission and sanitization, runtime endpoint behavior, and real HTTP wiring.
+- Local verification on the source snapshot: 680 passed, 9 skipped. Cross-platform CI for the new commit is required before this integration is considered verified on the branch.
+- No model API, Stripe Live, payments, production deployment, external outreach, BOS or master merge.

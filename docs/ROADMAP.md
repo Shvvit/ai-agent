@@ -26,11 +26,11 @@ Roadmapa uzupełnia katalog źródłowy z `docs/MODULE_CATALOG.md`. Status katal
 
 ## Znane luki globalne
 - Katalog modułów jest opisowy, nie jest jeszcze globalnym wyłącznikiem wszystkich legacy entrypointów.
-- Brakuje pełnego versioned API, wspólnego lifecycle modułów, pełnego browser E2E i automatycznego updatera/rollbacku.
+- Brakuje pełnego versioned API dla wszystkich domen, globalnego lifecycle modułów poza desktopowym Core/Security/Automation, pełnego browser E2E i automatycznego updatera/rollbacku.
 - Cloud production E2E, pełny restore rehearsal i testy na fizycznym PC pozostają do wykonania.
 
 
 ## Aktualizacja: runtime modułów
-Pierwszy jawny koordynator cyklu życia znajduje się w `core/module_runtime.py`. Obsługuje zależności, start/stop, rollback, ochronę aktywnych zależności i diagnostykę w obrębie jednego procesu. Pozostaje pamięciowy i nie obejmuje automatycznie legacy entrypointów. Kolejna praca w tym obszarze: integracja runtime z kontrolowanym composition root, politykami uprawnień i read-only control plane, z testami regresji dla dotychczasowych ścieżek uruchamiania.
+Pierwszy jawny koordynator cyklu życia znajduje się w `core/module_runtime.py`. Obsługuje zależności, start/stop, rollback, ochronę aktywnych zależności i diagnostykę w obrębie jednego procesu. Pozostaje pamięciowy i nie obejmuje automatycznie legacy entrypointów. Desktopowy composition root integruje runtime z rzeczywistym workerem, bramką integralności audytu, dziennikiem zdarzeń i read-only endpointem `/api/v1/runtime`. Pozostaje rozszerzenie tego wzorca na kolejne rzeczywiste usługi oraz jawne kontrakty uprawnień dla operacji administracyjnych.
 
 - Startup cleanup is best-effort and in-process; process-crash recovery and durable module-state reconciliation remain future work.

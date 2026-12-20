@@ -146,3 +146,23 @@ def test_control_plane_payload_limit_does_not_change_legacy_routes(tmp_path):
     assert state["status"] == "204 No Content"
     assert body == b""
     assert downstream.calls == 1
+
+
+def test_runtime_endpoint_reports_only_injected_runtime_state(tmp_path):
+    class Runtime:
+        def health(self):
+            return {"total": 14, "healthy": True, "states": {"running": 3}}
+
+    app = LocalControlPlaneApp(Downstream(), tmp_path, runtime=Runtime())
+    state, body = request(app, "/api/v1/runtime")
+    payload = json.loads(body)
+    assert state["status"] == "200 OK"
+    assert payload["data"]["healthy"] is True
+    assert payload["data"]["total"] == 14
+
+
+def test_runtime_endpoint_fails_closed_when_not_wired(tmp_path):
+    app = LocalControlPlaneApp(Downstream(), tmp_path)
+    state, body = request(app, "/api/v1/runtime")
+    assert state["status"] == "503 Service Unavailable"
+    assert json.loads(body)["error"]["code"] == "runtime_unavailable"

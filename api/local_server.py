@@ -31,6 +31,7 @@ class LocalStorefrontServer:
         host: str | None = None,
         port: int | None = None,
         database_path: str | Path | None = None,
+        runtime=None,
     ) -> None:
         self.host = host or os.environ.get("ASTRA_API_HOST", "127.0.0.1")
         validate_bind_host(self.host)
@@ -43,6 +44,7 @@ class LocalStorefrontServer:
             raise ValueError("Port lokalnego sklepu musi należeć do zakresu 0–65535.")
         self.port = port
         self.database_path = Path(database_path) if database_path is not None else get_order_db_path()
+        self.runtime = runtime
         self._server = None
         self._thread: threading.Thread | None = None
         self._lock = threading.RLock()
@@ -73,7 +75,7 @@ class LocalStorefrontServer:
             api = OrderIntakeApp(OrderStore(self.database_path))
             server_class = _IPv6ExclusiveLoopbackWSGIServer if ":" in self.host else _ExclusiveLoopbackWSGIServer
             web_app = AstraWebApp(api)
-            control_plane_app = wrap_local_app(web_app, get_data_dir())
+            control_plane_app = wrap_local_app(web_app, get_data_dir(), runtime=self.runtime)
             server = make_server(self.host, self.port, control_plane_app, server_class=server_class)
             thread = threading.Thread(
                 target=server.serve_forever,
