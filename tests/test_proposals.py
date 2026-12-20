@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import pytest
 
 from business.pipeline import BusinessPipeline
@@ -141,6 +142,8 @@ def test_proposal_lookup_rejects_path_like_ids_and_reports_missing_records(tmp_p
 
 
 def test_proposal_artifact_reader_is_bounded_and_rejects_symlinks(tmp_path):
+    if os.name == "nt":
+        pytest.skip("Symlink creation is not guaranteed on Windows runners.")
     workspace = tmp_path / "workspace"
     business = BusinessPipeline(tmp_path / "astra.db", workspace=workspace)
     lead_id = business.add_lead("Acme", "Website")
