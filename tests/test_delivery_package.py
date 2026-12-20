@@ -114,3 +114,59 @@ def test_static_site_generator_rejects_unknown_style_and_unbounded_services(tmp_
         business.build_static_site(product_id, headline="Title", body="Body", style="custom")
     with pytest.raises(ValueError):
         business.build_static_site(product_id, headline="Title", body="Body", services=["x"] * 11)
+
+
+def test_delivery_package_verifier_accepts_valid_package_and_reports_integrity(tmp_path):
+    business, workspace, product_id, _ = _ready_product(tmp_path)
+    package_path = business.create_delivery_package(product_id)
+    result = business.verify_delivery_package(product_id)
+    assert result["passed"] is True
+    assert result["package_path"] == package_path
+    assert result["artifact_bytes"] > 0
+    assert result["entries"] == ["index.html", "HANDOVER.md", "manifest.json"]
+
+
+def test_delivery_package_verifier_rejects_tampered_manifest(tmp_path):
+    business, workspace, product_id, _ = _ready_product(tmp_path)
+    package_path = workspace / business.create_delivery_package(product_id)
+    with zipfile.ZipFile(package_path, "r") as source:
+        entries = {name: source.read(name) for name in source.namelist()}
+    manifest = json.loads(entries["manifest.json"])
+    manifest["artifact_sha256"] = "0" * 64
+    entries["manifest.json"] = json.dumps(manifest).encode("utf-8")
+    with zipfile.ZipFile(package_path, "w") as archive:
+        for name, content in entries.items():
+            archive.writestr(name, content)
+    with pytest.raises(ValueError, match="Manifest"):
+        business.verify_delivery_package(product_id)
+
+
+def test_delivery_package_verifier_rejects_unexpected_entries_and_duplicates(tmp_path):
+    business, workspace, product_id, _ = _ready_product(tmp_path)
+    package_path = workspace / business.create_delivery_package(product_id)
+    with zipfile.ZipFile(package_path, "a") as archive:
+        archive.writestr("../outside.txt", b"no extraction allowed")
+    with pytest.raises(ValueError, match="dokładnie trzy"):
+        business.verify_delivery_package(product_id)
+
+
+def test_delivery_package_verifier_rejects_package_symlink_and_missing_package(tmp_path):
+    business, workspace, product_id, _ = _ready_product(tmp_path)
+    package_path = workspace / business.create_delivery_package(product_id)
+    package_path.unlink()
+    with pytest.raises(ValueError, match="zwykłym plikiem"):
+        business.verify_delivery_package(product_id)
+    package_path.symlink_to(workspace / "missing.zip")
+    with pytest.raises(ValueError, match="zwykłym plikiem"):
+        business.verify_delivery_package(product_id)
+
+
+def test_delivery_package_verifier_requires_qa_and_valid_identifier(tmp_path):
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    business = BusinessPipeline(tmp_path / "astra.db", workspace=workspace)
+    product_id = business.create_product("Nowy", "Jeszcze niegotowy")
+    with pytest.raises(PermissionError, match="zatwierdzeniu QA"):
+        business.verify_delivery_package(product_id)
+    with pytest.raises(ValueError):
+        business.verify_delivery_package("../escape")
