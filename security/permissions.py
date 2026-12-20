@@ -36,7 +36,7 @@ class ToolPermissionPolicy:
     """Per-agent least-privilege tool policy with synchronous human approval."""
 
     _RISKS = frozenset({"read_only", "workspace_write", "validation"})
-    _TOOL_NAME = re.compile(r"[a-z][a-z0-9_]{1,63}\\Z")
+    _TOOL_NAME = re.compile(r"[a-z][a-z0-9_]{1,63}\Z")
     _MAX_DETAILS_BYTES = 8 * 1024
 
     def __init__(self, *, allowed_risks=("read_only", "validation", "workspace_write"),
