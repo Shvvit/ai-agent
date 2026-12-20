@@ -104,8 +104,8 @@ _MODULES: tuple[ModuleDefinition, ...] = (
     ModuleDefinition(
         key="analytics", name="Analytics", status="partial",
         summary="Dostępne są wybrane raporty biznesowe, budżetowe i zasobowe.",
-        current_capabilities=("raport sprzedaży i kompletności leadów", "ewidencja budżetu modeli", "lokalny pomiar CPU, RAM i dysku", "lokalny snapshot łączący CRM, projekty, produkty, księgę i podgląd podziału zysku"),
-        known_gaps=("brak historii metryk i raportów rentowności end-to-end", "brak trwałego szeregu czasowego KPI"),
+        current_capabilities=("raport sprzedaży i kompletności leadów", "ewidencja budżetu modeli", "lokalny pomiar CPU, RAM i dysku", "lokalny snapshot łączący CRM, projekty, produkty, księgę i podgląd podziału zysku", "jawnie zapisywana historia zagregowanych KPI w SQLite z retencją i bez PII"),
+        known_gaps=("brak pełnej atrybucji rentowności end-to-end", "brak wykresów trendów KPI w panelu"),
         dependencies=("crm", "finance", "automation"),
     ),
     ModuleDefinition(
