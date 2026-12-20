@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+import ipaddress
 import json
 import os
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import psutil
 from typing import Callable
@@ -19,7 +21,37 @@ class LocalControlPlaneApp:
         self.data_dir = Path(data_dir).expanduser().resolve()
         self.runtime = runtime
 
+    @staticmethod
+    def _is_loopback_host(raw_host: object) -> bool:
+        """Reject DNS-rebinding Host headers before serving any local route."""
+        if not isinstance(raw_host, str) or not raw_host or len(raw_host) > 255 or raw_host != raw_host.strip():
+            return False
+        if any(ord(char) < 33 or ord(char) == 127 for char in raw_host):
+            return False
+        try:
+            parsed = urlsplit("//" + raw_host)
+            # Host must be authority-only: no userinfo, path, query or fragment.
+            if parsed.username is not None or parsed.password is not None or parsed.path or parsed.query or parsed.fragment:
+                return False
+            port = parsed.port
+            if port is not None and not 1 <= port <= 65535:
+                return False
+            hostname = parsed.hostname
+            if not hostname:
+                return False
+            normalized = hostname.rstrip(".").lower()
+            if normalized == "localhost":
+                return True
+            return ipaddress.ip_address(normalized).is_loopback
+        except ValueError:
+            return False
+
     def __call__(self, environ, start_response):
+        # Apply to both the read-only control plane and storefront routes. Without
+        # this guard, a DNS-rebinding page could address the loopback server using
+        # its attacker-controlled Host name from the victim's browser.
+        if not self._is_loopback_host(environ.get("HTTP_HOST")):
+            return self._reply(start_response, "403 Forbidden", {"ok": False, "error": {"code": "host_not_allowed", "message": "Dozwolony jest wyłącznie lokalny nagłówek Host."}})
         path = environ.get("PATH_INFO", "")
         if not isinstance(path, str) or len(path) > 2048 or "\x00" in path or "\\" in path:
             return self._reply(start_response, "400 Bad Request", {"ok": False, "error": {"code": "invalid_path", "message": "Nieprawidłowa ścieżka."}})

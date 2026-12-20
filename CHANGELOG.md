@@ -1,3 +1,8 @@
+## 2026-12-20 — Ochrona loopback HTTP przed DNS rebinding
+- Dodano walidację nagłówka Host na całej lokalnej warstwie WSGI, przed routowaniem do control-plane i storefront.
+- Dopuszczone są wyłącznie localhost i adresy IP loopback; obce domeny, userinfo, ścieżki i błędne porty są odrzucane.
+- Dodano testy negatywne i kompatybilności IPv4/IPv6.
+
 ## 2026-12-20 — Literalne i ograniczone wyszukiwanie pamięci
 - Wyszukiwanie pamięci projektu escapuje metaznaki SQLite LIKE, aby wejście użytkownika nie rozszerzało zakresu dopasowania.
 - Dodano walidację project_id, długości zapytania i limitu (z odrzuceniem bool) na poziomie WorkspaceStore.
