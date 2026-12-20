@@ -6,6 +6,7 @@ import html
 import json
 import os
 import sqlite3
+import stat
 import tempfile
 import threading
 import uuid
@@ -416,6 +417,12 @@ footer{{padding:32px 0 48px;opacity:.8}}
                 for item in infos:
                     if item.is_dir() or item.flag_bits & 0x1 or item.file_size > 2 * 1024 * 1024:
                         raise ValueError("Paczka zawiera katalog, plik szyfrowany lub nadmiernie duży wpis.")
+                    if item.compress_type not in {zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED}:
+                        raise ValueError("Paczka używa nieobsługiwanej metody kompresji.")
+                    unix_mode = (item.external_attr >> 16) & 0xFFFF
+                    unix_type = stat.S_IFMT(unix_mode)
+                    if item.create_system == 3 and unix_type not in {0, stat.S_IFREG}:
+                        raise ValueError("Paczka zawiera dowiązanie symboliczne lub plik specjalny.")
                     if item.compress_size > 4 * 1024 * 1024:
                         raise ValueError("Wpis paczki przekracza limit rozmiaru.")
                 if sum(item.file_size for item in infos) > 2 * 1024 * 1024 + 16 * 1024:

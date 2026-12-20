@@ -433,3 +433,11 @@ Wait for all CI workflows on the latest commit. Do not start BOS or another stag
 - W tym środowisku GitHub connector udostępnia odczyt/zapis plików i wyniki Actions, ale nie lokalny checkout ani wykonanie pytest. Nie wysłano nieprzetestowanego kodu produkcyjnego.
 - Następny krok bez zmiany kolejki: uzyskać środowisko z checkoutem gałęzi i możliwością uruchomienia testów; następnie wdrożyć wersjonowany manifest wieloplikowy, wspólną walidację ścieżek/rozszerzeń/limitów, strumieniową kontrolę ZIP bez ekstrakcji, regresje security i zgodność v1. Dopiero potem pełne CI dla nowego commita.
 - `master` nie był zmieniany; brak merge, wdrożeń, płatności, aktywacji usług i kontaktu z klientami.
+
+
+## 2026-12-20 — Ochrona typów wpisów ZIP w paczkach przekazania
+- BusinessPipeline.verify_delivery_package sprawdza typ pliku zapisany w atrybutach Unix ZIP i odrzuca symlinki oraz pliki specjalne; archiwa bez typu Unix i zwykłe pliki pozostają zgodne.
+- Dopuszczono wyłącznie metody STORE/DEFLATE, aby nie uruchamiać nieoczekiwanych dekoderów i zwracać kontrolowany błąd dla nieobsługiwanych metod.
+- Dodano testy regresji dla symlinka ZIP oraz ZIP-LZMA. Nie ma ekstrakcji wpisów na dysk.
+- Nie wykonano testów lokalnych: dostępny konektor GitHub pozwala modyfikować repozytorium i obserwować CI, ale nie udostępnia checkoutu ani lokalnego interpretera.
+- Zakres nie zamyka kolejnego bloku: wieloplikowy generator/manifest/asset pipeline pozostaje niezrealizowany; moduł Product Factory nadal partial.

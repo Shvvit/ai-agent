@@ -336,3 +336,10 @@ Earlier detailed history remains in Git commit history.
 - Dla commita `7200a2ebcd70c6eeff72456495aa5587747c55cc` oba workflow zakończyły się sukcesem: Astra tests (`50684133625`) i macOS compatibility (`50684133649`).
 - Wszystkie joby Ubuntu/Windows/macOS oraz cloud integration zakończone sukcesem; kompilacja, test suite, build/smoke pakietów i audyt zależności przeszły.
 - Potwierdzenie dotyczy istniejącego kodu. Wieloplikowa Product Factory v2 nadal pozostaje następnym blokiem; milestone bez zmian.
+
+
+## 2026-12-20 — Utwardzenie weryfikatora ZIP Product Factory
+- Weryfikator paczek odrzuca teraz wpisy ZIP deklarujące w metadanych Unix dowiązanie symboliczne lub pliki specjalne.
+- Dopuszczone metody kompresji ograniczono do STORE i DEFLATE; nieobsługiwane metody są odrzucane kontrolowanym błędem.
+- Dodano regresje dla wpisu symlink oraz ZIP-LZMA.
+- Weryfikacja CI dla nowego commita pozostaje wymagana. Zmiana wzmacnia paczki v1, ale nie realizuje wieloplikowej Product Factory v2.

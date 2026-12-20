@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import stat
 import zipfile
 
 import pytest
@@ -170,3 +171,30 @@ def test_delivery_package_verifier_requires_qa_and_valid_identifier(tmp_path):
         business.verify_delivery_package(product_id)
     with pytest.raises(ValueError):
         business.verify_delivery_package("../escape")
+
+
+def test_delivery_package_verifier_rejects_unix_symlink_entry(tmp_path):
+    business, workspace, product_id, _ = _ready_product(tmp_path)
+    package_path = workspace / business.create_delivery_package(product_id)
+    with zipfile.ZipFile(package_path, "r") as source:
+        entries = {name: source.read(name) for name in source.namelist()}
+    with zipfile.ZipFile(package_path, "w") as archive:
+        for name, content in entries.items():
+            info = zipfile.ZipInfo(name)
+            info.create_system = 3
+            info.external_attr = ((stat.S_IFLNK | 0o777) << 16) if name == "index.html" else ((stat.S_IFREG | 0o600) << 16)
+            archive.writestr(info, content)
+    with pytest.raises(ValueError, match="dowiązanie symboliczne lub plik specjalny"):
+        business.verify_delivery_package(product_id)
+
+
+def test_delivery_package_verifier_rejects_unsupported_compression(tmp_path):
+    business, workspace, product_id, _ = _ready_product(tmp_path)
+    package_path = workspace / business.create_delivery_package(product_id)
+    with zipfile.ZipFile(package_path, "r") as source:
+        entries = {name: source.read(name) for name in source.namelist()}
+    with zipfile.ZipFile(package_path, "w", compression=zipfile.ZIP_LZMA) as archive:
+        for name, content in entries.items():
+            archive.writestr(name, content)
+    with pytest.raises(ValueError, match="nieobsługiwaną metodę kompresji"):
+        business.verify_delivery_package(product_id)
