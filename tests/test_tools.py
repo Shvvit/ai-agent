@@ -205,3 +205,17 @@ def test_file_manager_creates_private_files_and_directories(tmp_path):
 def test_file_manager_rejects_boolean_size_limit(tmp_path):
     with pytest.raises(ValueError):
         FileManager(tmp_path / "workspace", max_file_bytes=True)
+
+
+@pytest.mark.skipif(__import__("os").name != "posix" or not hasattr(__import__("os"), "mkfifo"), reason="POSIX FIFO required.")
+def test_file_manager_rejects_fifo_without_blocking(tmp_path):
+    import os
+
+    files = FileManager(tmp_path / "workspace")
+    fifo = files.workspace / "pipe"
+    os.mkfifo(fifo)
+    with pytest.raises(PermissionError, match="zwykłych plików"):
+        files.read_file("pipe")
+    with pytest.raises(PermissionError, match="zwykłych plików"):
+        files.write_file("pipe", "blocked")
+    assert fifo.is_fifo()

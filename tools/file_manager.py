@@ -194,8 +194,8 @@ class FileManager:
                     existing = os.stat(parts[-1], dir_fd=parent_fd, follow_symlinks=False)
                 except FileNotFoundError:
                     existing = None
-                if existing is not None and stat.S_ISLNK(existing.st_mode):
-                    raise PermissionError("Zapis przez dowiązanie symboliczne jest zabroniony.")
+                if existing is not None and not stat.S_ISREG(existing.st_mode):
+                    raise PermissionError("Zapis jest dozwolony wyłącznie do zwykłych plików; symlinki i pliki specjalne są zabronione.")
                 fd = os.open(
                     temporary_name,
                     os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
@@ -243,7 +243,7 @@ class FileManager:
             parent_fd = self._open_parent_fd(parts)
             try:
                 try:
-                    fd = os.open(parts[-1], os.O_RDONLY | os.O_NOFOLLOW, dir_fd=parent_fd)
+                    fd = os.open(parts[-1], os.O_RDONLY | os.O_NOFOLLOW | getattr(os, "O_NONBLOCK", 0), dir_fd=parent_fd)
                 except OSError as exc:
                     self._translate_symlink_error(exc)
                 try:
