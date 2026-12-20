@@ -8,6 +8,7 @@ from agents.manager import AgentManager
 from tools.file_manager import FileManager
 from tools.registry import ToolRegistry, ToolSpec
 from tools.tool_executor import ToolExecutor
+from security.permissions import ToolPermissionPolicy
 
 
 class FakeRunner:
@@ -163,3 +164,63 @@ def test_base_agent_audits_malformed_json_tool_arguments(tmp_path):
         {"tool": "read_file", "risk": "unknown", "reason": "InvalidJSON"},
     )]
     assert "private-value" not in repr(audit.events)
+
+
+def test_tool_permission_policy_requires_literal_boolean_approval():
+    policy = ToolPermissionPolicy(approval_callback=lambda tool, details: "approved")
+    decision = policy.authorize("write_file", "workspace_write", details={"path": "site/index.html"})
+    assert decision.allowed is False
+    assert decision.reason == "approval_denied"
+
+
+def test_tool_permission_policy_accepts_only_explicit_true():
+    policy = ToolPermissionPolicy(approval_callback=lambda tool, details: True)
+    decision = policy.authorize("write_file", "workspace_write", details={"path": "site/index.html"})
+    assert decision.allowed is True
+    assert decision.reason == "approved_once"
+
+
+@pytest.mark.parametrize("tool,risk,details", [
+    ([], "workspace_write", {}),
+    ("write_file", [], {}),
+    ("write_file", "workspace_write", []),
+    ("write_file", "workspace_write", {"path": object()}),
+    ("write_file", "workspace_write", {"path": "x" * 9000}),
+    ("bad\\nname", "workspace_write", {}),
+])
+def test_tool_permission_policy_rejects_malformed_authorization_requests(tool, risk, details):
+    policy = ToolPermissionPolicy(approval_callback=lambda *_: True)
+    decision = policy.authorize(tool, risk, details=details)
+    assert decision.allowed is False
+    assert decision.reason in {"invalid_request", "risk_not_allowed"}
+
+
+def test_tool_permission_policy_detaches_approval_details():
+    observed = []
+
+    def approve(tool, details):
+        observed.append(details)
+        details["path"] = "changed-by-callback"
+        return True
+
+    source = {"path": "site/index.html"}
+    policy = ToolPermissionPolicy(approval_callback=approve)
+    decision = policy.authorize("write_file", "workspace_write", details=source)
+    assert decision.allowed is True
+    assert source == {"path": "site/index.html"}
+    assert observed == [{"path": "changed-by-callback"}]
+
+
+def test_tool_permission_policy_denies_callback_exceptions_and_non_boolean_values():
+    for result in (None, 0, 1, "true", object()):
+        policy = ToolPermissionPolicy(approval_callback=lambda *_args, result=result: result)
+        assert not policy.authorize("write_file", "workspace_write").allowed
+
+    def fail(*_args):
+        raise RuntimeError("private approval UI detail")
+
+    decision = ToolPermissionPolicy(approval_callback=fail).authorize(
+        "write_file", "workspace_write",
+    )
+    assert decision.allowed is False
+    assert decision.reason == "approval_denied"
