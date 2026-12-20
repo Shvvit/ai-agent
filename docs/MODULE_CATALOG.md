@@ -84,3 +84,8 @@ Zakładka „Diagnostyka” korzysta z rzeczywistego stanu `DesktopRuntimeContro
 ### Zbiorcze zamykanie runtime
 
 `ModuleRuntime.stop_all()` wyznacza porządek zależności niezależnie od kolejności wpisów katalogu i zatrzymuje uruchomione moduły w odwrotnej kolejności topologicznej. Błąd jednego modułu nie blokuje próby zatrzymania niezależnych modułów. Zależność pozostaje uruchomiona, jeśli zależny moduł nie został bezpiecznie zatrzymany. Przy niepełnym zamknięciu metoda zgłasza pierwszy stabilny kod błędu zatrzymania; szczegółowe kody per moduł pozostają w `health()`. Desktop korzysta z tej samej ścieżki zamiast ręcznie utrzymywać kolejność nazw modułów.
+
+
+### Agent run serialization and payload limits
+
+`AgentManager` serializes execution to one in-flight task per manager instance. This protects the shared `BaseAgent` history used by the general agent and planner and prevents disabling a runner while it is active. Busy requests are rejected (not queued). The manager bounds task input to 256 KiB UTF-8 and result output to 1 MiB UTF-8. This does not implement multi-agent orchestration, persistence, or a wall-clock timeout.

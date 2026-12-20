@@ -270,3 +270,11 @@ Wait for all CI workflows on the latest commit. Do not start BOS or another stag
 - Verification on exact source artifact for commit `d1b96bbe289614503c167ff89f71cf29f89b86b5`: `python -m compileall -q .` passed; full suite `718 passed, 9 skipped` in 6.91s. GitHub Actions for Ubuntu, Windows, macOS and installer are still running/queued; no CI failure has been reported at this checkpoint.
 
 - Added an explicit approval-decision audit event before workspace writes; if persisting the approval event fails, the write is blocked. Regression test added.
+
+
+## 2026-12-20 — Serializacja uruchomień agentów i limity payloadów
+- `AgentManager` rezerwuje jeden slot wykonania pod blokadą przed wywołaniem runnera; równoległe wywołania są odrzucane zamiast konkurować o wspólną historię `BaseAgent`.
+- `disable()` odmawia wyłączenia agenta z aktywnym zadaniem. Slot jest zwalniany w `finally` również po wyjątku runnera.
+- Zadania ograniczono do 256 KiB UTF-8, a wyniki do 1 MiB UTF-8; nieprawidłowy Unicode jest odrzucany.
+- Dodano testy współbieżności, próby wyłączenia podczas wykonania, odzyskania slotu po wyjątku i limitów danych.
+- Testy CI dla tego commita są wymagane przed uznaniem pakietu za ukończony. Nie dodano kolejkowania, automatycznych retry, wieloagentowej orkiestracji ani timeoutu runnera.

@@ -30,3 +30,13 @@ for agent in manager.list_agents():
 ```
 
 W aktualnej konfiguracji powyższy przykład pokaże agentów ogólnego przeznaczenia i planistę jako wyłączonych, a role specjalistyczne jako planowane.
+
+
+## Współbieżność i limity zasobów
+
+- `AgentManager` wykonuje maksymalnie jedno zadanie naraz w obrębie rejestru. Zapobiega to równoległemu modyfikowaniu wspólnej historii `BaseAgent` używanej przez role general/planner.
+- Próba uruchomienia kolejnego zadania podczas aktywnego wykonania kończy się `AgentBusyError`; nie jest kolejkowana ani automatycznie ponawiana.
+- `disable()` odmawia zmiany stanu agenta, którego zadanie nadal działa. Po zakończeniu zadania wyłączenie jest możliwe.
+- Slot wykonania jest zwalniany w `finally`, także po wyjątku runnera.
+- Zadanie ma limit 256 KiB UTF-8, a wynik limit 1 MiB UTF-8. Nieprawidłowy Unicode i nadmierne payloady są odrzucane.
+- Limit jest procesowy i nie zastępuje limitów OS, sandboxa ani limitów czasu modelu. Runner, który zawiesi się bezterminowo, nadal blokuje pojedynczy slot; timeout musi być egzekwowany przez konkretny executor.

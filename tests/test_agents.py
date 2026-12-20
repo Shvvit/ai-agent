@@ -224,3 +224,67 @@ def test_tool_permission_policy_denies_callback_exceptions_and_non_boolean_value
     )
     assert decision.allowed is False
     assert decision.reason == "approval_denied"
+
+
+def test_agent_manager_serializes_runs_and_blocks_disable_until_completion():
+    import threading
+    from agents.errors import AgentBusyError
+    entered = threading.Event()
+    release = threading.Event()
+    class BlockingRunner:
+        def run(self, task):
+            entered.set()
+            assert release.wait(timeout=3)
+            return f"done:{task}"
+    manager = AgentManager(BaseAgent(model=UnconfiguredModel()), include_planned_roles=False)
+    manager.register("blocking", "Blocking", BlockingRunner())
+    results = []
+    failures = []
+    def invoke():
+        try:
+            results.append(manager.run("blocking", "first"))
+        except Exception as exc:
+            failures.append(exc)
+    worker = threading.Thread(target=invoke)
+    worker.start()
+    assert entered.wait(timeout=3)
+    with pytest.raises(AgentBusyError):
+        manager.run("blocking", "second")
+    with pytest.raises(AgentBusyError):
+        manager.disable("blocking")
+    release.set()
+    worker.join(timeout=3)
+    assert not worker.is_alive()
+    assert failures == []
+    assert results == ["done:first"]
+    assert manager.disable("blocking").status == "disabled"
+
+def test_agent_manager_releases_execution_slot_after_runner_failure():
+    calls = []
+    def runner(task):
+        calls.append(task)
+        if task == "fail":
+            raise RuntimeError("private runner failure")
+        return "ok"
+    manager = AgentManager(BaseAgent(model=UnconfiguredModel()), include_planned_roles=False)
+    manager.register("custom", "Custom", runner)
+    with pytest.raises(RuntimeError, match="private runner failure"):
+        manager.run("custom", "fail")
+    assert manager.run("custom", "next") == "ok"
+    assert calls == ["fail", "next"]
+
+def test_agent_manager_bounds_task_and_result_payloads():
+    manager = AgentManager(BaseAgent(model=UnconfiguredModel()), include_planned_roles=False)
+    manager.register("large", "Large", lambda task: "x" * (1024 * 1024 + 1))
+    with pytest.raises(ValueError, match="256 KiB"):
+        manager.run("large", "x" * (256 * 1024 + 1))
+    with pytest.raises(AgentError, match="1 MiB"):
+        manager.run("large", "small")
+
+def test_agent_manager_rejects_invalid_unicode_task_and_result():
+    manager = AgentManager(BaseAgent(model=UnconfiguredModel()), include_planned_roles=False)
+    manager.register("unicode", "Unicode", lambda task: "\\ud800")
+    with pytest.raises(ValueError, match="Unicode"):
+        manager.run("unicode", "\\ud800")
+    with pytest.raises(AgentError, match="Unicode"):
+        manager.run("unicode", "valid")

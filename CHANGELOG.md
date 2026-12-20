@@ -1,3 +1,9 @@
+## 2026-12-20 — Bezpieczna współbieżność AgentManager
+- Wprowadzono pojedynczy slot wykonania na instancję rejestru, aby uniknąć wyścigów we wspólnej historii BaseAgent.
+- Wyłączenie agenta z aktywnym zadaniem jest odrzucane przez AgentBusyError; slot zwalnia się również po wyjątku runnera.
+- Ograniczono zadania do 256 KiB UTF-8 i wyniki do 1 MiB UTF-8; niepoprawny Unicode jest odrzucany.
+- Dodano regresje dla wyścigów, wyłączania w trakcie pracy, awarii runnera i limitów payloadów.
+
 ## 2026-12-20 — Weryfikacja fundamentu Astra City
 
 - Potwierdzono sukces pełnego CI dla HEAD `aceea21cccbca3545837c6e89c063e115a238d73`: Ubuntu/Windows/macOS, Python 3.12/3.13, PostgreSQL, pakiety i audyt zależności.

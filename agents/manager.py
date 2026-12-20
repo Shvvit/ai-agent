@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import Callable, Literal
 
 from agents.base import BaseAgent, UnconfiguredModel
-from agents.errors import AgentError, AgentUnavailableError
+from agents.errors import AgentBusyError, AgentError, AgentUnavailableError
 from agents.planner import Planner
 
 AgentStatus = Literal["ready", "disabled", "planned"]
@@ -37,6 +37,7 @@ class AgentManager:
             raise ValueError("include_planned_roles musi być bool.")
         self._records: dict[str, _AgentRecord] = {}
         self._lock = threading.RLock()
+        self._active_run_key: str | None = None
         base = base_agent or BaseAgent()
         base_status: AgentStatus = "disabled" if isinstance(base.model, UnconfiguredModel) else "ready"
         self.register("general", "Agent ogólny", base, status=base_status,
@@ -96,27 +97,51 @@ class AgentManager:
             except KeyError:
                 raise KeyError(f"Nieznany agent Astra: {key}") from None
 
+    _MAX_TASK_BYTES = 256 * 1024
+    _MAX_RESULT_BYTES = 1024 * 1024
+
     def run(self, key: str, task: str) -> str:
         if not isinstance(task, str) or not task.strip():
             raise ValueError("Zadanie agenta nie może być puste.")
         if not isinstance(key, str):
             raise TypeError("Klucz agenta musi być tekstem.")
+        task = task.strip()
+        try:
+            task_size = len(task.encode("utf-8"))
+        except UnicodeEncodeError:
+            raise ValueError("Zadanie zawiera nieprawidłowy tekst Unicode.") from None
+        if task_size > self._MAX_TASK_BYTES:
+            raise ValueError("Zadanie przekracza limit 256 KiB.")
         with self._lock:
             record = self._records.get(key)
-        if record is None:
-            raise KeyError(f"Nieznany agent Astra: {key}")
-        if record.info.status != "ready" or record.runner is None:
-            raise AgentUnavailableError(f"Agent {key} jest niedostępny (status: {record.info.status}).")
-        runner = record.runner
-        if callable(getattr(runner, "run", None)):
-            result = runner.run(task)
-        elif callable(getattr(runner, "create_plan", None)):
-            result = runner.create_plan(task)
-        else:
-            result = runner(task)  # type: ignore[operator]
-        if not isinstance(result, str):
-            raise AgentError("Agent zwrócił wynik inny niż tekst.")
-        return result
+            if record is None:
+                raise KeyError(f"Nieznany agent Astra: {key}")
+            if record.info.status != "ready" or record.runner is None:
+                raise AgentUnavailableError(f"Agent {key} jest niedostępny (status: {record.info.status}).")
+            if self._active_run_key is not None:
+                raise AgentBusyError("Inny agent wykonuje już zadanie; spróbuj ponownie później.")
+            self._active_run_key = key
+            runner = record.runner
+        try:
+            if callable(getattr(runner, "run", None)):
+                result = runner.run(task)
+            elif callable(getattr(runner, "create_plan", None)):
+                result = runner.create_plan(task)
+            else:
+                result = runner(task)  # type: ignore[operator]
+            if not isinstance(result, str):
+                raise AgentError("Agent zwrócił wynik inny niż tekst.")
+            try:
+                result_size = len(result.encode("utf-8"))
+            except UnicodeEncodeError:
+                raise AgentError("Agent zwrócił nieprawidłowy tekst Unicode.") from None
+            if result_size > self._MAX_RESULT_BYTES:
+                raise AgentError("Wynik agenta przekracza limit 1 MiB.")
+            return result
+        finally:
+            with self._lock:
+                if self._active_run_key == key:
+                    self._active_run_key = None
 
     def disable(self, key: str) -> AgentInfo:
         if not isinstance(key, str):
@@ -127,6 +152,8 @@ class AgentManager:
                 raise KeyError(f"Nieznany agent Astra: {key}")
             if record.info.status == "planned":
                 raise AgentUnavailableError("Nie można wyłączyć roli, która nie została zaimplementowana.")
+            if self._active_run_key == key:
+                raise AgentBusyError("Nie można wyłączyć agenta podczas wykonywania jego zadania.")
             updated = AgentInfo(record.info.key, record.info.name, "disabled", record.info.description, record.info.capabilities)
             self._records[key] = _AgentRecord(updated, record.runner)
             return updated

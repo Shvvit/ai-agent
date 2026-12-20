@@ -96,3 +96,10 @@
 
 ## Ochrona lokalnego serwera przed DNS rebinding
 Warstwa `wrap_local_app` sprawdza nagłówek HTTP `Host` dla wszystkich tras (także storefront), dopuszczając wyłącznie `localhost` i adresy IP loopback. Odrzuca obce nazwy DNS, userinfo, ścieżki, nieprawidłowe porty oraz authority z pustym portem (końcowy dwukropek). To dodatkowa ochrona przeglądarki; serwer nadal nie jest publicznym API i nie powinien nasłuchiwać na interfejsie publicznym.
+
+
+## Agent execution concurrency and payload bounds
+- `AgentManager` allows one in-flight task per manager instance. This serializes access to shared BaseAgent conversation history and avoids concurrent execution crossing an agent disable transition.
+- A running agent cannot be disabled; callers receive a stable `AgentBusyError` and may retry after completion. The execution slot is released in `finally`, including when a runner raises.
+- Agent tasks are limited to 256 KiB UTF-8 and results to 1 MiB UTF-8. Invalid Unicode and oversized values fail closed.
+- This is an in-process guard, not an OS sandbox or a wall-clock timeout. A hung runner can hold the slot; process isolation and bounded execution remain the responsibility of the sandbox executor.
