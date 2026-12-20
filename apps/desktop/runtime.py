@@ -91,14 +91,12 @@ class DesktopRuntimeController:
     def _stop_security(self) -> None:
         # Shutdown must release dependent services even if a later audit check
         # detects tampering; the startup gate already verified the chain.
-        try:
-            self.audit.append("desktop.runtime.security.stopped")
-        finally:
-            # Do not leave a stopped desktop runtime's audit dependency attached
-            # to agents that may be reused outside this runtime.
-            for executor in self._tool_executors():
-                if executor.audit_log is self.audit:
-                    executor.audit_log = None
+        # Keep the audit dependency attached if persistence fails. ModuleRuntime
+        # will retain Security as running on this exception, so writes remain audited.
+        self.audit.append("desktop.runtime.security.stopped")
+        for executor in self._tool_executors():
+            if executor.audit_log is self.audit:
+                executor.audit_log = None
 
     def _start_automation(self) -> None:
         if self.thread is not None and self.thread.is_alive():

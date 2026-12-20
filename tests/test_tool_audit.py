@@ -101,3 +101,26 @@ def test_desktop_security_does_not_attach_audit_when_integrity_check_fails(tmp_p
     with pytest.raises(RuntimeError, match="integrity"):
         controller._start_security()
     assert executor.audit_log is None
+
+
+def test_desktop_security_keeps_audit_attached_if_shutdown_audit_write_fails(tmp_path):
+    from types import SimpleNamespace
+
+    class FailingStopAudit(FakeAudit):
+        def append(self, action, *, details=None):
+            if action == "desktop.runtime.security.stopped":
+                raise OSError("audit unavailable")
+            super().append(action, details=details)
+
+    executor = ToolExecutor(file_manager=FileManager(tmp_path / "workspace"))
+    engine = SimpleNamespace(agent=SimpleNamespace(tools=executor), event_bus=None)
+    audit = FailingStopAudit()
+    controller = DesktopRuntimeController(
+        FakeWorker(engine), audit, tmp_path / "data", engines=(engine,),
+    )
+    controller._start_security()
+
+    with pytest.raises(OSError):
+        controller._stop_security()
+
+    assert executor.audit_log is audit

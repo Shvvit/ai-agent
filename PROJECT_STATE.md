@@ -1,3 +1,5 @@
+- Shutdown hardening: if the Security stop event cannot be persisted, the audit dependency remains attached to agent executors; the runtime's existing failed-stop behavior keeps Security marked running. Added a failure regression test.
+
 ## 2026-12-20 — Desktop Security-to-tool audit integration
 - Connected the desktop Security module's verified hash-chained audit log to tool executors owned by interactive and scheduled AgentEngine instances.
 - Agent write_file calls record a minimal tool.workspace_write.intent event before changing the workspace. Audit details contain only the tool name and risk class; neither paths nor file contents are stored.

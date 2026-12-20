@@ -60,3 +60,5 @@
 - Every agent write_file call records a minimal intent event before the filesystem mutation. The event contains only the tool name and risk class; file paths and contents are never written to the audit log.
 - If the audit append fails, the workspace write is blocked. Standalone ToolExecutor instances remain compatible and side-effect-free unless an audit log is explicitly injected.
 - Read-only and validation tools do not create workspace-write events. This is a local audit trail, not a per-user authorization system or a substitute for OS filesystem permissions.
+
+- If the Security shutdown audit event cannot be persisted, the audit dependency remains attached to agent executors. The module runtime therefore retains the Security component as running instead of silently disabling write auditing.

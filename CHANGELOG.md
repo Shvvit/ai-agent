@@ -1,3 +1,5 @@
+- Hardened Security shutdown: an audit persistence failure keeps audit injection active so a failed stop cannot silently leave workspace writes unaudited.
+
 ## 2026-12-20 — Desktop Security-to-tool audit integration
 - Connected the verified desktop audit log to the interactive and scheduled agent tool executors after the Security startup integrity gate.
 - Agent workspace writes now append a minimal intent event before mutation; paths and file contents are excluded, and audit-store failure blocks the write.
