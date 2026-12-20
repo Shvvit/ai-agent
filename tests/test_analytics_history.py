@@ -82,3 +82,20 @@ def test_analytics_history_rejects_untrusted_non_aggregate_payloads(tmp_path):
     with pytest.raises(ValueError):
         history.record(snapshot)
     assert history.list_history() == []
+
+
+def test_analytics_history_rejects_inconsistent_aggregate_totals(tmp_path):
+    history = AnalyticsHistoryStore(tmp_path / "astra.db")
+    snapshot = _snapshot()
+    snapshot["sales"]["by_status"]["new"] = 0
+    with pytest.raises(ValueError):
+        history.record(snapshot)
+    snapshot = _snapshot()
+    snapshot["finance"]["balance_minor"] = 1
+    with pytest.raises(ValueError):
+        history.record(snapshot)
+    snapshot = _snapshot()
+    snapshot["finance"]["currency"] = "EUR"
+    with pytest.raises(ValueError):
+        history.record(snapshot)
+    assert history.list_history() == []
