@@ -131,3 +131,5 @@ Wait for all CI workflows on the latest commit. Do not start BOS or another stag
 
 
 - Diagnostics UI follow-up: guarded empty Treeview clearing because Tk's `delete` command requires at least one item; added a regression test with strict empty-tree semantics.
+
+- Diagnostics UI formatting follow-up: corrected newline escapes in runtime/shutdown status messages.

@@ -485,7 +485,7 @@ class AstraDesktop:
         try:
             url = self.storefront_server.start()
             self.storefront_status.configure(text=f"Uruchomiony lokalnie: {url}")
-            messagebox.showinfo("Astra AI", f"Lokalny sklep działa pod adresem:\\n{url}\\nNie jest publicznie dostępny w Internecie.")
+            messagebox.showinfo("Astra AI", f"Lokalny sklep działa pod adresem:\n{url}\nNie jest publicznie dostępny w Internecie.")
         except Exception as exc:
             messagebox.showerror("Astra AI", f"Nie udało się uruchomić lokalnego sklepu: {type(exc).__name__}: {exc}")
 
@@ -515,7 +515,7 @@ class AstraDesktop:
             self.refresh()
             messagebox.showinfo(
                 "Astra AI",
-                f"Projekt utworzony lokalnie.\\nKatalog: {project['workspace_path']}\\n"
+                f"Projekt utworzony lokalnie.\nKatalog: {project['workspace_path']}\n"
                 "Pliki projektu pozostają w workspace Astry.",
             )
         except (TypeError, ValueError, OSError) as exc:
@@ -951,8 +951,8 @@ class AstraDesktop:
             budget = os.getenv("AI_MONTHLY_BUDGET_PLN", "30")
             self.model_settings.configure(text=f"Aktywacja: {state}\nProvider: {config.provider}\nModel: {config.model or 'nie wybrano'}\nLimit lokalny: {budget} PLN/miesiąc")
             self.storage_settings.configure(
-                text=f"Dane: {self.data_dir}\\nWorkspace: {self.workspace_dir}\\n"
-                     f"Baza zapytań: {get_order_db_path()}\\n"
+                text=f"Dane: {self.data_dir}\nWorkspace: {self.workspace_dir}\n"
+                     f"Baza zapytań: {get_order_db_path()}\n"
                      "Zmiana lokalizacji: ASTRA_DATA_DIR / ASTRA_WORKSPACE_DIR / ASTRA_ORDER_DB (ścieżki absolutne)."
             )
         except Exception as exc:
@@ -1172,7 +1172,7 @@ class AstraDesktop:
             state = "zdrowy" if health.get("healthy") is True else "wymaga uwagi"
             self.runtime_summary.configure(
                 text=(
-                    f"Stan: {state}\\nModuły: {health.get('total', 0)}\\n"
+                    f"Stan: {state}\nModuły: {health.get('total', 0)}\n"
                     f"Historia zdarzeń: {health.get('event_history_size', 0)}"
                 )
             )
@@ -1242,7 +1242,7 @@ class AstraDesktop:
         except Exception as exc:
             messagebox.showwarning(
                 "Astra AI — bezpieczne zamykanie",
-                f"Nie można potwierdzić zatrzymania lokalnego serwera ({type(exc).__name__}).\\n"
+                f"Nie można potwierdzić zatrzymania lokalnego serwera ({type(exc).__name__}).\n"
                 "Aplikacja pozostaje otwarta, aby umożliwić ponowną próbę.",
                 parent=self.root,
             )
@@ -1252,7 +1252,7 @@ class AstraDesktop:
         except Exception as exc:
             messagebox.showwarning(
                 "Astra AI — bezpieczne zamykanie",
-                f"Nie można potwierdzić zatrzymania usług Astry ({type(exc).__name__}).\\n"
+                f"Nie można potwierdzić zatrzymania usług Astry ({type(exc).__name__}).\n"
                 "Serwer lokalny jest zatrzymany; aplikacja pozostaje otwarta do odzyskania usług.",
                 parent=self.root,
             )
