@@ -54,3 +54,8 @@ Sandbox metadata and environment validation are hardened, and manager capacity i
 
 ## Product Factory static artifact boundary
 Static-site QA is hardened against external resource fetches and unsafe file types, and reads are bounded. The generator remains a single-file HTML landing page; multi-file assets, local image uploads, form backends and production hosting remain separate work.
+
+
+## CRM proposal workflow increment
+
+The local proposal manager now supports canonical-ID lookup, bounded newest-first pagination, and a single conditional decision from `draft` to `approved` or `rejected`. Decisions are terminal in this workflow and stale writes are rejected. External delivery, signatures, contract lifecycle, and payment reconciliation remain explicitly out of scope.
