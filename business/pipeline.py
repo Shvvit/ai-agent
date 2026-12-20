@@ -57,6 +57,8 @@ def _read_bounded_regular_file(path: Path, maximum: int, label: str) -> bytes:
             ):
                 raise ValueError(f"{label.capitalize()} zmienił się podczas odczytu.")
             return content
+    except FileNotFoundError as exc:
+        raise ValueError(f"{label.capitalize()} nie istnieje.") from exc
     except OSError as exc:
         raise ValueError(f"Nie można bezpiecznie odczytać pliku: {label}.") from exc
 
