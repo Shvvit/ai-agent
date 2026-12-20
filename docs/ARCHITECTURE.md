@@ -155,3 +155,9 @@ The Analytics history store can return bounded monthly trend points. It selects 
 ## Product Factory package verification
 
 The delivery verifier treats ZIP files as untrusted input. It never extracts archive entries, accepts only the three exact handover filenames, rejects duplicate or unexpected paths and bounded-size violations, checks CRC and validates the manifest against the current QA-approved HTML digest. CLI verification is local and audit-logged; no network or publication action is performed.
+
+## Product Factory — granica wieloplikowych paczek
+
+Aktualny kontrakt dostarczania jest jednoplikowy: `index.html`, dokument przekazania i manifest. Rozszerzenie musi pozostać lokalne i deterministyczne. Manifest nowego formatu powinien wyliczać każdy dozwolony plik ścieżką względną, rozmiarem i SHA-256. Weryfikator odrzuca ścieżki absolutne, komponenty `..`, alternatywne separatory, duplikaty po normalizacji, symlinki, katalogi, pliki specjalne, szyfrowanie, nadmierną kompresję/rozmiar i nieznane rozszerzenia.
+
+ZIP nie może być rozpakowywany do workspace podczas weryfikacji. Wpisy należy czytać strumieniowo w ramach limitów i porównywać zestaw z manifestem. HTML/CSS muszą blokować zasoby sieciowe, zewnętrzne fonty/skrypty i formularze bez backendu. Format jednoplikowy schema v1 pozostaje obsługiwany; nowy format wymaga jawnego wersjonowania.
