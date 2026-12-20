@@ -1,3 +1,11 @@
+## 2026-12-20 — Zarządzanie cyklem życia automatyzacji
+- Dodano bezpieczny odczyt metadanych zadania po kanonicznym UUID; podgląd CLI celowo nie wyświetla payloadu.
+- Dodano zmianę interwału z walidacją zakresu, atomową aktualizacją i blokadą aktywnych dzierżaw oraz zadań dead-letter.
+- Dodano anulowanie wyłącznie wstrzymanych zadań bez aktywnej dzierżawy; operacja nie przerywa pracy w toku.
+- CLI: `/job-show`, `/job-pause`, `/job-resume`, `/job-reschedule`, `/job-cancel`; istniejące `/job-retry` pozostaje jedyną drogą wznowienia dead-letter.
+- Dodano testy walidacji UUID, interwałów, aktywnych dzierżaw, dead-letter, anulowania i brakujących rekordów.
+- Testy lokalne nie zostały uruchomione w tej sesji; wymagane pełne CI dla końcowego commita.
+
 ## 2026-12-20 — Weryfikacja integralności paczek Product Factory
 - Dodano `BusinessPipeline.verify_delivery_package`: kontrola stanu QA, pliku artefaktu i ZIP bez rozpakowywania do workspace.
 - Weryfikator wymaga dokładnie trzech wpisów (`index.html`, `HANDOVER.md`, `manifest.json`), odrzuca duplikaty, ścieżki dodatkowe, katalogi, szyfrowanie i nadmierne rozmiary.
