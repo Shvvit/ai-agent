@@ -1,3 +1,14 @@
+# Astra AI — Project State
+
+## 2026-12-20 — Pięć bloków Astra City: Product Factory, CRM, Finance, Automation, Analytics
+- Product Factory: dodano odczyt pojedynczego projektu oraz aktualizację wyłącznie nazwy/opisu; identyfikatory są walidowane jako kanoniczne UUID, a ścieżka workspace pozostaje niezmienna.
+- CRM: update_lead odrzuca nieprawidłowe typy statusów/ID, zbyt długie notatki i znaki sterujące; nie obcina po cichu danych.
+- Finance: FinanceStore odrzuca float/bool, nieprawidłowe kody walut, nadmierne kwoty, niebezpieczne kategorie/opisy; limit listy jest ściśle walidowany.
+- Automation: parser CSV działa z strict=True i zgłasza błędy składni CSV.
+- Analytics: lokalny agregator snapshotów CRM, projektów, produktów, księgi i podziału zysku, bez ujawniania danych kontaktowych.
+- Testy lokalne: wymagane pełne CI dla tego commita; nie deklaruję jeszcze zaliczenia.
+- Brak wdrożeń produkcyjnych, kontaktu z klientami, płatności, aktywacji modeli i zmian w master.
+
 - Added an end-to-end BaseAgent regression test proving malformed model-generated JSON is audited without persisting payload content.
 - Verification: pending CI on the resulting commit.
 
