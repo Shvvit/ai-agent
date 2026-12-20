@@ -97,8 +97,8 @@ _MODULES: tuple[ModuleDefinition, ...] = (
     ModuleDefinition(
         key="automation", name="Automation Center", status="partial",
         summary="Lokalny harmonogram i worker obsługują ograniczone, zarejestrowane zadania.",
-        current_capabilities=("trwały harmonogram SQLite", "dzierżawy, retry i odzyskiwanie zadań", "jawnie zarejestrowane handlery"),
-        known_gaps=("brak pełnego edytora workflow", "brak niezawodnych kanałów powiadomień zewnętrznych", "skutki uboczne handlerów wymagają idempotencji"),
+        current_capabilities=("trwały harmonogram SQLite", "dzierżawy, retry i odzyskiwanie zadań", "jawnie zarejestrowane handlery", "podgląd metadanych zadań bez ujawniania payloadu", "wstrzymywanie i wznawianie harmonogramów", "bezpieczna zmiana interwału z blokadą aktywnej dzierżawy", "usuwanie wyłącznie wstrzymanych i nieaktywnych zadań", "jawna obsługa dead-letter i retry"),
+        known_gaps=("brak pełnego edytora wieloetapowych workflow", "brak niezawodnych kanałów powiadomień zewnętrznych", "skutki uboczne handlerów wymagają idempotencji"),
         dependencies=("core", "security"),
     ),
     ModuleDefinition(
