@@ -90,6 +90,8 @@ class AnalyticsHistoryStore:
             raise ValueError("Nieprawidłowy miesiąc snapshotu Analytics.")
         if not isinstance(currency, str) or not re.fullmatch(r"[A-Z]{3}", currency):
             raise ValueError("Nieprawidłowa waluta snapshotu Analytics.")
+        if finance.get("currency") != currency:
+            raise ValueError("Waluta księgi i podglądu skarbca musi być zgodna.")
         sales_counts = _counts(sales.get("by_status"), _STATUSES)
         sales_value = {
             "total": _integer(sales.get("total"), "sales.total"),
@@ -101,9 +103,18 @@ class AnalyticsHistoryStore:
         completeness = sales_value["average_record_completeness"]
         if isinstance(completeness, bool) or not isinstance(completeness, (int, float)) or not 0 <= completeness <= 100:
             raise ValueError("Nieprawidłowa kompletność rekordów CRM.")
+        if sum(sales_counts.values()) != sales_value["total"]:
+            raise ValueError("Liczba statusów CRM nie zgadza się z liczbą leadów.")
         product_counts = _counts(products.get("by_status"))
+        if sum(product_counts.values()) != _integer(products.get("total"), "products.total"):
+            raise ValueError("Liczba statusów produktów nie zgadza się z liczbą produktów.")
         shares = _counts(treasury.get("shares_minor"))
         allocated = treasury.get("already_allocated")
+        income = _integer(finance.get("income_minor"), "finance.income_minor")
+        expense = _integer(finance.get("expense_minor"), "finance.expense_minor")
+        balance = _integer(finance.get("balance_minor"), "finance.balance_minor", signed=True)
+        if income - expense != balance:
+            raise ValueError("Saldo księgi nie zgadza się z wpływami i wydatkami.")
         if not isinstance(allocated, bool):
             raise ValueError("Nieprawidłowy stan alokacji skarbca.")
         return {
@@ -112,9 +123,9 @@ class AnalyticsHistoryStore:
             "projects_total": _integer(projects.get("total"), "projects.total"),
             "products_total": _integer(products.get("total"), "products.total"),
             "products_by_status": product_counts,
-            "income_minor": _integer(finance.get("income_minor"), "finance.income_minor"),
-            "expense_minor": _integer(finance.get("expense_minor"), "finance.expense_minor"),
-            "balance_minor": _integer(finance.get("balance_minor"), "finance.balance_minor", signed=True),
+            "income_minor": income,
+            "expense_minor": expense,
+            "balance_minor": balance,
             "treasury_net_profit_minor": _integer(treasury.get("net_profit_minor"), "treasury.net_profit_minor", signed=True),
             "treasury_shares": shares,
             "treasury_already_allocated": allocated,
