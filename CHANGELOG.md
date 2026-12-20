@@ -1,3 +1,10 @@
+## 2026-12-20 — Weryfikacja fundamentu Astra City
+
+- Potwierdzono sukces pełnego CI dla HEAD `aceea21cccbca3545837c6e89c063e115a238d73`: Ubuntu/Windows/macOS, Python 3.12/3.13, PostgreSQL, pakiety i audyt zależności.
+- Lokalna weryfikacja pobranego artefaktu tego samego HEAD: 771 passed, 9 skipped; compileall, Node syntax i Bash syntax zakończone sukcesem.
+- Dodano `docs/STAGE1_ACCEPTANCE.md` z dowodami, listą otwartych bramek i zakazem przedwczesnego oznaczania Astra City jako ukończonej.
+- Bez wdrożeń produkcyjnych, aktywacji modeli, transakcji, kontaktu z klientami i zmian w `master`.
+
 ## 2026-12-20 — Zaostrzenie polityki zgód narzędzi
 - Callback zatwierdzający musi zwrócić dokładnie `True`; dowolne inne wartości są odmową.
 - Dane decyzji są walidowane, ograniczone do 8 KiB i przekazywane callbackowi jako odłączona kopia JSON.

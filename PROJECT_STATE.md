@@ -1,3 +1,13 @@
+## 2026-12-20 — Pełna weryfikacja aktualnego fundamentu Astra City (HEAD aceea21)
+
+- Potwierdzony HEAD wspólnej gałęzi: `aceea21cccbca3545837c6e89c063e115a238d73`; gałąź `work/pc-first-no-model`. `master` nie był zmieniany.
+- GitHub Actions dla dokładnego HEAD zakończyły się sukcesem: Astra tests run `50642651444` oraz macOS compatibility run `50642651431`. Macierz obejmuje Ubuntu/Windows Python 3.12 i 3.13, macOS Python 3.12 i 3.13, integrację PostgreSQL, kompilację, składnię JS/PowerShell/Bash, testy pakietów oraz pip-audit.
+- Pobrany z CI artefakt źródłowy odpowiadał dokładnie temu HEAD. Lokalnie: `python -m pytest -q` — **771 passed, 9 skipped**; `compileall`, `node --check` dla paneli i `bash -n` dla instalatorów/skryptów — sukces.
+- Lokalny wheel `astra_ai-0.2.0-py3-none-any.whl` został zbudowany poprawnie (SHA-256: `7b5214a57a38b4f0b08f376b78879c2fee653b26c80cda5ef0823d07e935f897`). Dodatkowy import-smoke w odizolowanym środowisku bez zależności nie został zaliczony, ponieważ środowisko nie zawierało `psutil`; nie traktować go jako błędu pakietu ani jako udanego smoke testu. CI wykonało własny build i smoke test z zależnościami — sukces.
+- **Etap Astra City nie jest ukończony.** Katalog 14 obszarów nadal klasyfikuje większość jako `partial`; AI Gateway pozostaje `disabled`. Dokładne luki i kryteria odbioru są opisane w `docs/MODULE_CATALOG.md`, `docs/ROADMAP.md` oraz nowym `docs/STAGE1_ACCEPTANCE.md`.
+- Blokady odbioru: brak ręcznego odbioru instalacji na fizycznym PC; brak pełnego browser/GUI E2E; brak pełnego globalnego lifecycle/kill switch dla legacy entrypoints; brak potwierdzonego cloud production E2E i próby odtworzenia produkcyjnej kopii; brak gotowości prawnej do danych klientów. Nie aktywowano AI, płatności, wysyłki ofert ani produkcyjnego wdrożenia.
+- To jest aktualizacja dowodów i kryteriów, nie deklaracja zakończenia całego miasta. Dalsza implementacja musi domknąć luki z katalogu, a końcowy CI musi dotyczyć finalnego commita.
+
 ## 2026-12-20 — Ścisłe decyzje uprawnień narzędzi
 - Polityka uprawnień odrzuca błędne identyfikatory narzędzi, nieznane klasy ryzyka i niepoprawne metadane żądania.
 - Dane przekazywane do callbacku zatwierdzającego są walidowane jako ograniczony obiekt JSON (maks. 8 KiB) i odłączane od danych wywołującego.

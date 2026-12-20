@@ -1,0 +1,63 @@
+# Astra City — kryteria odbioru Etapu 1
+
+**Status: NIEUKOŃCZONY — fundament jest szeroki, ale 14 obszarów nie osiągnęło jeszcze pełnej gotowości.**
+
+Ten dokument oddziela potwierdzone wyniki od brakujących elementów. Status `ready_local` oznacza wyłącznie lokalny, przetestowany fundament, a nie gotowość komercyjną lub produkcyjną.
+
+## Potwierdzona baza
+
+- Repozytorium: `Shvvit/ai-agent`.
+- Wspólna gałąź: `work/pc-first-no-model`.
+- Zweryfikowany HEAD: `aceea21cccbca3545837c6e89c063e115a238d73`.
+- GitHub Actions: Astra tests `50642651444` — success; macOS compatibility `50642651431` — success.
+- CI: Ubuntu i Windows, Python 3.12/3.13; macOS, Python 3.12/3.13; PostgreSQL integration; compile; test suite; package build/smoke; dependency audit; skrypty instalacyjne.
+- Lokalnie na artefakcie dokładnego HEAD: **771 passed, 9 skipped**.
+- Lokalnie: Python compileall, Node syntax check (`apps/web/app.js`, `web/panel.js`) i Bash syntax check instalatorów/skryptów — sukces.
+- Lokalny wheel zbudowany: `astra_ai-0.2.0-py3-none-any.whl`. Import-smoke w środowisku bez zależności nie został zaliczony, bo brakowało `psutil`; CI package smoke z zależnościami przeszedł.
+- `master` pozostaje nietknięty.
+
+## Status 14 obszarów
+
+Źródłem prawdy o funkcjach i statusach pozostaje `docs/MODULE_CATALOG.md`.
+
+| Obszar | Status katalogu | Warunek dalszego odbioru |
+|---|---|---|
+| Astra Core | ready_local | wspólny, trwały rejestr modułów i lifecycle obejmujący wszystkie entrypointy |
+| AI Gateway | disabled | pozostaje wyłączony do osobnej decyzji; bez testu z prawdziwym API nie wolno oznaczać jako gotowy |
+| Pamięć i wiedza | partial | dalsze kontrakty wiedzy/retrieval; brak automatycznego zapisu rozmów jest świadomy |
+| Agenci i narzędzia | partial | bezpieczna orkiestracja i role specjalistyczne; bez aktywacji modeli pozostają ograniczone |
+| Fabryka produktów | partial | pełniejsze generowanie aplikacji, nie tylko statycznych stron, plus E2E |
+| CRM | partial | domknięcie obiegu klienta/oferty i testy pełnego procesu |
+| Centrum finansowe | partial | rozliczenia i raportowanie; transfery i płatności pozostają wyłączone |
+| Infrastruktura | partial | pełny restore rehearsal i aktualizacje z rollbackiem |
+| Security Center | partial | adversarial testy i równoważne granice sandbox na wspieranych OS |
+| Automation Center | partial | pełniejszy edytor workflow i kontrolowane integracje |
+| Analytics | partial | trwała historia KPI i rentowności end-to-end |
+| Astra Cloud i panel | partial | browser E2E, kontrola izolacji i potwierdzony deployment nieprodukcyjny/produkcyjny dopiero po autoryzacji |
+| Instalacja PC-first | partial | ręczna instalacja i odbiór na docelowym komputerze oraz aktualizacja/rollback |
+| Knowledge & Developer Experience | partial | macierz gotowości, pokrycie i spójna dokumentacja całego katalogu |
+
+## Otwarte bramki wymagane przed deklaracją ukończenia
+
+- [ ] Ręczna instalacja na docelowym komputerze i test uruchomienia desktopu.
+- [ ] Test podstawowych przepływów UI na docelowym PC: diagnostyka, CRM, projekty, skarbonka i scheduler.
+- [ ] Pełne browser/GUI E2E dla panelu i lokalnego storefrontu.
+- [ ] Udokumentowany globalny lifecycle/wyłącznik obejmujący legacy entrypoints albo jawnie udokumentowana granica każdego procesu.
+- [ ] Adversarial testy bezpieczeństwa dla granic narzędzi, sandboxa, plików, sesji i API.
+- [ ] Próba odtworzenia kopii na odizolowanym, testowym środowisku; nie na danych produkcyjnych.
+- [ ] Weryfikacja aktualizacji i rollbacku na PC.
+- [ ] Końcowy pełny CI na ostatnim commicie po wszystkich poprawkach.
+- [ ] Przegląd prawny/prywatności przed przyjmowaniem prawdziwych danych klientów.
+
+## Granice, których nie wolno obchodzić
+
+- AI API pozostaje wyłączone domyślnie; zero lokalnego inference i zero Ollama.
+- Brak dodatkowych modeli i płatnych usług.
+- Brak Stripe Live, transferów, zakupów, doładowań API, wysyłki ofert i automatycznego kontaktu.
+- Brak produkcyjnego wdrożenia i przesyłania prywatnych danych poza uzgodnioną infrastrukturę.
+- Ze względu na wiek właściciela kwestie działalności, danych klientów, płatności i zobowiązań prawnych wymagają udziału rodzica/opiekuna.
+- BOS jest osobnym etapem i nie wchodzi do tego odbioru.
+
+## Reguła końcowa
+
+Nie oznaczać Etapu 1 jako ukończonego, dopóki wszystkie wymagane pozycje nie mają dowodów. Przejście CI nie zastępuje testu na fizycznym PC, browser E2E, próby restore ani weryfikacji prawnej.
