@@ -72,9 +72,9 @@ class SchedulerWorker:
         if self.event_bus is not None:
             try:
                 self.event_bus.publish(name, payload)
-            except Exception:
-                # Observability must never terminate the scheduler worker.
-                self.logger.exception("Could not publish scheduler lifecycle event")
+            except Exception as exc:
+                # Observability must never terminate the scheduler worker or leak error details.
+                self.logger.warning("Could not publish scheduler lifecycle event (%s)", type(exc).__name__)
 
     def run_forever(self, stop_event: threading.Event) -> None:
         self.logger.info("Astra scheduler worker started; poll interval %.1fs", self.poll_seconds)

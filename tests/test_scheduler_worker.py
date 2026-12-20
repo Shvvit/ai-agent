@@ -188,3 +188,31 @@ def test_worker_publishes_bounded_lifecycle_and_failure_events(tmp_path):
     failed = next(event for event in bus.history(limit=8) if event.name == "automation.worker.poll_failed")
     assert failed.payload["error_type"] == "RuntimeError"
     assert "private database" not in repr(failed.payload)
+
+
+def test_worker_survives_event_journal_publish_failure():
+    class BrokenBus:
+        def publish(self, name, payload):
+            raise OSError("private journal path")
+
+    class OneShotScheduler:
+        def __init__(self):
+            self.calls = 0
+
+        def run_due(self, handlers, *, limit):
+            self.calls += 1
+            return 0
+
+    scheduler = OneShotScheduler()
+    worker = SchedulerWorker(scheduler, poll_seconds=0.2, event_bus=BrokenBus())
+    stop = Event()
+    thread = __import__("threading").Thread(target=worker.run_forever, args=(stop,), daemon=True)
+    thread.start()
+    import time
+    deadline = time.monotonic() + 2
+    while time.monotonic() < deadline and scheduler.calls < 1:
+        time.sleep(0.01)
+    stop.set()
+    thread.join(timeout=2)
+    assert scheduler.calls >= 1
+    assert not thread.is_alive()

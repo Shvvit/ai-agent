@@ -371,3 +371,33 @@ def test_agent_engine_failure_event_contains_only_safe_error_code():
     assert event.payload == {"task_id": "task-failure-id", "error_code": "internal_error"}
     assert "secret token" not in repr(event.payload)
     assert "/private/customer" not in repr(event.payload)
+
+
+def test_agent_engine_continues_when_event_publication_fails(caplog):
+    from types import SimpleNamespace
+    from core.engine import AgentEngine, TaskResult
+    from core.event_bus import EventBus
+
+    class Store:
+        def recover_interrupted_tasks(self):
+            return 0
+
+        def create_task(self, title):
+            return SimpleNamespace(id="task-observability-failure")
+
+        def transition(self, task_id, status, **kwargs):
+            return SimpleNamespace(id=task_id)
+
+    class Audit:
+        def append(self, action, details=None):
+            return None
+
+    bus = EventBus()
+    def fail_publish(name, payload):
+        raise OSError("private journal path and secret")
+    bus.publish = fail_publish
+    engine = AgentEngine(task_store=Store(), audit=Audit(), event_bus=bus)
+    engine._execute = lambda task: TaskResult(task, "plan", "answer", True, "verified")
+    assert engine.run("ordinary task").success is True
+    assert "private journal path" not in caplog.text
+    assert "secret" not in caplog.text

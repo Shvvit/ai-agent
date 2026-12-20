@@ -98,8 +98,10 @@ class AgentEngine:
             return
         try:
             self.event_bus.publish(name, payload)
-        except Exception:
-            logging.getLogger("astra.engine").exception("Task lifecycle event publication failed")
+        except Exception as exc:
+            logging.getLogger("astra.engine").warning(
+                "Task lifecycle event publication failed (%s)", type(exc).__name__,
+            )
 
     def _execute(self, task: str) -> TaskResult:
         plan = Planner(self.agent).create_plan(task)
