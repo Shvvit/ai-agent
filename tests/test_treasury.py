@@ -86,3 +86,15 @@ def test_currency_and_month_validation(tmp_path):
         treasury.preview("2026-13")
     with pytest.raises(ValueError):
         treasury.preview("2026-12", "PLN;DROP")
+
+
+def test_treasury_net_profit_uses_separately_bounded_income_and_expense_sums(tmp_path):
+    database = tmp_path / "treasury-extremes.db"
+    ledger = FinanceStore(database)
+    maximum = "92233720368547758.00"
+    ledger.add_entry("income", maximum, "PLN", "income")
+    ledger.add_entry("expense", maximum, "PLN", "expense")
+    treasury = TreasuryStore(database)
+    assert treasury.preview("2026-12")["net_profit_minor"] == 0
+    with pytest.raises(ValueError, match="dodatniego zysku"):
+        treasury.allocate("2026-12")

@@ -339,3 +339,11 @@ Wait for all CI workflows on the latest commit. Do not start BOS or another stag
 - Walidacja URL źródła bezpiecznie obsługuje błędne authority/IPv6 i porty poza zakresem.
 - Walidowane są identyfikatory leadów przed operacjami historii i aktualizacji.
 - Dodano testy regresji dla ESC/NUL/DEL, błędnych URL i typów identyfikatora. CI dla nowego commita wymagane.
+
+
+## 2026-12-20 — Ochrona zakresu agregatów finansowych
+- FinanceStore ustawia WAL poza transakcją i rozpoczyna jawnie BEGIN IMMEDIATE, aby odczyt limitu i zapis były atomowe także między instancjami.
+- Suma wpływów i wydatków jest ograniczana osobno do zakresu signed 64-bit dla każdej waluty i rodzaju wpisu.
+- Treasury oblicza wynik jako różnicę dwóch bezpiecznych agregatów zamiast sumy signed w SQLite.
+- Bazy legacy z agregatem powodującym overflow są odrzucane fail-closed.
+- Dodano testy graniczne, współdzielonej bazy i skrajnych kwot; wymagane pełne CI.

@@ -141,13 +141,20 @@ class TreasuryStore:
             next_month = f"{year + 1:04d}-01-01T00:00:00"
         else:
             next_month = f"{year:04d}-{mon + 1:02d}-01T00:00:00"
-        row = db.execute(
-            """SELECT
-               COALESCE(SUM(CASE WHEN kind='income' THEN amount_minor ELSE -amount_minor END),0) AS net
-               FROM finance_ledger WHERE currency=? AND occurred_at>=? AND occurred_at<?""",
-            (currency, start, next_month),
-        ).fetchone()
-        return int(row["net"])
+        try:
+            income = db.execute(
+                """SELECT COALESCE(SUM(amount_minor),0) AS total FROM finance_ledger
+                   WHERE currency=? AND kind='income' AND occurred_at>=? AND occurred_at<?""",
+                (currency, start, next_month),
+            ).fetchone()
+            expenses = db.execute(
+                """SELECT COALESCE(SUM(amount_minor),0) AS total FROM finance_ledger
+                   WHERE currency=? AND kind='expense' AND occurred_at>=? AND occurred_at<?""",
+                (currency, start, next_month),
+            ).fetchone()
+        except sqlite3.OperationalError as exc:
+            raise ValueError("Księga zawiera sumę poza bezpiecznym zakresem SQLite.") from exc
+        return int(income["total"]) - int(expenses["total"])
 
     @staticmethod
     def _shares(total: int, split: Mapping[str, int]) -> dict[str, int]:

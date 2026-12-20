@@ -117,3 +117,7 @@ Automation jobs now have a bounded attempt count, a dead-letter state and an exp
 
 ### CRM data boundary
 CRM creation and activity APIs reject control characters in displayed fields and event summaries, validate source URL authority/port syntax, and validate lead references before SQL operations. Import remains local-only; no outbound contact is performed.
+
+
+### Finance aggregate bounds
+Finance writes acquire an immediate SQLite write transaction before reading aggregate totals, enforcing a signed 64-bit ceiling independently for income and expense per currency across store instances. Treasury calculates net profit from two separately bounded sums. Existing over-limit legacy aggregates fail closed; no financial movement is performed.

@@ -115,3 +115,24 @@ def test_finance_currency_is_normalized_after_validation(tmp_path):
     entry = store.add_entry("income", "1.00", " pln ", "test")
     assert entry.currency == "PLN"
     assert store.summary("PLN")["balance_minor"] == 100
+
+
+def test_finance_ledger_caps_aggregate_per_currency_and_kind_across_instances(tmp_path):
+    database = tmp_path / "finance-overflow.db"
+    first, second = FinanceStore(database), FinanceStore(database)
+    first.add_entry("income", "92233720368547758.00", "PLN", "large")
+    with pytest.raises(ValueError, match="bezpieczny zakres"):
+        second.add_entry("income", "0.08", "PLN", "overflow")
+    second.add_entry("income", "0.07", "PLN", "remaining")
+    assert first.summary("PLN")["income_minor"] == 9_223_372_036_854_775_807
+
+
+def test_finance_ledger_keeps_income_and_expense_aggregates_independently_bounded(tmp_path):
+    database = tmp_path / "finance-independent-totals.db"
+    ledger = FinanceStore(database)
+    maximum = "92233720368547758.00"
+    ledger.add_entry("income", maximum, "PLN", "income")
+    ledger.add_entry("expense", maximum, "PLN", "expense")
+    assert ledger.summary("PLN")["balance_minor"] == 0
+    preview = TreasuryStore(database).preview("2026-12")
+    assert preview["net_profit_minor"] == 0

@@ -1,3 +1,9 @@
+## 2026-12-20 — Granice agregatów Finance/Treasury
+- Atomowe BEGIN IMMEDIATE przy zapisie księgi zapobiega wyścigom między instancjami.
+- Dodano limit sum wpływów i wydatków do signed 64-bit per waluta/rodzaj.
+- Treasury liczy zysk jako różnicę oddzielnie ograniczonych sum.
+- Testy obejmują granice SQLite, współdzieloną bazę i skrajne wpływy/wydatki.
+
 ## 2026-12-20 — Utwardzenie wejścia CRM
 - Odrzucono znaki sterujące w polach leada i historii aktywności, aby uniknąć wstrzykiwania sekwencji terminala.
 - Wzmocniono walidację URL źródłowych, w tym składnię authority i zakres portu.

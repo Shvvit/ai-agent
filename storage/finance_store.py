@@ -33,8 +33,12 @@ class FinanceStore:
         self.path = Path(database_path).expanduser().resolve()
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self._lock = threading.RLock()
+        bootstrap = sqlite3.connect(self.path, timeout=10)
+        try:
+            bootstrap.execute("PRAGMA journal_mode=WAL")
+        finally:
+            bootstrap.close()
         with self._connection() as db:
-            db.execute("PRAGMA journal_mode=WAL")
             db.execute("""CREATE TABLE IF NOT EXISTS finance_ledger (
                 id TEXT PRIMARY KEY, kind TEXT NOT NULL CHECK(kind IN ('income','expense')),
                 amount_minor INTEGER NOT NULL CHECK(amount_minor > 0),
@@ -45,9 +49,10 @@ class FinanceStore:
 
     @contextmanager
     def _connection(self):
-        db = sqlite3.connect(self.path, timeout=10, isolation_level="IMMEDIATE")
+        db = sqlite3.connect(self.path, timeout=10, isolation_level=None)
         db.row_factory = sqlite3.Row
         db.execute("PRAGMA busy_timeout=10000")
+        db.execute("BEGIN IMMEDIATE")
         try:
             yield db
             db.commit()
@@ -86,6 +91,16 @@ class FinanceStore:
         item = LedgerEntry(str(uuid.uuid4()), kind, minor, currency.strip().upper(),
                            category.strip(), description.strip(), now)
         with self._lock, self._connection() as db:
+            try:
+                row = db.execute(
+                    "SELECT COALESCE(SUM(amount_minor),0) AS total FROM finance_ledger WHERE currency=? AND kind=?",
+                    (item.currency, item.kind),
+                ).fetchone()
+                existing_total = int(row["total"])
+            except sqlite3.OperationalError as exc:
+                raise ValueError("Istniejące saldo kategorii przekracza bezpieczny zakres księgi.") from exc
+            if existing_total > 9_223_372_036_854_775_807 - item.amount_minor:
+                raise ValueError("Suma wpisów dla waluty i rodzaju przekracza bezpieczny zakres SQLite.")
             db.execute("INSERT INTO finance_ledger VALUES (?, ?, ?, ?, ?, ?, ?)",
                        (item.id, item.kind, item.amount_minor, item.currency,
                         item.category, item.description, item.occurred_at))

@@ -27,3 +27,7 @@ All percentages are editable per currency. The default split is 60/15/15/10, not
 ## Payment-control extension
 
 A separate provider-neutral control module adds idempotent recording of provider-verified successful receipts, available-ledger calculations, payout reservations, and monthly recurring-cost review requests. It does not replace a bank/payment account or initiate transfers. See [Project treasury payment readiness](PROJECT_TREASURY_PAYMENTS.md) for the exact activation requirements and legal/guardian boundaries.
+
+
+## Aggregate integer safety
+Ledger writes use an explicit SQLite BEGIN IMMEDIATE transaction. Before inserting, the store checks the existing aggregate for the same currency and entry kind and refuses any write that would exceed SQLite's signed 64-bit integer range. Income and expense aggregates are bounded independently; treasury computes their difference in Python rather than summing signed values inside SQLite. This prevents integer overflow in summaries and monthly profit previews across multiple store instances. Existing legacy databases that already overflow an aggregate fail closed with a validation error. The ledger remains append-only and never initiates payments or transfers.
