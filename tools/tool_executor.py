@@ -31,6 +31,12 @@ class ToolExecutor:
             details["reason"] = reason
         self.audit_log.append(action, details=details)
 
+    def record_denial(self, name: str, *, reason: str) -> None:
+        """Record a rejected pre-dispatch model call without storing its payload."""
+        safe_name = name if isinstance(name, str) and len(name) <= 64 and name.isascii() and name.replace("_", "").isalnum() else "unknown"
+        safe_reason = reason if isinstance(reason, str) and reason.isascii() and reason.isalnum() and len(reason) <= 80 else "rejected"
+        self._audit("tool.execution.denied", tool=safe_name, reason=safe_reason)
+
     def execute(self, name: str, arguments: dict) -> str:
         safe_name = name if isinstance(name, str) and len(name) <= 64 and name.isascii() and name.replace("_", "").isalnum() else "unknown"
         if not isinstance(arguments, dict):

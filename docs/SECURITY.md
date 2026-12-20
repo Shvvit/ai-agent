@@ -68,3 +68,5 @@
 - Rejected tool requests are also recorded as tool.execution.denied with a bounded safe tool identifier (or "unknown") and stable exception class only. Raw arguments and user-controlled malformed names are never persisted. Attempts to call the non-model-callable run_python endpoint are explicitly audited as denied.
 
 - AgentEngine connects its local task AuditLog to its ToolExecutor by default, so CLI and standalone scheduler-worker executions receive the same pre-operation tool audit and fail-closed behavior. Desktop explicitly disables automatic injection and lets DesktopRuntimeController attach the log only after the Security integrity gate succeeds.
+
+- BaseAgent also records malformed JSON tool arguments rejected before ToolExecutor dispatch. The event stores only the bounded tool identifier and a fixed reason code; malformed payload text is never persisted.

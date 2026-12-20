@@ -109,13 +109,19 @@ class BaseAgent:
                     if calls_used > self.max_tool_calls:
                         answer = "Zatrzymano zadanie po osiągnięciu limitu wywołań narzędzi."
                         break
+                    name = "unknown"
                     try:
                         function = call["function"]
                         name = function["name"]
                         arguments = function.get("arguments", {})
                         if isinstance(arguments, str):
-                            arguments = json.loads(arguments)
+                            try:
+                                arguments = json.loads(arguments)
+                            except (json.JSONDecodeError, TypeError):
+                                self.tools.record_denial(name, reason="InvalidJSON")
+                                raise
                         if not isinstance(arguments, dict):
+                            self.tools.record_denial(name, reason="InvalidArguments")
                             raise ValueError("Argumenty narzędzia muszą być obiektem JSON.")
                         result = self.tools.execute(name, arguments)
                     except Exception as exc:

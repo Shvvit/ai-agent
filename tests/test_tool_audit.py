@@ -185,3 +185,15 @@ def test_malformed_tool_name_is_redacted_in_denial_audit(tmp_path):
         "tool.execution.denied",
         {"tool": "unknown", "risk": "unknown", "reason": "ValueError"},
     )]
+
+
+def test_pre_dispatch_invalid_json_is_audited_without_payload(tmp_path):
+    audit = AuditRecorder()
+    executor = ToolExecutor(file_manager=FileManager(tmp_path / "workspace"), audit_log=audit)
+
+    executor.record_denial("read_file", reason="InvalidJSON")
+
+    assert audit.events == [(
+        "tool.execution.denied",
+        {"tool": "read_file", "risk": "unknown", "reason": "InvalidJSON"},
+    )]

@@ -1,3 +1,6 @@
+- Pre-dispatch malformed tool-call JSON and non-object argument payloads are now recorded as privacy-preserving denial events before the model receives a sanitized error.
+- Verification: pending CI on the resulting commit.
+
 - Compatibility hardening: AgentEngine audit wiring now uses capability detection and preserves custom agents that do not expose a ToolExecutor.
 - Verification: pending CI on the resulting commit.
 
