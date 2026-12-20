@@ -155,10 +155,10 @@ def test_delivery_package_verifier_rejects_package_symlink_and_missing_package(t
     business, workspace, product_id, _ = _ready_product(tmp_path)
     package_path = workspace / business.create_delivery_package(product_id)
     package_path.unlink()
-    with pytest.raises(ValueError, match="zwykłym plikiem"):
+    with pytest.raises(PermissionError, match="dowiązaniem symbolicznym"):
         business.verify_delivery_package(product_id)
     package_path.symlink_to(workspace / "missing.zip")
-    with pytest.raises(PermissionError, match="dowiązania symboliczne"):
+    with pytest.raises(PermissionError, match="dowiązaniem symbolicznym"):
         business.verify_delivery_package(product_id)
 
 
@@ -207,7 +207,7 @@ def test_delivery_package_creation_rejects_artifact_symlink(tmp_path):
     outside = tmp_path / "outside.html"
     outside.write_bytes(original)
     artifact.symlink_to(outside)
-    with pytest.raises(ValueError, match="zwykłym plikiem"):
+    with pytest.raises(PermissionError, match="dowiązaniem symbolicznym"):
         business.create_delivery_package(product_id)
 
 

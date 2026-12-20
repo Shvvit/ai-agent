@@ -33,7 +33,9 @@ def _read_bounded_regular_file(path: Path, maximum: int, label: str) -> bytes:
     """Read one bounded regular file without following a final symlink or trusting a stale path stat."""
     try:
         before = path.lstat()
-        if stat.S_ISLNK(before.st_mode) or not stat.S_ISREG(before.st_mode):
+        if stat.S_ISLNK(before.st_mode):
+            raise PermissionError(f"{label.capitalize()} nie może być dowiązaniem symbolicznym.")
+        if not stat.S_ISREG(before.st_mode):
             raise ValueError(f"{label.capitalize()} nie jest zwykłym plikiem.")
         flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
         descriptor = os.open(path, flags)
