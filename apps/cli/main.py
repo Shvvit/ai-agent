@@ -66,7 +66,7 @@ def _print_modules() -> None:
 def main() -> None:
     print("=" * 48)
     print("ASTRA AI — lokalny agent")
-    print("Komendy: /help, /status, /health, /modules, /agents, /agent-enable, /agent-disable, /orchestrate, /execution-stop, /execution-resume, /tasks, /budget, /audit, /backup, /jobs, /dead-letters, /job-retry, /leads, /lead-history, /lead-tasks, /lead-task-add, /lead-task-update, /products, /product-advance, /product-package, /product-package-verify, /lead-update, /sales, /analytics, /analytics-history, /analytics-trend, /schedule, /schedule-csv-report, /processes, /process-stop, /exit")
+    print("Komendy: /help, /status, /health, /modules, /agents, /agent-enable, /agent-disable, /orchestrate, /execution-stop, /execution-resume, /tasks, /budget, /audit, /backup, /jobs, /job-show, /job-pause, /job-resume, /job-reschedule, /job-cancel, /dead-letters, /job-retry, /leads, /lead-history, /lead-tasks, /lead-task-add, /lead-task-update, /products, /product-advance, /product-package, /product-package-verify, /lead-update, /sales, /analytics, /analytics-history, /analytics-trend, /schedule, /schedule-csv-report, /processes, /process-stop, /exit")
     print("=" * 48)
     logger = configure_logging()
     data_dir = get_data_dir()
@@ -106,7 +106,7 @@ def main() -> None:
         elif command == "/help":
             print("/status /health /modules /agents /agent-enable <key> /agent-disable <key>")
             print("/orchestrate <rola1,rola2> | <zadanie> — sekwencyjna praca do 3 aktywnych ról")
-            print("/execution-stop /execution-resume /tasks /budget /audit /backup /jobs /leads /products /processes /process-stop <pid>")
+            print("/execution-stop /execution-resume /tasks /budget /audit /backup /jobs /job-show <id> /job-pause <id> /job-resume <id> /job-reschedule <id> <minuty> /job-cancel <id> /leads /products /processes /process-stop <pid>")
             print("/product-advance <id> | <notatki_QA> — zmiana stanu; dostarczenie wymaga potwierdzenia DELIVER")
             print("/product-package <id> — przygotuj ZIP; /product-package-verify <id> — sprawdź integralność paczki")
             print("/lead-update <id> | <status> | <notatki>")
@@ -274,6 +274,36 @@ def main() -> None:
                 print("Zadanie przeniesiono z dead-letter do kolejki natychmiastowego wykonania.")
             except Exception as exc:
                 print(f"Nie można ponowić zadania: {type(exc).__name__}: {exc}")
+        elif command.startswith("/job-show "):
+            try:
+                job = scheduler.get_job(task[len("/job-show "):].strip())
+                print(f"{job['id']} | {job['name']} | interwał={job['interval_seconds']}s | następne={job['next_run']}")
+                print(f"enabled={bool(job['enabled'])} | próby={job['attempts']}/{job['max_attempts']} | start={job['last_started'] or '-'}")
+                print(f"lease={bool(job['lease_token'])} | dead-letter={bool(job['dead_lettered_at'])} | błąd={job['last_error'] or '-'}")
+                print("Payload pominięty w podglądzie, aby nie wyświetlać potencjalnych danych wejściowych.")
+            except (ValueError, KeyError) as exc:
+                print(f"Nie można odczytać zadania: {type(exc).__name__}: {exc}")
+        elif command.startswith("/job-pause ") or command.startswith("/job-resume "):
+            try:
+                resume = command.startswith("/job-resume ")
+                prefix = "/job-resume " if resume else "/job-pause "
+                scheduler.set_enabled(task[len(prefix):].strip(), resume)
+                print("Włączono harmonogram." if resume else "Wstrzymano harmonogram. Aktywna praca nie jest przerywana.")
+            except (ValueError, KeyError, TypeError) as exc:
+                print(f"Nie można zmienić stanu zadania: {type(exc).__name__}: {exc}")
+        elif command.startswith("/job-reschedule "):
+            try:
+                _, job_id, minutes = task.split()
+                updated = scheduler.reschedule(job_id, int(minutes) * 60)
+                print(f"Zmieniono interwał na {updated['interval_seconds']} s; następne wykonanie: {updated['next_run']}")
+            except (ValueError, KeyError, RuntimeError) as exc:
+                print(f"Nie można zmienić harmonogramu: {type(exc).__name__}: {exc}")
+        elif command.startswith("/job-cancel "):
+            try:
+                scheduler.cancel_job(task[len("/job-cancel "):].strip())
+                print("Usunięto wstrzymane zadanie. Historia audytu i dane biznesowe pozostają bez zmian.")
+            except (ValueError, KeyError, RuntimeError) as exc:
+                print(f"Nie można usunąć zadania: {type(exc).__name__}: {exc}")
         elif command == "/jobs":
             for job in scheduler.list():
                 print(f"{job['id']} | {job['name']} | {job['next_run']} | enabled={bool(job['enabled'])} | {job['last_error'] or ''}")
