@@ -12,3 +12,7 @@ business.analytics.LocalAnalytics tworzy zagregowany snapshot z jawnie przekazan
 
 ## Ograniczenia
 To snapshot punktowy, nie historia KPI ani pełny rachunek zysków i strat. Dane księgi zależą od ręcznego wprowadzania lub zweryfikowanych źródeł. Waluta i miesiąc są przekazywane jawnie.
+
+
+## Optymalizacja odczytu
+Liczba projektów jest pobierana przez `ProjectStore.count_projects()` za pomocą SQL `COUNT(*)`, bez ładowania opisów i ścieżek workspace do pamięci. Raport nie odczytuje całej listy projektów tylko po to, aby policzyć rekordy.
