@@ -436,7 +436,7 @@ footer{{padding:32px 0 48px;opacity:.8}}
                 }
                 if manifest != expected_manifest:
                     raise ValueError("Manifest paczki nie odpowiada bieżącemu artefaktowi i wynikowi QA.")
-                if not handover.startswith(f"# {row['title']}\\n".encode("utf-8")):
+                if not handover.startswith(f"# {row['title']}\n".encode("utf-8")):
                     raise ValueError("Dokument przekazania nie odpowiada produktowi.")
                 if archive.testzip() is not None:
                     raise ValueError("Paczka zawiera uszkodzony wpis ZIP.")
