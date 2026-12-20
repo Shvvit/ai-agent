@@ -273,3 +273,36 @@ def test_permission_policy_denies_unknown_risk_and_invalid_configuration():
         ToolPermissionPolicy(allowed_risks=("read_only",), approval_risks=("workspace_write",))
     policy = ToolPermissionPolicy(allowed_risks=("read_only",), approval_risks=())
     assert not policy.authorize("tool", "workspace_write").allowed
+
+
+def test_agent_engine_installs_deny_by_default_write_policy_for_cli_and_workers(tmp_path):
+    from agents.base import BaseAgent
+    from core.engine import AgentEngine
+    from security.permissions import ToolPermissionPolicy
+
+    audit = AuditRecorder()
+    files = FileManager(tmp_path / "workspace")
+    executor = ToolExecutor(file_manager=files)
+    AgentEngine(agent=BaseAgent(tools=executor), audit=audit)
+
+    assert isinstance(executor.permission_policy, ToolPermissionPolicy)
+    assert executor.audit_log is audit
+    with pytest.raises(PermissionError):
+        executor.execute("write_file", {"path": "unapproved.txt", "content": "blocked"})
+    assert not (files.workspace / "unapproved.txt").exists()
+    assert audit.events[-1] == (
+        "tool.execution.denied",
+        {"tool": "write_file", "risk": "workspace_write", "reason": "approval_unavailable"},
+    )
+
+
+def test_agent_engine_preserves_explicit_desktop_approval_policy(tmp_path):
+    from agents.base import BaseAgent
+    from core.engine import AgentEngine
+    from security.permissions import ToolPermissionPolicy
+
+    callback = lambda *_: True
+    policy = ToolPermissionPolicy(approval_callback=callback)
+    executor = ToolExecutor(file_manager=FileManager(tmp_path / "workspace"), permission_policy=policy)
+    AgentEngine(agent=BaseAgent(tools=executor), audit=AuditRecorder())
+    assert executor.permission_policy is policy

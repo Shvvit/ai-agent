@@ -26,3 +26,4 @@
 - The interactive desktop agent can request one-operation approval for `write_file`; the operator sees the workspace-relative target, byte count and SHA-256 digest. File content is not included in the prompt or audit record.
 - Scheduled/background agents have no interactive approval callback and therefore cannot use workspace-write tools.
 - Desktop policies require an attached Security audit sink; missing audit storage blocks operations.
+- AgentEngine supplies a deny-by-default policy when a model-callable executor has none. CLI and background workers cannot write without an explicit approval callback; desktop's interactive callback is preserved.

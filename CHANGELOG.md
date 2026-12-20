@@ -137,3 +137,8 @@ Earlier detailed history remains in Git commit history.
 - Added a main-thread desktop approval prompt with bounded queue and timeout; background workers deny writes by default.
 - Desktop policies require a verified audit sink; missing/stopped Security blocks workspace writes.
 - Added tests and updated security/tooling documentation.
+
+
+## 2026-12-20 — Default agent permission wiring
+- AgentEngine now installs a deny-by-default tool policy for agents that do not provide an explicit policy, preventing silent workspace writes from CLI and worker paths.
+- Explicit interactive desktop approval policies remain intact; added regression tests.

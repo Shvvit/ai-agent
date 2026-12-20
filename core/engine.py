@@ -12,6 +12,7 @@ from core.context import ExecutionContext, bind_execution_context
 from core.event_bus import EventBus
 from storage.task_store import TaskStore
 from security.audit import AuditLog
+from security.permissions import ToolPermissionPolicy
 
 
 @dataclass
@@ -44,6 +45,11 @@ class AgentEngine:
         # CLI and standalone worker engines share the task audit log with their
         # model-callable tools. Desktop defers injection until its Security gate.
         tool_executor = getattr(self.agent, "tools", None)
+        if tool_executor is not None and hasattr(tool_executor, "permission_policy"):
+            if tool_executor.permission_policy is None:
+                # Model-callable workspace writes are denied by default in CLI and
+                # worker engines; only an explicit interactive desktop policy can approve.
+                tool_executor.permission_policy = ToolPermissionPolicy()
         if self.audit_tool_access and tool_executor is not None and hasattr(tool_executor, "audit_log"):
             if tool_executor.audit_log is None:
                 tool_executor.audit_log = self.audit

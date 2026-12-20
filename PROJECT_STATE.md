@@ -185,3 +185,10 @@ Wait for all CI workflows on the latest commit. Do not start BOS or another stag
 - Desktop interactive policies require an attached audit sink; after Security stops or audit detaches, writes fail closed. Scheduled worker has no approval callback and cannot write workspace files.
 - Added regression coverage for allow/deny paths, no-audit behavior, policy configuration, and sandbox capability denial.
 - Verification: pending CI and full-suite run for the commit.
+
+
+## 2026-12-20 — Default agent policy wiring
+- AgentEngine now installs a deny-by-default ToolPermissionPolicy when a model-callable ToolExecutor has no explicit policy.
+- CLI and standalone worker agents therefore cannot write workspace files without an explicit approval integration; the interactive desktop's explicit callback policy is preserved.
+- Added regression tests for default denial and preservation of explicit desktop policy.
+- Verification: pending CI and full-suite run for the new commit.
