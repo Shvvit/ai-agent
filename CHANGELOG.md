@@ -1,3 +1,8 @@
+## 2026-12-20 — Ograniczone retry i dead-letter automatyzacji
+- Zadania mają max_attempts, po których trafiają do dead-letter i nie są automatycznie ponawiane.
+- Operator może sprawdzić dead-letter i jawnie ponowić zadanie; ponowienie resetuje licznik i ustawia natychmiastowy termin.
+- Dodano regresje dla wyczerpania prób, bezpiecznego zwolnienia lease i retry operatora.
+
 ## 2026-12-20 — Ścisła walidacja zgód sandboxa
 - ManagedExecutor wymaga callbacku zwracającego literalne `True`; wszystkie inne wartości są odrzucane.
 - Token zgody ma ścisły typ, limit 256 znaków i nie może zawierać białych ani sterujących znaków.

@@ -62,7 +62,7 @@ def _print_modules() -> None:
 def main() -> None:
     print("=" * 48)
     print("ASTRA AI — lokalny agent")
-    print("Komendy: /help, /status, /health, /modules, /agents, /agent-enable, /agent-disable, /orchestrate, /execution-stop, /execution-resume, /tasks, /budget, /audit, /backup, /jobs, /leads, /lead-history, /lead-tasks, /lead-task-add, /lead-task-update, /products, /product-advance, /product-package, /lead-update, /sales, /schedule, /schedule-csv-report, /processes, /process-stop, /exit")
+    print("Komendy: /help, /status, /health, /modules, /agents, /agent-enable, /agent-disable, /orchestrate, /execution-stop, /execution-resume, /tasks, /budget, /audit, /backup, /jobs, /dead-letters, /job-retry, /leads, /lead-history, /lead-tasks, /lead-task-add, /lead-task-update, /products, /product-advance, /product-package, /lead-update, /sales, /schedule, /schedule-csv-report, /processes, /process-stop, /exit")
     print("=" * 48)
     logger = configure_logging()
     data_dir = get_data_dir()
@@ -256,6 +256,16 @@ def main() -> None:
                         print(f"Utworzono i zweryfikowano kopię plików referencyjnych: {upload_target}")
             except Exception as exc:
                 print(f"Nie udało się ukończyć kopii zapasowej: {type(exc).__name__}. Sprawdź dostępne miejsce i uprawnienia.")
+        elif command == "/dead-letters":
+            for job in scheduler.list_dead_letters():
+                print(f"{job['id']} | próby: {job['attempts']}/{job['max_attempts']} | {job['dead_lettered_at']} | {job['dead_letter_reason']}")
+        elif command.startswith("/job-retry "):
+            try:
+                job_id = task[len("/job-retry "):].strip()
+                scheduler.retry_job(job_id)
+                print("Zadanie przeniesiono z dead-letter do kolejki natychmiastowego wykonania.")
+            except Exception as exc:
+                print(f"Nie można ponowić zadania: {type(exc).__name__}: {exc}")
         elif command == "/jobs":
             for job in scheduler.list():
                 print(f"{job['id']} | {job['name']} | {job['next_run']} | enabled={bool(job['enabled'])} | {job['last_error'] or ''}")

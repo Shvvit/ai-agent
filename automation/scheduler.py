@@ -45,6 +45,9 @@ class PersistentScheduler:
                 ("lease_token", "TEXT"),
                 ("attempts", "INTEGER NOT NULL DEFAULT 0"),
                 ("last_started", "TEXT"),
+                ("max_attempts", "INTEGER NOT NULL DEFAULT 8"),
+                ("dead_lettered_at", "TEXT"),
+                ("dead_letter_reason", "TEXT"),
             ):
                 if name not in columns:
                     db.execute(f"ALTER TABLE scheduled_jobs ADD COLUMN {name} {declaration}")
@@ -66,13 +69,15 @@ class PersistentScheduler:
             db.close()
 
     def add(self, name: str, interval_seconds: int, payload: dict | None = None,
-            *, run_immediately: bool = False) -> str:
+            *, run_immediately: bool = False, max_attempts: int = 8) -> str:
         if not isinstance(name, str) or not name.strip() or len(name) > 120:
             raise ValueError("Nazwa zadania musi mieć 1–120 znaków.")
         if isinstance(interval_seconds, bool) or not isinstance(interval_seconds, int) or not 60 <= interval_seconds <= 31_536_000:
             raise ValueError("Interwał musi być liczbą całkowitą z zakresu 60 s–1 rok.")
         if not isinstance(run_immediately, bool):
             raise ValueError("run_immediately musi być wartością bool.")
+        if isinstance(max_attempts, bool) or not isinstance(max_attempts, int) or not 1 <= max_attempts <= 20:
+            raise ValueError("max_attempts musi być liczbą całkowitą z zakresu 1–20.")
         if payload is not None and not isinstance(payload, dict):
             raise ValueError("payload musi być obiektem.")
         try:
@@ -86,9 +91,9 @@ class PersistentScheduler:
         with self._lock, self._connection() as db:
             db.execute(
                 """INSERT INTO scheduled_jobs
-                   (id,name,interval_seconds,payload_json,next_run,enabled,last_error,lease_until,lease_token,attempts,last_started)
-                   VALUES (?,?,?,?,?,1,NULL,NULL,NULL,0,NULL)""",
-                (identifier, name.strip(), interval_seconds, encoded, due.isoformat()),
+                   (id,name,interval_seconds,payload_json,next_run,enabled,last_error,lease_until,lease_token,attempts,last_started,max_attempts,dead_lettered_at,dead_letter_reason)
+                   VALUES (?,?,?,?,?,1,NULL,NULL,NULL,0,NULL,?,NULL,NULL)""",
+                (identifier, name.strip(), interval_seconds, encoded, due.isoformat(), max_attempts),
             )
         return identifier
 
@@ -101,8 +106,30 @@ class PersistentScheduler:
         if not isinstance(enabled, bool):
             raise TypeError("enabled musi być wartością bool.")
         with self._lock, self._connection() as db:
+            row = db.execute("SELECT dead_lettered_at FROM scheduled_jobs WHERE id=?", (job_id,)).fetchone()
+            if row is None:
+                raise KeyError(job_id)
+            if enabled and row["dead_lettered_at"] is not None:
+                raise ValueError("Zadanie dead-letter wymaga jawnego retry_job().")
             cur = db.execute("UPDATE scheduled_jobs SET enabled=? WHERE id=?", (int(enabled), job_id))
             if cur.rowcount != 1:
+                raise KeyError(job_id)
+
+    def list_dead_letters(self) -> list[dict]:
+        with self._lock, self._connection() as db:
+            rows = db.execute("SELECT * FROM scheduled_jobs WHERE dead_lettered_at IS NOT NULL ORDER BY dead_lettered_at").fetchall()
+        return [dict(row) for row in rows]
+
+    def retry_job(self, job_id: str) -> None:
+        now = _now().isoformat()
+        with self._lock, self._connection() as db:
+            cursor = db.execute(
+                """UPDATE scheduled_jobs SET enabled=1,attempts=0,last_error=NULL,
+                   dead_lettered_at=NULL,dead_letter_reason=NULL,next_run=?,lease_until=NULL,lease_token=NULL
+                   WHERE id=? AND dead_lettered_at IS NOT NULL AND lease_token IS NULL""",
+                (now, job_id),
+            )
+            if cursor.rowcount != 1:
                 raise KeyError(job_id)
 
     def _renew_lease(self, job_id: str, token: str, stop: threading.Event) -> None:
@@ -132,7 +159,7 @@ class PersistentScheduler:
         with self._lock, self._connection() as db:
             rows = db.execute(
                 """SELECT * FROM scheduled_jobs
-                   WHERE enabled=1 AND next_run<=?
+                   WHERE enabled=1 AND dead_lettered_at IS NULL AND next_run<=?
                      AND (lease_until IS NULL OR lease_until<=?)
                    ORDER BY next_run LIMIT ?""",
                 (now_text, now_text, limit),
@@ -153,9 +180,9 @@ class PersistentScheduler:
                 if cursor.rowcount == 1:
                     claimed.append((row["name"], json.loads(row["payload_json"]),
                                     row["id"], row["interval_seconds"], int(row["attempts"]) + 1,
-                                    token, handler))
+                                    int(row["max_attempts"]), token, handler))
         completed = 0
-        for name, payload, job_id, interval_seconds, attempt, token, handler in claimed:
+        for name, payload, job_id, interval_seconds, attempt, max_attempts, token, handler in claimed:
             stop = threading.Event()
             heartbeat = threading.Thread(
                 target=self._renew_lease, args=(job_id, token, stop),
@@ -166,14 +193,23 @@ class PersistentScheduler:
                 handler(payload)
             except Exception as exc:
                 error = f"{type(exc).__name__}: handler failed; details omitted for credential safety"
-                retry_delay = min(3600, 30 * (2 ** min(attempt - 1, 7)))
-                next_run = (_now() + timedelta(seconds=retry_delay)).isoformat()
                 with self._lock, self._connection() as db:
-                    db.execute(
-                        """UPDATE scheduled_jobs SET last_error=?,next_run=?,lease_until=NULL,lease_token=NULL
-                           WHERE id=? AND lease_token=?""",
-                        (error, next_run, job_id, token),
-                    )
+                    if attempt >= max_attempts:
+                        dead_at = _now().isoformat()
+                        db.execute(
+                            """UPDATE scheduled_jobs SET enabled=0,last_error=?,dead_lettered_at=?,
+                               dead_letter_reason=?,lease_until=NULL,lease_token=NULL
+                               WHERE id=? AND lease_token=?""",
+                            (error, dead_at, error, job_id, token),
+                        )
+                    else:
+                        retry_delay = min(3600, 30 * (2 ** min(attempt - 1, 7)))
+                        next_run = (_now() + timedelta(seconds=retry_delay)).isoformat()
+                        db.execute(
+                            """UPDATE scheduled_jobs SET last_error=?,next_run=?,lease_until=NULL,lease_token=NULL
+                               WHERE id=? AND lease_token=?""",
+                            (error, next_run, job_id, token),
+                        )
             else:
                 next_run = (_now() + timedelta(seconds=interval_seconds)).isoformat()
                 with self._lock, self._connection() as db:

@@ -240,3 +240,32 @@ def test_execution_gate_prevents_scheduler_claims_and_worker_execution(tmp_path)
 
     gate.set_enabled(True)
     assert scheduler.run_due({"task": lambda _: None}) == 1
+
+
+
+def test_scheduler_dead_letters_after_max_attempts_and_supports_operator_retry(tmp_path):
+    scheduler = PersistentScheduler(tmp_path / "dead-letter.db")
+    job_id = scheduler.add("poison", 60, run_immediately=True, max_attempts=2)
+    fail = lambda _: (_ for _ in ()).throw(RuntimeError("private failure"))
+    assert scheduler.run_due({"poison": fail}) == 0
+    with sqlite3.connect(scheduler.path) as db:
+        db.execute("UPDATE scheduled_jobs SET next_run=? WHERE id=?", ((datetime.now(timezone.utc)-timedelta(seconds=1)).isoformat(), job_id))
+    assert scheduler.run_due({"poison": fail}) == 0
+    dead = scheduler.list_dead_letters()
+    assert len(dead) == 1 and dead[0]["id"] == job_id
+    assert dead[0]["enabled"] == 0 and dead[0]["attempts"] == 2
+    assert dead[0]["lease_token"] is None
+    with pytest.raises(ValueError):
+        scheduler.set_enabled(job_id, True)
+    scheduler.retry_job(job_id)
+    row = scheduler.list()[0]
+    assert row["enabled"] == 1 and row["attempts"] == 0
+    assert row["dead_lettered_at"] is None
+    assert scheduler.run_due({"poison": lambda _: None}) == 1
+
+
+def test_scheduler_validates_max_attempts(tmp_path):
+    scheduler = PersistentScheduler(tmp_path / "max-attempts.db")
+    for value in (True, 0, 21, "3"):
+        with pytest.raises(ValueError):
+            scheduler.add("task", 60, max_attempts=value)

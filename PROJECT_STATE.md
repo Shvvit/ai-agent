@@ -325,3 +325,10 @@ Wait for all CI workflows on the latest commit. Do not start BOS or another stag
 - QA odrzuca zewnętrzne obrazy, arkusze CSS, fonty, media, zewnętrzne referencje SVG oraz formularze i kontrolki bez backendu. Pozwala na bezpieczne linki HTTPS i kotwice lokalne.
 - Inspektor otwiera plik przez deskryptor, używa `O_NOFOLLOW`/`O_NONBLOCK` tam, gdzie wspierane, sprawdza regularny typ przez `fstat` i ogranicza odczyt do 2 MiB.
 - Dodano regresje dla zewnętrznych zasobów, formularzy, symlinków, katalogów i FIFO. CI dla nowego commita wymagane.
+
+
+## 2026-12-20 — Dead-letter dla automatyzacji
+- Dodano `max_attempts` (1–20, domyślnie 8), stan dead-letter i bezpieczne zakończenie retry po ostatniej próbie.
+- Zadania dead-letter są wyłączane, zwalniają lease i nie są automatycznie claimowane ponownie.
+- Dodano `list_dead_letters()`, `retry_job()` oraz komendy CLI `/dead-letters` i `/job-retry`.
+- CI dla nowego commita wymagane.

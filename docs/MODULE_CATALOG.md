@@ -109,3 +109,7 @@ The sandbox now bounds and verifies ownership-marker files, rejects non-finite t
 
 ### Static-site release boundary
 Static-site QA now rejects remote resource loads and form controls, allows only safe HTTPS navigation links or local anchors, and inspects a bounded regular file through a file descriptor. The generator still supports only a self-contained single HTML page; local image assets and interactive forms are not implemented.
+
+
+### Automation retry lifecycle
+Automation jobs now have a bounded attempt count, a dead-letter state and an explicit operator retry path. The delivery model remains at-least-once; handlers with external side effects must be idempotent.

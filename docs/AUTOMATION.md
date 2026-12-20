@@ -27,3 +27,7 @@ astra-worker --poll-seconds 2 --batch-size 10
 The worker is cross-platform Python code, handles SIGINT/SIGTERM where supported, and shares the same SQLite database as the CLI. Keep the worker process running. For automatic startup, register it with the operating system's service manager (for example, systemd on Linux or Task Scheduler on Windows); Astra does not silently install or register a persistent service.
 
 The worker only knows explicitly registered handlers. The current built-in handler is `agent_task`; adding other automation types requires a reviewed handler implementation. Model requests remain disabled unless separately configured.
+
+
+## Bounded retries and dead-letter handling
+Scheduled jobs have a configurable `max_attempts` (1–20, default 8). After the final failed attempt the scheduler disables the job, clears its lease, and records a dead-letter timestamp and a credential-safe reason. Dead-lettered jobs are excluded from automatic claims. Operators can inspect them with CLI `/dead-letters` and explicitly requeue one with `/job-retry <id>`; a retry resets attempts and schedules the job immediately. `set_enabled(True)` cannot bypass this explicit retry path.
