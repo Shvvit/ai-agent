@@ -25,7 +25,7 @@ Katalog jest rejestrem prawdziwego stanu implementacji, a nie obietnicą funkcji
 | Infrastruktura | partial | lokalne backupy, konfiguracje i skrypty | brak potwierdzonego kompletnego środowiska produkcyjnego i próby restore |
 | Security Center | partial | approval, audit, path guards, sandbox Linux | brak równoważnego sandboxa OS Windows/macOS i pełnych testów adversarial |
 | Automation Center | partial | harmonogram SQLite, worker, retry i leases | brak pełnego edytora workflow i zewnętrznych powiadomień |
-| Analytics | partial | raporty sprzedaży, budżet i snapshot zasobów | brak wspólnego KPI i historii rentowności end-to-end |
+| Analytics | partial | raporty sprzedaży, budżet, snapshot zasobów i lokalny snapshot łączący CRM, projekty, produkty, księgę i podział zysku | brak trwałego szeregu czasowego KPI i historii rentowności end-to-end |
 | Astra Cloud i panel | partial | kod API, panelu i integracji PostgreSQL w testach | brak potwierdzonego live backendu, browser E2E i gotowości prawnej |
 | Instalacja PC-first | partial | CLI, desktop, instalatory i CI | brak odbioru na komputerze użytkownika i pełnego kanału aktualizacji |
 | Knowledge & Developer Experience | partial | CI, dokumentacja, roadmapa, stan projektu i changelog | brak automatycznego raportu pokrycia i macierzy gotowości; część historii wymaga porządkowania |
@@ -75,3 +75,7 @@ Desktop uruchamia Automation przez `DesktopRuntimeController`, który startuje z
 
 ## Diagnostyka desktopowa
 Zakładka „Diagnostyka” korzysta z rzeczywistego stanu `DesktopRuntimeController`: pokazuje status modułów, włączenie, bezpieczne kody błędów oraz maksymalnie 20 ostatnich nazw zdarzeń i znaczników czasu. Nie renderuje payloadów ani treści zadań. Lokalny operator może jawnie uruchomić lub zatrzymać Core/Security/Automation. HTTP control plane pozostaje wyłącznie do odczytu.
+
+
+## Lokalny snapshot Analytics
+`business.analytics.LocalAnalytics` łączy jawnie wstrzyknięte lokalne magazyny CRM/produktów, projektów, księgi finansowej i skarbca. Raport nie zawiera nazw firm, kontaktów, opisów leadów ani treści projektów. Wartości szacunkowe CRM pozostają oddzielone od zaksięgowanych wpływów. Snapshot nie wykonuje transferów, nie wysyła danych i nie aktywuje modeli.
