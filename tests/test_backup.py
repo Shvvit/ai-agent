@@ -293,6 +293,6 @@ def test_directory_backup_rejects_symlink_destination(tmp_path):
     except (OSError, NotImplementedError):
         pytest.skip("File symlinks are unavailable for this account/platform.")
 
-    with pytest.raises(BackupError, match="dowiązaniami symbolicznymi"):
+    with pytest.raises(BackupError, match="dowiązaniem symbolicznym"):
         create_directory_backup(source, link)
     assert real_target.read_bytes() == b"keep"
