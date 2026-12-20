@@ -19,7 +19,7 @@ Katalog jest rejestrem prawdziwego stanu implementacji, a nie obietnicą funkcji
 | AI Gateway | disabled | klient API, konfiguracja modeli, kontrola budżetu | brak aktywnego dostawcy i testu E2E; brak gwarancji limitu faktury |
 | Pamięć i wiedza | partial | pamięć sesji w RAM, pamięć projektowa SQLite i deterministyczny retrieval | brak automatycznego zapisu rozmów; embeddingi wyłączone |
 | Agenci i narzędzia | partial | AgentManager, BaseAgent, Planner, siedem ról specjalistycznych aktywowanych jawnie na tym samym modelu, sekwencyjna orkiestracja do trzech ról, rejestr narzędzi | brak niezależnych modeli/narzędzi i trwałych historii specjalistów; brak orkiestracji równoległej |
-| Fabryka produktów | partial | pipeline, statyczny HTML, QA, ZIP handover | brak pełnej fabryki aplikacji/sklepów i pełnych testów E2E |
+| Fabryka produktów | partial | pipeline, statyczny HTML, QA, ZIP handover z manifestem SHA-256 oraz lokalna weryfikacja integralności paczki | brak pełnej fabryki aplikacji/sklepów i pełnych testów E2E |
 | CRM | partial | leady, aktywności, zadania oraz szkice ofert z decyzją draft/approved/rejected i stronicowaniem | brak pełnego obiegu umów i synchronizacji zewnętrznej |
 | Centrum finansowe | partial | lokalna księga, skarbonka, kod Checkout | brak aktywnych płatności, rozliczeń netto, zwrotów i wypłat |
 | Infrastruktura | partial | lokalne backupy, konfiguracje i skrypty | brak potwierdzonego kompletnego środowiska produkcyjnego i próby restore |
@@ -135,3 +135,6 @@ Proposal drafts can be retrieved by canonical UUID, read through a bounded no-fo
 ### Analytics KPI history
 
 `business.analytics_history.AnalyticsHistoryStore` persists a strict whitelist of aggregate CRM, project, product, ledger and treasury values. It rejects inconsistent counts/balances/currencies, stores no names, contact details or descriptions, and prunes history to a configured maximum (default 365 rows). CLI capture is explicit (`/analytics`); `/analytics-history` lists stored records and `/analytics-trend` computes month-to-month aggregate deltas using the newest snapshot per month. History is local-only and does not transmit data.
+
+
+Product Factory delivery archives can be checked locally with `BusinessPipeline.verify_delivery_package` or `/product-package-verify <id>`. Verification checks exact archive entries, bounded sizes, duplicate/path entries, CRC, manifest equality, approved artifact digest and a fresh static HTML QA pass. It never extracts files or publishes the package.
