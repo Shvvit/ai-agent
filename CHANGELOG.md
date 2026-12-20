@@ -1,3 +1,8 @@
+## 2026-12-20 — Utwardzenie wejścia CRM
+- Odrzucono znaki sterujące w polach leada i historii aktywności, aby uniknąć wstrzykiwania sekwencji terminala.
+- Wzmocniono walidację URL źródłowych, w tym składnię authority i zakres portu.
+- Dodano testy dla błędnych typów identyfikatorów i złośliwych znaków sterujących.
+
 ## 2026-12-20 — Ograniczone retry i dead-letter automatyzacji
 - Zadania mają max_attempts, po których trafiają do dead-letter i nie są automatycznie ponawiane.
 - Operator może sprawdzić dead-letter i jawnie ponowić zadanie; ponowienie resetuje licznik i ustawia natychmiastowy termin.

@@ -113,3 +113,7 @@ Static-site QA now rejects remote resource loads and form controls, allows only 
 
 ### Automation retry lifecycle
 Automation jobs now have a bounded attempt count, a dead-letter state and an explicit operator retry path. The delivery model remains at-least-once; handlers with external side effects must be idempotent.
+
+
+### CRM data boundary
+CRM creation and activity APIs reject control characters in displayed fields and event summaries, validate source URL authority/port syntax, and validate lead references before SQL operations. Import remains local-only; no outbound contact is performed.

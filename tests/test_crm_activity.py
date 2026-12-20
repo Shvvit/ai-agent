@@ -112,3 +112,42 @@ def test_lead_tasks_reject_invalid_dates_statuses_and_unknown_leads(tmp_path):
         pipeline.add_lead_task(unknown_id, "Zadanie")
     with pytest.raises(ValueError):
         pipeline.list_lead_tasks(lead_id, status="unknown")
+
+
+@pytest.mark.parametrize("field,value", [
+    ("company", "Firma\x1b[31m"),
+    ("need", "Potrzeba\x00"),
+    ("contact", "kontakt\x7f"),
+    ("source", "csv\x1b"),
+])
+def test_lead_creation_rejects_terminal_and_control_characters(tmp_path, field, value):
+    pipeline = BusinessPipeline(tmp_path / "astra.db", workspace=tmp_path / "workspace")
+    values = {"company": "Firma", "need": "Strona", "contact": None, "source": "manual"}
+    values[field] = value
+    with pytest.raises(ValueError, match="znaków sterujących"):
+        pipeline.add_lead(**values)
+
+
+@pytest.mark.parametrize("url", [
+    "https://example.test:99999/source",
+    "https://[invalid/source",
+    "https://user:pass@example.test/source",
+    "https://example.test/\x1b[31m",
+])
+def test_lead_source_url_rejects_malformed_authority_and_controls(tmp_path, url):
+    pipeline = BusinessPipeline(tmp_path / "astra.db", workspace=tmp_path / "workspace")
+    with pytest.raises(ValueError, match="HTTPS"):
+        pipeline.add_lead("Firma", "Strona", source_url=url)
+
+
+def test_crm_activity_rejects_control_characters_and_invalid_reference_types(tmp_path):
+    pipeline = BusinessPipeline(tmp_path / "astra.db", workspace=tmp_path / "workspace")
+    lead_id = pipeline.add_lead("Firma", "Strona")
+    with pytest.raises(ValueError, match="znaków sterujących"):
+        pipeline.record_lead_event(lead_id, "note.created", "Opis\x1b[2J")
+    with pytest.raises(ValueError, match="identyfikator"):
+        pipeline.record_lead_event(None, "note.created", "Opis")
+    with pytest.raises(ValueError, match="identyfikator"):
+        pipeline.list_lead_events("bad\x00id")
+    with pytest.raises(ValueError, match="identyfikator"):
+        pipeline.update_lead(123, "qualified")

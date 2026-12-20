@@ -51,3 +51,7 @@ The 0–100 readiness score measures record completeness only: company name (15)
 
 
 The desktop CRM exposes the same report through **Raport sprzedaży**. The average completeness is calculated across every CRM record; the ranked list is only a display shortlist. Terminal control characters in company names are neutralized before the CLI/desktop report displays them.
+
+
+## CRM input safety
+Lead company, need, contact and source fields reject terminal/control characters. Source URLs are parsed defensively, including authority/port validation; malformed IPv6 authorities and out-of-range ports are rejected without leaking parser exceptions. CRM event summaries reject terminal escape/control characters, and event APIs validate lead references before database binding. CSV import remains local-only and does not fetch or contact source URLs.

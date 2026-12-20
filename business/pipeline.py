@@ -23,6 +23,15 @@ _PRODUCT_STATES = {"idea": "scoped", "scoped": "building", "building": "qa", "qa
 _LEAD_STATES = {"new", "qualified", "proposal", "won", "lost"}
 
 
+def _has_forbidden_controls(value: str) -> bool:
+    return any(ord(char) < 32 or ord(char) == 127 for char in value)
+
+
+def _validate_lead_reference(lead_id: str) -> None:
+    if not isinstance(lead_id, str) or not lead_id or len(lead_id) > 64 or _has_forbidden_controls(lead_id):
+        raise ValueError("Nieprawidłowy identyfikator leada.")
+
+
 class BusinessPipeline:
     """Local product workflow and CRM tracker; never contacts leads or publishes work."""
 
@@ -371,17 +380,30 @@ footer{{padding:32px 0 48px;opacity:.8}}
             raise TypeError("Kontakt leada musi być tekstem lub None.")
         if not company.strip() or not need.strip():
             raise ValueError("Firma i potrzeba leada są wymagane.")
+        if _has_forbidden_controls(company) or _has_forbidden_controls(need) or (
+            contact is not None and _has_forbidden_controls(contact)
+        ):
+            raise ValueError("Dane leada nie mogą zawierać znaków sterujących.")
         if len(company) > 200 or len(need) > 10_000 or (contact is not None and len(contact) > 500):
             raise ValueError("Dane leada przekraczają dozwolony rozmiar.")
-        if not isinstance(source, str) or not source.strip() or len(source) > 80:
-            raise ValueError("Źródło leada musi być tekstem o długości 1–80 znaków.")
+        if (not isinstance(source, str) or not source.strip() or len(source) > 80
+                or _has_forbidden_controls(source)):
+            raise ValueError("Źródło leada musi mieć 1–80 znaków bez znaków sterujących.")
         if not isinstance(source_url, str) or len(source_url) > 2048:
             raise ValueError("Adres źródła jest nieprawidłowy.")
         if source_url:
-            parsed_source = urlparse(source_url)
-            if (parsed_source.scheme != "https" or not parsed_source.hostname
-                    or parsed_source.username is not None or parsed_source.password is not None
-                    or any(char.isspace() for char in source_url)):
+            try:
+                parsed_source = urlparse(source_url)
+                _ = parsed_source.port
+                valid_source = (
+                    parsed_source.scheme == "https" and bool(parsed_source.hostname)
+                    and parsed_source.username is None and parsed_source.password is None
+                    and not any(char.isspace() for char in source_url)
+                    and not _has_forbidden_controls(source_url)
+                )
+            except ValueError:
+                valid_source = False
+            if not valid_source:
                 raise ValueError("Adres źródła musi być poprawnym adresem HTTPS.")
         if isinstance(estimated_value_minor, bool) or not isinstance(estimated_value_minor, int):
             raise TypeError("Szacowana wartość musi być liczbą całkowitą w najmniejszych jednostkach waluty.")
@@ -490,8 +512,7 @@ footer{{padding:32px 0 48px;opacity:.8}}
         return {"created": created, "duplicates": duplicates, "rejected": rejected, "errors": errors}
 
     def update_lead(self, lead_id: str, status: str, notes: str = "") -> None:
-        if not isinstance(lead_id, str) or len(lead_id) > 64:
-            raise ValueError("Nieprawidłowy identyfikator leada.")
+        _validate_lead_reference(lead_id)
         if not isinstance(status, str) or status not in _LEAD_STATES:
             raise ValueError("Nieznany status leada.")
         if not isinstance(notes, str):
@@ -519,12 +540,14 @@ footer{{padding:32px 0 48px;opacity:.8}}
             )
 
     def record_lead_event(self, lead_id: str, event_type: str, summary: str) -> str:
+        _validate_lead_reference(lead_id)
         if not isinstance(event_type, str) or not event_type or len(event_type) > 80:
             raise ValueError("Typ zdarzenia CRM musi mieć 1–80 znaków.")
         if not event_type[0].isalpha() or any(not (char.isalnum() or char in "._-") for char in event_type):
             raise ValueError("Typ zdarzenia CRM zawiera niedozwolone znaki.")
-        if not isinstance(summary, str) or not summary.strip() or len(summary) > 2000:
-            raise ValueError("Opis zdarzenia CRM musi mieć 1–2000 znaków.")
+        if (not isinstance(summary, str) or not summary.strip() or len(summary) > 2000
+                or any((ord(char) < 32 and char not in "\n\r\t") or ord(char) == 127 for char in summary)):
+            raise ValueError("Opis zdarzenia CRM musi mieć 1–2000 znaków bez niedozwolonych znaków sterujących.")
         identifier = str(uuid.uuid4())
         with self._lock, self._connection() as db:
             if db.execute("SELECT 1 FROM leads WHERE id=?", (lead_id,)).fetchone() is None:
@@ -536,6 +559,7 @@ footer{{padding:32px 0 48px;opacity:.8}}
         return identifier
 
     def list_lead_events(self, lead_id: str, limit: int = 100) -> list[dict[str, Any]]:
+        _validate_lead_reference(lead_id)
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 500:
             raise ValueError("Limit historii CRM musi mieścić się w zakresie 1–500.")
         with self._lock, self._connection() as db:

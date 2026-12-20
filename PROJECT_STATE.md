@@ -332,3 +332,10 @@ Wait for all CI workflows on the latest commit. Do not start BOS or another stag
 - Zadania dead-letter są wyłączane, zwalniają lease i nie są automatycznie claimowane ponownie.
 - Dodano `list_dead_letters()`, `retry_job()` oraz komendy CLI `/dead-letters` i `/job-retry`.
 - CI dla nowego commita wymagane.
+
+
+## 2026-12-20 — Utwardzenie danych CRM
+- Dodano odrzucanie znaków sterujących w nazwie firmy, potrzebie, kontakcie, źródle i opisach zdarzeń CRM.
+- Walidacja URL źródła bezpiecznie obsługuje błędne authority/IPv6 i porty poza zakresem.
+- Walidowane są identyfikatory leadów przed operacjami historii i aktualizacji.
+- Dodano testy regresji dla ESC/NUL/DEL, błędnych URL i typów identyfikatora. CI dla nowego commita wymagane.
