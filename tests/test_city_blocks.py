@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import csv
 from datetime import datetime, timezone
 
 import pytest
@@ -65,7 +66,7 @@ def test_automation_csv_strict_mode_rejects_malformed_quoted_records(tmp_path):
     workspace = tmp_path / "workspace"
     workspace.mkdir()
     (workspace / "broken.csv").write_text('name,amount\n"unterminated,10\n', encoding="utf-8")
-    with pytest.raises(Exception):
+    with pytest.raises(csv.Error):
         CsvReportAutomation(workspace).run({"source_path": "broken.csv", "output_path": "report.md"})
     assert not (workspace / "report.md").exists()
 
