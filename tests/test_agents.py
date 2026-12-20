@@ -283,8 +283,8 @@ def test_agent_manager_bounds_task_and_result_payloads():
 
 def test_agent_manager_rejects_invalid_unicode_task_and_result():
     manager = AgentManager(BaseAgent(model=UnconfiguredModel()), include_planned_roles=False)
-    manager.register("unicode", "Unicode", lambda task: "\\ud800")
+    manager.register("unicode", "Unicode", lambda task: chr(0xD800))
     with pytest.raises(ValueError, match="Unicode"):
-        manager.run("unicode", "\\ud800")
+        manager.run("unicode", chr(0xD800))
     with pytest.raises(AgentError, match="Unicode"):
         manager.run("unicode", "valid")

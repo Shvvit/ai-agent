@@ -36,7 +36,7 @@ Katalog jest rejestrem prawdziwego stanu implementacji, a nie obietnicą funkcji
 
 ## Rejestr agentów i narzędzi
 
-`AgentManager` rejestruje role i odmawia uruchomienia ról wyłączonych lub planowanych. Domyślny agent i planista pozostają wyłączeni, gdy AI Gateway nie jest skonfigurowany. `ToolRegistry` jest źródłem definicji pięciu narzędzi; `run_python` nie jest dostępne przez interfejs wywołań agenta. Klasy ryzyka narzędzi są metadanymi, a nie osobnym systemem zatwierdzeń.
+`AgentManager` rejestruje role i odmawia uruchomienia ról wyłączonych lub planowanych. Domyślny agent i planista pozostają wyłączeni, gdy AI Gateway nie jest skonfigurowany. `ToolRegistry` jest źródłem definicji pięciu narzędzi; `run_python` nie jest dostępne przez interfejs wywołań agenta. Polityka ToolPermissionPolicy egzekwuje klasy ryzyka; operacje zapisu wymagają jawnej jednorazowej zgody, a wszystkie operacje model-callable są audytowane przed wykonaniem.
 
 ## Zależności architektoniczne
 
