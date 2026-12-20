@@ -172,6 +172,12 @@ class ProposalManager:
                     raise KeyError(proposal_id)
                 raise ValueError("Oferta została już rozstrzygnięta lub zmieniła status.")
             row = db.execute("SELECT * FROM proposals WHERE id=?", (proposal_id,)).fetchone()
+            event_type = "proposal.approved" if status == "approved" else "proposal.rejected"
+            summary = "Lokalnie zatwierdzono szkic oferty." if status == "approved" else "Lokalnie odrzucono szkic oferty."
+            db.execute(
+                "INSERT INTO lead_events(id,lead_id,event_type,summary,created_at) VALUES (?,?,?,?,?)",
+                (str(uuid.uuid4()), row["lead_id"], event_type, summary, datetime.now(timezone.utc).isoformat()),
+            )
         return dict(row)
 
     def list(
