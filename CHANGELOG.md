@@ -125,3 +125,8 @@ Earlier detailed history remains in Git commit history.
 - Corrected multiline formatting in desktop diagnostics and shutdown messages.
 
 - Refresh runtime diagnostics after startup and cover safe desktop shutdown ordering/failure behavior.
+
+
+## 2026-12-20 — Correct validation tool audit classification
+- Explicitly labelled Python syntax and static HTML QA tools as `validation` rather than inheriting the registry's `read_only` default.
+- Added regression coverage for both registry entries and documented that risk labels are descriptive audit metadata only.

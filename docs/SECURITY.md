@@ -70,3 +70,8 @@
 - AgentEngine connects its local task AuditLog to its ToolExecutor by default, so CLI and standalone scheduler-worker executions receive the same pre-operation tool audit and fail-closed behavior. Desktop explicitly disables automatic injection and lets DesktopRuntimeController attach the log only after the Security integrity gate succeeds.
 
 - BaseAgent also records malformed JSON tool arguments rejected before ToolExecutor dispatch. The event stores only the bounded tool identifier and a fixed reason code; malformed payload text is never persisted.
+
+
+## Tool audit risk classification
+- Model-callable workspace reads and listings are classified as `read_only`; workspace mutations are `workspace_write`; syntax/static-quality checks are `validation`.
+- The classification is minimal audit metadata, not an authorization grant. Every validated model-callable operation is audited before execution, and an audit-store failure blocks the operation. Audit records omit arguments, paths, prompts and file contents.

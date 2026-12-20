@@ -134,3 +134,8 @@ The local WSGI server wraps the existing storefront and exposes versioned, read-
 ## AgentEngine security audit wiring
 - `AgentEngine.audit_tool_access` defaults to true and injects its task AuditLog into the agent's ToolExecutor when no explicit audit log is already configured. This covers CLI and standalone scheduler-worker composition roots.
 - Desktop engines set the option to false; `DesktopRuntimeController` performs injection only after verifying the audit chain and recording the Security startup event. This preserves the desktop startup integrity gate.
+
+
+## Tool audit risk metadata
+- Registry risk labels distinguish `read_only` workspace access, `workspace_write` mutations and `validation` checks (Python syntax parsing and static HTML QA).
+- Labels are descriptive audit metadata only; they do not grant capabilities or replace workspace path guards. The verified Security audit is appended before model-callable tool execution and fails closed if persistence is unavailable.

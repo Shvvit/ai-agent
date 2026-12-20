@@ -170,3 +170,10 @@ Wait for all CI workflows on the latest commit. Do not start BOS or another stag
 - Diagnostics UI formatting follow-up: corrected newline escapes in runtime/shutdown status messages.
 
 - Startup now refreshes the Diagnostics tab immediately after real runtime startup. Added shutdown-order tests proving HTTP server shutdown precedes runtime shutdown and uncertain outcomes leave the desktop open.
+
+
+## 2026-12-20 — Tool audit risk classification correction
+- CI exposed that the two validation tools inherited the registry's `read_only` default risk label even though the audit contract and tests distinguish validation from ordinary reads.
+- Explicitly classified `validate_python_syntax` and `validate_static_html` as `validation`; added a registry regression test for both tools.
+- Clarified in security and architecture docs that risk labels are audit metadata, not authorization grants.
+- Verification: pending CI for this corrective commit; prior CI on `e0f02760e07fbbbbdd1294570ae0c6219fc52625` had exactly this one test failure across macOS, Ubuntu and Windows; cloud integration passed.

@@ -197,3 +197,10 @@ def test_pre_dispatch_invalid_json_is_audited_without_payload(tmp_path):
         "tool.execution.denied",
         {"tool": "read_file", "risk": "unknown", "reason": "InvalidJSON"},
     )]
+
+
+def test_validation_tools_have_validation_risk_classification():
+    from tools.registry import DEFAULT_TOOL_REGISTRY
+
+    assert DEFAULT_TOOL_REGISTRY.get("validate_python_syntax").risk == "validation"
+    assert DEFAULT_TOOL_REGISTRY.get("validate_static_html").risk == "validation"

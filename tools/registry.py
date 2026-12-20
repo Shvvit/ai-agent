@@ -21,8 +21,8 @@ _DEFAULT_SPECS = (
     ToolSpec("list_files", "Listuje ograniczoną liczbę elementów katalogu wewnątrz workspace; pomija pliki sekretów i bazy danych.", {"type": "object", "properties": {"path": {"type": "string"}, "limit": {"type": "integer", "minimum": 1, "maximum": 200}}, "required": ["path"], "additionalProperties": False}),
     ToolSpec("read_file", "Odczytuje tekstowy plik z workspace; dostęp do plików sekretów i baz danych jest zablokowany.", {"type": "object", "properties": {"path": {"type": "string"}}, "required": ["path"], "additionalProperties": False}),
     ToolSpec("write_file", "Zapisuje tekstowy plik wewnątrz workspace; ścieżki sekretów są zablokowane.", {"type": "object", "properties": {"path": {"type": "string"}, "content": {"type": "string"}}, "required": ["path", "content"], "additionalProperties": False}, risk="workspace_write"),
-    ToolSpec("validate_python_syntax", "Sprawdza składnię Python bez wykonywania kodu.", {"type": "object", "properties": {"path": {"type": "string"}}, "required": ["path"], "additionalProperties": False}),
-    ToolSpec("validate_static_html", "Uruchamia deterministyczną kontrolę struktury, dostępności i bezpieczeństwa statycznego HTML.", {"type": "object", "properties": {"path": {"type": "string"}}, "required": ["path"], "additionalProperties": False}),
+    ToolSpec("validate_python_syntax", "Sprawdza składnię Python bez wykonywania kodu.", {"type": "object", "properties": {"path": {"type": "string"}}, "required": ["path"], "additionalProperties": False}, risk="validation"),
+    ToolSpec("validate_static_html", "Uruchamia deterministyczną kontrolę struktury, dostępności i bezpieczeństwa statycznego HTML.", {"type": "object", "properties": {"path": {"type": "string"}}, "required": ["path"], "additionalProperties": False}, risk="validation"),
 )
 
 
