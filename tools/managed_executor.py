@@ -65,6 +65,8 @@ class ManagedExecutor:
             raise ValueError("output_limit poza zakresem.")
         if resource_limits is not None and not isinstance(resource_limits, ResourceLimits):
             raise TypeError("resource_limits musi być obiektem ResourceLimits.")
+        if approval_check is not None and not callable(approval_check):
+            raise TypeError("approval_check musi być funkcją lub None.")
         self.workspace = Path(workspace).expanduser().resolve()
         self.workspace.mkdir(parents=True, exist_ok=True)
         self.approval_check = approval_check
@@ -95,11 +97,24 @@ class ManagedExecutor:
         return command
 
     def run_python(self, relative_path: str, approval_token: str) -> CommandResult:
+        if (
+            not isinstance(approval_token, str)
+            or not approval_token
+            or len(approval_token) > 256
+            or any(ord(char) < 33 or ord(char) == 127 for char in approval_token)
+        ):
+            raise PermissionError("Nieprawidłowy token jednorazowej zgody.")
         script = resolve_workspace_path(self.workspace, relative_path)
         if script.suffix.lower() != ".py" or not script.is_file():
             raise ValueError("Wymagany jest istniejący plik .py.")
         action = f"python:{script.relative_to(self.workspace).as_posix()}"
-        if self.approval_check is None or not self.approval_check(approval_token, action):
+        if self.approval_check is None:
+            raise PermissionError("Brak ważnej jednorazowej zgody.")
+        try:
+            approved = self.approval_check(approval_token, action)
+        except Exception:
+            raise PermissionError("Nie można zweryfikować jednorazowej zgody.") from None
+        if approved is not True:
             raise PermissionError("Brak ważnej jednorazowej zgody.")
         if not sys.platform.startswith("linux"):
             raise RuntimeError("Izolowany executor jest obecnie dostępny wyłącznie na Linux z bubblewrap/prlimit; brak niezabezpieczonego fallbacku.")

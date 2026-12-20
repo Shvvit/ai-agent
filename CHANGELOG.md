@@ -1,3 +1,9 @@
+## 2026-12-20 — Ścisła walidacja zgód sandboxa
+- ManagedExecutor wymaga callbacku zwracającego literalne `True`; wszystkie inne wartości są odrzucane.
+- Token zgody ma ścisły typ, limit 256 znaków i nie może zawierać białych ani sterujących znaków.
+- Wyjątki callbacku są zamieniane na bezpieczną odmowę bez ujawniania szczegółów.
+- Dodano testy wartości truthy, awarii callbacku, błędnych tokenów i nieprawidłowego dostawcy.
+
 ## 2026-12-20 — Utwardzenie blokady sekwencji agentów
 - Uruchomienia pojedyncze i sekwencje używają nieblokującego rezerwowania rejestru; równoległe próby są odrzucane `AgentBusyError`, a nie czekają w kolejce.
 - Uporządkowano opis katalogu i dokumentacji: orkiestracja jest sekwencyjna, nie równoległa.

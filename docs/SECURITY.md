@@ -134,3 +134,8 @@ Warstwa `wrap_local_app` sprawdza nagłówek HTTP `Host` dla wszystkich tras (ta
 - Expiry cleanup rejects booleans, non-numeric and non-finite clocks. A per-`SandboxManager` reentrant lock serializes create/cleanup/capacity operations within one process; the configured capacity is not a cross-process quota.
 - The sandbox environment uses a fixed PATH allowlist and accepts only bounded `ASTRA_JOB_*` variables with uppercase keys, UTF-8 byte limits and no control characters. Host secrets are never inherited.
 - `SandboxExecutor` validates permission and approval callback types; unsupported platforms still fail closed rather than using an unsandboxed fallback.
+
+
+## Strict one-use sandbox approval
+- `ManagedExecutor` validates approval-provider callability and rejects malformed, oversized or control-character tokens before invoking it.
+- Approval callbacks must return the literal boolean `True`; truthy strings/integers/objects are denied. Callback exceptions are converted to a generic denial without exposing backend details.

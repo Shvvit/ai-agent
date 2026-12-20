@@ -112,3 +112,46 @@ def test_executor_rejects_invalid_resource_configuration(tmp_path):
         ManagedExecutor(tmp_path, timeout_seconds=True)
     with pytest.raises(ValueError):
         ManagedExecutor(tmp_path, output_limit=True)
+
+
+
+@pytest.mark.parametrize("approval_result", ["yes", 1, object(), None, False])
+def test_executor_requires_literal_boolean_approval(tmp_path, monkeypatch, approval_result):
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    (workspace / "task.py").write_text("print('no')", encoding="utf-8")
+    executor = ManagedExecutor(workspace, approval_check=lambda *_: approval_result)
+    monkeypatch.setattr("tools.managed_executor.sys.platform", "win32")
+    with pytest.raises(PermissionError, match="jednorazowej zgody"):
+        executor.run_python("task.py", "token")
+
+
+def test_executor_sanitizes_approval_callback_exceptions(tmp_path, monkeypatch):
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    (workspace / "task.py").write_text("print('no')", encoding="utf-8")
+
+    def broken_approval(*_):
+        raise RuntimeError("private approval backend detail")
+
+    executor = ManagedExecutor(workspace, approval_check=broken_approval)
+    monkeypatch.setattr("tools.managed_executor.sys.platform", "win32")
+    with pytest.raises(PermissionError, match="Nie można zweryfikować"):
+        executor.run_python("task.py", "token")
+
+
+@pytest.mark.parametrize("token", [None, "", 1, "bad token", "x" * 257, "bad\x00token"])
+def test_executor_rejects_malformed_approval_tokens_before_callback(tmp_path, token):
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    (workspace / "task.py").write_text("print('no')", encoding="utf-8")
+    calls = []
+    executor = ManagedExecutor(workspace, approval_check=lambda *_: calls.append(True) or True)
+    with pytest.raises(PermissionError, match="token"):
+        executor.run_python("task.py", token)
+    assert calls == []
+
+
+def test_executor_rejects_non_callable_approval_provider(tmp_path):
+    with pytest.raises(TypeError, match="approval_check"):
+        ManagedExecutor(tmp_path, approval_check="yes")

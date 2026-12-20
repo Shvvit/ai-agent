@@ -314,3 +314,8 @@ Wait for all CI workflows on the latest commit. Do not start BOS or another stag
 - Środowisko ma stały PATH, allowlistę zmiennych ASTRA_JOB_*, limity nazw i wartości w bajtach UTF-8 oraz odrzucanie znaków sterujących.
 - Executor waliduje typy uprawnień i callbacku zgody. Limit pojemności nadal nie jest globalny między procesami; backend wykonania nadal wyłącznie Linux bubblewrap/prlimit.
 - Dodano testy wyścigu limitu, znaczników, zegara, PATH, zmiennych i typów wejściowych. CI dla nowego commita wymagane.
+
+
+## 2026-12-20 — Potwierdzenie CI pakietu sandbox
+- Commit `4f5e122` przeszedł Ubuntu/Windows/macOS Python 3.12/3.13, cloud integration, package smoke/audit oraz Windows installer build/smoke.
+- Zestawy testów: Ubuntu 809 passed / 9 skipped; Windows 797 passed / 21 skipped; macOS 807 passed / 11 skipped.
