@@ -23,7 +23,7 @@ Katalog jest rejestrem prawdziwego stanu implementacji, a nie obietnicą funkcji
 | CRM | partial | leady, aktywności, zadania i szkice ofert | brak pełnego obiegu umów i synchronizacji zewnętrznej |
 | Centrum finansowe | partial | lokalna księga, skarbonka, kod Checkout | brak aktywnych płatności, rozliczeń netto, zwrotów i wypłat |
 | Infrastruktura | partial | lokalne backupy, konfiguracje i skrypty | brak potwierdzonego kompletnego środowiska produkcyjnego i próby restore |
-| Security Center | partial | approval, audit, path guards, sandbox Linux | brak równoważnego sandboxa OS Windows/macOS i pełnych testów adversarial |
+| Security Center | partial | approval, audit, path guards, sandbox Linux, bounded ownership markers, fixed sandbox PATH/env allowlist, thread-safe per-instance job capacity | brak globalnego cross-process quota, sandboxa OS Windows/macOS i race-free cleanup wobec złośliwego procesu tego samego użytkownika |
 | Automation Center | partial | harmonogram SQLite, worker, retry i leases | brak pełnego edytora workflow i zewnętrznych powiadomień |
 | Analytics | partial | raporty sprzedaży, budżet, snapshot zasobów i lokalny snapshot łączący CRM, projekty (licznik SQL bez ładowania opisów), produkty, księgę i podział zysku | brak trwałego szeregu czasowego KPI i historii rentowności end-to-end |
 | Astra Cloud i panel | partial | kod API, panelu i integracji PostgreSQL w testach | brak potwierdzonego live backendu, browser E2E i gotowości prawnej |
@@ -101,3 +101,7 @@ The Diagnostics tab now displays the shared execution-gate state and provides op
 
 ### Specialist agents and orchestration
 The seven specialist roles can be explicitly enabled when a remote model is already configured. Each uses the existing model instance and shared tool permissions/audit executor, with a role-specific system prompt and separate bounded conversation history. The orchestrator runs up to three unique ready roles sequentially; AI Gateway remains disabled by default and no additional model is introduced.
+
+
+### Sandbox hardening
+The sandbox now bounds and verifies ownership-marker files, rejects non-finite timestamps, serializes capacity/cleanup operations per manager instance, pins PATH to the platform's fixed default and restricts injected environment variables. Capacity is process-local, not a global cross-process quota. Linux bubblewrap/prlimit remains the only supported execution backend.

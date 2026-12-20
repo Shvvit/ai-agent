@@ -242,3 +242,8 @@ Earlier detailed history remains in Git commit history.
 - Dodano komendy CLI do listowania, włączania, wyłączania i uruchamiania ról.
 - Dodano testy regresji dla offline, limitów, kolejności i awarii.
 
+## 2026-12-20 — Wzmocnienie sandboxa
+- Ograniczono odczyt i walidację markerów sandboxa oraz dane czasu.
+- Dodano blokadę współbieżności dla managera sandboxów i utwardzono PATH/zmienne środowiskowe.
+- Dodano testy regresji dla wyścigów, markerów, wartości niefinitywnych i walidacji typów.
+

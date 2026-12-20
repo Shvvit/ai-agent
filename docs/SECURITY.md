@@ -127,3 +127,10 @@ Warstwa `wrap_local_app` sprawdza nagłówek HTTP `Host` dla wszystkich tras (ta
 - `AgentManager.run_sequence()` reserves the registry non-blockingly for the full sequence; concurrent run attempts fail immediately with `AgentBusyError` rather than queueing or interleaving.
 - Up to three unique ready roles execute sequentially, with preflight before the first runner. Specialist roles reuse the configured model instance and the same permission/audit-aware ToolExecutor.
 - No parallel model calls, separate credentials, or cross-process orchestration is provided. The gate is local to one manager instance.
+
+
+## Sandbox metadata, environment and concurrency hardening
+- Sandbox ownership markers are opened with `O_NOFOLLOW` where supported, verified with `fstat`, restricted to regular files no larger than 4 KiB, and require an exact versioned schema with a finite positive creation timestamp.
+- Expiry cleanup rejects booleans, non-numeric and non-finite clocks. A per-`SandboxManager` reentrant lock serializes create/cleanup/capacity operations within one process; the configured capacity is not a cross-process quota.
+- The sandbox environment uses a fixed PATH allowlist and accepts only bounded `ASTRA_JOB_*` variables with uppercase keys, UTF-8 byte limits and no control characters. Host secrets are never inherited.
+- `SandboxExecutor` validates permission and approval callback types; unsupported platforms still fail closed rather than using an unsandboxed fallback.

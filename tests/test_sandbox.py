@@ -113,3 +113,66 @@ def test_executor_requires_approval_provider(tmp_path):
     executor = SandboxExecutor(workspace, permissions=permissions)
     with pytest.raises(PermissionError):
         executor.run_python("task.py", "token")
+
+
+
+def test_manager_capacity_limit_is_thread_safe(tmp_path):
+    import threading
+
+    manager = SandboxManager(tmp_path / "sandboxes", max_jobs=1)
+    barrier = threading.Barrier(2)
+    outcomes = []
+
+    def create():
+        barrier.wait(timeout=3)
+        try:
+            manager.create_job()
+            outcomes.append("created")
+        except SandboxCapacityError:
+            outcomes.append("full")
+
+    threads = [threading.Thread(target=create) for _ in range(2)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(timeout=5)
+
+    assert all(not thread.is_alive() for thread in threads)
+    assert sorted(outcomes) == ["created", "full"]
+    assert len(manager._active_ids()) == 1
+
+
+@pytest.mark.parametrize("bad_now", [float("nan"), float("inf"), float("-inf"), True, 10**400])
+def test_expired_cleanup_rejects_non_finite_or_invalid_clock(tmp_path, bad_now):
+    manager = SandboxManager(tmp_path / "sandboxes")
+    with pytest.raises(ValueError):
+        manager.cleanup_expired(now=bad_now)
+
+
+def test_manager_rejects_forged_non_finite_or_boolean_creation_time(tmp_path):
+    manager = SandboxManager(tmp_path / "sandboxes")
+    job_id, job = manager.create_job()
+    marker = job / ".astra-sandbox.json"
+    data = json.loads(marker.read_text(encoding="utf-8"))
+    data["created_at"] = float("nan")
+    marker.write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(SandboxIntegrityError):
+        manager.get_job_path(job_id)
+
+
+def test_manager_rejects_oversized_ownership_marker(tmp_path):
+    manager = SandboxManager(tmp_path / "sandboxes")
+    job_id, job = manager.create_job()
+    marker = job / ".astra-sandbox.json"
+    marker.write_text(" " * 4097, encoding="utf-8")
+    with pytest.raises(SandboxIntegrityError):
+        manager.get_job_path(job_id)
+
+
+def test_executor_validates_permission_and_approval_provider_types(tmp_path):
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    with pytest.raises(TypeError):
+        SandboxExecutor(workspace, permissions=object())
+    with pytest.raises(TypeError):
+        SandboxExecutor(workspace, approval_check="not-callable")

@@ -19,6 +19,8 @@ class SandboxPermissions:
                 raise ValueError(f"{name} musi być wartością bool.")
 
     def require(self, capability: str) -> None:
+        if not isinstance(capability, str):
+            raise ValueError("Nieznana możliwość sandboxa.")
         if capability not in {"read_workspace", "write_workspace", "network", "subprocesses", "host_filesystem", "host_process_control"}:
             raise ValueError("Nieznana możliwość sandboxa.")
         if not getattr(self, capability):

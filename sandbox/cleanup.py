@@ -1,7 +1,10 @@
 from __future__ import annotations
 
 import json
+import math
+import os
 import shutil
+import stat
 import time
 from pathlib import Path
 
@@ -26,11 +29,36 @@ def _validated_job(root: Path, job_id: str) -> Path:
     if marker.is_symlink() or not marker.is_file():
         raise SandboxIntegrityError("Brak znacznika własności sandboxa.")
     try:
-        metadata = json.loads(marker.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as exc:
+        flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+        descriptor = os.open(marker, flags)
+        with os.fdopen(descriptor, "rb") as stream:
+            marker_stat = os.fstat(stream.fileno())
+            if not stat.S_ISREG(marker_stat.st_mode) or marker_stat.st_size > 4096:
+                raise SandboxIntegrityError("Znacznik sandboxa ma nieprawidłowy typ lub rozmiar.")
+            raw = stream.read(4097)
+        if len(raw) > 4096:
+            raise SandboxIntegrityError("Znacznik sandboxa przekracza limit 4 KiB.")
+        metadata = json.loads(raw.decode("utf-8"))
+    except (OSError, ValueError, UnicodeError) as exc:
         raise SandboxIntegrityError("Nie można zweryfikować znacznika sandboxa.") from exc
-    if not isinstance(metadata, dict) or metadata.get("job_id") != job_id or not isinstance(metadata.get("created_at"), (int, float)):
+    if (
+        not isinstance(metadata, dict)
+        or set(metadata) != {"job_id", "created_at", "version"}
+        or metadata.get("job_id") != job_id
+        or isinstance(metadata.get("version"), bool)
+        or not isinstance(metadata.get("version"), int)
+        or metadata.get("version") != 1
+    ):
         raise SandboxIntegrityError("Znacznik sandboxa jest nieprawidłowy.")
+    created_at = metadata.get("created_at")
+    if isinstance(created_at, bool) or not isinstance(created_at, (int, float)):
+        raise SandboxIntegrityError("Znacznik sandboxa zawiera nieprawidłowy czas.")
+    try:
+        created_value = float(created_at)
+    except (OverflowError, ValueError):
+        raise SandboxIntegrityError("Znacznik sandboxa zawiera nieprawidłowy czas.") from None
+    if not math.isfinite(created_value) or created_value <= 0:
+        raise SandboxIntegrityError("Znacznik sandboxa zawiera nieprawidłowy czas.")
     return target
 
 
@@ -47,6 +75,12 @@ def cleanup_expired(root: str | Path, *, ttl_seconds: int, now: float | None = N
         raise ValueError("ttl_seconds musi mieścić się w zakresie 60–31536000.")
     current = time.time() if now is None else now
     if isinstance(current, bool) or not isinstance(current, (int, float)):
+        raise ValueError("Nieprawidłowy czas.")
+    try:
+        current = float(current)
+    except (OverflowError, ValueError):
+        raise ValueError("Nieprawidłowy czas.") from None
+    if not math.isfinite(current) or current <= 0:
         raise ValueError("Nieprawidłowy czas.")
     base = Path(root).expanduser().resolve(strict=True)
     removed: list[str] = []

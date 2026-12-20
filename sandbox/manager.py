@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import os
 import secrets
+import threading
 import time
 from pathlib import Path
 
@@ -27,6 +28,7 @@ class SandboxManager:
             raise ValueError("Katalog bazowy sandboxa musi być katalogiem.")
         self.max_jobs = max_jobs
         self.ttl_seconds = ttl_seconds
+        self._lock = threading.RLock()
         if os.name == "posix":
             self.root.chmod(0o700)
 
@@ -44,38 +46,42 @@ class SandboxManager:
         return active
 
     def create_job(self) -> tuple[str, Path]:
-        self.cleanup_expired()
-        if len(self._active_ids()) >= self.max_jobs:
-            raise SandboxCapacityError("Osiągnięto limit aktywnych sandboxów.")
-        for _ in range(8):
-            job_id = secrets.token_hex(16)
-            target = self.root / job_id
-            try:
-                target.mkdir(mode=0o700)
-            except FileExistsError:
-                continue
-            metadata = {"job_id": job_id, "created_at": time.time(), "version": 1}
-            marker = target / ".astra-sandbox.json"
-            try:
-                with marker.open("x", encoding="utf-8") as stream:
-                    json.dump(metadata, stream, separators=(",", ":"))
-                    stream.flush()
-                    os.fsync(stream.fileno())
-                if os.name == "posix":
-                    marker.chmod(0o600)
-            except Exception:
-                import shutil
-                shutil.rmtree(target, ignore_errors=True)
-                raise
-            return job_id, target
-        raise RuntimeError("Nie udało się wygenerować unikalnego identyfikatora sandboxa.")
+        with self._lock:
+            self.cleanup_expired()
+            if len(self._active_ids()) >= self.max_jobs:
+                raise SandboxCapacityError("Osiągnięto limit aktywnych sandboxów.")
+            for _ in range(8):
+                job_id = secrets.token_hex(16)
+                target = self.root / job_id
+                try:
+                    target.mkdir(mode=0o700)
+                except FileExistsError:
+                    continue
+                metadata = {"job_id": job_id, "created_at": time.time(), "version": 1}
+                marker = target / ".astra-sandbox.json"
+                try:
+                    with marker.open("x", encoding="utf-8") as stream:
+                        json.dump(metadata, stream, separators=(",", ":"))
+                        stream.flush()
+                        os.fsync(stream.fileno())
+                    if os.name == "posix":
+                        marker.chmod(0o600)
+                except Exception:
+                    import shutil
+                    shutil.rmtree(target, ignore_errors=True)
+                    raise
+                return job_id, target
+            raise RuntimeError("Nie udało się wygenerować unikalnego identyfikatora sandboxa.")
 
     def get_job_path(self, job_id: str) -> Path:
         from sandbox.cleanup import _validated_job
-        return _validated_job(self.root, job_id)
+        with self._lock:
+            return _validated_job(self.root, job_id)
 
     def cleanup_job(self, job_id: str) -> bool:
-        return cleanup_job(self.root, job_id)
+        with self._lock:
+            return cleanup_job(self.root, job_id)
 
     def cleanup_expired(self, *, now: float | None = None) -> list[str]:
-        return cleanup_expired(self.root, ttl_seconds=self.ttl_seconds, now=now)
+        with self._lock:
+            return cleanup_expired(self.root, ttl_seconds=self.ttl_seconds, now=now)

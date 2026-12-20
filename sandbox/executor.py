@@ -24,6 +24,10 @@ class SandboxExecutor:
         timeout_seconds: int = 30,
         output_limit: int = 16_384,
     ) -> None:
+        if permissions is not None and not isinstance(permissions, SandboxPermissions):
+            raise TypeError("permissions musi być obiektem SandboxPermissions.")
+        if approval_check is not None and not callable(approval_check):
+            raise TypeError("approval_check musi być funkcją lub None.")
         self.permissions = permissions or SandboxPermissions()
         if self.permissions.network:
             raise PermissionError("Sieć nie jest obsługiwana przez executor; pozostaje zablokowana.")

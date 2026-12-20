@@ -299,9 +299,18 @@ Wait for all CI workflows on the latest commit. Do not start BOS or another stag
 - Dodano jawne materializowanie siedmiu ról specjalistycznych z tym samym modelem i ToolExecutor co agent bazowy; bez dodatkowego modelu i bez aktywacji przy UnconfiguredModel.
 - `AgentManager.run_sequence()` preflightuje 1–3 unikalne role i wykonuje je sekwencyjnie, blokując przeplatanie i zmiany stanu w trakcie sekwencji.
 - Dodano `AgentOrchestrator`, ograniczony raport wyników i komendy CLI `/agents`, `/agent-enable`, `/agent-disable`, `/orchestrate`.
-- Dodano testy materializacji, współdzielenia modelu, blokady przy offline, kolejności, preflightu i odzyskiwania po błędzie. CI dla nowego commita wymagane.
+- Dodano testy materializacji, współdzielenia modelu, blokady przy offline, kolejności, preflightu i odzyskiwania po błędzie.
+- CI commit `a4f6651` zakończone sukcesem: Ubuntu/Windows/macOS Python 3.12/3.13, cloud integration, package smoke/audit i Windows installer smoke.
 
 
 ## Korekta opisu orkiestracji agentów
 - Doprecyzowano, że `run_sequence()` i `AgentOrchestrator` są sekwencyjne i nie pozwalają na przeplatanie z innym uruchomieniem tego samego rejestru.
 - Równoległe wykonywanie, osobne modele i niezależne zestawy narzędzi nie zostały wdrożone.
+
+
+## 2026-12-20 — Wzmocnienie sandboxa i środowiska
+- Zabezpieczono znaczniki własności sandboxów: odczyt bez podążania za symlinkiem tam, gdzie wspierane, `fstat`, regularny plik, limit 4 KiB, ścisły schemat i skończony dodatni timestamp.
+- Cleanup odrzuca niefinitywne zegary; operacje tworzenia/cleanup/limitu są serializowane blokadą per instancja managera.
+- Środowisko ma stały PATH, allowlistę zmiennych ASTRA_JOB_*, limity nazw i wartości w bajtach UTF-8 oraz odrzucanie znaków sterujących.
+- Executor waliduje typy uprawnień i callbacku zgody. Limit pojemności nadal nie jest globalny między procesami; backend wykonania nadal wyłącznie Linux bubblewrap/prlimit.
+- Dodano testy wyścigu limitu, znaczników, zegara, PATH, zmiennych i typów wejściowych. CI dla nowego commita wymagane.

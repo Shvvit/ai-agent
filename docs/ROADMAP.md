@@ -46,3 +46,7 @@ Pierwszy jawny koordynator cyklu życia znajduje się w `core/module_runtime.py`
 
 ## Global execution admission control
 The local execution gate now blocks admission of new agent tasks and scheduled work across processes sharing the same SQLite database. It defaults to enabled, fails closed on database errors, and can be paused/resumed from CLI. In-flight operations are not interrupted; process-wide cancellation and complete legacy-entrypoint coverage remain separate requirements.
+
+
+## Sandbox remaining boundary
+Sandbox metadata and environment validation are hardened, and manager capacity is serialized within one process. A global cross-process job quota, native Windows/macOS sandbox backend, and race-free descriptor-based cleanup against a malicious same-user process remain unimplemented; unsupported execution hosts must continue to fail closed.

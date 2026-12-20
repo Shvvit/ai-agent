@@ -99,3 +99,33 @@ def test_sandbox_permissions_reject_unknown_and_host_capabilities():
         permissions.require("unknown")
     with pytest.raises(PermissionError):
         SandboxPermissions(host_process_control=True).require("host_process_control")
+
+
+
+def test_sandbox_environment_rejects_custom_or_unbounded_path(tmp_path):
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    for path in ("relative/bin", "/tmp/untrusted", "x" * 1025, "/bin\x00:/usr/bin"):
+        with pytest.raises((ValueError, PermissionError)):
+            SandboxEnvironment(workspace, path_value=path)
+
+
+def test_sandbox_environment_bounds_extra_variable_names_and_utf8_bytes(tmp_path):
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    env = SandboxEnvironment(workspace)
+    with pytest.raises(PermissionError):
+        env.build({"ASTRA_JOB_mode": "lowercase"})
+    with pytest.raises(PermissionError):
+        env.build({"ASTRA_JOB_" + "A" * 55: "x"})
+    with pytest.raises(ValueError):
+        env.build({"ASTRA_JOB_VALUE": "x" * 4097})
+    with pytest.raises(ValueError):
+        env.build({"ASTRA_JOB_VALUE": "\ud800"})
+
+
+def test_sandbox_permissions_rejects_non_text_capability():
+    from sandbox.permissions import SandboxPermissions
+
+    with pytest.raises(ValueError):
+        SandboxPermissions().require([])
