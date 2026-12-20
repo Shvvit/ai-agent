@@ -136,3 +136,27 @@ def test_finance_ledger_keeps_income_and_expense_aggregates_independently_bounde
     assert ledger.summary("PLN")["balance_minor"] == 0
     preview = TreasuryStore(database).preview("2026-12")
     assert preview["net_profit_minor"] == 0
+
+
+def test_local_analytics_snapshot_can_be_persisted_and_retrieved_without_pii(tmp_path):
+    from business.analytics_history import AnalyticsHistoryStore
+
+    database, workspace = tmp_path / "astra.db", tmp_path / "workspace"
+    pipeline = BusinessPipeline(database, workspace=workspace)
+    projects = ProjectStore(database, workspace=workspace)
+    finance, treasury = FinanceStore(database), TreasuryStore(database)
+    pipeline.add_lead("Private Company", "Private need", "private@example.test", estimated_value_minor=10000)
+    projects.create("Private Project", "Private description")
+    finance.add_entry("income", "100.00", "PLN", "verified")
+    snapshot = LocalAnalytics(
+        pipeline=pipeline, projects=projects, finance=finance, treasury=treasury
+    ).snapshot(month="2026-12")
+    history = AnalyticsHistoryStore(database)
+    history.record(snapshot)
+    stored = history.list_history(month="2026-12")[0]
+    assert stored["sales"]["total"] == 1
+    assert stored["projects_total"] == 1
+    assert stored["income_minor"] == 10000
+    assert all(value not in repr(stored) for value in (
+        "Private Company", "Private need", "private@example.test", "Private Project", "Private description"
+    ))
