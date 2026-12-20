@@ -1,3 +1,9 @@
+## 2026-12-20 — Wspólny strażnik ścieżek workspace
+- Przeniesiono walidację względnych ścieżek, składni Windows/POSIX, traversal i komponentów symlink do security.path_guard.resolve_confined_path.
+- tools.path_security.resolve_workspace_path deleguje do wspólnej implementacji bez zmiany kontraktu wywołującego.
+- Dodano testy ścieżek zagnieżdżonych, brakującego liścia, traversal, ścieżek absolutnych Windows/POSIX i dowiązań symbolicznych.
+- Sama normalizacja ścieżki nie eliminuje TOCTOU; operacje na plikach wymagają bezpiecznego otwierania deskryptorów.
+
 ## 2026-12-20 — Ochrona kopii katalogu przed podmianą pliku
 - Skan ZIP backupu zapisuje metadane zwykłych plików i otwiera je przez deskryptor zamiast ponownie otwierać ścieżkę w bibliotece ZIP.
 - Weryfikowane są typ, rozmiar oraz identyfikatory urządzenia/inode; na POSIX używane jest O_NOFOLLOW. Zmiana pliku w trakcie odczytu przerywa kopię.

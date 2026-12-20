@@ -1,3 +1,8 @@
+## 2026-12-20 — Shared workspace path guard
+- Centralize relative-path, cross-platform traversal and symlink-component validation in security.path_guard.
+- Keep the existing tools path API as a compatibility wrapper.
+- Add regression tests for traversal, absolute paths, missing leaves and symlink components; document the remaining TOCTOU boundary.
+
 ## 2026-12-20 — Safer directory backup file opening
 - Open source files through verified file descriptors instead of reopening archive paths; compare file type, size and inode identity and use O_NOFOLLOW where supported.
 - Reject non-regular filesystem entries and detect size changes during streaming.
