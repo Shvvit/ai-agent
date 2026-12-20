@@ -71,3 +71,7 @@ Błąd startu uruchamia próbę sprzątania częściowo utworzonych zasobów prz
 
 ## Integracja runtime w desktopie
 Desktop uruchamia Automation przez `DesktopRuntimeController`, który startuje zależności Core i Security przed workerem. Worker publikuje zdarzenia cyklu życia do ograniczonej tabeli `event_journal` w istniejącej bazie `astra.db`, więc historia jest objęta jej kopią SQLite. Security weryfikuje integralność łańcucha audytu przed startem automatyzacji. Zatrzymanie workera ma limit czasu; nieudane zatrzymanie pozostawia moduł w stanie `running` i blokuje zatrzymanie jego zależności. Lokalny endpoint `GET/HEAD /api/v1/runtime` udostępnia wyłącznie diagnostykę. To nadal nie jest globalny supervisor wszystkich procesów Astry.
+
+
+## Diagnostyka desktopowa
+Zakładka „Diagnostyka” korzysta z rzeczywistego stanu `DesktopRuntimeController`: pokazuje status modułów, włączenie, bezpieczne kody błędów oraz maksymalnie 20 ostatnich nazw zdarzeń i znaczników czasu. Nie renderuje payloadów ani treści zadań. Lokalny operator może jawnie uruchomić lub zatrzymać Core/Security/Automation. HTTP control plane pozostaje wyłącznie do odczytu.

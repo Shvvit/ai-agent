@@ -275,6 +275,28 @@ class AstraDesktop:
         ttk.Label(system, text="Astra nie wysyła ofert, nie publikuje i nie wykonuje płatności.").pack(anchor="w")
         ttk.Button(system, text="Odśwież dane", command=self.refresh).pack(anchor="w", pady=16)
 
+        runtime_tab = ttk.Frame(self.tabs, padding=14)
+        self.tabs.add(runtime_tab, text="Diagnostyka")
+        ttk.Label(runtime_tab, text="Stan usług lokalnych", font=("Segoe UI", 13, "bold")).pack(anchor="w")
+        self.runtime_summary = ttk.Label(runtime_tab, text="Odczyt stanu runtime…", justify="left")
+        self.runtime_summary.pack(anchor="w", pady=(6, 10))
+        runtime_actions = ttk.Frame(runtime_tab)
+        runtime_actions.pack(anchor="w", pady=(0, 10))
+        ttk.Button(runtime_actions, text="Odśwież diagnostykę", command=self.refresh_runtime).pack(side="left")
+        ttk.Button(runtime_actions, text="Uruchom usługi", command=self.start_runtime_services).pack(side="left", padx=(8, 0))
+        ttk.Button(runtime_actions, text="Zatrzymaj usługi", command=self.stop_runtime_services).pack(side="left", padx=(8, 0))
+        ttk.Label(runtime_tab, text="Moduły i cykl życia").pack(anchor="w", pady=(4, 4))
+        self.runtime_modules = self._list_view(
+            runtime_tab, ("moduł", "stan", "włączony", "kod błędu"),
+            (220, 130, 100, 220),
+        )
+        ttk.Label(runtime_tab, text="Ostatnie zdarzenia (bez treści zadań i payloadów)").pack(anchor="w", pady=(12, 4))
+        self.runtime_events = self._list_view(
+            runtime_tab, ("czas UTC", "zdarzenie"),
+            (260, 360),
+        )
+        self.refresh_runtime()
+
     @staticmethod
     def _list_view(parent: ttk.Frame, columns: tuple[str, ...], widths: tuple[int, ...]) -> ttk.Treeview:
         tree = ttk.Treeview(parent, columns=columns, show="headings")
@@ -1143,25 +1165,97 @@ class AstraDesktop:
         except Exception as exc:
             messagebox.showerror("Skarbonka Astry", f"Nie można zapisać rozliczenia: {type(exc).__name__}: {exc}")
 
+    def refresh_runtime(self) -> None:
+        """Render a bounded, payload-free view of the process-local runtime."""
+        try:
+            health = self.runtime_controller.health()
+            state = "zdrowy" if health.get("healthy") is True else "wymaga uwagi"
+            self.runtime_summary.configure(
+                text=(
+                    f"Stan: {state}\\nModuły: {health.get('total', 0)}\\n"
+                    f"Historia zdarzeń: {health.get('event_history_size', 0)}"
+                )
+            )
+            self.runtime_modules.delete(*self.runtime_modules.get_children())
+            for module in health.get("modules", ())[:14]:
+                self.runtime_modules.insert(
+                    "", "end",
+                    values=(
+                        module.get("key", "—"), module.get("state", "unknown"),
+                        "Tak" if module.get("enabled") else "Nie",
+                        module.get("error_code") or "—",
+                    ),
+                )
+            self.runtime_events.delete(*self.runtime_events.get_children())
+            event_bus = self.runtime_controller.event_bus
+            events = event_bus.history(limit=20) if event_bus is not None else ()
+            for event in reversed(events):
+                self.runtime_events.insert("", "end", values=(event.occurred_at, event.name))
+        except Exception as exc:
+            self.runtime_summary.configure(text=f"Diagnostyka niedostępna ({type(exc).__name__}).")
+
+    def start_runtime_services(self) -> None:
+        try:
+            started = self.runtime_controller.start()
+            self.refresh_runtime()
+            messagebox.showinfo(
+                "Astra AI — usługi",
+                "Usługi uruchomione: " + (", ".join(started) if started else "już działały") + ".",
+                parent=self.root,
+            )
+        except Exception as exc:
+            self.refresh_runtime()
+            messagebox.showerror(
+                "Astra AI — usługi",
+                f"Nie udało się uruchomić usług ({type(exc).__name__}).",
+                parent=self.root,
+            )
+
+    def stop_runtime_services(self) -> None:
+        if not messagebox.askyesno(
+            "Astra AI — zatrzymanie usług",
+            "Zatrzymać lokalne Core, Security i Automation? Możesz je ponownie uruchomić z tej zakładki.",
+            parent=self.root,
+        ):
+            return
+        try:
+            self.runtime_controller.stop()
+            self.refresh_runtime()
+            messagebox.showinfo("Astra AI — usługi", "Usługi lokalne zostały zatrzymane.", parent=self.root)
+        except Exception as exc:
+            self.refresh_runtime()
+            messagebox.showwarning(
+                "Astra AI — usługi",
+                f"Nie można potwierdzić pełnego zatrzymania ({type(exc).__name__}). Sprawdź stan modułów.",
+                parent=self.root,
+            )
+
     def close(self) -> None:
         if self.busy and not messagebox.askyesno("Astra AI", "Zadanie jest w toku. Zamknąć okno?"):
+            return
+        try:
+            self.storefront_server.stop()
+        except Exception as exc:
+            messagebox.showwarning(
+                "Astra AI — bezpieczne zamykanie",
+                f"Nie można potwierdzić zatrzymania lokalnego serwera ({type(exc).__name__}).\\n"
+                "Aplikacja pozostaje otwarta, aby umożliwić ponowną próbę.",
+                parent=self.root,
+            )
             return
         try:
             self.runtime_controller.stop()
         except Exception as exc:
             messagebox.showwarning(
                 "Astra AI — bezpieczne zamykanie",
-                f"Nie można potwierdzić zatrzymania usług Astry ({type(exc).__name__}).\n"
-                "Aplikacja pozostaje otwarta, aby nie pozostawić niekontrolowanego workera.",
+                f"Nie można potwierdzić zatrzymania usług Astry ({type(exc).__name__}).\\n"
+                "Serwer lokalny jest zatrzymany; aplikacja pozostaje otwarta do odzyskania usług.",
+                parent=self.root,
             )
+            self.refresh_runtime()
             return
         self.cloud_logout(silent=True)
-        try:
-            self.storefront_server.stop()
-        except Exception as exc:
-            messagebox.showwarning("Astra AI", f"Serwer sklepu wymaga sprawdzenia: {type(exc).__name__}: {exc}")
         self.root.destroy()
-
 
 def main() -> None:
     root = tk.Tk()

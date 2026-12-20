@@ -84,3 +84,10 @@ Earlier detailed history remains in Git commit history.
 - Stored the bounded desktop event history in the existing `astra.db`, keeping it within the current SQLite backup/restore boundary.
 - Fixed SQLite journal connection thread affinity so the desktop worker and interactive task engine can publish through the same locked EventBus connection.
 - Added backup, concurrent publishing and persistence/recovery regression coverage.
+
+
+## 2026-12-20 — Desktop runtime diagnostics and operator controls
+- Added a diagnostics view for actual module lifecycle and bounded event metadata, without rendering payloads.
+- Added local UI controls to start/stop Core, Security and Automation; the HTTP control plane remains read-only.
+- Reordered desktop shutdown to stop the local storefront before its runtime dependencies and keep the window open on uncertain shutdown.
+- Added regression coverage for privacy, runtime availability and lifecycle restart.

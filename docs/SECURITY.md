@@ -47,3 +47,9 @@
 - The `/api/v1/runtime` endpoint is read-only and exposes only the runtime's bounded health summary. No public bind, remote control or mutation operation is added.
 
 - AgentEngine lifecycle events contain only task identifiers, completion metadata and stable sanitized error codes. Task content, model output and raw exception messages are excluded. Event publication is best-effort and does not change task state transitions.
+
+
+## Desktop runtime diagnostics UI
+- Runtime diagnostics render only module keys, lifecycle states, enabled flags, stable error codes, event timestamps and event names. Event payloads and correlation IDs are not exposed in the UI.
+- Runtime start/stop controls exist only in the local desktop UI; the loopback HTTP control plane remains GET/HEAD-only.
+- Shutdown stops the local storefront server before its runtime dependencies. Any uncertain shutdown outcome leaves the desktop open for operator recovery.

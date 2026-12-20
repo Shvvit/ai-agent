@@ -120,3 +120,11 @@ Wait for all CI workflows on the latest commit. Do not start BOS or another stag
 - Moved the desktop EventBus journal into the existing `astra.db` as a bounded `event_journal` table instead of creating a separate SQLite file. The existing online SQLite backup/restore path therefore includes the event history without adding another backup target.
 - Runtime integration exposed SQLite's default thread-affinity: the scheduler worker could not write to the journal connection created by the desktop main thread. Enabled cross-thread use of the single connection under EventBus's existing lock and added concurrent publish/restart-recovery regression coverage.
 - Added a regression assertion that a consistent database backup contains retained runtime events.
+
+
+## 2026-12-20 — Desktop runtime diagnostics and operator lifecycle controls
+- Added a real Diagnostics tab backed by `DesktopRuntimeController.health()` and its current EventBus history. It displays module state, enabled flags, stable error codes, and up to 20 event timestamps/names; payloads and task/customer content are never rendered.
+- Added explicit local desktop start/stop controls for the existing Core, Security and Automation runtime. No HTTP mutation route was added.
+- Hardened normal shutdown ordering: the local storefront HTTP server is stopped before runtime dependencies. If either stop cannot be confirmed, the desktop remains open for recovery instead of destroying the UI while a managed service may still be alive.
+- Added tests for diagnostics privacy, unavailable runtime handling, exposed operations and stop/restart lifecycle.
+- Current branch head before this change: `2314c1d1053f9a3c1d9c2cfa4f110d11d98ba725`; CI verification for this change is required before considering this slice complete.

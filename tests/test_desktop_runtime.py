@@ -90,3 +90,18 @@ def test_desktop_runtime_does_not_close_dependencies_if_worker_times_out(tmp_pat
     assert states["automation"] is ModuleLifecycle.STOPPED
     assert states["core"] is ModuleLifecycle.STOPPED
     assert states["security"] is ModuleLifecycle.STOPPED
+
+
+def test_runtime_can_be_stopped_and_restarted_without_replacing_controller(tmp_path):
+    controller = _controller(tmp_path)
+    assert controller.start() == ("core", "security", "automation")
+    first_bus = controller.event_bus
+    controller.stop()
+    assert controller.event_bus is None
+    assert controller.start() == ("core", "security", "automation")
+    assert controller.event_bus is not None
+    assert controller.event_bus is not first_bus
+    assert controller.thread is not None and controller.thread.is_alive()
+    controller.stop()
+    valid, count, reason = controller.audit.verify()
+    assert valid and count >= 4 and reason is None

@@ -122,3 +122,10 @@ The local WSGI server wraps the existing storefront and exposes versioned, read-
 - Event publication failures are logged locally and do not change task execution outcome.
 
 - The EventBus journal's single SQLite connection supports cross-thread publishers only because all connection access and close operations are serialized by the EventBus lock.
+
+
+## Desktop runtime diagnostics
+- The desktop Diagnostics tab reads the same process-local `DesktopRuntimeController.health()` snapshot exposed by the loopback read-only `/api/v1/runtime` endpoint.
+- It displays module lifecycle state, enabled flags and stable error codes, plus the latest 20 event timestamps/names. Event payloads, task prompts, customer records and raw exception messages are not rendered.
+- The operator can explicitly start or stop the local Core/Security/Automation runtime from the desktop UI. The control-plane HTTP API remains read-only.
+- Normal desktop shutdown stops the local storefront HTTP server before stopping runtime dependencies. If either stop operation cannot be confirmed, the window stays open for recovery rather than destroying the UI while a managed service may remain alive.

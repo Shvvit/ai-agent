@@ -145,3 +145,78 @@ def test_desktop_exposes_project_payment_controls():
     assert hasattr(AstraDesktop, "add_recurring_treasury_cost")
     assert hasattr(AstraDesktop, "queue_treasury_costs")
     assert hasattr(AstraDesktop, "refresh_treasury")
+
+
+def test_desktop_runtime_diagnostics_show_modules_and_event_names_without_payloads():
+    from types import SimpleNamespace
+    from apps.desktop.main import AstraDesktop
+
+    class Widget:
+        def __init__(self):
+            self.rows = []
+            self.text = ""
+        def configure(self, *, text):
+            self.text = text
+        def get_children(self):
+            return tuple(range(len(self.rows)))
+        def delete(self, *items):
+            self.rows = []
+        def insert(self, parent, index, values):
+            self.rows.append(tuple(values))
+
+    class EventBus:
+        def history(self, *, limit):
+            assert limit == 20
+            return (SimpleNamespace(occurred_at="2026-12-20T10:00:00+00:00", name="task.completed",
+                                    payload={"private": "do not render"}),)
+
+    app = AstraDesktop.__new__(AstraDesktop)
+    app.runtime_summary = Widget()
+    app.runtime_modules = Widget()
+    app.runtime_events = Widget()
+    app.runtime_controller = SimpleNamespace(
+        health=lambda: {"healthy": True, "total": 14, "event_history_size": 1,
+                        "modules": [{"key": "automation", "state": "running", "enabled": True, "error_code": None}]},
+        event_bus=EventBus(),
+    )
+    app.refresh_runtime()
+    assert "zdrowy" in app.runtime_summary.text
+    assert app.runtime_modules.rows == [("automation", "running", "Tak", "—")]
+    assert app.runtime_events.rows == [("2026-12-20T10:00:00+00:00", "task.completed")]
+    assert "do not render" not in repr(app.runtime_events.rows)
+
+
+def test_desktop_runtime_diagnostics_handles_unavailable_runtime():
+    from types import SimpleNamespace
+    from apps.desktop.main import AstraDesktop
+
+    class Widget:
+        text = ""
+        def configure(self, *, text):
+            self.text = text
+        def get_children(self):
+            return ()
+        def delete(self, *items):
+            return None
+        def insert(self, *args, **kwargs):
+            raise AssertionError("No rows expected")
+
+    app = AstraDesktop.__new__(AstraDesktop)
+    app.runtime_summary = Widget()
+    app.runtime_modules = Widget()
+    app.runtime_events = Widget()
+    app.runtime_controller = SimpleNamespace(
+        health=lambda: (_ for _ in ()).throw(RuntimeError("private diagnostic detail")),
+        event_bus=None,
+    )
+    app.refresh_runtime()
+    assert "RuntimeError" in app.runtime_summary.text
+    assert "private diagnostic detail" not in app.runtime_summary.text
+
+
+def test_desktop_exposes_runtime_operations():
+    from apps.desktop.main import AstraDesktop
+
+    assert hasattr(AstraDesktop, "refresh_runtime")
+    assert hasattr(AstraDesktop, "start_runtime_services")
+    assert hasattr(AstraDesktop, "stop_runtime_services")
