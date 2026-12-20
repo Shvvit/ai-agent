@@ -25,7 +25,7 @@ Katalog jest rejestrem prawdziwego stanu implementacji, a nie obietnicą funkcji
 | Infrastruktura | partial | lokalne backupy, konfiguracje i skrypty | brak potwierdzonego kompletnego środowiska produkcyjnego i próby restore |
 | Security Center | partial | approval, audit, path guards, sandbox Linux | brak równoważnego sandboxa OS Windows/macOS i pełnych testów adversarial |
 | Automation Center | partial | harmonogram SQLite, worker, retry i leases | brak pełnego edytora workflow i zewnętrznych powiadomień |
-| Analytics | partial | raporty sprzedaży, budżet, snapshot zasobów i lokalny snapshot łączący CRM, projekty, produkty, księgę i podział zysku | brak trwałego szeregu czasowego KPI i historii rentowności end-to-end |
+| Analytics | partial | raporty sprzedaży, budżet, snapshot zasobów i lokalny snapshot łączący CRM, projekty (licznik SQL bez ładowania opisów), produkty, księgę i podział zysku | brak trwałego szeregu czasowego KPI i historii rentowności end-to-end |
 | Astra Cloud i panel | partial | kod API, panelu i integracji PostgreSQL w testach | brak potwierdzonego live backendu, browser E2E i gotowości prawnej |
 | Instalacja PC-first | partial | CLI, desktop, instalatory i CI | brak odbioru na komputerze użytkownika i pełnego kanału aktualizacji |
 | Knowledge & Developer Experience | partial | CI, dokumentacja, roadmapa, stan projektu i changelog | brak automatycznego raportu pokrycia i macierzy gotowości; część historii wymaga porządkowania |
