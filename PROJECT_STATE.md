@@ -1,3 +1,5 @@
+- CI dla `d9cbfff` ujawnił, że starszy test WSGI `tests/test_api.py` nie symulował nagłówka HTTP Host dostarczanego przez rzeczywisty serwer. Fixture poprawiono, dodając prawidłowy loopback Host, oraz osobny test braku nagłówka; kod ochronny pozostaje fail-closed. Pełny CI poprawki wymagany.
+
 - Lokalny serwer: `wrap_local_app` odrzuca obce nagłówki Host dla wszystkich tras, w tym storefront, aby ograniczyć ryzyko DNS rebinding z przeglądarki; dodano testy loopback, obcych domen i błędnych authority. CI dla nowego commita wymagane.
 
 - Pamięć projektu: wyszukiwanie SQLite traktuje znaki LIKE `%`, `_` i `\\` dosłownie, waliduje zakres projektu, długość zapytania i ścisły limit wyników także na poziomie magazynu; dodano regresje. CI dla nowego commita wymagane.

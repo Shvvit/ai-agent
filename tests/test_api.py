@@ -18,14 +18,14 @@ class Downstream:
         return [b""]
 
 
-def request(app, path="/api/v1/status", *, method="GET", length="0", extra=None):
+def request(app, path="/api/v1/status", *, method="GET", length="0", host="127.0.0.1:8765", extra=None):
     state = {}
 
     def start_response(status, headers):
         state["status"] = status
         state["headers"] = dict(headers)
 
-    environ = {"PATH_INFO": path, "REQUEST_METHOD": method, "CONTENT_LENGTH": length}
+    environ = {"PATH_INFO": path, "REQUEST_METHOD": method, "CONTENT_LENGTH": length, "HTTP_HOST": host}
     environ.update(extra or {})
     body = b"".join(app(environ, start_response))
     return state, body

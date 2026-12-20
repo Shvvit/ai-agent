@@ -1,3 +1,7 @@
+## 2026-12-20 — Testy Host dla lokalnego control-plane
+- Testowy klient WSGI teraz emuluje obowiązkowy nagłówek Host, jaki dostarcza serwer HTTP.
+- Dodano jawny test odrzucania żądań bez Host. Nie osłabiono walidacji produkcyjnej.
+
 ## 2026-12-20 — Ochrona loopback HTTP przed DNS rebinding
 - Dodano walidację nagłówka Host na całej lokalnej warstwie WSGI, przed routowaniem do control-plane i storefront.
 - Dopuszczone są wyłącznie localhost i adresy IP loopback; obce domeny, userinfo, ścieżki i błędne porty są odrzucane.
