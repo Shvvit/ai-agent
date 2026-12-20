@@ -99,3 +99,42 @@ def test_analytics_history_rejects_inconsistent_aggregate_totals(tmp_path):
     with pytest.raises(ValueError):
         history.record(snapshot)
     assert history.list_history() == []
+
+
+def test_analytics_history_trend_returns_monthly_deltas_and_latest_per_month(tmp_path):
+    import copy
+
+    history = AnalyticsHistoryStore(tmp_path / "astra.db")
+    november = _snapshot()
+    november["treasury"]["month"] = "2026-11"
+    history.record(november)
+
+    december = copy.deepcopy(_snapshot())
+    december["sales"]["total"] = 3
+    december["sales"]["by_status"]["new"] = 2
+    december["projects"]["total"] = 4
+    december["products"]["total"] = 3
+    december["products"]["by_status"] = {"ready": 1, "scoped": 2}
+    december["finance"]["income_minor"] = 15000
+    december["finance"]["balance_minor"] = 13000
+    december["treasury"]["month"] = "2026-12"
+    december["treasury"]["net_profit_minor"] = 13000
+    history.record(december)
+    # A later snapshot in the same month replaces that month's trend point.
+    december["sales"]["total"] = 4
+    december["sales"]["by_status"]["new"] = 3
+    history.record(december)
+
+    trend = history.trend(limit=12)
+    assert [point["month"] for point in trend] == ["2026-11", "2026-12"]
+    assert trend[1]["sales_total"] == 4
+    assert trend[1]["delta"]["sales_total"] == 2
+    assert trend[1]["delta"]["projects_total"] == 1
+    assert trend[1]["delta"]["balance_minor"] == 5000
+
+
+def test_analytics_history_trend_validates_limit_and_currency(tmp_path):
+    history = AnalyticsHistoryStore(tmp_path / "astra.db")
+    for kwargs in ({"limit": 0}, {"limit": 25}, {"limit": True}, {"currency": "PLŁ"}):
+        with pytest.raises(ValueError):
+            history.trend(**kwargs)
