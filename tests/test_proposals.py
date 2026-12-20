@@ -181,3 +181,43 @@ def test_proposal_artifact_reader_rejects_oversized_and_missing_files(tmp_path):
     artifact.unlink()
     with pytest.raises(ValueError):
         proposals.read_artifact(proposal_id)
+
+
+@pytest.mark.parametrize("currency", ["PLŁ", "ßßß", "PLN1", "PL"])
+def test_proposal_rejects_non_ascii_or_malformed_currency(tmp_path, currency):
+    workspace = tmp_path / "workspace"
+    business = BusinessPipeline(tmp_path / "astra.db", workspace=workspace)
+    lead_id = business.add_lead("Acme", "Website")
+    proposals = ProposalManager(tmp_path / "astra.db", workspace=workspace)
+    with pytest.raises(ValueError):
+        proposals.create(
+            lead_id, title="Offer", scope="Scope", deliverables="Result",
+            price_minor=1000, currency=currency,
+        )
+
+
+@pytest.mark.parametrize("field,value", [
+    ("title", "Bad\x00title"),
+    ("scope", "Bad\x7fscope"),
+    ("deliverables", "Bad\x01result"),
+])
+def test_proposal_rejects_control_characters_in_content(tmp_path, field, value):
+    workspace = tmp_path / "workspace"
+    business = BusinessPipeline(tmp_path / "astra.db", workspace=workspace)
+    lead_id = business.add_lead("Acme", "Website")
+    proposals = ProposalManager(tmp_path / "astra.db", workspace=workspace)
+    values = {"title": "Offer", "scope": "Scope", "deliverables": "Result"}
+    values[field] = value
+    with pytest.raises(ValueError):
+        proposals.create(lead_id, **values, price_minor=1000)
+
+
+def test_proposal_rejects_malformed_lead_reference_before_sql(tmp_path):
+    workspace = tmp_path / "workspace"
+    BusinessPipeline(tmp_path / "astra.db", workspace=workspace)
+    proposals = ProposalManager(tmp_path / "astra.db", workspace=workspace)
+    with pytest.raises(ValueError):
+        proposals.create(
+            "bad\x00lead", title="Offer", scope="Scope", deliverables="Result",
+            price_minor=1000,
+        )
