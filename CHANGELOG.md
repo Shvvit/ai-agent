@@ -1,3 +1,5 @@
+- Hardened automatic audit wiring for custom/test agents without a ToolExecutor; such agents remain compatible and are not given fabricated tool capabilities.
+
 ## 2026-12-20 — Shared audit wiring across agent entrypoints
 - AgentEngine now connects its AuditLog to the model-callable ToolExecutor by default, covering CLI and standalone scheduler worker paths.
 - Desktop engines explicitly defer injection to DesktopRuntimeController until the Security hash-chain gate succeeds.

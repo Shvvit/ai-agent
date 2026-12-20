@@ -1,3 +1,6 @@
+- Compatibility hardening: AgentEngine audit wiring now uses capability detection and preserves custom agents that do not expose a ToolExecutor.
+- Verification: pending CI on the resulting commit.
+
 ## 2026-12-20 — Shared audit wiring across agent entrypoints
 - AgentEngine now wires its own AuditLog into its ToolExecutor by default when no explicit audit sink exists. CLI and standalone worker agents therefore use the same pre-operation tool intent/denial audit and fail-closed semantics.
 - Desktop interactive and scheduler engines opt out of automatic injection; DesktopRuntimeController attaches the verified log only after the Security integrity check and detaches it after successful Security shutdown.

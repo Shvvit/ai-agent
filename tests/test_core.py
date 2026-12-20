@@ -478,3 +478,14 @@ def test_agent_engine_rejects_non_boolean_audit_wiring_option(tmp_path):
 
     with pytest.raises(ValueError, match="audit_tool_access"):
         AgentEngine(audit_tool_access=1)
+
+
+def test_agent_engine_supports_custom_agent_without_tool_executor():
+    from core.engine import AgentEngine
+
+    class MinimalAgent:
+        def run(self, task):
+            return "ok"
+
+    engine = AgentEngine(agent=MinimalAgent())
+    assert engine.agent.run("task") == "ok"

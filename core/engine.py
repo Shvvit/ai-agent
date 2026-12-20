@@ -43,8 +43,10 @@ class AgentEngine:
             raise ValueError("audit_tool_access musi być bool.")
         # CLI and standalone worker engines share the task audit log with their
         # model-callable tools. Desktop defers injection until its Security gate.
-        if self.audit_tool_access and self.agent.tools.audit_log is None:
-            self.agent.tools.audit_log = self.audit
+        tool_executor = getattr(self.agent, "tools", None)
+        if self.audit_tool_access and tool_executor is not None and hasattr(tool_executor, "audit_log"):
+            if tool_executor.audit_log is None:
+                tool_executor.audit_log = self.audit
         # Recover interrupted work before accepting new requests after a restart.
         self.task_store.recover_interrupted_tasks()
 
