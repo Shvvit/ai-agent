@@ -1,3 +1,9 @@
+## 2026-12-20 — Infrastructure backup/restore path hardening
+- SQLite backup and restore now reject symlink sources and destinations before path normalization, preventing silent operations on a symlink target.
+- Private-directory ZIP backup rejects a symlink destination as well as a symlink source.
+- Added regression coverage proving that symlink targets remain unchanged after rejected operations.
+- Full CI for the resulting commit is required; no completion claim before the matrix passes.
+
 ## 2026-12-20 — Dalsze utwardzenie pięciu bloków Astra City
 - Product Factory: licznik projektów SQL COUNT(*) bez ładowania opisów i ścieżek.
 - Finance: normalizacja kodu waluty po walidacji, aby wpisy z białymi znakami nie rozjeżdżały się z podsumowaniami.

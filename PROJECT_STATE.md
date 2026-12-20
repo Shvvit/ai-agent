@@ -1,3 +1,9 @@
+## 2026-12-20 — Utwardzenie ścieżek kopii i odtwarzania
+- SQLite backup/restore odrzuca jawne dowiązania symboliczne źródła i celu przed normalizacją ścieżki, zamiast po cichu operować na pliku docelowym dowiązania.
+- ZIP backup prywatnych katalogów odrzuca dowiązanie symboliczne również po stronie celu; zachowuje istniejący cel bez zmian.
+- Dodano regresje dla źródeł/celów SQLite oraz celu ZIP. Pełne CI dla nowego commita wymagane przed uznaniem etapu za ukończony.
+- Zakres nie zmienia formatu kopii, nie usuwa automatycznie żadnych danych i nie wykonuje backupów poza lokalnym komputerem.
+
 # Astra AI — Project State
 
 ## 2026-12-20 — Pięć bloków Astra City: Product Factory, CRM, Finance, Automation, Analytics

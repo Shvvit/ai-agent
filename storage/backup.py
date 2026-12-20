@@ -28,8 +28,12 @@ def _integrity_check(path: Path) -> None:
 
 def create_backup(database: str | Path, destination: str | Path) -> Path:
     """Create a consistent SQLite snapshot and atomically publish it at destination."""
-    source = Path(database).expanduser().resolve(strict=True)
-    target = Path(destination).expanduser().resolve()
+    requested_source = Path(database).expanduser()
+    requested_target = Path(destination).expanduser()
+    if requested_source.is_symlink() or requested_target.is_symlink():
+        raise BackupError("Źródło i cel kopii nie mogą być dowiązaniami symbolicznymi.")
+    source = requested_source.resolve(strict=True)
+    target = requested_target.resolve()
     if source == target:
         raise ValueError("Kopia zapasowa nie może nadpisać aktywnej bazy.")
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -57,8 +61,12 @@ def restore_backup(backup: str | Path, database: str | Path) -> Path:
     Caller must stop all Astra processes before restore. Existing DB sidecar files are
     intentionally not manipulated; restoring while SQLite is active is unsupported.
     """
-    source = Path(backup).expanduser().resolve(strict=True)
-    target = Path(database).expanduser().resolve()
+    requested_source = Path(backup).expanduser()
+    requested_target = Path(database).expanduser()
+    if requested_source.is_symlink() or requested_target.is_symlink():
+        raise BackupError("Źródło i cel przywracania nie mogą być dowiązaniami symbolicznymi.")
+    source = requested_source.resolve(strict=True)
+    target = requested_target.resolve()
     if source == target:
         raise ValueError("Źródło i cel przywracania muszą być różne.")
     _integrity_check(source)
@@ -109,10 +117,11 @@ def create_directory_backup(directory: str | Path, destination: str | Path) -> P
     import zipfile
 
     requested_source = Path(directory).expanduser()
-    if requested_source.is_symlink():
-        raise BackupError("Źródłowy katalog kopii nie może być dowiązaniem symbolicznym.")
+    requested_target = Path(destination).expanduser()
+    if requested_source.is_symlink() or requested_target.is_symlink():
+        raise BackupError("Źródło i cel kopii katalogu nie mogą być dowiązaniami symbolicznymi.")
     source = requested_source.resolve(strict=True)
-    target = Path(destination).expanduser().resolve()
+    target = requested_target.resolve()
     if not source.is_dir() or target == source or source in target.parents:
         raise ValueError("Nieprawidłowe źródło lub miejsce kopii katalogu.")
     files = []

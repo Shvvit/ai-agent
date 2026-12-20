@@ -233,3 +233,66 @@ def test_private_directory_backup_and_restore_reject_symlink_sources(tmp_path):
         pytest.skip("File symlinks are unavailable for this account/platform.")
     with pytest.raises(BackupError, match="dowiązaniem symbolicznym"):
         restore_directory_backup(archive_alias, tmp_path / "restored")
+
+
+def test_sqlite_backup_rejects_symlink_source_and_destination(tmp_path):
+    from storage.backup import create_backup
+
+    real = tmp_path / "real.db"
+    _database(real, "private")
+    source_link = tmp_path / "source-link.db"
+    destination_link = tmp_path / "destination-link.db"
+    try:
+        source_link.symlink_to(real)
+        destination_link.symlink_to(real)
+    except (OSError, NotImplementedError):
+        pytest.skip("File symlinks are unavailable for this account/platform.")
+
+    with pytest.raises(BackupError, match="dowiązaniami symbolicznymi"):
+        create_backup(source_link, tmp_path / "backup.db")
+    with pytest.raises(BackupError, match="dowiązaniami symbolicznymi"):
+        create_backup(real, destination_link)
+    with closing(sqlite3.connect(real)) as db:
+        assert db.execute("SELECT value FROM sample").fetchone()[0] == "private"
+
+
+def test_sqlite_restore_rejects_symlink_source_and_target(tmp_path):
+    from storage.backup import restore_backup
+
+    backup = tmp_path / "backup.db"
+    target = tmp_path / "target.db"
+    _database(backup, "backup")
+    _database(target, "keep")
+    source_link = tmp_path / "backup-link.db"
+    target_link = tmp_path / "target-link.db"
+    try:
+        source_link.symlink_to(backup)
+        target_link.symlink_to(target)
+    except (OSError, NotImplementedError):
+        pytest.skip("File symlinks are unavailable for this account/platform.")
+
+    with pytest.raises(BackupError, match="dowiązaniami symbolicznymi"):
+        restore_backup(source_link, tmp_path / "restored.db")
+    with pytest.raises(BackupError, match="dowiązaniami symbolicznymi"):
+        restore_backup(backup, target_link)
+    with closing(sqlite3.connect(target)) as db:
+        assert db.execute("SELECT value FROM sample").fetchone()[0] == "keep"
+
+
+def test_directory_backup_rejects_symlink_destination(tmp_path):
+    from storage.backup import create_directory_backup
+
+    source = tmp_path / "uploads"
+    source.mkdir()
+    (source / "file.txt").write_text("private")
+    real_target = tmp_path / "real.zip"
+    real_target.write_bytes(b"keep")
+    link = tmp_path / "alias.zip"
+    try:
+        link.symlink_to(real_target)
+    except (OSError, NotImplementedError):
+        pytest.skip("File symlinks are unavailable for this account/platform.")
+
+    with pytest.raises(BackupError, match="dowiązaniami symbolicznymi"):
+        create_directory_backup(source, link)
+    assert real_target.read_bytes() == b"keep"
