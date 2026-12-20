@@ -133,9 +133,9 @@ class ProposalManager:
                 raise ValueError("Nieprawidłowy identyfikator oferty.")
         except (ValueError, TypeError, AttributeError) as exc:
             raise ValueError("Nieprawidłowy identyfikator oferty.") from exc
-        if status not in {"approved", "rejected"}:
+        if not isinstance(status, str) or status not in {"approved", "rejected"}:
             raise ValueError("Dozwolone decyzje to approved albo rejected.")
-        if expected_status != "draft":
+        if not isinstance(expected_status, str) or expected_status != "draft":
             raise ValueError("Oczekiwany status musi wynosić draft.")
         with self._connection() as db:
             cursor = db.execute(
