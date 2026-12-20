@@ -1,3 +1,8 @@
+## 2026-12-20 — Shared audit wiring across agent entrypoints
+- AgentEngine now connects its AuditLog to the model-callable ToolExecutor by default, covering CLI and standalone scheduler worker paths.
+- Desktop engines explicitly defer injection to DesktopRuntimeController until the Security hash-chain gate succeeds.
+- Added tests for default wiring, desktop deferral and option validation.
+
 - Added privacy-preserving denial audit events for invalid arguments, unknown/disabled tools and non-model-callable execution attempts.
 
 ## 2026-12-20 — Complete model-tool access audit

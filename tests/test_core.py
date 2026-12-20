@@ -433,3 +433,48 @@ def test_sqlite_event_journal_serializes_cross_thread_publish_and_restart(tmp_pa
     restored = EventBus(journal_path=path, history_limit=64)
     assert len(restored.history(limit=64)) == 40
     restored.close()
+
+
+def test_agent_engine_connects_tool_audit_by_default(tmp_path):
+    from agents.base import BaseAgent
+    from core.engine import AgentEngine
+    from security.audit import AuditLog
+    from storage.task_store import TaskStore
+    from tools.tool_executor import ToolExecutor
+
+    audit = AuditLog(tmp_path / "astra.db")
+    executor = ToolExecutor()
+    engine = AgentEngine(
+        agent=BaseAgent(tools=executor),
+        task_store=TaskStore(tmp_path / "astra.db"),
+        audit=audit,
+    )
+
+    assert executor.audit_log is audit
+    assert engine.audit is audit
+
+
+def test_agent_engine_can_defer_tool_audit_until_desktop_security_gate(tmp_path):
+    from agents.base import BaseAgent
+    from core.engine import AgentEngine
+    from security.audit import AuditLog
+    from storage.task_store import TaskStore
+    from tools.tool_executor import ToolExecutor
+
+    audit = AuditLog(tmp_path / "astra.db")
+    executor = ToolExecutor()
+    AgentEngine(
+        agent=BaseAgent(tools=executor),
+        task_store=TaskStore(tmp_path / "astra.db"),
+        audit=audit,
+        audit_tool_access=False,
+    )
+
+    assert executor.audit_log is None
+
+
+def test_agent_engine_rejects_non_boolean_audit_wiring_option(tmp_path):
+    from core.engine import AgentEngine
+
+    with pytest.raises(ValueError, match="audit_tool_access"):
+        AgentEngine(audit_tool_access=1)

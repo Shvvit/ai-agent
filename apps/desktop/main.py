@@ -50,7 +50,7 @@ class AstraDesktop:
         self.workspace_dir = get_workspace_dir()
         database = self.data_dir / "astra.db"
         audit = AuditLog(database)
-        self.engine = AgentEngine(agent=BaseAgent(tools=ToolExecutor(FileManager(self.workspace_dir))), task_store=TaskStore(database), audit=audit)
+        self.engine = AgentEngine(agent=BaseAgent(tools=ToolExecutor(FileManager(self.workspace_dir))), task_store=TaskStore(database), audit=audit, audit_tool_access=False)
         self.business = BusinessPipeline(database, workspace=self.workspace_dir)
         self.outreach = OutreachManager(database, workspace=self.workspace_dir)
         self.proposals = ProposalManager(database, workspace=self.workspace_dir)
@@ -59,6 +59,7 @@ class AstraDesktop:
             agent=BaseAgent(tools=ToolExecutor(FileManager(self.workspace_dir))),
             task_store=TaskStore(database),
             audit=AuditLog(database),
+            audit_tool_access=False,
         )
         self.scheduler_worker = SchedulerWorker(
             self.scheduler, engine=worker_engine, poll_seconds=2.0, batch_size=5,

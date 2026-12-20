@@ -34,10 +34,17 @@ class AgentEngine:
     task_store: TaskStore = field(default_factory=TaskStore)
     audit: AuditLog = field(default_factory=AuditLog)
     event_bus: EventBus | None = None
+    audit_tool_access: bool = True
 
     def __post_init__(self) -> None:
         if isinstance(self.max_repair_attempts, bool) or not isinstance(self.max_repair_attempts, int) or not 0 <= self.max_repair_attempts <= 5:
             raise ValueError("max_repair_attempts musi mieścić się w zakresie 0–5.")
+        if not isinstance(self.audit_tool_access, bool):
+            raise ValueError("audit_tool_access musi być bool.")
+        # CLI and standalone worker engines share the task audit log with their
+        # model-callable tools. Desktop defers injection until its Security gate.
+        if self.audit_tool_access and self.agent.tools.audit_log is None:
+            self.agent.tools.audit_log = self.audit
         # Recover interrupted work before accepting new requests after a restart.
         self.task_store.recover_interrupted_tasks()
 

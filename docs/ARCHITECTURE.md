@@ -129,3 +129,8 @@ The local WSGI server wraps the existing storefront and exposes versioned, read-
 - It displays module lifecycle state, enabled flags and stable error codes, plus the latest 20 event timestamps/names. Event payloads, task prompts, customer records and raw exception messages are not rendered.
 - The operator can explicitly start or stop the local Core/Security/Automation runtime from the desktop UI. The control-plane HTTP API remains read-only.
 - Normal desktop shutdown stops the local storefront HTTP server before stopping runtime dependencies. If either stop operation cannot be confirmed, the window stays open for recovery rather than destroying the UI while a managed service may remain alive.
+
+
+## AgentEngine security audit wiring
+- `AgentEngine.audit_tool_access` defaults to true and injects its task AuditLog into the agent's ToolExecutor when no explicit audit log is already configured. This covers CLI and standalone scheduler-worker composition roots.
+- Desktop engines set the option to false; `DesktopRuntimeController` performs injection only after verifying the audit chain and recording the Security startup event. This preserves the desktop startup integrity gate.
