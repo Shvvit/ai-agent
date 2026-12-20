@@ -66,7 +66,7 @@ def _print_modules() -> None:
 def main() -> None:
     print("=" * 48)
     print("ASTRA AI — lokalny agent")
-    print("Komendy: /help, /status, /health, /modules, /agents, /agent-enable, /agent-disable, /orchestrate, /execution-stop, /execution-resume, /tasks, /budget, /audit, /backup, /jobs, /dead-letters, /job-retry, /leads, /lead-history, /lead-tasks, /lead-task-add, /lead-task-update, /products, /product-advance, /product-package, /lead-update, /sales, /analytics, /analytics-history, /analytics-trend, /schedule, /schedule-csv-report, /processes, /process-stop, /exit")
+    print("Komendy: /help, /status, /health, /modules, /agents, /agent-enable, /agent-disable, /orchestrate, /execution-stop, /execution-resume, /tasks, /budget, /audit, /backup, /jobs, /dead-letters, /job-retry, /leads, /lead-history, /lead-tasks, /lead-task-add, /lead-task-update, /products, /product-advance, /product-package, /product-package-verify, /lead-update, /sales, /analytics, /analytics-history, /analytics-trend, /schedule, /schedule-csv-report, /processes, /process-stop, /exit")
     print("=" * 48)
     logger = configure_logging()
     data_dir = get_data_dir()
@@ -108,7 +108,7 @@ def main() -> None:
             print("/orchestrate <rola1,rola2> | <zadanie> — sekwencyjna praca do 3 aktywnych ról")
             print("/execution-stop /execution-resume /tasks /budget /audit /backup /jobs /leads /products /processes /process-stop <pid>")
             print("/product-advance <id> | <notatki_QA> — zmiana stanu; dostarczenie wymaga potwierdzenia DELIVER")
-            print("/product-package <id> — przygotuj ZIP z zatwierdzonym produktem i instrukcją przekazania")
+            print("/product-package <id> — przygotuj ZIP; /product-package-verify <id> — sprawdź integralność paczki")
             print("/lead-update <id> | <status> | <notatki>")
             print("/lead-tasks <lead_id> | /lead-task-add <lead_id> | <tytuł> | <termin ISO 8601 lub pusty> | <opis>")
             print("/lead-task-update <task_id> | <open, done lub cancelled>")
@@ -363,6 +363,20 @@ def main() -> None:
                 print("Paczka jest lokalna; nie została wysłana ani opublikowana.")
             except (ValueError, KeyError, TypeError, PermissionError, FileNotFoundError, RuntimeError) as exc:
                 print(f"Nie można utworzyć paczki: {type(exc).__name__}: {exc}")
+        elif command.startswith("/product-package-verify "):
+            try:
+                product_id = task[len("/product-package-verify "):].strip()
+                report = business.verify_delivery_package(product_id)
+                audit.append("business.product_package_verified", details={
+                    "product_id": product_id, "artifact_sha256": report["artifact_sha256"],
+                    "artifact_bytes": report["artifact_bytes"], "entries": report["entries"],
+                })
+                print(f"Paczka poprawna: {report['package_path']}")
+                print(f"SHA-256 artefaktu: {report['artifact_sha256']} | bajty: {report['artifact_bytes']}")
+                print("Pliki: " + ", ".join(report["entries"]))
+                print("Kontrola QA: " + ", ".join(report["qa_checks"]))
+            except (ValueError, KeyError, TypeError, PermissionError, FileNotFoundError, RuntimeError) as exc:
+                print(f"Weryfikacja paczki nie powiodła się: {type(exc).__name__}: {exc}")
         elif command.startswith("/product-advance "):
             try:
                 parts = [part.strip() for part in task[len("/product-advance "):].split("|", 1)]
