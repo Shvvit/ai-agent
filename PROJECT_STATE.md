@@ -1,3 +1,6 @@
+- Added an end-to-end BaseAgent regression test proving malformed model-generated JSON is audited without persisting payload content.
+- Verification: pending CI on the resulting commit.
+
 - Pre-dispatch malformed tool-call JSON and non-object argument payloads are now recorded as privacy-preserving denial events before the model receives a sanitized error.
 - Verification: pending CI on the resulting commit.
 

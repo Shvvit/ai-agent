@@ -1,3 +1,5 @@
+- Added end-to-end regression coverage for malformed JSON tool-call audit at the BaseAgent dispatch boundary.
+
 - BaseAgent now records malformed JSON and non-object tool argument denials that occur before ToolExecutor dispatch, without retaining malformed payloads.
 
 - Hardened automatic audit wiring for custom/test agents without a ToolExecutor; such agents remain compatible and are not given fabricated tool capabilities.

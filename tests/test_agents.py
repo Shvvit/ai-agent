@@ -126,3 +126,40 @@ def test_agent_does_not_send_sensitive_exception_text_back_to_model(tmp_path):
     tool_message = next(item for item in model.seen if item["role"] == "tool")
     assert "/private/user/home/secret.txt" not in tool_message["content"]
     assert "FileNotFoundError" in tool_message["content"]
+
+
+
+def test_base_agent_audits_malformed_json_tool_arguments(tmp_path):
+    class AuditRecorder:
+        def __init__(self):
+            self.events = []
+
+        def append(self, action, *, details=None):
+            self.events.append((action, details))
+
+    class MalformedToolModel:
+        def __init__(self):
+            self.calls = 0
+
+        def generate_with_tools(self, messages, definitions):
+            self.calls += 1
+            if self.calls == 1:
+                return {"tool_calls": [{
+                    "id": "bad-json",
+                    "function": {"name": "read_file", "arguments": "{not-json; private-value}"},
+                }]}
+            return {"content": "Odrzucono nieprawidłowe wywołanie."}
+
+    audit = AuditRecorder()
+    executor = ToolExecutor(
+        file_manager=FileManager(tmp_path / "workspace"),
+        audit_log=audit,
+    )
+    agent = BaseAgent(model=MalformedToolModel(), tools=executor)
+
+    assert agent.run("Test malformed tool call") == "Odrzucono nieprawidłowe wywołanie."
+    assert audit.events == [(
+        "tool.execution.denied",
+        {"tool": "read_file", "risk": "unknown", "reason": "InvalidJSON"},
+    )]
+    assert "private-value" not in repr(audit.events)
