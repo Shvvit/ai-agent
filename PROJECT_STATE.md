@@ -2,7 +2,8 @@
 - Dodano AnalyticsHistoryStore zapisujący wyłącznie jawnie dozwolone agregaty CRM, projektów, produktów, księgi i podglądu skarbca; żadne opisy, nazwy firm ani kontakty nie są utrwalane.
 - Zapis sprawdza typy, zakresy, zgodność sum statusów, salda księgi i waluty przed transakcją SQLite.
 - Historia ma indeks miesiąc/waluta, stronicowany odczyt i konfigurowalną retencję (1–3650, domyślnie 365 rekordów); limit odczytu 100.
-- CLI udostępnia `/analytics [YYYY-MM]` do jawnego zapisu snapshotu oraz `/analytics-history [limit]` do lokalnego przeglądu.
+- CLI udostępnia `/analytics [YYYY-MM]` do jawnego zapisu snapshotu, `/analytics-history [limit]` do przeglądu oraz `/analytics-trend [limit]` do miesięcznych różnic KPI.
+- Trend wybiera najnowszy snapshot dla każdego miesiąca i waluty, zwraca agregaty oraz różnice względem poprzedniego miesiąca z zarejestrowanym pomiarem.
 - Dodano testy walidacji, prywatności, retencji, filtrów i integracji z rzeczywistymi magazynami.
 - Testy i CI dla końcowego commita pozostają wymagane; nie wykonano lokalnego uruchomienia testów.
 
