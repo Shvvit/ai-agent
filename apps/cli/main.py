@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
 
@@ -15,6 +16,9 @@ from core.module_catalog import DEFAULT_MODULE_CATALOG
 from core.logging_config import configure_logging
 from automation.scheduler import PersistentScheduler
 from business.pipeline import BusinessPipeline
+from business.analytics import LocalAnalytics
+from business.analytics_history import AnalyticsHistoryStore
+from business.projects import ProjectStore
 from business.proposals import ProposalManager
 from business.treasury import TreasuryStore
 from business.sales import build_sales_overview, rank_leads
@@ -62,7 +66,7 @@ def _print_modules() -> None:
 def main() -> None:
     print("=" * 48)
     print("ASTRA AI — lokalny agent")
-    print("Komendy: /help, /status, /health, /modules, /agents, /agent-enable, /agent-disable, /orchestrate, /execution-stop, /execution-resume, /tasks, /budget, /audit, /backup, /jobs, /dead-letters, /job-retry, /leads, /lead-history, /lead-tasks, /lead-task-add, /lead-task-update, /products, /product-advance, /product-package, /lead-update, /sales, /schedule, /schedule-csv-report, /processes, /process-stop, /exit")
+    print("Komendy: /help, /status, /health, /modules, /agents, /agent-enable, /agent-disable, /orchestrate, /execution-stop, /execution-resume, /tasks, /budget, /audit, /backup, /jobs, /dead-letters, /job-retry, /leads, /lead-history, /lead-tasks, /lead-task-add, /lead-task-update, /products, /product-advance, /product-package, /lead-update, /sales, /analytics, /analytics-history, /schedule, /schedule-csv-report, /processes, /process-stop, /exit")
     print("=" * 48)
     logger = configure_logging()
     data_dir = get_data_dir()
@@ -76,6 +80,9 @@ def main() -> None:
     proposals = ProposalManager(database, workspace=workspace)
     finance = FinanceStore(database)
     treasury = TreasuryStore(database)
+    projects = ProjectStore(database, workspace=workspace)
+    analytics = LocalAnalytics(pipeline=business, projects=projects, finance=finance, treasury=treasury)
+    analytics_history = AnalyticsHistoryStore(database)
     budget = BudgetLedger(database, monthly_limit_pln=os.getenv("AI_MONTHLY_BUDGET_PLN", "30"))
     approvals = ApprovalManager()
     managed_executor = ManagedExecutor(workspace, approval_check=approvals.consume)
@@ -114,6 +121,7 @@ def main() -> None:
             print("/treasury — podgląd miesięcznego zysku i podziału; /treasury-split właściciel,rezerwa,rozwój,operacje (procenty)")
             print("/treasury-allocate — zapisuje jednorazowy podział miesiąca po wpisaniu ALLOCATE")
             print("/sales — lokalny raport sprzedaży i lista leadów według kompletności danych")
+            print("/analytics [YYYY-MM] — zapisz lokalny, zagregowany snapshot KPI; /analytics-history [limit] — historia KPI")
             print("/clear /exit")
         elif command == "/status":
             _print_status()
@@ -269,6 +277,40 @@ def main() -> None:
         elif command == "/jobs":
             for job in scheduler.list():
                 print(f"{job['id']} | {job['name']} | {job['next_run']} | enabled={bool(job['enabled'])} | {job['last_error'] or ''}")
+        elif command == "/analytics" or command.startswith("/analytics "):
+            try:
+                parts = task.split()
+                if len(parts) > 2:
+                    raise ValueError("Użycie: /analytics [YYYY-MM].")
+                month = parts[1] if len(parts) == 2 else datetime.now(timezone.utc).strftime("%Y-%m")
+                snapshot = analytics.snapshot(month=month, currency="PLN")
+                snapshot_id = analytics_history.record(snapshot)
+                print(f"Zapisano lokalny snapshot KPI #{snapshot_id} za {month}.")
+                print(json.dumps({
+                    "sales_total": snapshot["sales"]["total"],
+                    "projects_total": snapshot["projects"]["total"],
+                    "products_total": snapshot["products"]["total"],
+                    "finance_balance_minor": snapshot["finance"]["balance_minor"],
+                    "treasury_net_profit_minor": snapshot["treasury"]["net_profit_minor"],
+                }, ensure_ascii=False, sort_keys=True))
+                print("Snapshot zawiera wyłącznie agregaty; szacunki CRM nie są przychodem księgowym.")
+            except (ValueError, TypeError, KeyError, RuntimeError) as exc:
+                print(f"Nie można zapisać snapshotu Analytics: {type(exc).__name__}: {exc}")
+        elif command == "/analytics-history" or command.startswith("/analytics-history "):
+            try:
+                parts = task.split()
+                if len(parts) > 2:
+                    raise ValueError("Użycie: /analytics-history [limit].")
+                limit = int(parts[1]) if len(parts) == 2 else 20
+                for item in analytics_history.list_history(limit=limit):
+                    print(
+                        f"#{item['id']} | {item['captured_at']} | {item['month']} {item['currency']} "
+                        f"| leady {item['sales']['total']} | projekty {item['projects_total']} "
+                        f"| produkty {item['products_total']} | saldo {item['balance_minor']} "
+                        f"| wynik {item['treasury_net_profit_minor']}"
+                    )
+            except (ValueError, TypeError) as exc:
+                print(f"Nie można odczytać historii Analytics: {exc}")
         elif command == "/sales":
             try:
                 leads = business.list_leads()
