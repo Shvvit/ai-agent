@@ -1,3 +1,9 @@
+## 2026-12-20 — Korekta regresji symlinków po pełnym CI
+- Pierwsze uruchomienie macierzy wykazało trzy błędy wyłącznie w nowych testach: helper testowy traktował ścieżkę artefaktu (str) jak Path, a asercja nie odpowiadała komunikatowi resolvera workspace.
+- Testy poprawiono, zachowując oczekiwane zachowanie resolvera: odrzucenie symlinków przez PermissionError. Sprawdzanie tworzenia i weryfikacji artefaktu używa teraz ścieżki workspace/relative_path.
+- Ubuntu: 895 testów zaliczonych, 9 pominiętych, 3 błędy w regresjach dodanych w tej zmianie; Windows: 881 zaliczonych, 23 pominięte, te same 3 błędy. Cloud integration zakończona sukcesem.
+- Po poprawce wymagane ponowne pełne CI dla nowego commita.
+
 ## 2026-12-20 — Bezpieczny odczyt artefaktów paczek i odporność audytu CI
 - Product Factory: odczyt HTML i ZIP podczas tworzenia/weryfikacji paczki korzysta z deskryptorów plików, kontroli typu regular file, O_NOFOLLOW tam gdzie dostępne, zgodności inode/dev oraz kontroli rozmiaru i mtime po odczycie.
 - Weryfikator ZIP pracuje na ograniczonym buforze bajtów, zamiast ponownie otwierać zmienną ścieżkę; dodano regresje symlinków artefaktu przy tworzeniu i weryfikacji.
