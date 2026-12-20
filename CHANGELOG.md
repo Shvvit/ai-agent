@@ -1,3 +1,8 @@
+## 2026-12-20 — Zaostrzenie polityki zgód narzędzi
+- Callback zatwierdzający musi zwrócić dokładnie `True`; dowolne inne wartości są odmową.
+- Dane decyzji są walidowane, ograniczone do 8 KiB i przekazywane callbackowi jako odłączona kopia JSON.
+- Dodano regresje dla błędnych danych wejściowych, wyjątków callbacku i prób użycia wartości truthy.
+
 ## 2026-12-20 — Korekta regresji nagłówka Host
 - Naprawiono nowy test brakującego Host, aby używał publicznego wrappera WSGI i istniejącego helpera testowego.
 - Odrzucane są również authority z pustym portem (`localhost:` i `[::1]:`); zaktualizowano dokumentację bezpieczeństwa.
