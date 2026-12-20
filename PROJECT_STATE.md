@@ -4,6 +4,7 @@
 - Dodano bezpieczny odczyt artefaktu przez deskryptor, O_NOFOLLOW, fstat i limit 128 KiB; dodano regresje symlinków, brakujących i nadmiernie dużych plików.
 - Dodano testy ścieżek błędnych, brakujących rekordów, granic paginacji, stabilności stron i terminalności decyzji.
 - CLI udostępnia stronicowaną listę, bezpieczny podgląd artefaktu oraz decyzję z osobnym potwierdzeniem APPROVE/REJECT.
+- Decyzja i wpis historii CRM (`proposal.approved`/`proposal.rejected`) są zapisywane w tej samej transakcji SQLite.
 - Decyzja jest wyłącznie lokalnym stanem przeglądu; nie wysyła oferty, nie podpisuje umowy, nie tworzy płatności i nie przesuwa środków.
 - Pełne CI dla nowego HEAD pozostaje wymagane; testy lokalne nie zostały uruchomione w tej sesji.
 
