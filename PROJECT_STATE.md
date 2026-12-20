@@ -1,3 +1,9 @@
+## 2026-12-20 — Ścisłe decyzje uprawnień narzędzi
+- Polityka uprawnień odrzuca błędne identyfikatory narzędzi, nieznane klasy ryzyka i niepoprawne metadane żądania.
+- Dane przekazywane do callbacku zatwierdzającego są walidowane jako ograniczony obiekt JSON (maks. 8 KiB) i odłączane od danych wywołującego.
+- Zgoda wymaga dokładnego bool `True`; wartości truthy i wyjątki nie mogą zatwierdzić operacji.
+- Dodano testy regresji dla fałszywie truthy odpowiedzi, błędnych danych, limitów, izolacji mutacji i błędów callbacku. Weryfikacja CI wymagana.
+
 - CI `3906104` wykryło wyłącznie wadliwy nowy test (NameError: używał niezaimportowanych symboli zamiast istniejącego wrappera WSGI); poprawiono test i dodano regresję dla pustego portu w Host. Kod produkcyjny dodatkowo odrzuca końcowy dwukropek. Pełne CI dla poprawki wymagane.
 
 - CI dla `d9cbfff` ujawnił, że starszy test WSGI `tests/test_api.py` nie symulował nagłówka HTTP Host dostarczanego przez rzeczywisty serwer. Fixture poprawiono, dodając prawidłowy loopback Host, oraz osobny test braku nagłówka; kod ochronny pozostaje fail-closed. Pełny CI poprawki wymagany.
