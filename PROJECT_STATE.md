@@ -1,3 +1,5 @@
+- CI `3906104` wykryło wyłącznie wadliwy nowy test (NameError: używał niezaimportowanych symboli zamiast istniejącego wrappera WSGI); poprawiono test i dodano regresję dla pustego portu w Host. Kod produkcyjny dodatkowo odrzuca końcowy dwukropek. Pełne CI dla poprawki wymagane.
+
 - CI dla `d9cbfff` ujawnił, że starszy test WSGI `tests/test_api.py` nie symulował nagłówka HTTP Host dostarczanego przez rzeczywisty serwer. Fixture poprawiono, dodając prawidłowy loopback Host, oraz osobny test braku nagłówka; kod ochronny pozostaje fail-closed. Pełny CI poprawki wymagany.
 
 - Lokalny serwer: `wrap_local_app` odrzuca obce nagłówki Host dla wszystkich tras, w tym storefront, aby ograniczyć ryzyko DNS rebinding z przeglądarki; dodano testy loopback, obcych domen i błędnych authority. CI dla nowego commita wymagane.
