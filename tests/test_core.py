@@ -401,3 +401,35 @@ def test_agent_engine_continues_when_event_publication_fails(caplog):
     assert engine.run("ordinary task").success is True
     assert "private journal path" not in caplog.text
     assert "secret" not in caplog.text
+
+
+def test_sqlite_event_journal_serializes_cross_thread_publish_and_restart(tmp_path):
+    import sqlite3
+    import threading
+    from core.event_bus import EventBus
+
+    path = tmp_path / "threaded-events.db"
+    bus = EventBus(journal_path=path, history_limit=64)
+    failures = []
+
+    def publish_range(offset):
+        try:
+            for index in range(10):
+                bus.publish("event.threaded", {"sequence": offset + index})
+        except Exception as exc:
+            failures.append(type(exc).__name__)
+
+    threads = [threading.Thread(target=publish_range, args=(offset,)) for offset in range(0, 40, 10)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(timeout=3)
+    assert all(not thread.is_alive() for thread in threads)
+    assert failures == []
+    assert len(bus.history(limit=64)) == 40
+    bus.close()
+    with sqlite3.connect(path) as db:
+        assert db.execute("SELECT COUNT(*) FROM event_journal").fetchone()[0] == 40
+    restored = EventBus(journal_path=path, history_limit=64)
+    assert len(restored.history(limit=64)) == 40
+    restored.close()

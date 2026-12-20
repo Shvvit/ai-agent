@@ -101,7 +101,7 @@ class EventBus:
             raise ValueError("Dziennik zdarzeń nie może wskazywać dowiązania symbolicznego.")
         existed = path.exists() if path is not None else True
         try:
-            connection = sqlite3.connect(raw_path, timeout=1.0, isolation_level="IMMEDIATE")
+            connection = sqlite3.connect(raw_path, timeout=1.0, isolation_level="IMMEDIATE", check_same_thread=False)
             connection.execute("PRAGMA busy_timeout = 1000")
             connection.execute("PRAGMA synchronous = FULL")
             connection.execute(

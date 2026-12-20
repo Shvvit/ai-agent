@@ -13,3 +13,5 @@
 
 ## Ograniczenia
 To nie jest kolejka trwała, system retry ani gwarancja dostawy. Zdarzenia znikają po zakończeniu procesu. Handler działa synchronicznie i powinien być szybki; długie operacje należy delegować do istniejącego scheduler/worker. Nie publikuj sekretów ani pełnych danych osobowych w payloadzie.
+
+The optional SQLite journal may be published to from multiple application threads. A single connection is shared with `check_same_thread=False` only because all connection access and close operations are serialized by the EventBus lock. The journal remains synchronous and bounded; it is not a worker queue.

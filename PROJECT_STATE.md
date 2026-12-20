@@ -114,3 +114,9 @@ Wait for all CI workflows on the latest commit. Do not start BOS or another stag
 - `AgentEngine` now supports an explicitly injected EventBus and emits safe start/completion/verification-failure/failure metadata. No task prompt, answer, customer content or raw exception message is included in event payloads.
 - Desktop Core composition injects the same EventBus into interactive and scheduled AgentEngine instances, connecting actual task execution to the bounded local event journal. Event publication is best-effort and does not alter task execution outcomes.
 - Added regression tests for successful and failed task lifecycle events and payload privacy.
+
+
+## 2026-12-20 — Event journal backup and thread-safety corrections
+- Moved the desktop EventBus journal into the existing `astra.db` as a bounded `event_journal` table instead of creating a separate SQLite file. The existing online SQLite backup/restore path therefore includes the event history without adding another backup target.
+- Runtime integration exposed SQLite's default thread-affinity: the scheduler worker could not write to the journal connection created by the desktop main thread. Enabled cross-thread use of the single connection under EventBus's existing lock and added concurrent publish/restart-recovery regression coverage.
+- Added a regression assertion that a consistent database backup contains retained runtime events.

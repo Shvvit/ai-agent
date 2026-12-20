@@ -41,7 +41,7 @@ class DesktopRuntimeController:
             return
         self.event_bus = EventBus(
             history_limit=256,
-            journal_path=self.data_dir / "event-journal.sqlite3",
+            journal_path=self.data_dir / "astra.db",
         )
         self.worker.event_bus = self.event_bus
         for engine in self.engines:

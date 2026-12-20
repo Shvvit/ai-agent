@@ -110,7 +110,7 @@ The local WSGI server wraps the existing storefront and exposes versioned, read-
 
 ## Desktop composition root and managed lifecycle
 - `apps.desktop.runtime.DesktopRuntimeController` is the desktop composition root for the implemented Core, Security and Automation runtime adapters. It is the only owner of the desktop scheduler worker thread.
-- Core startup opens the bounded SQLite event journal under the local data directory; the journal is closed during orderly shutdown. The worker publishes bounded lifecycle/batch/failure events, with only exception type metadata (never exception text) in failure events.
+- Core startup opens the bounded SQLite event journal as a table in the existing local `astra.db`; the journal is closed during orderly shutdown. This keeps event history inside the existing consistent SQLite backup/restore boundary. The worker publishes bounded lifecycle/batch/failure events, with only exception type metadata (never exception text) in failure events.
 - Security startup verifies the existing hash-chained audit log before Automation may start, then records lifecycle entries. A failed integrity gate prevents the worker from starting.
 - Automation starts the existing `SchedulerWorker` on a managed daemon thread. Shutdown joins it with a bounded timeout. If the worker does not stop, runtime remains `running`, dependent Core/Security services are not stopped, and the desktop refuses normal shutdown rather than claiming success.
 - `/api/v1/runtime` is a read-only, secret-free health snapshot of the injected process-local runtime. It does not expose lifecycle mutation endpoints. Other local server entrypoints without a runtime injection return a generic 503 for this route.
@@ -120,3 +120,5 @@ The local WSGI server wraps the existing storefront and exposes versioned, read-
 ## Task lifecycle observability
 - `AgentEngine` can publish safe task lifecycle metadata (`task.started`, `task.completed`, `task.verification_failed`, `task.failed`) to an explicitly injected EventBus. Task prompts, answers, customer content and raw exception messages are never event payloads.
 - Event publication failures are logged locally and do not change task execution outcome.
+
+- The EventBus journal's single SQLite connection supports cross-thread publishers only because all connection access and close operations are serialized by the EventBus lock.

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import sqlite3
 import threading
 
 import pytest
@@ -31,7 +32,7 @@ def test_desktop_runtime_starts_real_core_security_and_automation_services(tmp_p
     assert snapshot["automation"].lifecycle is ModuleLifecycle.RUNNING
     assert controller.thread is not None and controller.thread.is_alive()
     assert controller.event_bus is not None
-    assert (tmp_path / "event-journal.sqlite3").exists()
+    assert (tmp_path / "astra.db").exists()
     assert controller.health()["healthy"] is True
 
     controller.stop()
@@ -41,6 +42,11 @@ def test_desktop_runtime_starts_real_core_security_and_automation_services(tmp_p
     assert controller.event_bus is None
     valid, count, reason = controller.audit.verify()
     assert valid and count >= 2 and reason is None
+    from storage.backup import create_backup
+    backup = create_backup(tmp_path / "astra.db", tmp_path / "astra-backup.db")
+    with sqlite3.connect(backup) as db:
+        event_count = db.execute("SELECT COUNT(*) FROM event_journal").fetchone()[0]
+    assert event_count >= 3
 
 
 def test_desktop_runtime_fails_closed_when_audit_integrity_gate_fails(tmp_path, monkeypatch):

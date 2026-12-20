@@ -78,3 +78,9 @@ Earlier detailed history remains in Git commit history.
 ## 2026-12-20 — Task lifecycle event integration
 - Connected interactive and scheduled AgentEngine task lifecycle events to the desktop Core EventBus.
 - Added safe task event payloads and tests confirming that prompts and raw exception details are excluded.
+
+
+## 2026-12-20 — Event journal backup and thread safety
+- Stored the bounded desktop event history in the existing `astra.db`, keeping it within the current SQLite backup/restore boundary.
+- Fixed SQLite journal connection thread affinity so the desktop worker and interactive task engine can publish through the same locked EventBus connection.
+- Added backup, concurrent publishing and persistence/recovery regression coverage.
