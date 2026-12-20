@@ -39,7 +39,7 @@ _SPECIALIST_SYSTEM_PROMPTS = {
 
 
 class AgentManager:
-    """Small explicit registry; unimplemented specialist roles stay unavailable."""
+    """Explicit local agent registry with bounded sequential specialist orchestration."""
 
     def __init__(self, base_agent: BaseAgent | None = None, *, include_planned_roles: bool = True) -> None:
         if base_agent is not None and not isinstance(base_agent, BaseAgent):
@@ -150,7 +150,9 @@ class AgentManager:
         if not isinstance(key, str):
             raise TypeError("Klucz agenta musi być tekstem.")
         task = self._normalize_task(task)
-        with self._sequence_lock:
+        if not self._sequence_lock.acquire(blocking=False):
+            raise AgentBusyError("Inny agent wykonuje już zadanie; spróbuj ponownie później.")
+        try:
             with self._lock:
                 record = self._records.get(key)
                 if record is None:
@@ -167,6 +169,8 @@ class AgentManager:
                 with self._lock:
                     if self._active_run_key == key:
                         self._active_run_key = None
+        finally:
+            self._sequence_lock.release()
 
     def run_sequence(self, roles: tuple[str, ...], task: str) -> tuple[str, ...]:
         """Run up to three ready roles sequentially as one non-interleavable unit."""
@@ -177,7 +181,9 @@ class AgentManager:
         if len(set(roles)) != len(roles):
             raise ValueError("Sekwencja nie może zawierać powtórzonych ról.")
         task = self._normalize_task(task)
-        with self._sequence_lock:
+        if not self._sequence_lock.acquire(blocking=False):
+            raise AgentBusyError("Inny agent wykonuje już zadanie; spróbuj ponownie później.")
+        try:
             with self._lock:
                 if self._sequence_active or self._active_run_key is not None:
                     raise AgentBusyError("Inne zadanie agenta jest już wykonywane.")
@@ -195,6 +201,8 @@ class AgentManager:
             finally:
                 with self._lock:
                     self._sequence_active = False
+        finally:
+            self._sequence_lock.release()
 
     def disable(self, key: str) -> AgentInfo:
         if not isinstance(key, str):

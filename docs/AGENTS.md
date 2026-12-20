@@ -17,7 +17,7 @@ Domyślnie `general` i `planner` są `disabled`, gdy `BaseAgent` używa `Unconfi
 - `enable()` nie włączy BaseAgent ani Planisty, gdy AI Gateway jest niez skonfigurowany.
 - `run()` wykonuje tylko rekord w stanie `ready` i wymaga tekstowego zadania oraz tekstowego wyniku.
 - Rejestr jest chroniony blokadą wątkową; stan jest procesowy i nie jest jeszcze trwale zapisywany.
-- Rejestr nie jest orkiestratorem wielu agentów. Nie wykonuje zadań samodzielnie ani nie uruchamia agentów planowanych.
+- `AgentOrchestrator` uruchamia od 1 do 3 gotowych ról sekwencyjnie; `AgentManager.run_sequence()` blokuje przeplatanie przez inne uruchomienia tego samego rejestru. Role specjalistyczne pozostają `planned` do jawnego włączenia po konfiguracji istniejącego modelu. Nie ma równoległego uruchamiania ani dodatkowych dostawców.
 
 ## Przykład
 

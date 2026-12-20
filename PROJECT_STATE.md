@@ -300,3 +300,8 @@ Wait for all CI workflows on the latest commit. Do not start BOS or another stag
 - `AgentManager.run_sequence()` preflightuje 1–3 unikalne role i wykonuje je sekwencyjnie, blokując przeplatanie i zmiany stanu w trakcie sekwencji.
 - Dodano `AgentOrchestrator`, ograniczony raport wyników i komendy CLI `/agents`, `/agent-enable`, `/agent-disable`, `/orchestrate`.
 - Dodano testy materializacji, współdzielenia modelu, blokady przy offline, kolejności, preflightu i odzyskiwania po błędzie. CI dla nowego commita wymagane.
+
+
+## Korekta opisu orkiestracji agentów
+- Doprecyzowano, że `run_sequence()` i `AgentOrchestrator` są sekwencyjne i nie pozwalają na przeplatanie z innym uruchomieniem tego samego rejestru.
+- Równoległe wykonywanie, osobne modele i niezależne zestawy narzędzi nie zostały wdrożone.

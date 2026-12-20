@@ -1,3 +1,7 @@
+## 2026-12-20 — Utwardzenie blokady sekwencji agentów
+- Uruchomienia pojedyncze i sekwencje używają nieblokującego rezerwowania rejestru; równoległe próby są odrzucane `AgentBusyError`, a nie czekają w kolejce.
+- Uporządkowano opis katalogu i dokumentacji: orkiestracja jest sekwencyjna, nie równoległa.
+
 ## 2026-12-20 — Bezpieczna współbieżność AgentManager
 - Wprowadzono pojedynczy slot wykonania na instancję rejestru, aby uniknąć wyścigów we wspólnej historii BaseAgent.
 - Wyłączenie agenta z aktywnym zadaniem jest odrzucane przez AgentBusyError; slot zwalnia się również po wyjątku runnera.

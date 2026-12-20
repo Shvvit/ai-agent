@@ -121,3 +121,9 @@ Warstwa `wrap_local_app` sprawdza nagłówek HTTP `Host` dla wszystkich tras (ta
 - Specialist roles are explicitly materialized from the same configured model object and shared ToolExecutor as the base agent. No additional model, provider or credential is created.
 - Specialist activation fails while the base model is unconfigured. The orchestrator preflights 1–3 unique ready roles and executes them sequentially under one manager sequence lock.
 - The CLI exposes `/agents`, `/agent-enable`, `/agent-disable` and `/orchestrate`. Outputs are returned locally and are not automatically persisted as customer records or memory.
+
+
+## Sequential agent orchestration boundary
+- `AgentManager.run_sequence()` reserves the registry non-blockingly for the full sequence; concurrent run attempts fail immediately with `AgentBusyError` rather than queueing or interleaving.
+- Up to three unique ready roles execute sequentially, with preflight before the first runner. Specialist roles reuse the configured model instance and the same permission/audit-aware ToolExecutor.
+- No parallel model calls, separate credentials, or cross-process orchestration is provided. The gate is local to one manager instance.

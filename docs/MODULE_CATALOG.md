@@ -18,7 +18,7 @@ Katalog jest rejestrem prawdziwego stanu implementacji, a nie obietnicą funkcji
 | Astra Core | ready_local | silnik zadań, SQLite, diagnostyka, polityki, magistrala zdarzeń, opcjonalny ograniczony dziennik SQLite i bezpieczne kody błędów | wspólny kontrakt i trwały rejestr modułów; dziennik nie jest kolejką z gwarancją dostarczenia |
 | AI Gateway | disabled | klient API, konfiguracja modeli, kontrola budżetu | brak aktywnego dostawcy i testu E2E; brak gwarancji limitu faktury |
 | Pamięć i wiedza | partial | pamięć sesji w RAM, pamięć projektowa SQLite i deterministyczny retrieval | brak automatycznego zapisu rozmów; embeddingi wyłączone |
-| Agenci i narzędzia | partial | AgentManager, BaseAgent, Planner, rejestr narzędzi | role specjalistyczne planowane; brak orkiestracji wielu agentów |
+| Agenci i narzędzia | partial | AgentManager, BaseAgent, Planner, siedem ról specjalistycznych aktywowanych jawnie na tym samym modelu, sekwencyjna orkiestracja do trzech ról, rejestr narzędzi | brak niezależnych modeli/narzędzi i trwałych historii specjalistów; brak orkiestracji równoległej |
 | Fabryka produktów | partial | pipeline, statyczny HTML, QA, ZIP handover | brak pełnej fabryki aplikacji/sklepów i pełnych testów E2E |
 | CRM | partial | leady, aktywności, zadania i szkice ofert | brak pełnego obiegu umów i synchronizacji zewnętrznej |
 | Centrum finansowe | partial | lokalna księga, skarbonka, kod Checkout | brak aktywnych płatności, rozliczeń netto, zwrotów i wypłat |
