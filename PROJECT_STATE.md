@@ -1,6 +1,7 @@
 ## 2026-12-20 — Kontrolowany obieg szkiców ofert CRM
 - ProposalManager udostępnia odczyt oferty po kanonicznym UUID oraz listowanie newest-first z limitem 1–200 i offsetem do 1 000 000.
 - Dodano warunkową decyzję draft → approved/rejected w transakcji SQLite; powtórne i nieaktualne decyzje są odrzucane.
+- Dodano bezpieczny odczyt artefaktu przez deskryptor, O_NOFOLLOW, fstat i limit 128 KiB; dodano regresje symlinków, brakujących i nadmiernie dużych plików.
 - Dodano testy ścieżek błędnych, brakujących rekordów, granic paginacji, stabilności stron i terminalności decyzji.
 - Decyzja jest wyłącznie lokalnym stanem przeglądu; nie wysyła oferty, nie podpisuje umowy, nie tworzy płatności i nie przesuwa środków.
 - Pełne CI dla nowego HEAD pozostaje wymagane; testy lokalne nie zostały uruchomione w tej sesji.
