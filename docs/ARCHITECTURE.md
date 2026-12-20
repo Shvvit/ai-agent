@@ -139,3 +139,6 @@ The local WSGI server wraps the existing storefront and exposes versioned, read-
 ## Tool audit risk metadata
 - Registry risk labels distinguish `read_only` workspace access, `workspace_write` mutations and `validation` checks (Python syntax parsing and static HTML QA).
 - Labels are descriptive audit metadata only; they do not grant capabilities or replace workspace path guards. The verified Security audit is appended before model-callable tool execution and fails closed if persistence is unavailable.
+
+
+- `ModuleRuntime.stop_all()` performs reverse-topological shutdown, attempts independent modules after failures, and never stops a dependency while a dependent remains running. Desktop shutdown delegates to this common lifecycle path; failures are surfaced through stable codes and the health snapshot.

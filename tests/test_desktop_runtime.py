@@ -105,3 +105,13 @@ def test_runtime_can_be_stopped_and_restarted_without_replacing_controller(tmp_p
     controller.stop()
     valid, count, reason = controller.audit.verify()
     assert valid and count >= 4 and reason is None
+
+
+def test_desktop_stop_uses_runtime_orderly_shutdown(tmp_path):
+    controller = _controller(tmp_path)
+    controller.start()
+    controller.stop()
+    states = {item.key: item.lifecycle for item in controller.runtime.snapshot()}
+    assert all(states[key] is ModuleLifecycle.STOPPED for key in ("core", "security", "automation"))
+    assert controller.thread is None
+    assert controller.event_bus is None

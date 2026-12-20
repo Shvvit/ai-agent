@@ -79,3 +79,8 @@ Zakładka „Diagnostyka” korzysta z rzeczywistego stanu `DesktopRuntimeContro
 
 ## Lokalny snapshot Analytics
 `business.analytics.LocalAnalytics` łączy jawnie wstrzyknięte lokalne magazyny CRM/produktów, projektów, księgi finansowej i skarbca. Raport nie zawiera nazw firm, kontaktów, opisów leadów ani treści projektów. Wartości szacunkowe CRM pozostają oddzielone od zaksięgowanych wpływów. Snapshot nie wykonuje transferów, nie wysyła danych i nie aktywuje modeli.
+
+
+### Zbiorcze zamykanie runtime
+
+`ModuleRuntime.stop_all()` wyznacza porządek zależności niezależnie od kolejności wpisów katalogu i zatrzymuje uruchomione moduły w odwrotnej kolejności topologicznej. Błąd jednego modułu nie blokuje próby zatrzymania niezależnych modułów. Zależność pozostaje uruchomiona, jeśli zależny moduł nie został bezpiecznie zatrzymany. Przy niepełnym zamknięciu metoda zgłasza pierwszy stabilny kod błędu zatrzymania; szczegółowe kody per moduł pozostają w `health()`. Desktop korzysta z tej samej ścieżki zamiast ręcznie utrzymywać kolejność nazw modułów.

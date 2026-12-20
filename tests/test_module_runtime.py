@@ -196,3 +196,50 @@ def test_start_failure_cleanup_failure_is_reported_without_raw_details():
     assert snapshot.lifecycle is ModuleLifecycle.FAILED
     assert snapshot.error_code == "start_cleanup_failed"
     assert "private" not in str(error.value)
+
+
+def test_stop_all_uses_reverse_dependency_order_and_is_idempotent():
+    events = []
+    runtime = ModuleRuntime(catalog(), {
+        "core": adapter(events, "core"),
+        "security": adapter(events, "security"),
+        "app": adapter(events, "app"),
+    })
+    assert runtime.start("app") == ("core", "security", "app")
+    assert runtime.stop_all() == ("app", "security", "core")
+    assert runtime.stop_all() == ()
+    assert events == [
+        ("start", "core"), ("start", "security"), ("start", "app"),
+        ("stop", "app"), ("stop", "security"), ("stop", "core"),
+    ]
+    states = {item.key: item.lifecycle for item in runtime.snapshot()}
+    assert states["core"] is ModuleLifecycle.STOPPED
+    assert states["security"] is ModuleLifecycle.STOPPED
+    assert states["app"] is ModuleLifecycle.STOPPED
+    assert states["future"] is ModuleLifecycle.DISABLED
+
+
+def test_stop_all_continues_independent_shutdown_and_keeps_dependencies_running():
+    events = []
+    custom = ModuleCatalog((
+        ModuleDefinition("core", "Core", "ready_local", "core", (), ()),
+        ModuleDefinition("app", "App", "partial", "app", (), (), ("core",)),
+        ModuleDefinition("independent", "Independent", "partial", "independent", (), ()),
+    ))
+    runtime = ModuleRuntime(custom, {
+        "core": adapter(events, "core"),
+        "app": adapter(events, "app", fail_stop=True),
+        "independent": adapter(events, "independent"),
+    })
+    runtime.start("app")
+    runtime.start("independent")
+    with pytest.raises(ModuleRuntimeError) as error:
+        runtime.stop_all()
+    assert error.value.code == "stop_failed"
+    states = {item.key: item.lifecycle for item in runtime.snapshot()}
+    assert states["app"] is ModuleLifecycle.RUNNING
+    assert states["core"] is ModuleLifecycle.RUNNING
+    assert states["independent"] is ModuleLifecycle.STOPPED
+    assert ("stop", "independent") in events
+    assert ("stop", "core") not in events
+    assert "private stop failure" not in str(error.value)

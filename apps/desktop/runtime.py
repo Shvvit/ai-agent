@@ -124,9 +124,8 @@ class DesktopRuntimeController:
         return self.runtime.start("automation")
 
     def stop(self) -> None:
-        self.runtime.stop("automation")
-        self.runtime.stop("security")
-        self.runtime.stop("core")
+        """Attempt an orderly shutdown of all runtime-owned modules."""
+        self.runtime.stop_all()
 
     def health(self) -> dict[str, object]:
         result = self.runtime.health()

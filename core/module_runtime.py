@@ -217,6 +217,46 @@ class ModuleRuntime:
             self._definition(key)
             self._stop_one(key)
 
+    def stop_all(self) -> tuple[str, ...]:
+        """Stop every running module in reverse dependency order.
+
+        Independent modules are still given a shutdown attempt if another
+        module fails. Dependencies remain running when a dependent could not
+        be stopped, because _stop_one enforces that safety invariant. The
+        caller receives the first stable error and can inspect health() for
+        per-module failure codes; adapter exception text is never exposed.
+        """
+        with self._lock:
+            ordered: list[str] = []
+            visited: set[str] = set()
+
+            def visit(key: str) -> None:
+                if key in visited:
+                    return
+                visited.add(key)
+                for dependency in self._definition(key).dependencies:
+                    visit(dependency)
+                ordered.append(key)
+
+            for module in self._catalog.list_modules():
+                visit(module.key)
+
+            stopped: list[str] = []
+            first_error: ModuleRuntimeError | None = None
+            for key in reversed(ordered):
+                if self._states[key] is not ModuleLifecycle.RUNNING:
+                    continue
+                try:
+                    self._stop_one(key)
+                    stopped.append(key)
+                except ModuleRuntimeError as exc:
+                    if first_error is None:
+                        first_error = exc
+
+            if first_error is not None:
+                raise first_error
+            return tuple(stopped)
+
     def enable(self, key: str) -> None:
         with self._lock:
             definition = self._definition(key)
