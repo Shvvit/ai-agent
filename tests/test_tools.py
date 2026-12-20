@@ -165,3 +165,43 @@ def test_tool_executor_exposes_safe_inspection_tools(tmp_path):
     assert html_result["passed"] is True
     listing = json.loads(executor.execute("list_files", {"path": ".", "limit": 10}))
     assert any(item["name"] == "index.html" for item in listing["entries"])
+
+
+@pytest.mark.skipif(__import__("os").name != "posix", reason="Descriptor-relative operations are POSIX-only.")
+def test_file_manager_rejects_symlinked_parent_for_read_and_write(tmp_path):
+    files = FileManager(tmp_path / "workspace")
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "secret.txt").write_text("private", encoding="utf-8")
+    (files.workspace / "linked").symlink_to(outside, target_is_directory=True)
+    with pytest.raises(PermissionError):
+        files.read_file("linked/secret.txt")
+    with pytest.raises(PermissionError):
+        files.write_file("linked/new.txt", "blocked")
+    assert not (outside / "new.txt").exists()
+
+
+@pytest.mark.skipif(__import__("os").name != "posix", reason="Descriptor-relative operations are POSIX-only.")
+def test_file_manager_rejects_symlink_leaf_for_read_and_write(tmp_path):
+    files = FileManager(tmp_path / "workspace")
+    outside = tmp_path / "outside.txt"
+    outside.write_text("private", encoding="utf-8")
+    (files.workspace / "linked.txt").symlink_to(outside)
+    with pytest.raises(PermissionError):
+        files.read_file("linked.txt")
+    with pytest.raises(PermissionError):
+        files.write_file("linked.txt", "blocked")
+    assert outside.read_text(encoding="utf-8") == "private"
+
+
+@pytest.mark.skipif(__import__("os").name != "posix", reason="Descriptor-relative operations are POSIX-only.")
+def test_file_manager_creates_private_files_and_directories(tmp_path):
+    files = FileManager(tmp_path / "workspace")
+    files.write_file("private/nested.txt", "safe")
+    assert (files.workspace / "private").stat().st_mode & 0o777 == 0o700
+    assert (files.workspace / "private/nested.txt").stat().st_mode & 0o777 == 0o600
+
+
+def test_file_manager_rejects_boolean_size_limit(tmp_path):
+    with pytest.raises(ValueError):
+        FileManager(tmp_path / "workspace", max_file_bytes=True)
