@@ -70,13 +70,13 @@ def test_local_control_plane_accepts_loopback_host_variants(tmp_path):
 
 def test_local_control_plane_rejects_malformed_host_authorities(tmp_path):
     app = wrap_local_app(lambda env, start: [b"fallback"], tmp_path)
-    for host in ("", "localhost.evil", "localhost:bad", "user@localhost", "localhost/path", "127.0.0.1:99999"):
+    for host in ("", "localhost.evil", "localhost:bad", "localhost:", "[::1]:", "user@localhost", "localhost/path", "127.0.0.1:99999"):
         response, _ = _request(app, "/api/v1/status", host=host)
         assert response["status"] == "403 Forbidden"
 
 
 def test_control_plane_rejects_missing_host_header(tmp_path):
-    app = LocalControlPlaneApp(Downstream(), tmp_path)
-    state, body = request(app, host="")
+    app = wrap_local_app(lambda env, start: [b"fallback"], tmp_path)
+    state, body = _request(app, "/api/v1/status", host="")
     assert state["status"] == "403 Forbidden"
     assert json.loads(body)["error"]["code"] == "host_not_allowed"
