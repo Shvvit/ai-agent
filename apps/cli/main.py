@@ -66,7 +66,7 @@ def _print_modules() -> None:
 def main() -> None:
     print("=" * 48)
     print("ASTRA AI — lokalny agent")
-    print("Komendy: /help, /status, /health, /modules, /agents, /agent-enable, /agent-disable, /orchestrate, /execution-stop, /execution-resume, /tasks, /budget, /audit, /backup, /jobs, /dead-letters, /job-retry, /leads, /lead-history, /lead-tasks, /lead-task-add, /lead-task-update, /products, /product-advance, /product-package, /lead-update, /sales, /analytics, /analytics-history, /schedule, /schedule-csv-report, /processes, /process-stop, /exit")
+    print("Komendy: /help, /status, /health, /modules, /agents, /agent-enable, /agent-disable, /orchestrate, /execution-stop, /execution-resume, /tasks, /budget, /audit, /backup, /jobs, /dead-letters, /job-retry, /leads, /lead-history, /lead-tasks, /lead-task-add, /lead-task-update, /products, /product-advance, /product-package, /lead-update, /sales, /analytics, /analytics-history, /analytics-trend, /schedule, /schedule-csv-report, /processes, /process-stop, /exit")
     print("=" * 48)
     logger = configure_logging()
     data_dir = get_data_dir()
@@ -121,7 +121,7 @@ def main() -> None:
             print("/treasury — podgląd miesięcznego zysku i podziału; /treasury-split właściciel,rezerwa,rozwój,operacje (procenty)")
             print("/treasury-allocate — zapisuje jednorazowy podział miesiąca po wpisaniu ALLOCATE")
             print("/sales — lokalny raport sprzedaży i lista leadów według kompletności danych")
-            print("/analytics [YYYY-MM] — zapisz lokalny, zagregowany snapshot KPI; /analytics-history [limit] — historia KPI")
+            print("/analytics [YYYY-MM] — zapisz lokalny, zagregowany snapshot KPI; /analytics-history [limit] — historia KPI; /analytics-trend [limit] — miesięczne zmiany KPI")
             print("/clear /exit")
         elif command == "/status":
             _print_status()
@@ -296,6 +296,27 @@ def main() -> None:
                 print("Snapshot zawiera wyłącznie agregaty; szacunki CRM nie są przychodem księgowym.")
             except (ValueError, TypeError, KeyError, RuntimeError) as exc:
                 print(f"Nie można zapisać snapshotu Analytics: {type(exc).__name__}: {exc}")
+        elif command == "/analytics-trend" or command.startswith("/analytics-trend "):
+            try:
+                parts = task.split()
+                if len(parts) > 2:
+                    raise ValueError("Użycie: /analytics-trend [limit].")
+                limit = int(parts[1]) if len(parts) == 2 else 12
+                for point in analytics_history.trend(limit=limit, currency="PLN"):
+                    delta = point["delta"]
+                    change = "pierwszy pomiar" if delta is None else (
+                        f"Δ leady {delta['sales_total']:+d} | "
+                        f"Δ projekty {delta['projects_total']:+d} | "
+                        f"Δ produkty {delta['products_total']:+d} | "
+                        f"Δ saldo {delta['balance_minor'] / 100:+.2f} PLN"
+                    )
+                    print(
+                        f"{point['month']} | leady {point['sales_total']} | "
+                        f"projekty {point['projects_total']} | produkty {point['products_total']} | "
+                        f"saldo {point['balance_minor'] / 100:.2f} PLN | {change}"
+                    )
+            except (ValueError, TypeError) as exc:
+                print(f"Nie można wyświetlić trendu Analytics: {exc}")
         elif command == "/analytics-history" or command.startswith("/analytics-history "):
             try:
                 parts = task.split()
