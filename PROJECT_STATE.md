@@ -391,3 +391,15 @@ Wait for all CI workflows on the latest commit. Do not start BOS or another stag
 - Treasury oblicza wynik jako różnicę dwóch bezpiecznych agregatów zamiast sumy signed w SQLite.
 - Bazy legacy z agregatem powodującym overflow są odrzucane fail-closed.
 - Dodano testy graniczne, współdzielonej bazy i skrajnych kwot; wymagane pełne CI.
+
+
+## 2026-12-20 — Punkt wznowienia: Product Factory wieloplikowa
+
+- Zweryfikowany branch: `work/pc-first-no-model`; bazowy HEAD: `0131a0f5d0109c07cfae6fca9592f91722fdbec0`. `master` nietknięty.
+- Dla tego HEAD zakończyły się sukcesem trzy workflow: Astra tests (`50680582739`), macOS compatibility (`50680582721`) i Windows installer (`50680582744`).
+- Historia automatyzacji nie zawiera wcześniejszego ukończonego wyniku do doliczenia.
+- Następny blok funkcjonalny: paczki Product Factory z wieloma plikami. Aktualny generator tworzy pojedynczy `index.html`; aktualny weryfikator dopuszcza wyłącznie `index.html`, `HANDOVER.md` i `manifest.json`. Nie ma jeszcze CSS/JS/assets jako osobnych plików.
+- Zakres: ograniczony zestaw HTML/CSS/JS/lokalnych assetów, limity liczby i rozmiaru, manifest SHA-256, weryfikacja bez rozpakowywania do workspace, zakaz zewnętrznych referencji, ścisła ochrona traversal/symlink/duplikatów/ZIP bombs oraz kompatybilność ze starym formatem.
+- Testy: happy path, brakujące/dodatkowe/duplikaty, traversal, symlinki, szyfrowanie, limity i kompresja, hash/manifest, zewnętrzne URL-e w HTML/CSS, niedozwolone rozszerzenia, CRC i regresja starej paczki.
+- Nie zwiększono licznika 10/10: w tym wykonaniu nie wdrożono ani nie przetestowano nowej funkcji. Ten wpis jest punktem wznowienia, nie ukończeniem bloku.
+- Następny krok: implementacja w `business/pipeline.py` i `business/quality.py`, testy integracyjne/security, aktualizacja CLI/katalogu/architektury/roadmapy, pełne CI dla końcowego commita.
