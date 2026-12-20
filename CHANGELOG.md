@@ -96,3 +96,5 @@ Earlier detailed history remains in Git commit history.
 - Hardened diagnostics refresh for initially empty Tk Treeviews and added a regression test.
 
 - Corrected multiline formatting in desktop diagnostics and shutdown messages.
+
+- Refresh runtime diagnostics after startup and cover safe desktop shutdown ordering/failure behavior.

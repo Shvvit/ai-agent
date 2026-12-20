@@ -249,3 +249,63 @@ def test_desktop_runtime_diagnostics_refresh_with_empty_treeviews():
     )
     app.refresh_runtime()
     assert "zdrowy" in app.runtime_summary.text
+
+
+def test_desktop_close_stops_http_server_before_runtime_and_destroys_only_after_success(monkeypatch):
+    from types import SimpleNamespace
+    from apps.desktop import main as desktop_module
+    from apps.desktop.main import AstraDesktop
+
+    order = []
+    app = AstraDesktop.__new__(AstraDesktop)
+    app.busy = False
+    app.storefront_server = SimpleNamespace(stop=lambda: order.append("server"))
+    app.runtime_controller = SimpleNamespace(stop=lambda: order.append("runtime"))
+    app.cloud_logout = lambda silent=False: order.append("logout")
+    app.root = SimpleNamespace(destroy=lambda: order.append("destroy"))
+    monkeypatch.setattr(desktop_module.messagebox, "showwarning", lambda *a, **k: None)
+    app.close()
+    assert order == ["server", "runtime", "logout", "destroy"]
+
+
+def test_desktop_close_keeps_runtime_alive_when_http_server_shutdown_fails(monkeypatch):
+    from types import SimpleNamespace
+    from apps.desktop import main as desktop_module
+    from apps.desktop.main import AstraDesktop
+
+    calls = []
+    def fail_server_stop():
+        calls.append("server")
+        raise TimeoutError("private server detail")
+
+    app = AstraDesktop.__new__(AstraDesktop)
+    app.busy = False
+    app.storefront_server = SimpleNamespace(stop=fail_server_stop)
+    app.runtime_controller = SimpleNamespace(stop=lambda: calls.append("runtime"))
+    app.cloud_logout = lambda silent=False: calls.append("logout")
+    app.root = SimpleNamespace(destroy=lambda: calls.append("destroy"))
+    monkeypatch.setattr(desktop_module.messagebox, "showwarning", lambda *a, **k: None)
+    app.close()
+    assert calls == ["server"]
+
+
+def test_desktop_close_keeps_window_open_when_runtime_shutdown_is_uncertain(monkeypatch):
+    from types import SimpleNamespace
+    from apps.desktop import main as desktop_module
+    from apps.desktop.main import AstraDesktop
+
+    calls = []
+    def fail_runtime_stop():
+        calls.append("runtime")
+        raise TimeoutError("private worker detail")
+
+    app = AstraDesktop.__new__(AstraDesktop)
+    app.busy = False
+    app.storefront_server = SimpleNamespace(stop=lambda: calls.append("server"))
+    app.runtime_controller = SimpleNamespace(stop=fail_runtime_stop)
+    app.cloud_logout = lambda silent=False: calls.append("logout")
+    app.root = SimpleNamespace(destroy=lambda: calls.append("destroy"))
+    app.refresh_runtime = lambda: calls.append("refresh")
+    monkeypatch.setattr(desktop_module.messagebox, "showwarning", lambda *a, **k: None)
+    app.close()
+    assert calls == ["server", "runtime", "refresh"]

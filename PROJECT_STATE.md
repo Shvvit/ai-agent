@@ -133,3 +133,5 @@ Wait for all CI workflows on the latest commit. Do not start BOS or another stag
 - Diagnostics UI follow-up: guarded empty Treeview clearing because Tk's `delete` command requires at least one item; added a regression test with strict empty-tree semantics.
 
 - Diagnostics UI formatting follow-up: corrected newline escapes in runtime/shutdown status messages.
+
+- Startup now refreshes the Diagnostics tab immediately after real runtime startup. Added shutdown-order tests proving HTTP server shutdown precedes runtime shutdown and uncertain outcomes leave the desktop open.

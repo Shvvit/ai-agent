@@ -83,6 +83,7 @@ class AstraDesktop:
         self._build()
         self.refresh()
         self.runtime_controller.start()
+        self.refresh_runtime()
         self.worker_stop_event = self.runtime_controller.stop_event
         self.worker_thread = self.runtime_controller.thread
         self.root.after(150, self._drain_results)
