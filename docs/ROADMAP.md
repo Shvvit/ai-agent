@@ -59,3 +59,8 @@ Static-site QA is hardened against external resource fetches and unsafe file typ
 ## CRM proposal workflow increment
 
 The local proposal manager now supports canonical-ID lookup, bounded no-follow artifact reads, bounded newest-first pagination, and a single conditional decision from `draft` to `approved` or `rejected`. Decisions are terminal in this workflow, stale writes are rejected, and the CRM history event is committed in the same SQLite transaction. Input validation rejects malformed lead references, control characters and non-ASCII currency codes. The CLI exposes the bounded list, safe artifact preview and an explicit typed confirmation for local decisions. External delivery, signatures, contract lifecycle, and payment reconciliation remain explicitly out of scope.
+
+
+## Persistent aggregate KPI history
+
+Analytics now has an explicit local capture command and bounded SQLite history. Each snapshot stores only whitelisted aggregate values, validates count and ledger consistency, and prunes old rows according to configured retention. This closes the missing persistence layer for basic KPI trend snapshots; profitability attribution and a full time-series dashboard remain future work.
