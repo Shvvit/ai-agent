@@ -421,3 +421,15 @@ Wait for all CI workflows on the latest commit. Do not start BOS or another stag
 - Weryfikacja CI zamyka niepewność zapisaną w poprzednim punkcie wznowienia. Nie oznacza implementacji wieloplikowej Product Factory: `business/pipeline.py` nadal zawiera istniejący kontrakt jednoplikowy/obecny ZIP handover, a `business/quality.py` sprawdza statyczny HTML.
 - Milestone bez zmian; nie naliczono funkcjonalnego bloku. Nie wykonano testów lokalnych w tym środowisku.
 - Następny krok: pobrać komplet istniejących testów pipeline i QA, zaprojektować kompatybilny schemat v2 oraz implementować wieloplikowy pakiet w osobnym module z walidacją ZIP/ścieżek/manifestu; integrować dopiero z testami bezpieczeństwa i regresji, a następnie wymagać pełnego CI nowego HEAD.
+
+
+## 2026-12-20 — Weryfikacja końcowego CI poprzedniego wykonania (wykonanie 4)
+
+- Ponownie sprawdzono historię automatyzacji: poprzedni ukończony raport (wykonanie 3) wskazywał commit `7200a2ebcd70c6eeff72456495aa5587747c55cc` i dwa oczekujące workflow.
+- GitHub Actions dla dokładnego SHA `7200a2ebcd70c6eeff72456495aa5587747c55cc` zakończyły się sukcesem: Astra tests run `50684133625` oraz macOS compatibility run `50684133649`.
+- Potwierdzone joby Astra tests: Ubuntu Python 3.12 i 3.13, Windows Python 3.12 i 3.13 oraz cloud integration — wszystkie `success`. macOS Python 3.12 i 3.13 — oba `success`. Kroki kompilacji, test suite, build/smoke pakietów i audit dependencies zakończyły się sukcesem.
+- Jest to potwierdzenie CI istniejącego commita, nie nowy blok funkcjonalny. Nie ma podstaw do podniesienia licznika milestone.
+- Bieżący kod nadal obsługuje jednoplikowy artefakt strony oraz paczkę handover v1; wieloplikowa Product Factory v2 pozostaje niezrealizowana. Katalog modułów pozostaje `partial`.
+- W tym środowisku GitHub connector udostępnia odczyt/zapis plików i wyniki Actions, ale nie lokalny checkout ani wykonanie pytest. Nie wysłano nieprzetestowanego kodu produkcyjnego.
+- Następny krok bez zmiany kolejki: uzyskać środowisko z checkoutem gałęzi i możliwością uruchomienia testów; następnie wdrożyć wersjonowany manifest wieloplikowy, wspólną walidację ścieżek/rozszerzeń/limitów, strumieniową kontrolę ZIP bez ekstrakcji, regresje security i zgodność v1. Dopiero potem pełne CI dla nowego commita.
+- `master` nie był zmieniany; brak merge, wdrożeń, płatności, aktywacji usług i kontaktu z klientami.
