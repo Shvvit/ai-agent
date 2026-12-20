@@ -73,3 +73,68 @@ def test_proposal_path_is_generated_not_user_controlled(tmp_path):
     assert relative.startswith("proposals/")
     assert (workspace / relative).is_file()
     assert not (tmp_path / "escape").exists()
+
+
+def test_proposal_status_decision_is_atomic_and_terminal(tmp_path):
+    workspace = tmp_path / "workspace"
+    business = BusinessPipeline(tmp_path / "astra.db", workspace=workspace)
+    lead_id = business.add_lead("Acme", "Website")
+    proposals = ProposalManager(tmp_path / "astra.db", workspace=workspace)
+    proposal_id, _ = proposals.create(
+        lead_id, title="Offer", scope="Scope", deliverables="Result", price_minor=25000
+    )
+
+    approved = proposals.update_status(proposal_id, "approved")
+    assert approved["status"] == "approved"
+    assert proposals.get(proposal_id)["status"] == "approved"
+    with pytest.raises(ValueError, match="rozstrzygnięta"):
+        proposals.update_status(proposal_id, "rejected")
+    with pytest.raises(ValueError):
+        proposals.update_status(proposal_id, "draft")
+    with pytest.raises(ValueError):
+        proposals.update_status(proposal_id, "rejected", expected_status="approved")
+
+
+def test_proposal_listing_is_bounded_and_supports_stable_pages(tmp_path):
+    workspace = tmp_path / "workspace"
+    business = BusinessPipeline(tmp_path / "astra.db", workspace=workspace)
+    lead_id = business.add_lead("Acme", "Website")
+    proposals = ProposalManager(tmp_path / "astra.db", workspace=workspace)
+    identifiers = []
+    for index in range(3):
+        identifier, _ = proposals.create(
+            lead_id, title=f"Offer {index}", scope="Scope", deliverables="Result",
+            price_minor=1000 + index,
+        )
+        identifiers.append(identifier)
+
+    first = proposals.list(lead_id, limit=2)
+    second = proposals.list(lead_id, limit=2, offset=2)
+    assert len(first) == 2
+    assert len(second) == 1
+    assert {row["id"] for row in first + second} == set(identifiers)
+    assert proposals.list(lead_id, limit=1) == first[:1]
+
+
+@pytest.mark.parametrize("kwargs", [
+    {"limit": 0}, {"limit": 201}, {"limit": True},
+    {"offset": -1}, {"offset": True}, {"offset": 1_000_001},
+])
+def test_proposal_listing_rejects_invalid_bounds(tmp_path, kwargs):
+    workspace = tmp_path / "workspace"
+    BusinessPipeline(tmp_path / "astra.db", workspace=workspace)
+    proposals = ProposalManager(tmp_path / "astra.db", workspace=workspace)
+    with pytest.raises(ValueError):
+        proposals.list(**kwargs)
+
+
+def test_proposal_lookup_rejects_path_like_ids_and_reports_missing_records(tmp_path):
+    workspace = tmp_path / "workspace"
+    BusinessPipeline(tmp_path / "astra.db", workspace=workspace)
+    proposals = ProposalManager(tmp_path / "astra.db", workspace=workspace)
+    with pytest.raises(ValueError):
+        proposals.get("../outside")
+    with pytest.raises(KeyError):
+        proposals.get("00000000-0000-4000-8000-000000000000")
+    with pytest.raises(ValueError):
+        proposals.update_status("../outside", "approved")
