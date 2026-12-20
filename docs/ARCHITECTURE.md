@@ -147,3 +147,6 @@ The local WSGI server wraps the existing storefront and exposes versioned, read-
 ## Analytics history storage
 
 KPI snapshots are opt-in and local-only. The history store persists only a fixed set of aggregate fields, validates financial/count consistency, uses SQLite transactions, and enforces bounded retention. It intentionally excludes customer names, contacts, lead notes and project descriptions. The CLI exposes capture and bounded history listing; no external telemetry is enabled.
+
+
+The Analytics history store can return bounded monthly trend points. It selects the latest snapshot per month and computes deltas for aggregate sales, project/product counts, ledger balance and treasury result; it never reconstructs customer-level records.
