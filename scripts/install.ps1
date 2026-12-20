@@ -28,6 +28,20 @@ if ($wheels.Count -ne 1 -or $checksums.Count -ne 1) {
 $wheel = $wheels[0]
 $checksum = $checksums[0]
 
+# Trust only HTTPS assets hosted on the expected repository release path.
+$expectedPrefix = "/$repo/releases/download/$VersionTag/"
+foreach ($asset in @($wheel, $checksum)) {
+    $assetUri = $null
+    if (-not [Uri]::TryCreate([string]$asset.browser_download_url, [UriKind]::Absolute, [ref]$assetUri) -or
+        $assetUri.Scheme -ne "https" -or $assetUri.Host -ne "github.com" -or
+        $assetUri.UserInfo -or $assetUri.Query -or $assetUri.Fragment -or
+        -not $assetUri.AbsolutePath.StartsWith($expectedPrefix, [StringComparison]::Ordinal) -or
+        $assetUri.AbsolutePath.Substring($expectedPrefix.Length) -ne [string]$asset.name -or
+        [string]$asset.name -match '[/\\]') {
+        throw "Release asset URL is outside the expected GitHub release."
+    }
+}
+
 New-Item -ItemType Directory -Force -Path $InstallDirectory | Out-Null
 $InstallDirectory = (Resolve-Path -LiteralPath $InstallDirectory).Path
 $venv = Join-Path $InstallDirectory ".venv"

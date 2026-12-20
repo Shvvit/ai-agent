@@ -1,3 +1,8 @@
+## 2026-12-20 — Installer artifact origin validation
+- Validate wheel and checksum asset URLs against the expected HTTPS GitHub release path on Windows, Linux and macOS installers.
+- Restrict curl protocols, including redirects, to HTTPS and cap redirects.
+- Add installer contract regression tests; CI verification required.
+
 ## 2026-12-20 — Private backup publication
 - Apply restrictive POSIX permissions to ZIP backup and restore staging paths before atomic publication.
 - Add regression tests for archive, restored directory, and restored file permissions.

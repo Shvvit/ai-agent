@@ -36,3 +36,17 @@ def test_installer_keeps_model_opt_in_and_excludes_test_frameworks():
     assert '"pytest"' in spec
     assert "model API wyłączony domyślnie" in desktop
     assert "AI_ENABLED" in desktop
+
+
+def test_installers_validate_release_asset_origin_and_https_redirects():
+    shell = (ROOT / "scripts/install.sh").read_text(encoding="utf-8")
+    powershell = (ROOT / "scripts/install.ps1").read_text(encoding="utf-8")
+    assert "urlsplit" in shell
+    assert 'url.hostname != "github.com"' in shell
+    assert 'url.scheme != "https"' in shell
+    assert "releases/download/{sys.argv[2]}/" in shell
+    assert "--proto '=https'" in shell
+    assert "--proto-redir '=https'" in shell
+    assert 'assetUri.Host -ne "github.com"' in powershell
+    assert 'assetUri.Scheme -ne "https"' in powershell
+    assert '$expectedPrefix = "/$repo/releases/download/$VersionTag/"' in powershell

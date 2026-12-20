@@ -57,8 +57,9 @@ curl --fail --location --silent --show-error --max-time 60 \
   "https://api.github.com/repos/$REPO/releases/tags/$VERSION_TAG" \
   -H "Accept: application/vnd.github+json" -o "$release_json"
 
-asset_json="$("$PYTHON_BIN" - "$release_json" <<'PY'
+asset_json="$("$PYTHON_BIN" - "$release_json" "$VERSION_TAG" <<'PY'
 import json, re, sys
+from urllib.parse import urlsplit
 with open(sys.argv[1], encoding="utf-8") as stream:
     release = json.load(stream)
 wheels = [
@@ -68,6 +69,15 @@ wheels = [
 checksums = [asset for asset in release.get("assets", []) if asset.get("name") == "SHA256SUMS"]
 if len(wheels) != 1 or len(checksums) != 1:
     raise SystemExit("Release must contain exactly one Astra wheel and SHA256SUMS.")
+prefix = f"/Shvvit/ai-agent/releases/download/{sys.argv[2]}/"
+for asset in (wheels[0], checksums[0]):
+    name = asset.get("name", "")
+    url = urlsplit(asset.get("browser_download_url", ""))
+    if (url.scheme != "https" or url.hostname != "github.com" or
+        url.username is not None or url.password is not None or
+        url.query or url.fragment or not url.path.startswith(prefix) or
+        url.path[len(prefix):] != name or "/" in name or "\\" in name):
+        raise SystemExit("Release asset URL is outside the expected GitHub release.")
 print(json.dumps({"wheel": wheels[0], "checksums": checksums[0]}))
 PY
 )"
@@ -77,8 +87,8 @@ wheel_url="$(printf '%s' "$asset_json" | "$PYTHON_BIN" -c 'import json,sys; prin
 checksum_url="$(printf '%s' "$asset_json" | "$PYTHON_BIN" -c 'import json,sys; print(json.load(sys.stdin)["checksums"]["browser_download_url"])')"
 wheel_path="$INSTALL_DIR/$wheel_name"
 
-curl --fail --location --silent --show-error --max-time 120 "$wheel_url" -o "$wheel_path"
-curl --fail --location --silent --show-error --max-time 120 "$checksum_url" -o "$checksum_file"
+curl --fail --location --silent --show-error --proto '=https' --proto-redir '=https' --max-redirs 5 --max-time 120 "$wheel_url" -o "$wheel_path"
+curl --fail --location --silent --show-error --proto '=https' --proto-redir '=https' --max-redirs 5 --max-time 120 "$checksum_url" -o "$checksum_file"
 test -s "$wheel_path"
 
 expected_hash="$(awk -v file="$wheel_name" '$2 == file || $2 == "*"file {print $1}' "$checksum_file")"

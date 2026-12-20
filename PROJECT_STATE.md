@@ -1,3 +1,9 @@
+## 2026-12-20 — Ograniczenie źródeł artefaktów instalatora
+- Instalatory Linux/macOS i Windows sprawdzają, czy URL pobieranego wheel i SHA256SUMS wskazuje HTTPS oraz dokładną ścieżkę wydania repozytorium Shvvit/ai-agent; odrzucają obce hosty, dane logowania, query, fragmenty i nazwy ścieżkowe.
+- curl wymusza HTTPS również dla przekierowań i ogranicza ich liczbę.
+- Dodano regresje kontraktu skryptów instalacyjnych. CI dla nowego commita musi potwierdzić zgodność powłok i platform.
+- Nie utworzono tagu, wydania ani wdrożenia.
+
 ## 2026-12-20 — Publikacja kopii z uprawnieniami przed atomową podmianą
 - ZIP backup ustawia uprawnienia 0600 na pliku tymczasowym przed publikacją; błąd chmod nie pozostawia nowego archiwum opublikowanego mimo raportu niepowodzenia.
 - Restore katalogu ustawia 0700 na staging przed zamianą celu; usuwa zmianę uprawnień już po opublikowaniu katalogu.
