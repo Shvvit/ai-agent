@@ -109,3 +109,9 @@ Warstwa `wrap_local_app` sprawdza nagłówek HTTP `Host` dla wszystkich tras (ta
 - `security.execution_gate.ExecutionGate` stores one local execution-admission flag in the existing SQLite database. It is shared by `AgentEngine` and `PersistentScheduler`, so pausing blocks new agent tasks and scheduled handlers across CLI, worker and desktop processes that use the same data directory.
 - CLI commands `/execution-stop` and `/execution-resume` control the gate; resume requires typing the exact word `RESUME`. The initial state is enabled to preserve normal offline-local operation.
 - The gate is fail-closed if its SQLite state cannot be read or updated. It does not kill, cancel or roll back work already in progress, and it does not block unrelated manual CRM/finance/backup operations. It is an execution admission control, not an OS-level process kill switch.
+
+
+## Desktop execution-gate controls
+- Desktop diagnostics show whether new agent/scheduled work is enabled, paused or unavailable.
+- The pause action requires local operator confirmation. Resume requires the exact text `RESUME`.
+- The desktop UI controls the same SQLite gate as CLI and worker processes; it does not cancel already-running tasks.

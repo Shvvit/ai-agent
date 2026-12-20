@@ -93,3 +93,7 @@ Zakładka „Diagnostyka” korzysta z rzeczywistego stanu `DesktopRuntimeContro
 
 ### Durable local execution pause
 The execution gate is persisted in the shared local SQLite database and checked before new `AgentEngine` tasks and scheduler batches are admitted. It is exposed in the CLI as `/execution-stop` and `/execution-resume` (exact `RESUME` confirmation). It is not a process terminator and does not interrupt work already running.
+
+
+### Desktop execution-gate controls
+The Diagnostics tab now displays the shared execution-gate state and provides operator-confirmed pause/resume actions. It uses the same durable SQLite flag as CLI and scheduler workers; active tasks are not forcibly interrupted.

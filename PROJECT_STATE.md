@@ -286,3 +286,10 @@ Wait for all CI workflows on the latest commit. Do not start BOS or another stag
 - Bramka domyślnie jest otwarta, stan utrzymuje się po restarcie i odmawia działania przy błędzie odczytu/zapisu bazy.
 - Nie przerywa zadań już wykonywanych, nie jest kill-switchem procesów i nie blokuje niezależnych ręcznych operacji CRM/Finance/backup.
 - Dodano testy trwałości, walidacji bool, fail-closed, blokady task admission oraz braku claimów harmonogramu. CI dla nowego commita wymagane.
+
+
+## 2026-12-20 — Sterowanie bramką wykonywania z desktopu
+- Zakładka Diagnostyka pokazuje stan wspólnej bramki przyjmowania zadań.
+- Dodano lokalne, potwierdzane przyciski wstrzymania i wznowienia; wznowienie wymaga dokładnego tekstu RESUME.
+- Kontroler desktopu odczytuje stan z tej samej bazy SQLite co CLI i worker. Test integracyjny sprawdza widoczność zmiany stanu.
+- Testy CI dla tego commita wymagane.

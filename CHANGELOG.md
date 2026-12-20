@@ -227,3 +227,8 @@ Earlier detailed history remains in Git commit history.
 - Błędy odczytu/zapisu bramki blokują wykonanie; istniejące zadania nie są przerywane.
 - Dodano testy trwałości, fail-closed i integracji z silnikiem oraz harmonogramem.
 
+## 2026-12-20 — Sterowanie bramką wykonywania z desktopu
+- Diagnostyka desktopowa pokazuje stan wspólnej bramki zadań.
+- Dodano potwierdzane akcje wstrzymania i wznowienia (dokładne RESUME).
+- Dodano test integracyjny współdzielonego stanu SQLite.
+

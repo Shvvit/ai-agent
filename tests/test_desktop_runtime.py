@@ -115,3 +115,25 @@ def test_desktop_stop_uses_runtime_orderly_shutdown(tmp_path):
     assert all(states[key] is ModuleLifecycle.STOPPED for key in ("core", "security", "automation"))
     assert controller.thread is None
     assert controller.event_bus is None
+
+
+
+def test_desktop_runtime_health_exposes_shared_execution_gate_state(tmp_path):
+    from agents.base import BaseAgent
+    from core.engine import AgentEngine
+    from security.execution_gate import ExecutionGate
+    from storage.task_store import TaskStore
+
+    database = tmp_path / "astra.db"
+    gate = ExecutionGate(database)
+    engine = AgentEngine(agent=BaseAgent(), task_store=TaskStore(database))
+    worker = SchedulerWorker(PersistentScheduler(database), engine=engine, poll_seconds=0.2)
+    controller = DesktopRuntimeController(
+        worker, AuditLog(database), tmp_path,
+    )
+
+    assert controller.health()["execution_enabled"] is True
+    gate.set_enabled(False)
+    paused = controller.health()
+    assert paused["execution_enabled"] is False
+    assert paused["execution_gate_state"] == "paused"

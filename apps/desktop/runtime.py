@@ -130,4 +130,18 @@ class DesktopRuntimeController:
     def health(self) -> dict[str, object]:
         result = self.runtime.health()
         result["event_history_size"] = len(self.event_bus.history(limit=256)) if self.event_bus else 0
+        engine = getattr(self.worker, "engine", None)
+        gate = getattr(engine, "execution_gate", None)
+        if gate is None:
+            result["execution_enabled"] = None
+            result["execution_gate_state"] = "unavailable"
+        else:
+            try:
+                snapshot = gate.snapshot()
+                result["execution_enabled"] = snapshot.enabled
+                result["execution_gate_state"] = "enabled" if snapshot.enabled else "paused"
+            except Exception:
+                result["execution_enabled"] = None
+                result["execution_gate_state"] = "unavailable"
+                result["healthy"] = False
         return result

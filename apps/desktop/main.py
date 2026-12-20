@@ -289,6 +289,8 @@ class AstraDesktop:
         ttk.Button(runtime_actions, text="Odśwież diagnostykę", command=self.refresh_runtime).pack(side="left")
         ttk.Button(runtime_actions, text="Uruchom usługi", command=self.start_runtime_services).pack(side="left", padx=(8, 0))
         ttk.Button(runtime_actions, text="Zatrzymaj usługi", command=self.stop_runtime_services).pack(side="left", padx=(8, 0))
+        ttk.Button(runtime_actions, text="Wstrzymaj zadania", command=self.pause_execution).pack(side="left", padx=(8, 0))
+        ttk.Button(runtime_actions, text="Wznów zadania", command=self.resume_execution).pack(side="left", padx=(8, 0))
         ttk.Label(runtime_tab, text="Moduły i cykl życia").pack(anchor="w", pady=(4, 4))
         self.runtime_modules = self._list_view(
             runtime_tab, ("moduł", "stan", "włączony", "kod błędu"),
@@ -1214,7 +1216,8 @@ class AstraDesktop:
             self.runtime_summary.configure(
                 text=(
                     f"Stan: {state}\nModuły: {health.get('total', 0)}\n"
-                    f"Historia zdarzeń: {health.get('event_history_size', 0)}"
+                    f"Historia zdarzeń: {health.get('event_history_size', 0)}\n"
+                    f"Przyjmowanie zadań: {self._execution_gate_label(health)}"
                 )
             )
             module_rows = self.runtime_modules.get_children()
@@ -1238,6 +1241,56 @@ class AstraDesktop:
                 self.runtime_events.insert("", "end", values=(event.occurred_at, event.name))
         except Exception as exc:
             self.runtime_summary.configure(text=f"Diagnostyka niedostępna ({type(exc).__name__}).")
+
+    @staticmethod
+    def _execution_gate_label(health: dict[str, Any]) -> str:
+        labels = {
+            "enabled": "aktywne",
+            "paused": "wstrzymane",
+            "unavailable": "niedostępne",
+        }
+        return labels.get(health.get("execution_gate_state"), "nieznane")
+
+    def pause_execution(self) -> None:
+        engine = getattr(self.scheduler_worker, "engine", None)
+        gate = getattr(engine, "execution_gate", None)
+        if gate is None:
+            messagebox.showerror("Astra AI — wykonywanie", "Brama wykonywania jest niedostępna.", parent=self.root)
+            return
+        if not messagebox.askyesno(
+            "Astra AI — wstrzymanie zadań",
+            "Wstrzymać przyjmowanie nowych zadań agentów i automatyzacji? Zadania już wykonywane nie zostaną przerwane.",
+            parent=self.root,
+        ):
+            return
+        try:
+            gate.set_enabled(False)
+            self.refresh_runtime()
+            messagebox.showinfo("Astra AI — wykonywanie", "Nowe zadania zostały wstrzymane.", parent=self.root)
+        except Exception as exc:
+            self.refresh_runtime()
+            messagebox.showerror("Astra AI — wykonywanie", f"Nie można zmienić stanu ({type(exc).__name__}).", parent=self.root)
+
+    def resume_execution(self) -> None:
+        engine = getattr(self.scheduler_worker, "engine", None)
+        gate = getattr(engine, "execution_gate", None)
+        if gate is None:
+            messagebox.showerror("Astra AI — wykonywanie", "Brama wykonywania jest niedostępna.", parent=self.root)
+            return
+        confirmation = simpledialog.askstring(
+            "Astra AI — wznowienie zadań",
+            "Wpisz dokładnie RESUME, aby wznowić nowe zadania:",
+            parent=self.root,
+        )
+        if confirmation != "RESUME":
+            return
+        try:
+            gate.set_enabled(True)
+            self.refresh_runtime()
+            messagebox.showinfo("Astra AI — wykonywanie", "Przyjmowanie nowych zadań wznowiono.", parent=self.root)
+        except Exception as exc:
+            self.refresh_runtime()
+            messagebox.showerror("Astra AI — wykonywanie", f"Nie można zmienić stanu ({type(exc).__name__}).", parent=self.root)
 
     def start_runtime_services(self) -> None:
         try:
