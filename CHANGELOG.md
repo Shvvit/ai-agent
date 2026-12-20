@@ -1,3 +1,9 @@
+## 2026-12-20 — Complete model-tool access audit
+- Expanded desktop audit coverage from workspace mutations to every registered model-callable tool, including reads and validation.
+- Each validated operation records only tool name and risk class before execution; arguments and workspace/customer content are excluded.
+- Audit persistence failure blocks the operation, preventing unrecorded reads, writes or validation.
+- Added regression coverage for read/validation audit events and fail-closed behavior.
+
 - Hardened Security shutdown: an audit persistence failure keeps audit injection active so a failed stop cannot silently leave workspace writes unaudited.
 
 ## 2026-12-20 — Desktop Security-to-tool audit integration

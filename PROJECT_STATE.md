@@ -1,3 +1,10 @@
+## 2026-12-20 — Complete model-tool access audit
+- Expanded verified desktop Security audit injection to every registered model-callable tool: file listing, reads, writes and validation.
+- A minimal tool.execution.intent event is appended before tool execution. It contains only registry tool name and risk class; no arguments, paths, prompts or file contents.
+- If the audit store fails, every registered model-tool operation is blocked, including reads and validation. Standalone ToolExecutor remains unchanged when no audit log is injected.
+- Added regression tests for validation/read audit coverage, metadata privacy and fail-closed audit failure.
+- Verification: pending CI on the resulting commit.
+
 - Shutdown hardening: if the Security stop event cannot be persisted, the audit dependency remains attached to agent executors; the runtime's existing failed-stop behavior keeps Security marked running. Added a failure regression test.
 
 ## 2026-12-20 — Desktop Security-to-tool audit integration

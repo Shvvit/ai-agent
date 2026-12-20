@@ -27,7 +27,7 @@ def test_workspace_write_is_audited_without_path_or_content(tmp_path):
 
     assert "site/index.html" in result
     assert audit.events == [(
-        "tool.workspace_write.intent",
+        "tool.execution.intent",
         {"tool": "write_file", "risk": "workspace_write"},
     )]
     assert "site/index.html" not in repr(audit.events)
@@ -52,7 +52,10 @@ def test_read_only_tool_does_not_create_workspace_write_audit_event(tmp_path):
     executor = ToolExecutor(file_manager=files, audit_log=audit)
 
     assert executor.execute("read_file", {"path": "readme.txt"}) == "safe"
-    assert audit.events == []
+    assert audit.events == [(
+        "tool.execution.intent",
+        {"tool": "read_file", "risk": "read_only"},
+    )]
 
 
 class FakeWorker:
@@ -124,3 +127,31 @@ def test_desktop_security_keeps_audit_attached_if_shutdown_audit_write_fails(tmp
         controller._stop_security()
 
     assert executor.audit_log is audit
+
+
+def test_all_registered_tool_intents_are_audited_without_arguments(tmp_path):
+    audit = AuditRecorder()
+    files = FileManager(tmp_path / "workspace")
+    files.write_file("app.py", "print('safe')")
+    executor = ToolExecutor(file_manager=files, audit_log=audit)
+
+    executor.execute("validate_python_syntax", {"path": "app.py"})
+
+    assert audit.events == [(
+        "tool.execution.intent",
+        {"tool": "validate_python_syntax", "risk": "validation"},
+    )]
+    assert "app.py" not in repr(audit.events)
+    assert "safe" not in repr(audit.events)
+
+
+def test_audit_failure_blocks_read_and_validation_operations(tmp_path):
+    audit = AuditRecorder(fail=True)
+    files = FileManager(tmp_path / "workspace")
+    files.write_file("readme.txt", "secret-ish content")
+    executor = ToolExecutor(file_manager=files, audit_log=audit)
+
+    with pytest.raises(OSError):
+        executor.execute("read_file", {"path": "readme.txt"})
+    with pytest.raises(OSError):
+        executor.execute("validate_python_syntax", {"path": "readme.txt"})

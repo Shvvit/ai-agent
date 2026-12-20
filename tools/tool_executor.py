@@ -29,17 +29,18 @@ class ToolExecutor:
         if name == "run_python":
             raise PermissionError("run_python nie jest dostępne przez interfejs narzędzi agenta.")
         self.registry.validate_arguments(name, arguments)
+        spec = self.registry.get(name)
+        if self.audit_log is not None:
+            # Record tool access intent without arguments, paths, prompts or file contents.
+            # Audit failure blocks the operation so successful access is never silently unrecorded.
+            self.audit_log.append(
+                "tool.execution.intent",
+                details={"tool": spec.name, "risk": spec.risk},
+            )
         if name == "write_file":
             path, content = arguments.get("path"), arguments.get("content")
             if not isinstance(path, str) or not isinstance(content, str):
                 raise ValueError("write_file wymaga pól path i content.")
-            if self.audit_log is not None:
-                # Record only the intent and tool identity; never persist paths or file contents.
-                # If the audit store is unavailable, the mutation is blocked (fail closed).
-                self.audit_log.append(
-                    "tool.workspace_write.intent",
-                    details={"tool": "write_file", "risk": "workspace_write"},
-                )
             return self.files.write_file(path, content)
         if name == "list_files":
             path, limit = arguments.get("path", "."), arguments.get("limit", 100)
