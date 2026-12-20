@@ -1176,7 +1176,9 @@ class AstraDesktop:
                     f"Historia zdarzeń: {health.get('event_history_size', 0)}"
                 )
             )
-            self.runtime_modules.delete(*self.runtime_modules.get_children())
+            module_rows = self.runtime_modules.get_children()
+            if module_rows:
+                self.runtime_modules.delete(*module_rows)
             for module in health.get("modules", ())[:14]:
                 self.runtime_modules.insert(
                     "", "end",
@@ -1186,7 +1188,9 @@ class AstraDesktop:
                         module.get("error_code") or "—",
                     ),
                 )
-            self.runtime_events.delete(*self.runtime_events.get_children())
+            event_rows = self.runtime_events.get_children()
+            if event_rows:
+                self.runtime_events.delete(*event_rows)
             event_bus = self.runtime_controller.event_bus
             events = event_bus.history(limit=20) if event_bus is not None else ()
             for event in reversed(events):

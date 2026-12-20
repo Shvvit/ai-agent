@@ -220,3 +220,32 @@ def test_desktop_exposes_runtime_operations():
     assert hasattr(AstraDesktop, "refresh_runtime")
     assert hasattr(AstraDesktop, "start_runtime_services")
     assert hasattr(AstraDesktop, "stop_runtime_services")
+
+
+def test_desktop_runtime_diagnostics_refresh_with_empty_treeviews():
+    from types import SimpleNamespace
+    from apps.desktop.main import AstraDesktop
+
+    class StrictWidget:
+        def __init__(self):
+            self.text = ""
+        def configure(self, *, text):
+            self.text = text
+        def get_children(self):
+            return ()
+        def delete(self, *items):
+            if not items:
+                raise AssertionError("Treeview.delete requires at least one item")
+        def insert(self, *args, **kwargs):
+            raise AssertionError("No rows expected")
+
+    app = AstraDesktop.__new__(AstraDesktop)
+    app.runtime_summary = StrictWidget()
+    app.runtime_modules = StrictWidget()
+    app.runtime_events = StrictWidget()
+    app.runtime_controller = SimpleNamespace(
+        health=lambda: {"healthy": True, "total": 14, "event_history_size": 0, "modules": []},
+        event_bus=None,
+    )
+    app.refresh_runtime()
+    assert "zdrowy" in app.runtime_summary.text

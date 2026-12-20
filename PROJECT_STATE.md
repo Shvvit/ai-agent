@@ -128,3 +128,6 @@ Wait for all CI workflows on the latest commit. Do not start BOS or another stag
 - Hardened normal shutdown ordering: the local storefront HTTP server is stopped before runtime dependencies. If either stop cannot be confirmed, the desktop remains open for recovery instead of destroying the UI while a managed service may still be alive.
 - Added tests for diagnostics privacy, unavailable runtime handling, exposed operations and stop/restart lifecycle.
 - Current branch head before this change: `2314c1d1053f9a3c1d9c2cfa4f110d11d98ba725`; CI verification for this change is required before considering this slice complete.
+
+
+- Diagnostics UI follow-up: guarded empty Treeview clearing because Tk's `delete` command requires at least one item; added a regression test with strict empty-tree semantics.

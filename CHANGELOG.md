@@ -91,3 +91,6 @@ Earlier detailed history remains in Git commit history.
 - Added local UI controls to start/stop Core, Security and Automation; the HTTP control plane remains read-only.
 - Reordered desktop shutdown to stop the local storefront before its runtime dependencies and keep the window open on uncertain shutdown.
 - Added regression coverage for privacy, runtime availability and lifecycle restart.
+
+
+- Hardened diagnostics refresh for initially empty Tk Treeviews and added a regression test.
