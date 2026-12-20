@@ -490,11 +490,15 @@ footer{{padding:32px 0 48px;opacity:.8}}
         return {"created": created, "duplicates": duplicates, "rejected": rejected, "errors": errors}
 
     def update_lead(self, lead_id: str, status: str, notes: str = "") -> None:
-        if status not in _LEAD_STATES:
+        if not isinstance(lead_id, str) or len(lead_id) > 64:
+            raise ValueError("Nieprawidłowy identyfikator leada.")
+        if not isinstance(status, str) or status not in _LEAD_STATES:
             raise ValueError("Nieznany status leada.")
         if not isinstance(notes, str):
             raise TypeError("Notatki leada muszą być tekstem.")
-        normalized_notes = notes[:4000]
+        if len(notes) > 4000 or any((ord(char) < 32 and char not in "\n\r\t") or ord(char) == 127 for char in notes):
+            raise ValueError("Notatki mogą mieć maksymalnie 4000 znaków bez niedozwolonych znaków sterujących.")
+        normalized_notes = notes
         now = datetime.now(timezone.utc).isoformat()
         with self._lock, self._connection() as db:
             previous = db.execute("SELECT status,notes FROM leads WHERE id=?", (lead_id,)).fetchone()
