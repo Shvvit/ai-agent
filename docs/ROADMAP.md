@@ -63,4 +63,4 @@ The local proposal manager now supports canonical-ID lookup, bounded no-follow a
 
 ## Persistent aggregate KPI history
 
-Analytics now has an explicit local capture command and bounded SQLite history. Each snapshot stores only whitelisted aggregate values, validates count and ledger consistency, and prunes old rows according to configured retention. This closes the missing persistence layer for basic KPI trend snapshots; profitability attribution and a full time-series dashboard remain future work.
+Analytics now has an explicit local capture command and bounded SQLite history. Each snapshot stores only whitelisted aggregate values, validates count and ledger consistency, and prunes old rows according to configured retention. The `/analytics-trend` command computes month-to-month deltas from the newest snapshot per month. This closes the missing persistence layer and basic KPI trend calculation; profitability attribution and a full time-series dashboard remain future work.
