@@ -74,6 +74,10 @@ class ToolExecutor:
             if not decision.allowed:
                 self._audit("tool.execution.denied", tool=spec.name, risk=spec.risk, reason=decision.reason)
                 raise PermissionError("Operacja zablokowana przez politykę uprawnień Astry.")
+            if spec.risk in self.permission_policy.approval_risks:
+                # Persist the approval decision before performing the side effect.
+                # If this audit write fails, execution remains fail-closed.
+                self._audit("tool.execution.approved", tool=spec.name, risk=spec.risk, reason="approved_once")
         if name == "write_file":
             path, content = arguments.get("path"), arguments.get("content")
             if not isinstance(path, str) or not isinstance(content, str):

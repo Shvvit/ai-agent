@@ -27,3 +27,4 @@
 - Scheduled/background agents have no interactive approval callback and therefore cannot use workspace-write tools.
 - Desktop policies require an attached Security audit sink; missing audit storage blocks operations.
 - AgentEngine supplies a deny-by-default policy when a model-callable executor has none. CLI and background workers cannot write without an explicit approval callback; desktop's interactive callback is preserved.
+- Successful approvals are audited as `tool.execution.approved` before the filesystem side effect; failure to persist this record blocks the write.

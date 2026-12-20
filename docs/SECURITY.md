@@ -86,3 +86,4 @@
 - Desktop policies require an attached verified audit sink. When Security is stopped or audit storage is detached/unavailable, operations fail closed.
 - This is a local single-operator approval gate, not multi-user RBAC. Process isolation still depends on Linux bubblewrap/prlimit; unsupported hosts never fall back to unsandboxed execution.
 - AgentEngine automatically attaches a deny-by-default tool policy when none is supplied. CLI and standalone workers therefore cannot write workspace files without an explicit approval integration; the desktop interactive agent retains its explicit UI approval callback.
+- A successful human approval decision is itself recorded as `tool.execution.approved` before the write; failure to persist that decision blocks the write. Denied decisions are recorded separately.

@@ -192,3 +192,5 @@ Wait for all CI workflows on the latest commit. Do not start BOS or another stag
 - CLI and standalone worker agents therefore cannot write workspace files without an explicit approval integration; the interactive desktop's explicit callback policy is preserved.
 - Added regression tests for default denial and preservation of explicit desktop policy.
 - Verification: pending CI and full-suite run for the new commit.
+
+- Added an explicit approval-decision audit event before workspace writes; if persisting the approval event fails, the write is blocked. Regression test added.

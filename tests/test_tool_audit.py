@@ -226,6 +226,10 @@ def test_workspace_write_requires_explicit_one_operation_approval(tmp_path):
     assert seen[0][1]["content_bytes"] == 4
     assert "safe" not in repr(seen)
     assert len(seen[0][1]["content_sha256"]) == 64
+    assert audit.events[-1] == (
+        "tool.execution.approved",
+        {"tool": "write_file", "risk": "workspace_write", "reason": "approved_once"},
+    )
 
 
 def test_workspace_write_denied_without_approval_callback_or_on_denial(tmp_path):
@@ -306,3 +310,23 @@ def test_agent_engine_preserves_explicit_desktop_approval_policy(tmp_path):
     executor = ToolExecutor(file_manager=FileManager(tmp_path / "workspace"), permission_policy=policy)
     AgentEngine(agent=BaseAgent(tools=executor), audit=AuditRecorder())
     assert executor.permission_policy is policy
+
+
+def test_approval_audit_failure_blocks_workspace_write(tmp_path):
+    from security.permissions import ToolPermissionPolicy
+
+    class FailApprovalAudit(AuditRecorder):
+        def append(self, action, *, details=None):
+            if action == "tool.execution.approved":
+                raise OSError("approval audit unavailable")
+            super().append(action, details=details)
+
+    audit = FailApprovalAudit()
+    files = FileManager(tmp_path / "workspace")
+    executor = ToolExecutor(
+        file_manager=files, audit_log=audit,
+        permission_policy=ToolPermissionPolicy(approval_callback=lambda *_: True),
+    )
+    with pytest.raises(OSError):
+        executor.execute("write_file", {"path": "audit-fail.txt", "content": "blocked"})
+    assert not (files.workspace / "audit-fail.txt").exists()

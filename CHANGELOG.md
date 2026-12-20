@@ -142,3 +142,5 @@ Earlier detailed history remains in Git commit history.
 ## 2026-12-20 — Default agent permission wiring
 - AgentEngine now installs a deny-by-default tool policy for agents that do not provide an explicit policy, preventing silent workspace writes from CLI and worker paths.
 - Explicit interactive desktop approval policies remain intact; added regression tests.
+
+- Audit successful one-operation approvals before workspace writes and fail closed if the approval record cannot be persisted.
