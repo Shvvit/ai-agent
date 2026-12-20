@@ -136,18 +136,22 @@ class WorkspaceStore:
         return MemoryItem(identifier, project_id, kind.strip(), content.strip(), metadata or {}, now, expires_at)
 
     def search_memory(self, project_id: str, query: str, limit: int = 20) -> list[MemoryItem]:
-        if not isinstance(query, str) or not query.strip():
-            raise ValueError("Zapytanie wyszukiwania nie może być puste.")
-        if not 1 <= limit <= 200:
+        if not isinstance(project_id, str) or not project_id.strip() or len(project_id) > 64:
+            raise ValueError("Nieprawidłowy identyfikator projektu.")
+        if not isinstance(query, str) or not query.strip() or len(query) > 256:
+            raise ValueError("Zapytanie wyszukiwania jest puste lub przekracza 256 znaków.")
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 200:
             raise ValueError("limit musi mieścić się w zakresie 1–200.")
-        needle = f"%{query.strip()}%"
+        # Treat user text literally so LIKE metacharacters cannot broaden a query.
+        escaped = query.strip().replace(chr(92), chr(92) * 2).replace("%", chr(92) + "%").replace("_", chr(92) + "_")
+        needle = f"%{escaped}%"
         now = _now()
         with self._lock, self._connection() as db:
             db.execute("DELETE FROM project_memory WHERE project_id=? AND expires_at IS NOT NULL AND expires_at<=?", (project_id, now))
             rows = db.execute(
                 """SELECT * FROM project_memory WHERE project_id=?
                    AND (expires_at IS NULL OR expires_at>?)
-                   AND (content LIKE ? OR kind LIKE ?)
+                   AND (content LIKE ? ESCAPE char(92) OR kind LIKE ? ESCAPE char(92))
                    ORDER BY created_at DESC LIMIT ?""",
                 (project_id, now, needle, needle, limit),
             ).fetchall()

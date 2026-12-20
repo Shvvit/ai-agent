@@ -157,3 +157,24 @@ def test_project_memory_ttl_validation_and_legacy_schema_migration(tmp_path):
     for invalid in (True, 0, -1, 315_360_001, 1.5, "60"):
         with pytest.raises(MemoryValidationError):
             manager.remember_project(project.id, "invalid ttl", ttl_seconds=invalid)
+
+
+def test_project_memory_search_treats_sql_like_metacharacters_literally(tmp_path):
+    manager = MemoryManager(tmp_path / "literal-search.db")
+    project = _project(manager, tmp_path)
+    literal = manager.remember_project(project.id, "identifier foo_bar is literal")
+    manager.remember_project(project.id, "identifier fooXbar is different")
+    results = manager.search_project(project.id, "foo_bar")
+    assert [item.id for item in results] == [literal.id]
+
+
+def test_workspace_memory_search_rejects_invalid_direct_limits_and_scope(tmp_path):
+    store = WorkspaceStore(tmp_path / "limits.db")
+    for invalid in (True, 0, 201, 1.5):
+        with pytest.raises(ValueError):
+            store.search_memory("project", "query", limit=invalid)
+    for invalid_project in ("", "  ", "x" * 65, None):
+        with pytest.raises(ValueError):
+            store.search_memory(invalid_project, "query")
+    with pytest.raises(ValueError):
+        store.search_memory("project", "x" * 257)

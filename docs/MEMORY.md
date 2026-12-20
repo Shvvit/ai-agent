@@ -39,3 +39,7 @@ context = memory.get_session_messages("session-1")
 ```
 
 Wpisy bez TTL są trwałe i wymagają jawnego usunięcia. TTL jest opt-in; Astra nie zgaduje okresu retencji. Wyszukiwanie usuwa wygasłe wpisy danego projektu, a `purge_expired_memory` umożliwia jawne sprzątanie. Nie jest to kompletna polityka zgodności prawnej dla danych klientów. Przed przechowywaniem prawdziwych danych klientów należy zweryfikować podstawę prawną, retencję i kontrolę dostępu. Nie zapisuj sekretów, haseł, kluczy API ani danych płatniczych.
+
+
+## Bezpieczeństwo wyszukiwania
+Zapytania są ograniczone do 256 znaków, a bezpośredni limit SQL do 200 rekordów. Znaki specjalne operatora SQLite LIKE (`%`, `_` i znak ucieczki) są traktowane dosłownie, aby zapytanie użytkownika nie zmieniało się w szeroki wzorzec dopasowania.

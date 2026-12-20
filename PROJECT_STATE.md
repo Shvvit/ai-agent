@@ -1,3 +1,5 @@
+- Pamięć projektu: wyszukiwanie SQLite traktuje znaki LIKE `%`, `_` i `\\` dosłownie, waliduje zakres projektu, długość zapytania i ścisły limit wyników także na poziomie magazynu; dodano regresje. CI dla nowego commita wymagane.
+
 - FileManager: na POSIX odczyt, zapis atomowy i listowanie są zakotwiczone w deskryptorach katalogów; komponenty otwierane są z O_NOFOLLOW, pliki regularne są weryfikowane przez fstat, a staging ma uprawnienia 0600/0700. Dodano regresje symlinków rodzica/liścia oraz uprawnień. Windows używa jawnie oznaczonego fallbacku ścieżkowego; pełny CI wymagany.\n\n- CI dla `b784b1d` ujawnił dwa błędy asercji: `Path.resolve()` podążało za symlinkiem przed kontrolą komponentów. Kolejność walidacji poprawiono tak, aby sprawdzać leksykalne komponenty przed rozwiązywaniem ścieżki; pełny CI dla poprawki jest wymagany.\n\n## 2026-12-20 — Wspólny strażnik ścieżek workspace
 - Przeniesiono walidację względnych ścieżek, składni Windows/POSIX, traversal i komponentów symlink do security.path_guard.resolve_confined_path.
 - tools.path_security.resolve_workspace_path deleguje do wspólnej implementacji bez zmiany kontraktu wywołującego.

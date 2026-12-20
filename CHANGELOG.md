@@ -1,3 +1,8 @@
+## 2026-12-20 — Literalne i ograniczone wyszukiwanie pamięci
+- Wyszukiwanie pamięci projektu escapuje metaznaki SQLite LIKE, aby wejście użytkownika nie rozszerzało zakresu dopasowania.
+- Dodano walidację project_id, długości zapytania i limitu (z odrzuceniem bool) na poziomie WorkspaceStore.
+- Dodano testy regresji dla `_` i nieprawidłowych parametrów magazynu.
+
 ## 2026-12-20 — Deskryptorowe operacje workspace w FileManager\n- POSIX: bezpieczne otwieranie katalogów przez dir_fd + O_NOFOLLOW, odczyt zwykłych plików przez deskryptor i fstat, zapis staging 0600 oraz atomowe os.replace względem otwartego katalogu.\n- Listowanie używa deskryptora katalogu i stat bez podążania za symlinkami; nowe katalogi otrzymują 0700.\n- Dodano testy symlinków rodzica/liścia, ochrony pliku poza workspace i uprawnień. Windows zachowuje kontrolowany fallback przenośny.\n- CI dla nowego commita wymagane przed uznaniem bloku za ukończony.\n\n## 2026-12-20 — Kolejność kontroli symlinków w strażniku ścieżek\n- Kontrola komponentów ścieżki odbywa się przed `Path.resolve()`, aby symlinki były odrzucane jawnie zamiast maskowane przez ogólny błąd wyjścia poza workspace.\n- Regresje sprawdzają komunikat odmowy dla symlinków pliku i katalogu.\n\n## 2026-12-20 — Shared workspace path guard
 - Centralize relative-path, cross-platform traversal and symlink-component validation in security.path_guard.
 - Keep the existing tools path API as a compatibility wrapper.
