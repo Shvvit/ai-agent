@@ -403,3 +403,13 @@ Wait for all CI workflows on the latest commit. Do not start BOS or another stag
 - Testy: happy path, brakujące/dodatkowe/duplikaty, traversal, symlinki, szyfrowanie, limity i kompresja, hash/manifest, zewnętrzne URL-e w HTML/CSS, niedozwolone rozszerzenia, CRC i regresja starej paczki.
 - Nie zwiększono licznika 10/10: w tym wykonaniu nie wdrożono ani nie przetestowano nowej funkcji. Ten wpis jest punktem wznowienia, nie ukończeniem bloku.
 - Następny krok: implementacja w `business/pipeline.py` i `business/quality.py`, testy integracyjne/security, aktualizacja CLI/katalogu/architektury/roadmapy, pełne CI dla końcowego commita.
+
+
+## 2026-12-20 — Wznowienie kolejki i kontrola CI (wykonanie 2)
+- Potwierdzony HEAD gałęzi roboczej przez uruchomienia push: `05a91c96bca35c81b8911be86ffa18440df5174c`; oba workflow wskazują `work/pc-first-no-model`. `master` nie był modyfikowany.
+- Skorygowano rozbieżność poprzedniego punktu wznowienia: wpis poniżej wskazywał stary bazowy HEAD `0131a0f`, natomiast aktualna gałąź zawiera już commit dokumentacyjny `05a91c9`. Nie jest to ukończony blok funkcjonalny.
+- Dla HEAD `05a91c9` Astra tests run `50682980882` i macOS compatibility run `50682980869` nadal były `in_progress` podczas kontroli; test suite Ubuntu 3.12 zakończony sukcesem, Ubuntu 3.13 i Windows 3.12/3.13 oraz cloud integration były w toku. Nie uznawać CI za zaliczone.
+- Historia automatyzacji: poprzedni wynik to raport częściowy bez implementacji Product Factory; bieżące wykonanie jest drugim przebiegiem kolejki. Nie naliczono żadnego milestone.
+- Potwierdzony kontrakt źródłowy: `business/pipeline.py` zawiera dotychczasowy generator i weryfikator jednoplikowego ZIP; `business/quality.py` ma inspektor HTML dla statycznego artefaktu. Katalog Fabryki Produktów pozostaje `partial`.
+- W tym wykonaniu nie zapisano kodu funkcjonalnego ani testów wieloplikowych. Dostępny interfejs repozytorium w tym środowisku pozwala odczytywać i zapisywać pliki GitHub, ale nie udostępnia lokalnego checkoutu/uruchomienia pytest; nie wolno deklarować testów, których nie wykonano.
+- Następny krok bez zmiany zakresu: pobrać cały kontrakt metod `generate_landing_page`, `run_static_qa`, `create_delivery_package`, `verify_delivery_package` i ich testy z aktualnego branch; przygotować atomowy zestaw zmian (nowy moduł walidacji manifestu/ZIP, integracja pipeline/QA, testy i dokumentacja), następnie uruchomić i naprawić pełne CI dla nowego HEAD. Nie podnosić licznika 10/10 przed zielonym CI i testami security.
