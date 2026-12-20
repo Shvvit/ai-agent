@@ -129,4 +129,4 @@ The local order-intake API reuses the bounded sliding-window limiter: at most 4,
 
 ### Proposal lifecycle boundary
 
-Proposal drafts can be retrieved by canonical UUID, listed in bounded pages (maximum 200 rows), and explicitly approved or rejected from the draft state using a conditional SQLite update. Repeated or stale decisions fail closed. This records a local review decision only: it does not sign a contract, notify a customer, send an offer, create a payment, or move funds.
+Proposal drafts can be retrieved by canonical UUID, read through a bounded no-follow regular-file reader (128 KiB maximum), listed in bounded pages (maximum 200 rows), and explicitly approved or rejected from the draft state using a conditional SQLite update. Repeated or stale decisions fail closed. This records a local review decision only: it does not sign a contract, notify a customer, send an offer, create a payment, or move funds.
