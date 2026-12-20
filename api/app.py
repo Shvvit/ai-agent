@@ -24,7 +24,7 @@ class LocalControlPlaneApp:
     @staticmethod
     def _is_loopback_host(raw_host: object) -> bool:
         """Reject DNS-rebinding Host headers before serving any local route."""
-        if not isinstance(raw_host, str) or not raw_host or len(raw_host) > 255 or raw_host != raw_host.strip():
+        if not isinstance(raw_host, str) or not raw_host or len(raw_host) > 255 or raw_host != raw_host.strip() or raw_host.endswith(":"):
             return False
         if any(ord(char) < 33 or ord(char) == 127 for char in raw_host):
             return False
