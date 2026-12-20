@@ -109,7 +109,7 @@ def main() -> None:
             print("/product-new <nazwa> | <opis> | /product-build <id> | <nagłówek> | <treść>")
             print("/run-python <plik.py> — wykonanie wyłącznie po potwierdzeniu, w sandboxie Linux")
             print("/proposal-new <lead_id> | <tytuł> | <zakres> | <rezultaty> | <cena_grosze> | <waluta>")
-            print("/proposals")
+            print("/proposals [limit] [offset] | /proposal-read <id> | /proposal-decide <id> | approve/reject")
             print("/finance-add income|expense | kwota_PLN | kategoria | opis")
             print("/treasury — podgląd miesięcznego zysku i podziału; /treasury-split właściciel,rezerwa,rozwój,operacje (procenty)")
             print("/treasury-allocate — zapisuje jednorazowy podział miesiąca po wpisaniu ALLOCATE")
@@ -364,9 +364,44 @@ def main() -> None:
                 print(f"Zaktualizowano leada {parts[0]}.")
             except (ValueError, KeyError, TypeError) as exc:
                 print(f"Nie można zaktualizować leada: {type(exc).__name__}: {exc}")
-        elif command == "/proposals":
-            for proposal in proposals.list():
-                print(f"{proposal['id']} | {proposal['status']} | {proposal['title']} | {proposal['price_minor']} {proposal['currency']} | {proposal['artifact_path']}")
+        elif command == "/proposals" or command.startswith("/proposals "):
+            try:
+                parts = task.split()
+                limit = int(parts[1]) if len(parts) > 1 else 100
+                offset = int(parts[2]) if len(parts) > 2 else 0
+                if len(parts) > 3:
+                    raise ValueError("Użycie: /proposals [limit] [offset].")
+                for proposal in proposals.list(limit=limit, offset=offset):
+                    print(f"{proposal['id']} | {proposal['status']} | {proposal['title']} | {proposal['price_minor']} {proposal['currency']}")
+            except (ValueError, TypeError) as exc:
+                print(f"Nie można wyświetlić ofert: {exc}")
+        elif command.startswith("/proposal-read "):
+            try:
+                proposal_id = task[len("/proposal-read "):].strip()
+                proposal = proposals.get(proposal_id)
+                print(proposals.read_artifact(proposal_id))
+                print(f"Status oferty: {proposal['status']} | decyzja nie powoduje wysyłki.")
+            except (ValueError, KeyError) as exc:
+                print(f"Nie można odczytać oferty: {type(exc).__name__}: {exc}")
+        elif command.startswith("/proposal-decide "):
+            try:
+                parts = [part.strip() for part in task[len("/proposal-decide "):].split("|", 1)]
+                if len(parts) != 2 or parts[1] not in {"approve", "reject"}:
+                    raise ValueError("Użycie: /proposal-decide <id> | approve albo reject.")
+                proposal = proposals.get(parts[0])
+                decision = "approved" if parts[1] == "approve" else "rejected"
+                confirmation = input(
+                    f"Zapisać lokalną decyzję {decision} dla oferty {parts[0]}? "
+                    "Wpisz dokładnie APPROVE albo REJECT: "
+                )
+                required = "APPROVE" if decision == "approved" else "REJECT"
+                if confirmation != required:
+                    print("Anulowano. Status oferty nie został zmieniony.")
+                    continue
+                updated = proposals.update_status(parts[0], decision, expected_status="draft")
+                print(f"Zapisano lokalną decyzję: {updated['status']}. Oferta nie została wysłana.")
+            except (ValueError, KeyError, TypeError) as exc:
+                print(f"Nie można rozstrzygnąć oferty: {type(exc).__name__}: {exc}")
         elif command.startswith("/proposal-new "):
             try:
                 parts = [part.strip() for part in task[len("/proposal-new "):].split("|")]
