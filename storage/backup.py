@@ -159,9 +159,11 @@ def create_directory_backup(directory: str | Path, destination: str | Path) -> P
                 raise BackupError("Archiwum kopii nie przeszło weryfikacji.")
             if any(not _safe_archive_name(name) for name in names):
                 raise BackupError("Archiwum kopii zawiera niebezpieczną ścieżkę.")
-        os.replace(temporary, target)
+        # Apply restrictive permissions before publication so a chmod failure
+        # cannot leave a newly published archive while reporting the operation failed.
         if os.name == "posix":
-            target.chmod(0o600)
+            temporary.chmod(0o600)
+        os.replace(temporary, target)
         return target
     except Exception:
         temporary.unlink(missing_ok=True)
@@ -240,6 +242,10 @@ def restore_directory_backup(
                     raise BackupError("Rozmiar pliku w archiwum jest niezgodny.")
                 if os.name == "posix":
                     output.chmod(0o600)
+        # Set directory permissions before swapping it into place. A permission
+        # failure must leave the previous destination untouched.
+        if os.name == "posix":
+            staging.chmod(0o700)
         if target.exists():
             os.replace(target, previous)
             moved_previous = True
@@ -252,8 +258,6 @@ def restore_directory_backup(
             raise
         if moved_previous:
             shutil.rmtree(previous)
-        if os.name == "posix":
-            target.chmod(0o700)
         return target
     except Exception:
         shutil.rmtree(staging, ignore_errors=True)

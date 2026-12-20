@@ -296,3 +296,30 @@ def test_directory_backup_rejects_symlink_destination(tmp_path):
     with pytest.raises(BackupError, match="dowiązaniem symbolicznym"):
         create_directory_backup(source, link)
     assert real_target.read_bytes() == b"keep"
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX permission bits are not portable.")
+def test_directory_backup_publishes_private_archive_permissions(tmp_path):
+    import stat
+    from storage.backup import create_directory_backup
+
+    source = tmp_path / "source"
+    source.mkdir()
+    (source / "file.txt").write_text("private")
+    archive = create_directory_backup(source, tmp_path / "private.zip")
+    assert stat.S_IMODE(archive.stat().st_mode) == 0o600
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX permission bits are not portable.")
+def test_directory_restore_publishes_private_directory_permissions(tmp_path):
+    import stat
+    from storage.backup import create_directory_backup, restore_directory_backup
+
+    source = tmp_path / "source"
+    source.mkdir()
+    (source / "file.txt").write_text("private")
+    archive = create_directory_backup(source, tmp_path / "private.zip")
+    destination = tmp_path / "restored"
+    restore_directory_backup(archive, destination)
+    assert stat.S_IMODE(destination.stat().st_mode) == 0o700
+    assert stat.S_IMODE((destination / "file.txt").stat().st_mode) == 0o600

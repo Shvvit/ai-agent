@@ -1,3 +1,9 @@
+## 2026-12-20 — Publikacja kopii z uprawnieniami przed atomową podmianą
+- ZIP backup ustawia uprawnienia 0600 na pliku tymczasowym przed publikacją; błąd chmod nie pozostawia nowego archiwum opublikowanego mimo raportu niepowodzenia.
+- Restore katalogu ustawia 0700 na staging przed zamianą celu; usuwa zmianę uprawnień już po opublikowaniu katalogu.
+- Dodano testy uprawnień POSIX dla archiwum, katalogu i odtworzonych plików.
+- Weryfikacja CI dla nowego commita jest wymagana.
+
 ## 2026-12-20 — Utwardzenie ścieżek kopii i odtwarzania
 - SQLite backup/restore odrzuca jawne dowiązania symboliczne źródła i celu przed normalizacją ścieżki, zamiast po cichu operować na pliku docelowym dowiązania.
 - ZIP backup prywatnych katalogów odrzuca dowiązanie symboliczne również po stronie celu; zachowuje istniejący cel bez zmian.

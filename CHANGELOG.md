@@ -1,3 +1,7 @@
+## 2026-12-20 — Private backup publication
+- Apply restrictive POSIX permissions to ZIP backup and restore staging paths before atomic publication.
+- Add regression tests for archive, restored directory, and restored file permissions.
+
 ## 2026-12-20 — Infrastructure backup/restore path hardening
 - SQLite backup and restore now reject symlink sources and destinations before path normalization, preventing silent operations on a symlink target.
 - Private-directory ZIP backup rejects a symlink destination as well as a symlink source.
