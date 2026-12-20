@@ -319,3 +319,9 @@ Wait for all CI workflows on the latest commit. Do not start BOS or another stag
 ## 2026-12-20 — Potwierdzenie CI pakietu sandbox
 - Commit `4f5e122` przeszedł Ubuntu/Windows/macOS Python 3.12/3.13, cloud integration, package smoke/audit oraz Windows installer build/smoke.
 - Zestawy testów: Ubuntu 809 passed / 9 skipped; Windows 797 passed / 21 skipped; macOS 807 passed / 11 skipped.
+
+
+## 2026-12-20 — Utwardzenie QA statycznych stron
+- QA odrzuca zewnętrzne obrazy, arkusze CSS, fonty, media, zewnętrzne referencje SVG oraz formularze i kontrolki bez backendu. Pozwala na bezpieczne linki HTTPS i kotwice lokalne.
+- Inspektor otwiera plik przez deskryptor, używa `O_NOFOLLOW`/`O_NONBLOCK` tam, gdzie wspierane, sprawdza regularny typ przez `fstat` i ogranicza odczyt do 2 MiB.
+- Dodano regresje dla zewnętrznych zasobów, formularzy, symlinków, katalogów i FIFO. CI dla nowego commita wymagane.

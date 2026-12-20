@@ -139,3 +139,9 @@ Warstwa `wrap_local_app` sprawdza nagłówek HTTP `Host` dla wszystkich tras (ta
 ## Strict one-use sandbox approval
 - `ManagedExecutor` validates approval-provider callability and rejects malformed, oversized or control-character tokens before invoking it.
 - Approval callbacks must return the literal boolean `True`; truthy strings/integers/objects are denied. Callback exceptions are converted to a generic denial without exposing backend details.
+
+
+## Static-site release artifact inspection
+- `inspect_static_html` opens artifacts with `O_NOFOLLOW`/`O_NONBLOCK` where supported, verifies a regular file with `fstat`, bounds reads to 2 MiB and rejects a file whose size changes during inspection.
+- Static releases allow HTTPS navigation links and local anchors only. Remote images, CSS, fonts, media, SVG references and form actions are rejected; forms, inputs and buttons are not supported.
+- Local image assets and multi-file static bundles remain unsupported. The generated product is a self-contained HTML page, not an interactive web application.

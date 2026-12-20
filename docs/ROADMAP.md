@@ -50,3 +50,7 @@ The local execution gate now blocks admission of new agent tasks and scheduled w
 
 ## Sandbox remaining boundary
 Sandbox metadata and environment validation are hardened, and manager capacity is serialized within one process. A global cross-process job quota, native Windows/macOS sandbox backend, and race-free descriptor-based cleanup against a malicious same-user process remain unimplemented; unsupported execution hosts must continue to fail closed.
+
+
+## Product Factory static artifact boundary
+Static-site QA is hardened against external resource fetches and unsafe file types, and reads are bounded. The generator remains a single-file HTML landing page; multi-file assets, local image uploads, form backends and production hosting remain separate work.

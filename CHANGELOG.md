@@ -253,3 +253,8 @@ Earlier detailed history remains in Git commit history.
 - Dodano blokadę współbieżności dla managera sandboxów i utwardzono PATH/zmienne środowiskowe.
 - Dodano testy regresji dla wyścigów, markerów, wartości niefinitywnych i walidacji typów.
 
+## 2026-12-20 — Utwardzenie QA statycznych stron
+- Odrzucono zewnętrzne zasoby i formularze; bezpieczne linki nawigacyjne HTTPS pozostają dozwolone.
+- Inspekcja pliku jest ograniczona rozmiarem i typem, bez podążania za symlinkami na obsługiwanych systemach.
+- Dodano testy regresji dla zasobów zewnętrznych, plików specjalnych i symlinków.
+

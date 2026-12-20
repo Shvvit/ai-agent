@@ -105,3 +105,7 @@ The seven specialist roles can be explicitly enabled when a remote model is alre
 
 ### Sandbox hardening
 The sandbox now bounds and verifies ownership-marker files, rejects non-finite timestamps, serializes capacity/cleanup operations per manager instance, pins PATH to the platform's fixed default and restricts injected environment variables. Capacity is process-local, not a global cross-process quota. Linux bubblewrap/prlimit remains the only supported execution backend.
+
+
+### Static-site release boundary
+Static-site QA now rejects remote resource loads and form controls, allows only safe HTTPS navigation links or local anchors, and inspects a bounded regular file through a file descriptor. The generator still supports only a self-contained single HTML page; local image assets and interactive forms are not implemented.

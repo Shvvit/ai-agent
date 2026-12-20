@@ -2,12 +2,14 @@ from __future__ import annotations
 
 from html.parser import HTMLParser
 from pathlib import Path
+import os
 import re
+import stat
 from urllib.parse import urlparse
 
 
 _MAX_HTML_BYTES = 2 * 1024 * 1024
-_FORBIDDEN_TAGS = {"script", "iframe", "object", "embed", "base", "applet", "foreignobject"}
+_FORBIDDEN_TAGS = {"script", "iframe", "object", "embed", "base", "applet", "foreignobject", "form", "input", "button"}
 _URL_ATTRIBUTES = {"href", "src", "action", "formaction", "xlink:href", "poster"}
 _VOID_TAGS = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}
 
@@ -64,7 +66,9 @@ class _StaticHTMLInspector(HTMLParser):
                 self.failures.append("srcset is not allowed in static release artifacts")
             if normalized in _URL_ATTRIBUTES:
                 allow_anchor = tag == "a" and normalized == "href"
-                if not isinstance(value, str) or not self._safe_url(value, allow_anchor=allow_anchor):
+                if not allow_anchor:
+                    self.failures.append(f"unsafe URL attribute: {normalized} (external resource or form action is not allowed)")
+                elif not isinstance(value, str) or not self._safe_url(value, allow_anchor=True):
                     self.failures.append(f"unsafe URL attribute: {normalized}")
             if normalized == "style" and isinstance(value, str):
                 lowered = "".join(value.lower().split())
@@ -92,8 +96,10 @@ class _StaticHTMLInspector(HTMLParser):
             if identifier in self.ids:
                 self.failures.append("duplicate element id")
             self.ids.add(identifier)
-        if tag == "img" and not isinstance(values.get("alt"), str):
-            self.failures.append("image is missing alt text")
+        if tag == "img":
+            if not isinstance(values.get("alt"), str):
+                self.failures.append("image is missing alt text")
+            self.failures.append("image elements are not supported in self-contained release artifacts")
         if tag == "a":
             self.links += 1
             if (values.get("target") or "").lower() == "_blank":
@@ -154,18 +160,26 @@ class _StaticHTMLInspector(HTMLParser):
 
 def inspect_static_html(path: str | Path) -> dict[str, object]:
     """Run bounded deterministic structure, accessibility and active-content checks."""
-    target = Path(path)
     failures: list[str] = []
     passed: list[str] = []
     try:
-        if not target.is_file():
-            return {"passed": False, "passed_checks": [], "failures": ["artifact is missing"]}
-        size = target.stat().st_size
-        if size <= 0 or size > _MAX_HTML_BYTES:
-            return {"passed": False, "passed_checks": [], "failures": ["artifact size is outside allowed bounds"]}
-        source = target.read_bytes().decode("utf-8")
-    except (OSError, UnicodeDecodeError):
-        return {"passed": False, "passed_checks": [], "failures": ["artifact cannot be read as UTF-8"]}
+        target = Path(path)
+        if target.is_symlink():
+            return {"passed": False, "passed_checks": [], "failures": ["artifact must not be a symbolic link"]}
+        flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+        descriptor = os.open(target, flags)
+        with os.fdopen(descriptor, "rb") as stream:
+            metadata = os.fstat(stream.fileno())
+            if not stat.S_ISREG(metadata.st_mode):
+                return {"passed": False, "passed_checks": [], "failures": ["artifact must be a regular file"]}
+            if metadata.st_size <= 0 or metadata.st_size > _MAX_HTML_BYTES:
+                return {"passed": False, "passed_checks": [], "failures": ["artifact size is outside allowed bounds"]}
+            raw = stream.read(_MAX_HTML_BYTES + 1)
+            if len(raw) != metadata.st_size or len(raw) > _MAX_HTML_BYTES:
+                return {"passed": False, "passed_checks": [], "failures": ["artifact changed while being inspected"]}
+        source = raw.decode("utf-8")
+    except (OSError, UnicodeDecodeError, TypeError, ValueError):
+        return {"passed": False, "passed_checks": [], "failures": ["artifact cannot be read as a bounded UTF-8 regular file"]}
     if not source.lstrip().lower().startswith("<!doctype html>"):
         failures.append("missing HTML5 doctype")
     else:
