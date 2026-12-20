@@ -70,4 +70,5 @@ def test_analytics_catalog_reports_local_kpi_history_and_remaining_dashboard_gap
     analytics = DEFAULT_MODULE_CATALOG.get("analytics")
     assert analytics.status == "partial"
     assert any("historia zagregowanych KPI" in item for item in analytics.current_capabilities)
+    assert any("miesięczne trendy" in item for item in analytics.current_capabilities)
     assert any("wykresów trendów KPI" in item for item in analytics.known_gaps)
