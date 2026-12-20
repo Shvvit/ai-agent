@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import html
 import os
+import re
 import sqlite3
 import stat
 import tempfile
@@ -58,14 +59,19 @@ class ProposalManager:
         currency: str = "PLN",
         valid_days: int = 14,
     ) -> tuple[str, str]:
+        if not isinstance(lead_id, str) or not lead_id or len(lead_id) > 128 or any(ord(char) < 32 or ord(char) == 127 for char in lead_id):
+            raise ValueError("Nieprawidłowy identyfikator leada.")
         if not all(isinstance(v, str) and v.strip() for v in (title, scope, deliverables)):
             raise ValueError("Tytuł, zakres i rezultaty oferty są wymagane.")
         if len(title) > 200 or len(scope) > 10_000 or len(deliverables) > 10_000:
             raise ValueError("Dane oferty przekraczają dozwolony rozmiar.")
+        for value in (title, scope, deliverables):
+            if any((ord(char) < 32 and char not in "\\n\\r\\t") or ord(char) == 127 for char in value):
+                raise ValueError("Dane oferty zawierają niedozwolone znaki sterujące.")
         if isinstance(price_minor, bool) or not isinstance(price_minor, int) or not 0 <= price_minor <= 10**12:
             raise ValueError("Cena musi mieścić się w zakresie 0–10^12 najmniejszych jednostek waluty.")
-        if not isinstance(currency, str) or len(currency) != 3 or not currency.isalpha():
-            raise ValueError("Waluta musi być trzyznakowym kodem, np. PLN.")
+        if not isinstance(currency, str) or not re.fullmatch(r"[A-Za-z]{3}", currency):
+            raise ValueError("Waluta musi być trzyznakowym kodem ASCII, np. PLN.")
         if isinstance(valid_days, bool) or not isinstance(valid_days, int) or not 1 <= valid_days <= 90:
             raise ValueError("Ważność oferty musi wynosić 1–90 dni.")
         currency = currency.upper()
