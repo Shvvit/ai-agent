@@ -60,18 +60,26 @@ class FinanceStore:
         self, kind: EntryKind, amount: str | Decimal, currency: str,
         category: str, description: str = "",
     ) -> LedgerEntry:
-        if kind not in {"income", "expense"}:
+        if not isinstance(kind, str) or kind not in {"income", "expense"}:
             raise ValueError("Rodzaj wpisu musi być income albo expense.")
+        if isinstance(amount, bool) or not isinstance(amount, (str, int, Decimal)):
+            raise ValueError("Kwota musi być tekstem, liczbą całkowitą lub Decimal; float jest niedozwolony.")
         try:
             value = Decimal(str(amount))
         except (InvalidOperation, ValueError) as exc:
             raise ValueError("Kwota musi być prawidłową liczbą dziesiętną.") from exc
         if not value.is_finite() or value <= 0 or value.as_tuple().exponent < -2:
             raise ValueError("Kwota musi być dodatnia i mieć maksymalnie 2 miejsca dziesiętne.")
-        if not isinstance(currency, str) or len(currency.strip()) != 3 or not currency.isalpha():
-            raise ValueError("Waluta musi być trzyliterowym kodem, np. PLN.")
-        if not isinstance(category, str) or not category.strip():
-            raise ValueError("Kategoria nie może być pusta.")
+        if not isinstance(currency, str) or not re.fullmatch(r"[A-Za-z]{3}", currency.strip()):
+            raise ValueError("Waluta musi być trzyliterowym kodem ASCII, np. PLN.")
+        if value > Decimal("92233720368547758"):
+            raise ValueError("Kwota przekracza bezpieczny zakres księgi SQLite.")
+        if (not isinstance(category, str) or not category.strip() or len(category) > 80
+                or any(ord(char) < 32 or ord(char) == 127 for char in category)):
+            raise ValueError("Kategoria musi mieć 1–80 znaków bez znaków sterujących.")
+        if (not isinstance(description, str) or len(description) > 1000
+                or any((ord(char) < 32 and char not in "\n\r\t") or ord(char) == 127 for char in description)):
+            raise ValueError("Opis może mieć maksymalnie 1000 znaków bez niedozwolonych znaków sterujących.")
         minor = int(value * 100)
         now = datetime.now(timezone.utc).isoformat()
         item = LedgerEntry(str(uuid.uuid4()), kind, minor, currency.upper(),
@@ -83,6 +91,8 @@ class FinanceStore:
         return item
 
     def summary(self, currency: str = "PLN") -> dict[str, int | str]:
+        if not isinstance(currency, str) or not re.fullmatch(r"[A-Za-z]{3}", currency.strip()):
+            raise ValueError("Waluta musi być trzyliterowym kodem ASCII, np. PLN.")
         code = currency.upper()
         with self._lock, self._connection() as db:
             row = db.execute(
@@ -96,7 +106,7 @@ class FinanceStore:
                 "balance_minor": income - expense}
 
     def list_entries(self, limit: int = 100) -> list[LedgerEntry]:
-        if not 1 <= limit <= 1000:
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 1000:
             raise ValueError("limit musi mieścić się w zakresie 1–1000.")
         with self._lock, self._connection() as db:
             rows = db.execute(
