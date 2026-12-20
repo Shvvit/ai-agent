@@ -441,3 +441,6 @@ Wait for all CI workflows on the latest commit. Do not start BOS or another stag
 - Dodano testy regresji dla symlinka ZIP oraz ZIP-LZMA. Nie ma ekstrakcji wpisów na dysk.
 - Nie wykonano testów lokalnych: dostępny konektor GitHub pozwala modyfikować repozytorium i obserwować CI, ale nie udostępnia checkoutu ani lokalnego interpretera.
 - Zakres nie zamyka kolejnego bloku: wieloplikowy generator/manifest/asset pipeline pozostaje niezrealizowany; moduł Product Factory nadal partial.
+
+
+- CI dla f287be5: Ubuntu Python 3.13 wykonało 895 testów pozytywnie i 9 pominiętych; jeden nowy test ZIP-LZMA miał błędny regex oczekiwanego komunikatu. Produkcyjny verifier poprawnie odrzucił kompresję, ale test oczekiwał innej odmiany gramatycznej. Poprawiono regex; nie uznajemy zmiany za zweryfikowaną do czasu zielonej macierzy dla poprawionego HEAD.

@@ -343,3 +343,6 @@ Earlier detailed history remains in Git commit history.
 - Dopuszczone metody kompresji ograniczono do STORE i DEFLATE; nieobsługiwane metody są odrzucane kontrolowanym błędem.
 - Dodano regresje dla wpisu symlink oraz ZIP-LZMA.
 - Weryfikacja CI dla nowego commita pozostaje wymagana. Zmiana wzmacnia paczki v1, ale nie realizuje wieloplikowej Product Factory v2.
+
+
+- CI dla commita f287be5 wykryło wyłącznie niedopasowanie tekstu regexu w nowym teście ZIP-LZMA (kod odrzucenia działał prawidłowo). Poprawiono oczekiwany komunikat; pełna macierz CI dla poprawki wymagana.

@@ -196,5 +196,5 @@ def test_delivery_package_verifier_rejects_unsupported_compression(tmp_path):
     with zipfile.ZipFile(package_path, "w", compression=zipfile.ZIP_LZMA) as archive:
         for name, content in entries.items():
             archive.writestr(name, content)
-    with pytest.raises(ValueError, match="nieobsługiwaną metodę kompresji"):
+    with pytest.raises(ValueError, match="nieobsługiwanej metody kompresji"):
         business.verify_delivery_package(product_id)
