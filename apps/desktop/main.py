@@ -341,9 +341,9 @@ class AstraDesktop:
         try:
             request["approved"] = messagebox.askyesno(
                 "Zgoda na zapis pliku",
-                f"Agent Astra prosi o jednorazową zgodę na zapis.\\n\\n"
-                f"Narzędzie: {request['tool']}\\nPlik w workspace: {path}\\n"
-                f"Rozmiar treści: {size} B\\nSHA-256: {digest}\\n\\n"
+                f"Agent Astra prosi o jednorazową zgodę na zapis.\n\n"
+                f"Narzędzie: {request['tool']}\nPlik w workspace: {path}\n"
+                f"Rozmiar treści: {size} B\nSHA-256: {digest}\n\n"
                 "Zezwolić na tę pojedynczą operację?",
                 parent=self.root,
             )
