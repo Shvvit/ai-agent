@@ -25,7 +25,7 @@ Katalog jest rejestrem prawdziwego stanu implementacji, a nie obietnicą funkcji
 | Infrastruktura | partial | lokalne backupy, konfiguracje i skrypty | brak potwierdzonego kompletnego środowiska produkcyjnego i próby restore |
 | Security Center | partial | approval, audit, path guards, sandbox Linux, bounded ownership markers, fixed sandbox PATH/env allowlist, thread-safe per-instance job capacity | brak globalnego cross-process quota, sandboxa OS Windows/macOS i race-free cleanup wobec złośliwego procesu tego samego użytkownika |
 | Automation Center | partial | harmonogram SQLite, worker, retry i leases | brak pełnego edytora workflow i zewnętrznych powiadomień |
-| Analytics | partial | raporty sprzedaży, budżet, snapshot zasobów i lokalny snapshot łączący CRM, projekty (licznik SQL bez ładowania opisów), produkty, księgę i podział zysku | brak trwałego szeregu czasowego KPI i historii rentowności end-to-end |
+| Analytics | partial | raporty sprzedaży, budżet, snapshot zasobów i lokalny snapshot łączący CRM, projekty (licznik SQL bez ładowania opisów), produkty, księgę i podział zysku | historia KPI jest dostępna lokalnie z retencją 365 rekordów; brak pełnego raportowania rentowności end-to-end i historii rentowności end-to-end |
 | Astra Cloud i panel | partial | kod API, panelu i integracji PostgreSQL w testach | brak potwierdzonego live backendu, browser E2E i gotowości prawnej |
 | Instalacja PC-first | partial | CLI, desktop, instalatory i CI | brak odbioru na komputerze użytkownika i pełnego kanału aktualizacji |
 | Knowledge & Developer Experience | partial | CI, dokumentacja, roadmapa, stan projektu i changelog | brak automatycznego raportu pokrycia i macierzy gotowości; część historii wymaga porządkowania |
@@ -130,3 +130,8 @@ The local order-intake API reuses the bounded sliding-window limiter: at most 4,
 ### Proposal lifecycle boundary
 
 Proposal drafts can be retrieved by canonical UUID, read through a bounded no-follow regular-file reader (128 KiB maximum), listed in bounded pages (maximum 200 rows), and explicitly approved or rejected from the draft state using a conditional SQLite update. Repeated or stale decisions fail closed. Input validation rejects malformed lead references, control characters and non-ASCII currency codes. The CLI exposes paginated listing, safe artifact preview and an explicit typed confirmation. This records a local review decision only: it does not sign a contract, notify a customer, send an offer, create a payment, or move funds.
+
+
+### Analytics KPI history
+
+`business.analytics_history.AnalyticsHistoryStore` persists a strict whitelist of aggregate CRM, project, product, ledger and treasury values. It rejects inconsistent counts/balances/currencies, stores no names, contact details or descriptions, and prunes history to a configured maximum (default 365 rows). CLI capture is explicit (`/analytics`); history is local-only and does not transmit data.
