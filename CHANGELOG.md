@@ -221,3 +221,9 @@ Earlier detailed history remains in Git commit history.
 - Explicit interactive desktop approval policies remain intact; added regression tests.
 
 - Audit successful one-operation approvals before workspace writes and fail closed if the approval record cannot be persisted.
+## 2026-12-20 — Trwała bramka wstrzymania wykonywania
+- Dodano współdzieloną bramkę SQLite blokującą nowe zadania AgentEngine i uruchamianie zaplanowanych handlerów.
+- Dodano komendy CLI /execution-stop i /execution-resume z dokładnym potwierdzeniem RESUME.
+- Błędy odczytu/zapisu bramki blokują wykonanie; istniejące zadania nie są przerywane.
+- Dodano testy trwałości, fail-closed i integracji z silnikiem oraz harmonogramem.
+

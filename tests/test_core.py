@@ -489,3 +489,19 @@ def test_agent_engine_supports_custom_agent_without_tool_executor():
 
     engine = AgentEngine(agent=MinimalAgent())
     assert engine.agent.run("task") == "ok"
+
+
+
+def test_agent_engine_execution_gate_blocks_before_creating_a_task(tmp_path):
+    from core.engine import AgentEngine
+    from security.execution_gate import ExecutionGate, ExecutionGateError
+    from storage.task_store import TaskStore
+
+    store = TaskStore(tmp_path / "gated.db")
+    gate = ExecutionGate(tmp_path / "gated.db")
+    gate.set_enabled(False)
+    engine = AgentEngine(task_store=store, execution_gate=gate)
+    with pytest.raises(ExecutionGateError) as error:
+        engine.run("should not be admitted")
+    assert error.value.code == "execution_paused"
+    assert store.list_tasks(limit=10) == []

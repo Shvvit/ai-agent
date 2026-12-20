@@ -13,6 +13,7 @@ from core.event_bus import EventBus
 from storage.task_store import TaskStore
 from security.audit import AuditLog
 from security.permissions import ToolPermissionPolicy
+from security.execution_gate import ExecutionGate
 
 
 @dataclass
@@ -36,12 +37,19 @@ class AgentEngine:
     audit: AuditLog = field(default_factory=AuditLog)
     event_bus: EventBus | None = None
     audit_tool_access: bool = True
+    execution_gate: ExecutionGate | None = None
 
     def __post_init__(self) -> None:
         if isinstance(self.max_repair_attempts, bool) or not isinstance(self.max_repair_attempts, int) or not 0 <= self.max_repair_attempts <= 5:
             raise ValueError("max_repair_attempts musi mieścić się w zakresie 0–5.")
         if not isinstance(self.audit_tool_access, bool):
             raise ValueError("audit_tool_access musi być bool.")
+        if self.execution_gate is None:
+            database_path = getattr(self.task_store, "database_path", None)
+            if database_path is not None:
+                self.execution_gate = ExecutionGate(database_path)
+        elif not isinstance(self.execution_gate, ExecutionGate):
+            raise TypeError("execution_gate musi być ExecutionGate lub None.")
         # CLI and standalone worker engines share the task audit log with their
         # model-callable tools. Desktop defers injection until its Security gate.
         tool_executor = getattr(self.agent, "tools", None)
@@ -57,6 +65,8 @@ class AgentEngine:
         self.task_store.recover_interrupted_tasks()
 
     def run(self, task: str) -> TaskResult:
+        if self.execution_gate is not None:
+            self.execution_gate.require_enabled()
         if not isinstance(task, str):
             raise TypeError("Zadanie musi być tekstem.")
         task = task.strip()

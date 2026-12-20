@@ -7,6 +7,8 @@ import uuid
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+
+from security.execution_gate import ExecutionGate
 from typing import Callable
 
 
@@ -27,6 +29,7 @@ class PersistentScheduler:
             raise ValueError("lease_seconds musi wynosić 30–3600.")
         self.path = Path(path).expanduser().resolve()
         self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.execution_gate = ExecutionGate(self.path)
         self.lease_seconds = lease_seconds
         self.heartbeat_seconds = max(5, lease_seconds // 3)
         self._lock = threading.RLock()
@@ -123,6 +126,7 @@ class PersistentScheduler:
             raise ValueError("limit musi być liczbą całkowitą z zakresu 1–100.")
         if not isinstance(handlers, dict):
             raise ValueError("handlers musi być mapą nazw na funkcje.")
+        self.execution_gate.require_enabled()
         now_text = _now().isoformat()
         claimed = []
         with self._lock, self._connection() as db:

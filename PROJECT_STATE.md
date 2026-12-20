@@ -278,3 +278,11 @@ Wait for all CI workflows on the latest commit. Do not start BOS or another stag
 - Zadania ograniczono do 256 KiB UTF-8, a wyniki do 1 MiB UTF-8; nieprawidłowy Unicode jest odrzucany.
 - Dodano testy współbieżności, próby wyłączenia podczas wykonania, odzyskania slotu po wyjątku i limitów danych.
 - Testy CI dla tego commita są wymagane przed uznaniem pakietu za ukończony. Nie dodano kolejkowania, automatycznych retry, wieloagentowej orkiestracji ani timeoutu runnera.
+
+
+## 2026-12-20 — Trwała bramka wstrzymania wykonywania
+- Dodano `security.execution_gate.ExecutionGate`, współdzielony przez `AgentEngine` i `PersistentScheduler` w istniejącej bazie SQLite.
+- `/execution-stop` blokuje przyjmowanie nowych zadań agentów i nowych partii harmonogramu; `/execution-resume` wymaga dokładnego potwierdzenia `RESUME`.
+- Bramka domyślnie jest otwarta, stan utrzymuje się po restarcie i odmawia działania przy błędzie odczytu/zapisu bazy.
+- Nie przerywa zadań już wykonywanych, nie jest kill-switchem procesów i nie blokuje niezależnych ręcznych operacji CRM/Finance/backup.
+- Dodano testy trwałości, walidacji bool, fail-closed, blokady task admission oraz braku claimów harmonogramu. CI dla nowego commita wymagane.

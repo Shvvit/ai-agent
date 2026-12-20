@@ -27,6 +27,7 @@ from tools.file_manager import FileManager
 from tools.tool_executor import ToolExecutor
 from storage.backup import create_backup, create_directory_backup
 from datetime import datetime, timezone
+from security.execution_gate import ExecutionGateError
 
 
 def _print_status() -> None:
@@ -59,7 +60,7 @@ def _print_modules() -> None:
 def main() -> None:
     print("=" * 48)
     print("ASTRA AI — lokalny agent")
-    print("Komendy: /help, /status, /health, /modules, /tasks, /budget, /audit, /backup, /jobs, /leads, /lead-history, /lead-tasks, /lead-task-add, /lead-task-update, /products, /product-advance, /product-package, /lead-update, /sales, /schedule, /schedule-csv-report, /processes, /process-stop, /exit")
+    print("Komendy: /help, /status, /health, /modules, /execution-stop, /execution-resume, /tasks, /budget, /audit, /backup, /jobs, /leads, /lead-history, /lead-tasks, /lead-task-add, /lead-task-update, /products, /product-advance, /product-package, /lead-update, /sales, /schedule, /schedule-csv-report, /processes, /process-stop, /exit")
     print("=" * 48)
     logger = configure_logging()
     data_dir = get_data_dir()
@@ -79,7 +80,10 @@ def main() -> None:
     handlers = {"agent_task": lambda payload: engine.run(payload["task"])}
     while True:
         try:
-            scheduler.run_due(handlers, limit=5)
+            try:
+                scheduler.run_due(handlers, limit=5)
+            except ExecutionGateError:
+                pass
             task = input("\nTy > ").strip()
         except (EOFError, KeyboardInterrupt):
             print("\nZamykanie Astra AI.")
@@ -90,7 +94,7 @@ def main() -> None:
         if command in {"/exit", "/quit"}:
             break
         elif command == "/help":
-            print("/status /health /tasks /budget /audit /backup /jobs /leads /products /processes /process-stop <pid>")
+            print("/status /health /modules /execution-stop /execution-resume /tasks /budget /audit /backup /jobs /leads /products /processes /process-stop <pid>")
             print("/product-advance <id> | <notatki_QA> — zmiana stanu; dostarczenie wymaga potwierdzenia DELIVER")
             print("/product-package <id> — przygotuj ZIP z zatwierdzonym produktem i instrukcją przekazania")
             print("/lead-update <id> | <status> | <notatki>")
@@ -108,6 +112,19 @@ def main() -> None:
             print("/clear /exit")
         elif command == "/status":
             _print_status()
+        elif command == "/execution-stop":
+            if engine.execution_gate is None:
+                print("Brama wykonywania jest niedostępna.")
+            else:
+                engine.execution_gate.set_enabled(False)
+                print("Wstrzymano przyjmowanie nowych zadań agenta i automatyzacji. Zadania już wykonywane nie są przerywane.")
+        elif command == "/execution-resume":
+            confirmation = input("Wznowić zadania agenta i automatyzacje? Wpisz dokładnie RESUME: ")
+            if confirmation == "RESUME" and engine.execution_gate is not None:
+                engine.execution_gate.set_enabled(True)
+                print("Wznowiono przyjmowanie nowych zadań.")
+            else:
+                print("Anulowano. Wstrzymanie pozostaje aktywne.")
         elif command == "/health":
             h = collect_health()
             print(f"CPU {h.cpu_percent:.1f}% | RAM {h.memory_percent:.1f}% | dysk {h.disk_percent:.1f}%")

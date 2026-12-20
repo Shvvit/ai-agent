@@ -103,3 +103,9 @@ Warstwa `wrap_local_app` sprawdza nagłówek HTTP `Host` dla wszystkich tras (ta
 - A running agent cannot be disabled; callers receive a stable `AgentBusyError` and may retry after completion. The execution slot is released in `finally`, including when a runner raises.
 - Agent tasks are limited to 256 KiB UTF-8 and results to 1 MiB UTF-8. Invalid Unicode and oversized values fail closed.
 - This is an in-process guard, not an OS sandbox or a wall-clock timeout. A hung runner can hold the slot; process isolation and bounded execution remain the responsibility of the sandbox executor.
+
+
+## Durable local execution pause
+- `security.execution_gate.ExecutionGate` stores one local execution-admission flag in the existing SQLite database. It is shared by `AgentEngine` and `PersistentScheduler`, so pausing blocks new agent tasks and scheduled handlers across CLI, worker and desktop processes that use the same data directory.
+- CLI commands `/execution-stop` and `/execution-resume` control the gate; resume requires typing the exact word `RESUME`. The initial state is enabled to preserve normal offline-local operation.
+- The gate is fail-closed if its SQLite state cannot be read or updated. It does not kill, cancel or roll back work already in progress, and it does not block unrelated manual CRM/finance/backup operations. It is an execution admission control, not an OS-level process kill switch.

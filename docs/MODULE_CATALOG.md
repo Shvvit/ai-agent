@@ -89,3 +89,7 @@ Zakładka „Diagnostyka” korzysta z rzeczywistego stanu `DesktopRuntimeContro
 ### Agent run serialization and payload limits
 
 `AgentManager` serializes execution to one in-flight task per manager instance. This protects the shared `BaseAgent` history used by the general agent and planner and prevents disabling a runner while it is active. Busy requests are rejected (not queued). The manager bounds task input to 256 KiB UTF-8 and result output to 1 MiB UTF-8. This does not implement multi-agent orchestration, persistence, or a wall-clock timeout.
+
+
+### Durable local execution pause
+The execution gate is persisted in the shared local SQLite database and checked before new `AgentEngine` tasks and scheduler batches are admitted. It is exposed in the CLI as `/execution-stop` and `/execution-resume` (exact `RESUME` confirmation). It is not a process terminator and does not interrupt work already running.

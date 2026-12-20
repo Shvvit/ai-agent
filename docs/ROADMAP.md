@@ -42,3 +42,7 @@ Pierwszy jawny koordynator cyklu życia znajduje się w `core/module_runtime.py`
 - Finance: walidacja kwot, walut, zakresów, kategorii i opisów księgowych.
 - Automation: ścisłe parsowanie CSV.
 - Analytics: lokalny snapshot zagregowanych danych domen bez ujawniania PII.
+
+
+## Global execution admission control
+The local execution gate now blocks admission of new agent tasks and scheduled work across processes sharing the same SQLite database. It defaults to enabled, fails closed on database errors, and can be paused/resumed from CLI. In-flight operations are not interrupted; process-wide cancellation and complete legacy-entrypoint coverage remain separate requirements.

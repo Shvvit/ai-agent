@@ -18,6 +18,7 @@ from storage.task_store import TaskStore
 from security.audit import AuditLog
 from core.engine import AgentEngine
 from core.event_bus import EventBus
+from security.execution_gate import ExecutionGateError
 
 
 class SchedulerWorker:
@@ -85,6 +86,9 @@ class SchedulerWorker:
                     processed = self.run_once()
                     if processed:
                         self._publish_lifecycle("automation.worker.batch_completed", {"processed": processed})
+                except ExecutionGateError:
+                    # Emergency pause is an expected operator state, not a worker failure.
+                    pass
                 except Exception as exc:
                     self._publish_lifecycle("automation.worker.poll_failed", {"error_type": type(exc).__name__[:80]})
                     self.logger.exception("Scheduler polling failed; worker will retry")

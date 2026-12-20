@@ -216,3 +216,27 @@ def test_worker_survives_event_journal_publish_failure():
     thread.join(timeout=2)
     assert scheduler.calls >= 1
     assert not thread.is_alive()
+
+
+
+def test_execution_gate_prevents_scheduler_claims_and_worker_execution(tmp_path):
+    import sqlite3
+    from security.execution_gate import ExecutionGate, ExecutionGateError
+
+    database = tmp_path / "gated-worker.db"
+    scheduler = PersistentScheduler(database)
+    job_id = scheduler.add("task", 60, {"task": "do work"}, run_immediately=True)
+    gate = ExecutionGate(database)
+    gate.set_enabled(False)
+
+    with pytest.raises(ExecutionGateError) as error:
+        scheduler.run_due({"task": lambda _: pytest.fail("paused work must not execute")})
+    assert error.value.code == "execution_paused"
+    with sqlite3.connect(database) as db:
+        row = db.execute(
+            "SELECT attempts, lease_until FROM scheduled_jobs WHERE id = ?", (job_id,)
+        ).fetchone()
+    assert row == (0, None)
+
+    gate.set_enabled(True)
+    assert scheduler.run_due({"task": lambda _: None}) == 1
