@@ -1,3 +1,8 @@
+## 2026-12-20 — Safer directory backup file opening
+- Open source files through verified file descriptors instead of reopening archive paths; compare file type, size and inode identity and use O_NOFOLLOW where supported.
+- Reject non-regular filesystem entries and detect size changes during streaming.
+- Add a named-pipe regression test on supported platforms.
+
 ## 2026-12-20 — Installer artifact origin validation
 - Validate wheel and checksum asset URLs against the expected HTTPS GitHub release path on Windows, Linux and macOS installers.
 - Restrict curl protocols, including redirects, to HTTPS and cap redirects.

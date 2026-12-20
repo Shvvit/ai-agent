@@ -1,3 +1,9 @@
+## 2026-12-20 — Ochrona kopii katalogu przed podmianą pliku
+- Skan ZIP backupu zapisuje metadane zwykłych plików i otwiera je przez deskryptor zamiast ponownie otwierać ścieżkę w bibliotece ZIP.
+- Weryfikowane są typ, rozmiar oraz identyfikatory urządzenia/inode; na POSIX używane jest O_NOFOLLOW. Zmiana pliku w trakcie odczytu przerywa kopię.
+- Dodano regresję dla plików specjalnych (FIFO) na platformach, które je obsługują.
+- CI i testy międzyplatformowe dla nowego commita wymagane.
+
 ## 2026-12-20 — Ograniczenie źródeł artefaktów instalatora
 - Instalatory Linux/macOS i Windows sprawdzają, czy URL pobieranego wheel i SHA256SUMS wskazuje HTTPS oraz dokładną ścieżkę wydania repozytorium Shvvit/ai-agent; odrzucają obce hosty, dane logowania, query, fragmenty i nazwy ścieżkowe.
 - curl wymusza HTTPS również dla przekierowań i ogranicza ich liczbę.

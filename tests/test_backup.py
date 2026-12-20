@@ -323,3 +323,17 @@ def test_directory_restore_publishes_private_directory_permissions(tmp_path):
     restore_directory_backup(archive, destination)
     assert stat.S_IMODE(destination.stat().st_mode) == 0o700
     assert stat.S_IMODE((destination / "file.txt").stat().st_mode) == 0o600
+
+
+def test_private_directory_backup_rejects_non_regular_entries(tmp_path):
+    import os
+    from storage.backup import BackupError, create_directory_backup
+
+    source = tmp_path / "uploads"
+    source.mkdir()
+    fifo = source / "named-pipe"
+    if not hasattr(os, "mkfifo"):
+        pytest.skip("Named pipes are unavailable on this platform.")
+    os.mkfifo(fifo)
+    with pytest.raises(BackupError, match="plik specjalny"):
+        create_directory_backup(source, tmp_path / "backup.zip")

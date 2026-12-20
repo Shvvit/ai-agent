@@ -126,33 +126,56 @@ def create_directory_backup(directory: str | Path, destination: str | Path) -> P
     target = requested_target.resolve()
     if not source.is_dir() or target == source or source in target.parents:
         raise ValueError("Nieprawidłowe źródło lub miejsce kopii katalogu.")
+    import stat
+
     files = []
     total = 0
     for item in source.rglob("*"):
-        if item.is_symlink():
+        metadata = item.lstat()
+        if stat.S_ISLNK(metadata.st_mode):
             raise BackupError("Kopia katalogu nie obsługuje dowiązań symbolicznych.")
-        if item.is_dir():
+        if stat.S_ISDIR(metadata.st_mode):
             continue
-        if not item.is_file():
+        if not stat.S_ISREG(metadata.st_mode):
             raise BackupError("Wykryto plik specjalny w katalogu kopii.")
-        size = item.stat().st_size
+        size = metadata.st_size
         total += size
         if size > 5 * 1024 * 1024 or total > 500 * 1024 * 1024 or len(files) >= 1000:
             raise BackupError("Katalog kopii przekracza dozwolone limity.")
         relative = item.relative_to(source).as_posix()
         if not _safe_archive_name(relative):
             raise BackupError("Kopia katalogu zawiera niebezpieczną ścieżkę.")
-        files.append((item, relative, size))
+        files.append((item, relative, size, metadata.st_dev, metadata.st_ino))
     target.parent.mkdir(parents=True, exist_ok=True)
     fd, temporary_name = tempfile.mkstemp(prefix="." + target.name + ".", suffix=".tmp", dir=target.parent)
     os.close(fd)
     temporary = Path(temporary_name)
     try:
         with zipfile.ZipFile(temporary, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
-            for item, relative, size in files:
-                if item.is_symlink() or not item.is_file() or item.stat().st_size != size:
-                    raise BackupError("Katalog źródłowy zmienił się podczas tworzenia kopii.")
-                archive.write(item, arcname=relative)
+            for item, relative, size, device, inode in files:
+                # Open the already-inspected inode rather than asking zipfile to
+                # reopen a pathname that could have been swapped for a symlink.
+                flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0)
+                try:
+                    descriptor = os.open(item, flags)
+                except OSError as exc:
+                    raise BackupError("Nie można bezpiecznie otworzyć pliku źródłowego kopii.") from exc
+                with os.fdopen(descriptor, "rb") as reader:
+                    opened = os.fstat(reader.fileno())
+                    if (not stat.S_ISREG(opened.st_mode) or opened.st_size != size
+                        or opened.st_dev != device or opened.st_ino != inode):
+                        raise BackupError("Katalog źródłowy zmienił się podczas tworzenia kopii.")
+                    info = zipfile.ZipInfo(relative)
+                    info.compress_type = zipfile.ZIP_DEFLATED
+                    written = 0
+                    with archive.open(info, "w", force_zip64=True) as writer:
+                        while chunk := reader.read(64 * 1024):
+                            written += len(chunk)
+                            if written > size or written > 5 * 1024 * 1024:
+                                raise BackupError("Plik źródłowy urósł podczas tworzenia kopii.")
+                            writer.write(chunk)
+                    if written != size:
+                        raise BackupError("Plik źródłowy zmienił rozmiar podczas tworzenia kopii.")
         with zipfile.ZipFile(temporary, "r") as archive:
             names = archive.namelist()
             if archive.testzip() is not None or len(names) != len(files):
