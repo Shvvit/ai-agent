@@ -1,17 +1,19 @@
 from __future__ import annotations
 
 import json
+import hashlib
 
 from tools.file_manager import FileManager
 from tools.test_runner import TestRunner
 from business.quality import inspect_static_html
 from tools.registry import DEFAULT_TOOL_REGISTRY, ToolRegistry
+from security.permissions import ToolPermissionPolicy
 
 
 class ToolExecutor:
     """Wykonuje dozwolone narzędzia agenta."""
 
-    def __init__(self, file_manager: FileManager | None = None, test_runner: TestRunner | None = None, *, registry: ToolRegistry | None = None, audit_log=None) -> None:
+    def __init__(self, file_manager: FileManager | None = None, test_runner: TestRunner | None = None, *, registry: ToolRegistry | None = None, audit_log=None, permission_policy: ToolPermissionPolicy | None = None) -> None:
         if registry is not None and not isinstance(registry, ToolRegistry):
             raise TypeError("registry musi być instancją ToolRegistry.")
         if audit_log is not None and not callable(getattr(audit_log, "append", None)):
@@ -22,6 +24,9 @@ class ToolExecutor:
         # Optional by default to preserve side-effect-free standalone tool use.
         # The desktop Security module injects its verified local audit log.
         self.audit_log = audit_log
+        if permission_policy is not None and not isinstance(permission_policy, ToolPermissionPolicy):
+            raise TypeError("permission_policy musi być instancją ToolPermissionPolicy.")
+        self.permission_policy = permission_policy
 
     def _audit(self, action: str, *, tool: str = "unknown", reason: str | None = None, risk: str = "unknown") -> None:
         if self.audit_log is None:
@@ -54,6 +59,21 @@ class ToolExecutor:
         # Record tool access intent without arguments, paths, prompts or file contents.
         # Audit failure blocks the operation so successful access is never silently unrecorded.
         self._audit("tool.execution.intent", tool=spec.name, risk=spec.risk)
+        if self.permission_policy is not None:
+            details = {}
+            if name == "write_file":
+                content = arguments.get("content")
+                details = {
+                    "path": arguments.get("path", ""),
+                    "content_bytes": len(content.encode("utf-8")) if isinstance(content, str) else 0,
+                    "content_sha256": hashlib.sha256(content.encode("utf-8")).hexdigest() if isinstance(content, str) else "",
+                }
+            decision = self.permission_policy.authorize(
+                spec.name, spec.risk, details=details, audit_available=self.audit_log is not None,
+            )
+            if not decision.allowed:
+                self._audit("tool.execution.denied", tool=spec.name, risk=spec.risk, reason=decision.reason)
+                raise PermissionError("Operacja zablokowana przez politykę uprawnień Astry.")
         if name == "write_file":
             path, content = arguments.get("path"), arguments.get("content")
             if not isinstance(path, str) or not isinstance(content, str):

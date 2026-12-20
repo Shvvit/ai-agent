@@ -30,6 +30,7 @@ from tools.file_manager import FileManager
 from tools.tool_executor import ToolExecutor
 from storage.task_store import TaskStore
 from security.audit import AuditLog
+from security.permissions import ToolPermissionPolicy
 from business.projects import ProjectStore
 from business.treasury import TreasuryStore
 from business.payment_control import PaymentControlStore
@@ -49,14 +50,15 @@ class AstraDesktop:
         self.data_dir = get_data_dir()
         self.workspace_dir = get_workspace_dir()
         database = self.data_dir / "astra.db"
+        self.tool_approval_requests: queue.Queue[dict[str, Any]] = queue.Queue(maxsize=8)
         audit = AuditLog(database)
-        self.engine = AgentEngine(agent=BaseAgent(tools=ToolExecutor(FileManager(self.workspace_dir))), task_store=TaskStore(database), audit=audit, audit_tool_access=False)
+        self.engine = AgentEngine(agent=BaseAgent(tools=ToolExecutor(FileManager(self.workspace_dir), permission_policy=ToolPermissionPolicy(approval_callback=self._request_tool_approval))), task_store=TaskStore(database), audit=audit, audit_tool_access=False)
         self.business = BusinessPipeline(database, workspace=self.workspace_dir)
         self.outreach = OutreachManager(database, workspace=self.workspace_dir)
         self.proposals = ProposalManager(database, workspace=self.workspace_dir)
         self.scheduler = PersistentScheduler(database)
         worker_engine = AgentEngine(
-            agent=BaseAgent(tools=ToolExecutor(FileManager(self.workspace_dir))),
+            agent=BaseAgent(tools=ToolExecutor(FileManager(self.workspace_dir), permission_policy=ToolPermissionPolicy())),
             task_store=TaskStore(database),
             audit=AuditLog(database),
             audit_tool_access=False,
@@ -314,6 +316,42 @@ class AstraDesktop:
         self.transcript.see("end")
         self.transcript.configure(state="disabled")
 
+    def _request_tool_approval(self, tool: str, details: dict[str, Any]) -> bool:
+        """Ask the desktop operator on the Tk main thread; timeout means deny."""
+        completed = threading.Event()
+        request = {"tool": tool, "details": details, "completed": completed, "approved": False}
+        try:
+            self.tool_approval_requests.put_nowait(request)
+        except queue.Full:
+            return False
+        if not completed.wait(timeout=120):
+            return False
+        return request["approved"] is True
+
+    def _drain_tool_approvals(self) -> None:
+        """Render at most one bounded approval prompt on the UI thread."""
+        try:
+            request = self.tool_approval_requests.get_nowait()
+        except queue.Empty:
+            return
+        details = request["details"]
+        path = str(details.get("path", "(brak ścieżki)"))[:240]
+        size = details.get("content_bytes", 0)
+        digest = str(details.get("content_sha256", ""))[:16]
+        try:
+            request["approved"] = messagebox.askyesno(
+                "Zgoda na zapis pliku",
+                f"Agent Astra prosi o jednorazową zgodę na zapis.\\n\\n"
+                f"Narzędzie: {request['tool']}\\nPlik w workspace: {path}\\n"
+                f"Rozmiar treści: {size} B\\nSHA-256: {digest}\\n\\n"
+                "Zezwolić na tę pojedynczą operację?",
+                parent=self.root,
+            )
+        except Exception:
+            request["approved"] = False
+        finally:
+            request["completed"].set()
+
     def send(self) -> None:
         if self.busy:
             return
@@ -334,6 +372,7 @@ class AstraDesktop:
             self.results.put(("error", (type(exc).__name__, str(exc))))
 
     def _drain_results(self) -> None:
+        self._drain_tool_approvals()
         try:
             while True:
                 kind, payload = self.results.get_nowait()

@@ -177,3 +177,11 @@ Wait for all CI workflows on the latest commit. Do not start BOS or another stag
 - Explicitly classified `validate_python_syntax` and `validate_static_html` as `validation`; added a registry regression test for both tools.
 - Clarified in security and architecture docs that risk labels are audit metadata, not authorization grants.
 - Verification: pending CI for this corrective commit; prior CI on `e0f02760e07fbbbbdd1294570ae0c6219fc52625` had exactly this one test failure across macOS, Ubuntu and Windows; cloud integration passed.
+
+
+## 2026-12-20 — Per-agent tool authorization and approval gate
+- Added `ToolPermissionPolicy` to enforce registry risk classes. Read-only and validation operations are permitted; workspace writes require explicit one-operation approval.
+- Interactive desktop approval is marshalled to the Tk main thread through a bounded queue (8 requests), with a 120-second timeout and deny-on-error/full-queue behavior. The prompt shows only workspace-relative path, byte count and SHA-256 digest.
+- Desktop interactive policies require an attached audit sink; after Security stops or audit detaches, writes fail closed. Scheduled worker has no approval callback and cannot write workspace files.
+- Added regression coverage for allow/deny paths, no-audit behavior, policy configuration, and sandbox capability denial.
+- Verification: pending CI and full-suite run for the commit.

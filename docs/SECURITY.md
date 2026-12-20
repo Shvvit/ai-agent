@@ -75,3 +75,13 @@
 ## Tool audit risk classification
 - Model-callable workspace reads and listings are classified as `read_only`; workspace mutations are `workspace_write`; syntax/static-quality checks are `validation`.
 - The classification is minimal audit metadata, not an authorization grant. Every validated model-callable operation is audited before execution, and an audit-store failure blocks the operation. Audit records omit arguments, paths, prompts and file contents.
+
+
+## Per-agent tool authorization and approval
+- `ToolPermissionPolicy` enforces registry risk classes instead of treating them as descriptive-only metadata.
+- Read-only and validation operations are allowed by the default desktop policy. Workspace writes require explicit one-operation approval.
+- The interactive desktop agent asks on the Tk main thread through a bounded queue (8 requests); each request expires after 120 seconds. Queue saturation, timeout, UI errors or a negative response deny the operation.
+- Approval prompts show the workspace-relative path, byte count and SHA-256 digest, never file contents. Audit records remain path/content-free.
+- The scheduled/background agent has no approval callback and therefore cannot write workspace files.
+- Desktop policies require an attached verified audit sink. When Security is stopped or audit storage is detached/unavailable, operations fail closed.
+- This is a local single-operator approval gate, not multi-user RBAC. Process isolation still depends on Linux bubblewrap/prlimit; unsupported hosts never fall back to unsandboxed execution.

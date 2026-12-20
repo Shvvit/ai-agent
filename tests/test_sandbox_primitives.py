@@ -87,3 +87,15 @@ def test_permission_manager_requires_action_bound_one_use_approval():
     assert not manager.authorize("delete:workspace/file.txt", approval.token).allowed
     second = manager.request_approval("delete:workspace/file.txt")
     assert manager.authorize("delete:workspace/file.txt", second.token).allowed
+
+
+def test_sandbox_permissions_reject_unknown_and_host_capabilities():
+    from sandbox.permissions import SandboxPermissions
+
+    permissions = SandboxPermissions()
+    with pytest.raises(PermissionError):
+        permissions.require("network")
+    with pytest.raises(ValueError):
+        permissions.require("unknown")
+    with pytest.raises(PermissionError):
+        SandboxPermissions(host_process_control=True).require("host_process_control")

@@ -204,3 +204,72 @@ def test_validation_tools_have_validation_risk_classification():
 
     assert DEFAULT_TOOL_REGISTRY.get("validate_python_syntax").risk == "validation"
     assert DEFAULT_TOOL_REGISTRY.get("validate_static_html").risk == "validation"
+
+
+def test_workspace_write_requires_explicit_one_operation_approval(tmp_path):
+    from security.permissions import ToolPermissionPolicy
+
+    audit = AuditRecorder()
+    files = FileManager(tmp_path / "workspace")
+    seen = []
+    def approve(tool, details):
+        seen.append((tool, details))
+        return True
+    executor = ToolExecutor(
+        file_manager=files, audit_log=audit,
+        permission_policy=ToolPermissionPolicy(approval_callback=approve),
+    )
+    executor.execute("write_file", {"path": "approved.txt", "content": "safe"})
+    assert files.read_file("approved.txt") == "safe"
+    assert seen[0][0] == "write_file"
+    assert seen[0][1]["path"] == "approved.txt"
+    assert seen[0][1]["content_bytes"] == 4
+    assert "safe" not in repr(seen)
+    assert len(seen[0][1]["content_sha256"]) == 64
+
+
+def test_workspace_write_denied_without_approval_callback_or_on_denial(tmp_path):
+    from security.permissions import ToolPermissionPolicy
+
+    audit = AuditRecorder()
+    files = FileManager(tmp_path / "workspace")
+    executor = ToolExecutor(file_manager=files, audit_log=audit, permission_policy=ToolPermissionPolicy())
+    with pytest.raises(PermissionError):
+        executor.execute("write_file", {"path": "blocked.txt", "content": "blocked"})
+    assert not (files.workspace / "blocked.txt").exists()
+    assert audit.events[-1] == (
+        "tool.execution.denied",
+        {"tool": "write_file", "risk": "workspace_write", "reason": "approval_unavailable"},
+    )
+
+    denied = ToolExecutor(
+        file_manager=files, audit_log=audit,
+        permission_policy=ToolPermissionPolicy(approval_callback=lambda *_: False),
+    )
+    with pytest.raises(PermissionError):
+        denied.execute("write_file", {"path": "also-blocked.txt", "content": "blocked"})
+    assert not (files.workspace / "also-blocked.txt").exists()
+
+
+def test_policy_blocks_write_when_security_audit_is_detached(tmp_path):
+    from security.permissions import ToolPermissionPolicy
+
+    files = FileManager(tmp_path / "workspace")
+    executor = ToolExecutor(
+        file_manager=files,
+        permission_policy=ToolPermissionPolicy(approval_callback=lambda *_: True),
+    )
+    with pytest.raises(PermissionError):
+        executor.execute("write_file", {"path": "no-audit.txt", "content": "blocked"})
+    assert not (files.workspace / "no-audit.txt").exists()
+
+
+def test_permission_policy_denies_unknown_risk_and_invalid_configuration():
+    from security.permissions import ToolPermissionPolicy
+
+    with pytest.raises(ValueError):
+        ToolPermissionPolicy(allowed_risks=("unknown",))
+    with pytest.raises(ValueError):
+        ToolPermissionPolicy(allowed_risks=("read_only",), approval_risks=("workspace_write",))
+    policy = ToolPermissionPolicy(allowed_risks=("read_only",), approval_risks=())
+    assert not policy.authorize("tool", "workspace_write").allowed

@@ -19,3 +19,10 @@
 - Schematy zwracane modelowi są kopiami; mutacja kopii nie zmienia rejestru.
 - `write_file` nadal działa tylko wewnątrz workspace i podlega `FileManager` path guards.
 - Pole `risk` jest obecnie metadanymi klasyfikacyjnymi, a nie pełnym systemem approval. Narzędzia nie mają dostępu do dowolnej sieci ani produkcyjnego deployu.
+
+
+## Authorization
+- `ToolPermissionPolicy` enforces registry risk classes.
+- The interactive desktop agent can request one-operation approval for `write_file`; the operator sees the workspace-relative target, byte count and SHA-256 digest. File content is not included in the prompt or audit record.
+- Scheduled/background agents have no interactive approval callback and therefore cannot use workspace-write tools.
+- Desktop policies require an attached Security audit sink; missing audit storage blocks operations.

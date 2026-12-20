@@ -130,3 +130,10 @@ Earlier detailed history remains in Git commit history.
 ## 2026-12-20 — Correct validation tool audit classification
 - Explicitly labelled Python syntax and static HTML QA tools as `validation` rather than inheriting the registry's `read_only` default.
 - Added regression coverage for both registry entries and documented that risk labels are descriptive audit metadata only.
+
+
+## 2026-12-20 — Enforce agent tool permissions
+- Enforced tool risk classes through a per-agent policy and one-operation workspace-write approval.
+- Added a main-thread desktop approval prompt with bounded queue and timeout; background workers deny writes by default.
+- Desktop policies require a verified audit sink; missing/stopped Security blocks workspace writes.
+- Added tests and updated security/tooling documentation.
