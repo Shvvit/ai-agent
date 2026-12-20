@@ -124,6 +124,29 @@ class ProposalManager:
             raise KeyError(proposal_id)
         return dict(row)
 
+    def read_artifact(self, proposal_id: str) -> str:
+        """Read a bounded regular proposal artifact without following symlinks."""
+        record = self.get(proposal_id)
+        expected = f"proposals/{proposal_id}.md"
+        if record.get("artifact_path") != expected:
+            raise ValueError("Nieprawidłowa ścieżka artefaktu oferty.")
+        target = resolve_workspace_path(self.workspace, expected)
+        flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+        try:
+            descriptor = os.open(target, flags)
+            with os.fdopen(descriptor, "rb") as stream:
+                metadata = os.fstat(stream.fileno())
+                if not __import__("stat").S_ISREG(metadata.st_mode):
+                    raise ValueError("Artefakt oferty nie jest zwykłym plikiem.")
+                if metadata.st_size <= 0 or metadata.st_size > 128 * 1024:
+                    raise ValueError("Rozmiar artefaktu oferty jest poza dozwolonym zakresem.")
+                raw = stream.read(128 * 1024 + 1)
+                if len(raw) != metadata.st_size or len(raw) > 128 * 1024:
+                    raise ValueError("Artefakt oferty zmienił się podczas odczytu.")
+            return raw.decode("utf-8")
+        except (OSError, UnicodeDecodeError) as exc:
+            raise ValueError("Nie można bezpiecznie odczytać artefaktu oferty.") from exc
+
     def update_status(
         self, proposal_id: str, status: str, *, expected_status: str = "draft"
     ) -> dict[str, Any]:
