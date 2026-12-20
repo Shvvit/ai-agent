@@ -457,3 +457,10 @@ Wait for all CI workflows on the latest commit. Do not start BOS or another stag
 
 
 - CI dla f287be5: Ubuntu Python 3.13 wykonało 895 testów pozytywnie i 9 pominiętych; jeden nowy test ZIP-LZMA miał błędny regex oczekiwanego komunikatu. Produkcyjny verifier poprawnie odrzucił kompresję, ale test oczekiwał innej odmiany gramatycznej. Poprawiono regex; nie uznajemy zmiany za zweryfikowaną do czasu zielonej macierzy dla poprawionego HEAD.
+
+
+## 2026-12-20 — Ograniczony odczyt artefaktu podczas przejść QA Product Factory
+- Przejścia produktu do `ready` i jawnie zatwierdzonego `delivered` nie używają już nieograniczonego `Path.read_bytes()` do wyliczenia SHA-256.
+- Oba przejścia odczytują zwykły plik przez wspólny helper z limitem 2 MiB, odrzuceniem symlinków/plików specjalnych i kontrolą tożsamości deskryptora; porównują bajty przed i po inspekcji HTML.
+- Dodano test integracyjny potwierdzający użycie bounded readera dla obu przejść stanu.
+- Weryfikacja CI dla nowego commita wymagana; brak deklaracji ukończenia przed wynikami macierzy.

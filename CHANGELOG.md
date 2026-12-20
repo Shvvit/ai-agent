@@ -359,3 +359,9 @@ Earlier detailed history remains in Git commit history.
 
 
 - CI dla commita f287be5 wykryło wyłącznie niedopasowanie tekstu regexu w nowym teście ZIP-LZMA (kod odrzucenia działał prawidłowo). Poprawiono oczekiwany komunikat; pełna macierz CI dla poprawki wymagana.
+
+
+## 2026-12-20 — Bounded Product Factory QA transitions
+- Replaced unbounded artifact reads during `ready` and approved `delivered` transitions with bounded regular-file descriptor reads.
+- QA transitions now hash the bounded in-memory bytes and compare them before/after static inspection, failing closed if the artifact changes during validation.
+- Added an integration regression proving both transitions use the bounded reader.

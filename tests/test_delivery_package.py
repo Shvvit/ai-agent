@@ -24,6 +24,27 @@ def _ready_product(tmp_path):
     return business, workspace, product_id, artifact
 
 
+
+def test_product_qa_transitions_use_bounded_file_reads(tmp_path, monkeypatch):
+    import business.pipeline as pipeline_module
+
+    original_reader = pipeline_module._read_bounded_regular_file
+    reads = []
+
+    def recording_reader(path, maximum, label):
+        reads.append((maximum, label))
+        return original_reader(path, maximum, label)
+
+    monkeypatch.setattr(pipeline_module, "_read_bounded_regular_file", recording_reader)
+    business, _, product_id, _ = _ready_product(tmp_path)
+    assert [entry[0] for entry in reads] == [2 * 1024 * 1024, 2 * 1024 * 1024]
+    reads.clear()
+
+    assert business.advance_product(product_id, approved_delivery=True) == "delivered"
+    assert [entry[0] for entry in reads] == [2 * 1024 * 1024, 2 * 1024 * 1024]
+    assert all(label == "artefakt produktu" for _, label in reads)
+
+
 def test_delivery_package_contains_site_handover_and_integrity_manifest(tmp_path):
     business, workspace, product_id, artifact = _ready_product(tmp_path)
     relative = business.create_delivery_package(product_id)

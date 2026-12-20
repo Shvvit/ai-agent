@@ -19,3 +19,8 @@ The handover verifier does not extract archive entries. It accepts only stored/d
 
 ## File-handle boundary for handover packages
 The package builder and verifier open source HTML and ZIP files through bounded regular-file descriptors, reject final symlinks/special files, compare file identity before and after opening, and detect size/mtime changes during reads. ZIP verification operates on the already-bounded in-memory byte buffer rather than reopening a mutable path. This narrows path-swap and TOCTOU exposure; it does not protect against a privileged local attacker who can mutate the workspace concurrently on platforms without no-follow support.
+
+
+## Bounded QA state transitions
+
+The transition into `ready` and the explicitly approved transition into `delivered` read the HTML through the same bounded regular-file descriptor helper used by package creation and verification. Each transition compares the bytes before and after static QA and hashes the verified in-memory bytes; it does not use an unbounded `Path.read_bytes()` call. A changed artifact fails closed and cannot advance the product state.
