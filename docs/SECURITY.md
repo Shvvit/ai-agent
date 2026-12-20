@@ -1,3 +1,8 @@
+## Ścisła walidacja decyzji o zgodzie agenta
+- Polityka narzędzi przyjmuje wyłącznie znane klasy ryzyka i bezpieczne identyfikatory narzędzi.
+- Dane przekazywane do interaktywnego callbacku zgody muszą być obiektem JSON, bez wartości NaN/Infinity i o rozmiarze maksymalnie 8 KiB; callback otrzymuje odłączoną kopię.
+- Zgoda jest udzielona wyłącznie, gdy callback zwróci dokładnie wartość bool `True`. Wartości truthy, wyjątki, błędne dane i przekroczenie limitu kończą się odmową.
+
 # Security model and limitations
 
 - Offline by default. The model API requires explicit `AI_ENABLED=true`, a key, model ID, token prices and exchange rate.
