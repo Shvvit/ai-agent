@@ -11,7 +11,7 @@ class LocalAnalytics:
     def __init__(self, *, pipeline: Any, projects: Any, finance: Any, treasury: Any) -> None:
         contracts = (
             ("pipeline", pipeline, ("list_leads", "list_products")),
-            ("projects", projects, ("list_projects",)),
+            ("projects", projects, ("count_projects",)),
             ("finance", finance, ("summary",)),
             ("treasury", treasury, ("preview",)),
         )
@@ -25,9 +25,12 @@ class LocalAnalytics:
         """Return aggregate metrics only; never include lead or project descriptions."""
         leads = self._pipeline.list_leads()
         products = self._pipeline.list_products()
-        projects = self._projects.list_projects()
-        if not isinstance(leads, list) or not isinstance(products, list) or not isinstance(projects, list):
+        project_count = self._projects.count_projects()
+        if not isinstance(leads, list) or not isinstance(products, list):
+
             raise TypeError("Magazyny lokalne zwróciły nieprawidłowy format danych.")
+        if isinstance(project_count, bool) or not isinstance(project_count, int) or project_count < 0:
+            raise ValueError("Magazyn projektów zwrócił nieprawidłową liczbę.")
         product_states: dict[str, int] = {}
         for product in products:
             status = product.get("status") if isinstance(product, dict) else None
@@ -38,7 +41,7 @@ class LocalAnalytics:
         return {
             "scope": "local_aggregate_only",
             "sales": build_sales_overview(leads),
-            "projects": {"total": len(projects)},
+            "projects": {"total": project_count},
             "products": {"total": len(products), "by_status": dict(sorted(product_states.items()))},
             "finance": self._finance.summary(currency),
             "treasury": {
