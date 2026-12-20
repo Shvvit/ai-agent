@@ -1,3 +1,11 @@
+## 2026-12-20 — Fail-closed rate limiting formularza zamówień
+- OrderIntakeApp korzysta ze wspólnego SlidingWindowRateLimiter zamiast własnego słownika, który usuwał najstarsze aktywne limity przy churnie adresów.
+- Twardy limit wynosi 4 096 kubełków klient/endpoint; po osiągnięciu limitu nowe klucze są odrzucane, a aktywne kubełki nie są wypierane.
+- Wygasłe kubełki są odzyskiwane, limity zamówień i uploadów pozostają rozdzielone, a błędny zegar kończy się odmową.
+- Dodano regresje przepełnienia pojemności, zachowania aktywnego limitu, odzyskiwania wygasłych kluczy i fail-closed.
+- Ograniczenie: limiter pozostaje lokalny dla procesu i nie zapewnia ochrony rozproszonej; nie jest to gotowość do publicznego wdrożenia.
+- Weryfikacja CI dla tego commita wymagana; nie deklarować ukończenia przed przejściem całej macierzy.
+
 ## 2026-12-20 — Pełna weryfikacja aktualnego fundamentu Astra City (HEAD aceea21)
 
 - Potwierdzony HEAD wspólnej gałęzi: `aceea21cccbca3545837c6e89c063e115a238d73`; gałąź `work/pc-first-no-model`. `master` nie był zmieniany.

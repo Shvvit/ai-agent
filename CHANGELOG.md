@@ -1,3 +1,9 @@
+## 2026-12-20 — Fail-closed rate limiting formularza zamówień
+- Zastąpiono podatny na churn klientów limiter formularza wspólnym SlidingWindowRateLimiter.
+- Dodano twardy limit 4 096 kubełków i odrzucanie nowych kluczy zamiast usuwania aktywnych limitów.
+- Dodano regresje dla wyczerpania pojemności, wygaśnięcia kubełków i błędnego zegara.
+- Dokumentacja wyjaśnia ograniczenie procesu lokalnego i wymóg ochrony rozproszonej przed publicznym uruchomieniem.
+
 ## 2026-12-20 — Granice agregatów Finance/Treasury
 - Atomowe BEGIN IMMEDIATE przy zapisie księgi zapobiega wyścigom między instancjami.
 - Dodano limit sum wpływów i wydatków do signed 64-bit per waluta/rodzaj.

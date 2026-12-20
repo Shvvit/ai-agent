@@ -9,8 +9,6 @@ import struct
 import tempfile
 import time
 import uuid
-from collections import defaultdict, deque
-import threading
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
@@ -18,6 +16,7 @@ from typing import Any, Callable
 from urllib.parse import urlsplit
 
 from business.pricing import estimate_project
+from security.rate_limiter import SlidingWindowRateLimiter
 
 
 SERVICES = {
@@ -331,15 +330,15 @@ class OrderIntakeApp:
         window_seconds: int = 900,
     ) -> None:
         self.store = store
-        self.clock = clock
-        self.limit = limit
-        self.window_seconds = window_seconds
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 100:
             raise ValueError("Limit rate limiting musi należeć do zakresu 1–100.")
         if isinstance(window_seconds, bool) or not isinstance(window_seconds, int) or not 1 <= window_seconds <= 86400:
             raise ValueError("Okno rate limiting musi należeć do zakresu 1–86400 sekund.")
-        self._attempts: dict[str, deque[float]] = defaultdict(deque)
-        self._rate_lock = threading.Lock()
+        # Hard-cap client buckets and reject new keys at capacity. Never evict
+        # active clients, which would let an attacker reset another client's quota.
+        self._rate_limiter = SlidingWindowRateLimiter(
+            limit=limit, window_seconds=window_seconds, max_keys=4096, clock=clock,
+        )
 
     def _response(self, start_response, status: str, payload: dict[str, Any]):
         body = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
@@ -372,18 +371,14 @@ class OrderIntakeApp:
             return False
 
     def _check_rate_limit(self, environ, scope: str = "orders") -> bool:
-        client = (environ.get("REMOTE_ADDR", "unknown")[:64] + ":" + scope)[:80]
-        now = self.clock()
-        with self._rate_lock:
-            if client not in self._attempts and len(self._attempts) >= 4096:
-                self._attempts.pop(next(iter(self._attempts)))
-            attempts = self._attempts[client]
-            while attempts and now - attempts[0] >= self.window_seconds:
-                attempts.popleft()
-            if len(attempts) >= self.limit:
-                return False
-            attempts.append(now)
-        return True
+        raw_address = environ.get("REMOTE_ADDR", "unknown")
+        address = raw_address if isinstance(raw_address, str) else "unknown"
+        client = f"{address[:64]}:{scope}"
+        try:
+            return self._rate_limiter.allow(client).allowed
+        except (RuntimeError, ValueError):
+            # A broken clock or malformed server-side client key must fail closed.
+            return False
 
     def _upload_reference(self, environ, start_response, order_id: str):
         if environ.get("REQUEST_METHOD", "GET").upper() != "POST":

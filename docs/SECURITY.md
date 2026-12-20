@@ -145,3 +145,7 @@ Warstwa `wrap_local_app` sprawdza nagłówek HTTP `Host` dla wszystkich tras (ta
 - `inspect_static_html` opens artifacts with `O_NOFOLLOW`/`O_NONBLOCK` where supported, verifies a regular file with `fstat`, bounds reads to 2 MiB and rejects a file whose size changes during inspection.
 - Static releases allow HTTPS navigation links and local anchors only. Remote images, CSS, fonts, media, SVG references and form actions are rejected; forms, inputs and buttons are not supported.
 - Local image assets and multi-file static bundles remain unsupported. The generated product is a self-contained HTML page, not an interactive web application.
+
+
+## Local order-intake rate limiting
+The local order-intake API uses the shared bounded sliding-window limiter. It retains at most 4,096 client/scope buckets, reclaims only expired buckets, and rejects new keys when capacity remains exhausted rather than evicting active clients. Invalid clock values fail closed. This is a process-local abuse safeguard only: it resets on restart and does not coordinate multiple processes or hosts; public deployment still requires a trusted edge limiter and authenticated administration.

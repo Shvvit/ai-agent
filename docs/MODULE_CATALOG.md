@@ -121,3 +121,7 @@ CRM creation and activity APIs reject control characters in displayed fields and
 
 ### Finance aggregate bounds
 Finance writes acquire an immediate SQLite write transaction before reading aggregate totals, enforcing a signed 64-bit ceiling independently for income and expense per currency across store instances. Treasury calculates net profit from two separately bounded sums. Existing over-limit legacy aggregates fail closed; no financial movement is performed.
+
+
+### Order intake rate-limit boundary
+The local order-intake API reuses the bounded sliding-window limiter: at most 4,096 client/scope buckets, expired-only reclamation and fail-closed rejection of new keys at capacity. The limiter is process-local and is not a distributed edge defense.

@@ -346,3 +346,49 @@ def test_concurrent_reference_uploads_are_atomic_and_leave_no_orphan_files(app):
     files = list(app.store.upload_dir.glob("*.png"))
     assert len(files) == 1
     assert files[0].name in order["attachment_path"]
+
+
+
+def test_order_rate_limiter_rejects_new_clients_when_bucket_cap_is_reached(app):
+    from security.rate_limiter import SlidingWindowRateLimiter
+
+    class Clock:
+        now = 100.0
+        def __call__(self):
+            return self.now
+
+    clock = Clock()
+    app._rate_limiter = SlidingWindowRateLimiter(
+        limit=1, window_seconds=10, max_keys=1, clock=clock,
+    )
+    assert app._check_rate_limit({"REMOTE_ADDR": "198.51.100.1"}) is True
+    # The second address is denied; the first client's active bucket is not evicted.
+    assert app._check_rate_limit({"REMOTE_ADDR": "198.51.100.2"}) is False
+    assert app._check_rate_limit({"REMOTE_ADDR": "198.51.100.1"}) is False
+    assert app._rate_limiter.active_keys() == 1
+
+
+def test_order_rate_limiter_reclaims_only_expired_clients(app):
+    from security.rate_limiter import SlidingWindowRateLimiter
+
+    class Clock:
+        now = 100.0
+        def __call__(self):
+            return self.now
+
+    clock = Clock()
+    app._rate_limiter = SlidingWindowRateLimiter(
+        limit=1, window_seconds=10, max_keys=1, clock=clock,
+    )
+    assert app._check_rate_limit({"REMOTE_ADDR": "198.51.100.1"}) is True
+    assert app._check_rate_limit({"REMOTE_ADDR": "198.51.100.2"}) is False
+    clock.now += 10.1
+    assert app._check_rate_limit({"REMOTE_ADDR": "198.51.100.2"}) is True
+    assert app._rate_limiter.active_keys() == 1
+
+
+def test_order_rate_limiter_fails_closed_when_clock_is_invalid(app):
+    app._rate_limiter = __import__("security.rate_limiter", fromlist=["SlidingWindowRateLimiter"]).SlidingWindowRateLimiter(
+        limit=5, window_seconds=900, clock=lambda: float("nan"),
+    )
+    assert app._check_rate_limit({"REMOTE_ADDR": "198.51.100.1"}) is False

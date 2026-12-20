@@ -53,7 +53,7 @@ An optional reference image can be uploaded after order creation using `POST /ap
 - The API has no public read route for orders or attachments and no administrative route.
 - The development WSGI server is single-process and strictly loopback-only; attempts to bind a public or wildcard address are rejected.
 - SQLite data is stored locally at the configured path; operators must protect the file and backups.
-- The process-local rate limiter resets on restart and can be bypassed across multiple processes. It must be replaced or supplemented before a public multi-instance launch.
+- The process-local rate limiter uses a bounded sliding window and a hard cap of 4,096 client/scope buckets. At capacity, new client keys are rejected until expired buckets can be reclaimed; active buckets are never evicted to make room. State resets on restart and is not shared across processes, so distributed protection is still required before a public multi-instance launch.
 - This module is not a substitute for production authentication, privacy/legal review, penetration testing or deployment hardening.
 
 
