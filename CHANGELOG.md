@@ -1,3 +1,11 @@
+## 2026-12-20 — Pięć bloków Astra City
+- Product Factory: dodano bezpieczny odczyt i aktualizację metadanych projektów bez możliwości zmiany ścieżki workspace.
+- CRM: zaostrzono walidację statusów, identyfikatorów i notatek leada; usunięto ciche obcinanie nadmiarowych notatek.
+- Finance: zaostrzono walidację typów kwot, walut, zakresów, kategorii i opisów księgowych.
+- Automation: włączono ścisłe parsowanie CSV.
+- Analytics: dodano lokalny agregator snapshotów CRM, projektów, produktów, księgi i podziału zysku, bez ujawniania danych kontaktowych.
+- Testy: dodano regresje; pełny CI wymagany przed uznaniem pakietu za ukończony.
+
 - Added end-to-end regression coverage for malformed JSON tool-call audit at the BaseAgent dispatch boundary.
 
 - BaseAgent now records malformed JSON and non-object tool argument denials that occur before ToolExecutor dispatch, without retaining malformed payloads.
