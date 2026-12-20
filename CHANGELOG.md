@@ -320,3 +320,8 @@ Earlier detailed history remains in Git commit history.
 - Zapisano zweryfikowany bazowy HEAD i zieloną macierz CI przed implementacją wieloplikowych artefaktów.
 - Następny zakres obejmuje manifest SHA-256, limity, ochronę ZIP/path, lokalne zasoby i zgodność ze starym formatem.
 - Implementacja wieloplikowa nie została jeszcze dodana; milestone bez zmian.
+
+
+## 2026-12-20 — Wznowienie kolejki Astra City
+- Skorygowano punkt wznowienia do HEAD `05a91c9` na `work/pc-first-no-model`; CI dla tego commita było jeszcze w toku.
+- Wieloplikowa Product Factory pozostaje zaplanowana, niezaimplementowana; milestone bez zmian. Szczegóły blokady i dokładny następny krok zapisano w `PROJECT_STATE.md`.
