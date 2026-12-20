@@ -161,3 +161,7 @@ The delivery verifier treats ZIP files as untrusted input. It never extracts arc
 Aktualny kontrakt dostarczania jest jednoplikowy: `index.html`, dokument przekazania i manifest. Rozszerzenie musi pozostać lokalne i deterministyczne. Manifest nowego formatu powinien wyliczać każdy dozwolony plik ścieżką względną, rozmiarem i SHA-256. Weryfikator odrzuca ścieżki absolutne, komponenty `..`, alternatywne separatory, duplikaty po normalizacji, symlinki, katalogi, pliki specjalne, szyfrowanie, nadmierną kompresję/rozmiar i nieznane rozszerzenia.
 
 ZIP nie może być rozpakowywany do workspace podczas weryfikacji. Wpisy należy czytać strumieniowo w ramach limitów i porównywać zestaw z manifestem. HTML/CSS muszą blokować zasoby sieciowe, zewnętrzne fonty/skrypty i formularze bez backendu. Format jednoplikowy schema v1 pozostaje obsługiwany; nowy format wymaga jawnego wersjonowania.
+
+
+### Stan weryfikacji przed wieloplikowym formatem Product Factory — 2026-12-20
+Bazowy commit `1d7008002e1ad334a33931c4e4c15726a0e28177` ma zielone CI na Ubuntu, Windows, macOS oraz cloud integration (runy 50683334618 i 50683334628). To potwierdza istniejący fundament, nie obsługę wieloplikowych aplikacji. Implementacja schematu v2 musi zachować odczyt dotychczasowych paczek v1 i przejść osobne testy bezpieczeństwa przed zmianą statusu modułu.
