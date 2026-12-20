@@ -118,8 +118,10 @@ def create_directory_backup(directory: str | Path, destination: str | Path) -> P
 
     requested_source = Path(directory).expanduser()
     requested_target = Path(destination).expanduser()
-    if requested_source.is_symlink() or requested_target.is_symlink():
-        raise BackupError("Źródło i cel kopii katalogu nie mogą być dowiązaniami symbolicznymi.")
+    if requested_source.is_symlink():
+        raise BackupError("Źródłowy katalog kopii nie może być dowiązaniem symbolicznym.")
+    if requested_target.is_symlink():
+        raise BackupError("Docelowy plik kopii katalogu nie może być dowiązaniem symbolicznym.")
     source = requested_source.resolve(strict=True)
     target = requested_target.resolve()
     if not source.is_dir() or target == source or source in target.parents:
