@@ -69,3 +69,6 @@ Analytics now has an explicit local capture command and bounded SQLite history. 
 ## Product Factory handover verification
 
 A local verifier now validates delivery ZIP contents and integrity against the QA-approved artifact, including strict entry allowlisting, bounded sizes, manifest equality, SHA-256, CRC and a fresh static QA run. This improves the handover boundary; multi-page applications, stores, full E2E browser validation and publishing remain out of scope.
+
+## Automation Center operator lifecycle
+The persistent scheduler now supports safe local inspection, pause/resume, interval changes and cancellation of paused, unleased jobs. These operations are guarded by canonical UUID validation and conditional SQLite writes. Multi-step workflow authoring, external notifications and durable idempotency keys for arbitrary side-effect handlers remain future work.
