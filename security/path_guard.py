@@ -26,10 +26,8 @@ def resolve_confined_path(root: str | Path, relative_path: str) -> Path:
     if any(part == ".." for part in candidate.parts):
         raise PermissionError("Segment '..' jest zabroniony.")
 
-    resolved = (root_path / candidate).resolve()
-    if not resolved.is_relative_to(root_path):
-        raise PermissionError("Dostęp poza workspace jest zabroniony.")
-
+    # Inspect the lexical path before resolve(): resolving first follows symlinks
+    # and can turn an explicit symlink violation into a generic containment error.
     current = root_path
     for part in candidate.parts:
         if part in ("", "."):
@@ -37,4 +35,8 @@ def resolve_confined_path(root: str | Path, relative_path: str) -> Path:
         current = current / part
         if current.is_symlink():
             raise PermissionError("Dostęp przez dowiązania symboliczne jest zabroniony.")
+
+    resolved = (root_path / candidate).resolve()
+    if not resolved.is_relative_to(root_path):
+        raise PermissionError("Dostęp poza workspace jest zabroniony.")
     return resolved

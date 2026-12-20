@@ -1,4 +1,4 @@
-## 2026-12-20 — Wspólny strażnik ścieżek workspace
+- CI dla `b784b1d` ujawnił dwa błędy asercji: `Path.resolve()` podążało za symlinkiem przed kontrolą komponentów. Kolejność walidacji poprawiono tak, aby sprawdzać leksykalne komponenty przed rozwiązywaniem ścieżki; pełny CI dla poprawki jest wymagany.\n\n## 2026-12-20 — Wspólny strażnik ścieżek workspace
 - Przeniesiono walidację względnych ścieżek, składni Windows/POSIX, traversal i komponentów symlink do security.path_guard.resolve_confined_path.
 - tools.path_security.resolve_workspace_path deleguje do wspólnej implementacji bez zmiany kontraktu wywołującego.
 - Dodano testy ścieżek zagnieżdżonych, brakującego liścia, traversal, ścieżek absolutnych Windows/POSIX i dowiązań symbolicznych.

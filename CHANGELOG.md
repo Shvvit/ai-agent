@@ -1,4 +1,4 @@
-## 2026-12-20 — Shared workspace path guard
+## 2026-12-20 — Kolejność kontroli symlinków w strażniku ścieżek\n- Kontrola komponentów ścieżki odbywa się przed `Path.resolve()`, aby symlinki były odrzucane jawnie zamiast maskowane przez ogólny błąd wyjścia poza workspace.\n- Regresje sprawdzają komunikat odmowy dla symlinków pliku i katalogu.\n\n## 2026-12-20 — Shared workspace path guard
 - Centralize relative-path, cross-platform traversal and symlink-component validation in security.path_guard.
 - Keep the existing tools path API as a compatibility wrapper.
 - Add regression tests for traversal, absolute paths, missing leaves and symlink components; document the remaining TOCTOU boundary.
