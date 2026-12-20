@@ -34,3 +34,11 @@ Roadmapa uzupełnia katalog źródłowy z `docs/MODULE_CATALOG.md`. Status katal
 Pierwszy jawny koordynator cyklu życia znajduje się w `core/module_runtime.py`. Obsługuje zależności, start/stop, rollback, ochronę aktywnych zależności i diagnostykę w obrębie jednego procesu. Pozostaje pamięciowy i nie obejmuje automatycznie legacy entrypointów. Desktopowy composition root integruje runtime z rzeczywistym workerem, bramką integralności audytu, dziennikiem zdarzeń i read-only endpointem `/api/v1/runtime`. Pozostaje rozszerzenie tego wzorca na kolejne rzeczywiste usługi oraz jawne kontrakty uprawnień dla operacji administracyjnych.
 
 - Startup cleanup is best-effort and in-process; process-crash recovery and durable module-state reconciliation remain future work.
+
+
+## Pięć bloków lokalnego domknięcia
+- Product Factory: bezpieczny odczyt i aktualizacja metadanych projektów bez edycji ścieżki workspace.
+- CRM: ścisła walidacja statusów i notatek bez cichego obcinania danych.
+- Finance: walidacja kwot, walut, zakresów, kategorii i opisów księgowych.
+- Automation: ścisłe parsowanie CSV.
+- Analytics: lokalny snapshot zagregowanych danych domen bez ujawniania PII.
