@@ -157,7 +157,7 @@ def test_delivery_package_verifier_rejects_package_symlink_and_missing_package(t
     with pytest.raises(ValueError, match="zwykłym plikiem"):
         business.verify_delivery_package(product_id)
     package_path.symlink_to(workspace / "missing.zip")
-    with pytest.raises(ValueError, match="zwykłym plikiem"):
+    with pytest.raises(PermissionError, match="dowiązania symboliczne"):
         business.verify_delivery_package(product_id)
 
 
