@@ -95,3 +95,53 @@ class ProjectStore:
                 (limit,),
             ).fetchall()
         return [dict(row) for row in rows]
+
+
+    def get_project(self, project_id: str) -> dict[str, Any]:
+        """Return one local project record."""
+        try:
+            if not isinstance(project_id, str) or str(uuid.UUID(project_id)) != project_id:
+                raise ValueError("Nieprawidłowy identyfikator projektu.")
+        except (ValueError, TypeError, AttributeError) as exc:
+            raise ValueError("Nieprawidłowy identyfikator projektu.") from exc
+        with self._lock, self._connection() as db:
+            row = db.execute("SELECT id,name,description,workspace_path,created_at,updated_at FROM projects WHERE id=?", (project_id,)).fetchone()
+        if row is None:
+            raise KeyError(project_id)
+        return dict(row)
+
+    def update_project(self, project_id: str, *, name: str | None = None,
+                       description: str | None = None) -> dict[str, Any]:
+        """Update metadata only; workspace paths remain immutable."""
+        try:
+            if not isinstance(project_id, str) or str(uuid.UUID(project_id)) != project_id:
+                raise ValueError("Nieprawidłowy identyfikator projektu.")
+        except (ValueError, TypeError, AttributeError) as exc:
+            raise ValueError("Nieprawidłowy identyfikator projektu.") from exc
+        if name is None and description is None:
+            raise ValueError("Podaj nazwę lub opis do aktualizacji.")
+        if name is not None:
+            if not isinstance(name, str):
+                raise TypeError("Nazwa projektu musi być tekstem.")
+            name = name.strip()
+            if not name or len(name) > 120 or _has_control(name):
+                raise ValueError("Nazwa projektu musi mieć 1–120 znaków bez znaków sterujących.")
+        if description is not None:
+            if not isinstance(description, str):
+                raise TypeError("Opis projektu musi być tekstem.")
+            if len(description) > 2000 or _has_control(description):
+                raise ValueError("Opis projektu może mieć maksymalnie 2000 znaków bez znaków sterujących.")
+            description = description.strip()
+        fields, values = [], []
+        if name is not None:
+            fields.append("name=?")
+            values.append(name)
+        if description is not None:
+            fields.append("description=?")
+            values.append(description)
+        values.extend([datetime.now(timezone.utc).isoformat(), project_id])
+        with self._lock, self._connection() as db:
+            cursor = db.execute(f"UPDATE projects SET {', '.join(fields)},updated_at=? WHERE id=?", tuple(values))
+            if cursor.rowcount != 1:
+                raise KeyError(project_id)
+        return self.get_project(project_id)
