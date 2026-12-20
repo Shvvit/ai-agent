@@ -72,3 +72,7 @@ A local verifier now validates delivery ZIP contents and integrity against the Q
 
 ## Automation Center operator lifecycle
 The persistent scheduler now supports safe local inspection, pause/resume, interval changes and cancellation of paused, unleased jobs. These operations are guarded by canonical UUID validation and conditional SQLite writes. Multi-step workflow authoring, external notifications and durable idempotency keys for arbitrary side-effect handlers remain future work.
+
+## Następny blok: wieloplikowe artefakty Product Factory
+
+Kryterium wyjścia: ograniczony zestaw HTML/CSS/JS/lokalnych assetów; wspólne reguły ścieżek, rozszerzeń i limitów dla generatora oraz weryfikatora; brak rozpakowywania podczas weryfikacji; kompatybilność wsteczna; testy manipulacji ZIP, traversal, symlinków, duplikatów, limitów, hashy, CRC i referencji zewnętrznych. Do spełnienia całego kryterium status Fabryki Produktów pozostaje `partial`.
