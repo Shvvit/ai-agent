@@ -191,6 +191,6 @@ Wait for all CI workflows on the latest commit. Do not start BOS or another stag
 - AgentEngine now installs a deny-by-default ToolPermissionPolicy when a model-callable ToolExecutor has no explicit policy.
 - CLI and standalone worker agents therefore cannot write workspace files without an explicit approval integration; the interactive desktop's explicit callback policy is preserved.
 - Added regression tests for default denial and preservation of explicit desktop policy.
-- Verification: pending CI and full-suite run for the new commit.
+- Verification on exact source artifact for commit `d1b96bbe289614503c167ff89f71cf29f89b86b5`: `python -m compileall -q .` passed; full suite `718 passed, 9 skipped` in 6.91s. GitHub Actions for Ubuntu, Windows, macOS and installer are still running/queued; no CI failure has been reported at this checkpoint.
 
 - Added an explicit approval-decision audit event before workspace writes; if persisting the approval event fails, the write is blocked. Regression test added.
