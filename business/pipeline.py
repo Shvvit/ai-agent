@@ -3,6 +3,7 @@ from __future__ import annotations
 import csv
 import hashlib
 import html
+import io
 import json
 import os
 import sqlite3
@@ -26,6 +27,36 @@ _LEAD_STATES = {"new", "qualified", "proposal", "won", "lost"}
 
 def _has_forbidden_controls(value: str) -> bool:
     return any(ord(char) < 32 or ord(char) == 127 for char in value)
+
+
+def _read_bounded_regular_file(path: Path, maximum: int, label: str) -> bytes:
+    """Read one bounded regular file without following a final symlink or trusting a stale path stat."""
+    try:
+        before = path.lstat()
+        if stat.S_ISLNK(before.st_mode) or not stat.S_ISREG(before.st_mode):
+            raise ValueError(f"{label.capitalize()} nie jest zwykłym plikiem.")
+        flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+        descriptor = os.open(path, flags)
+        with os.fdopen(descriptor, "rb") as stream:
+            opened = os.fstat(stream.fileno())
+            if not stat.S_ISREG(opened.st_mode):
+                raise ValueError(f"{label.capitalize()} nie jest zwykłym plikiem.")
+            if (before.st_dev, before.st_ino) != (opened.st_dev, opened.st_ino):
+                raise ValueError(f"{label.capitalize()} zmienił się podczas otwierania.")
+            if opened.st_size <= 0 or opened.st_size > maximum:
+                raise ValueError(f"{label.capitalize()} przekracza dozwolony rozmiar.")
+            content = stream.read(maximum + 1)
+            after = os.fstat(stream.fileno())
+            if (
+                len(content) != opened.st_size
+                or len(content) > maximum
+                or (opened.st_dev, opened.st_ino, opened.st_size, opened.st_mtime_ns)
+                != (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns)
+            ):
+                raise ValueError(f"{label.capitalize()} zmienił się podczas odczytu.")
+            return content
+    except OSError as exc:
+        raise ValueError(f"Nie można bezpiecznie odczytać pliku: {label}.") from exc
 
 
 def _validate_lead_reference(lead_id: str) -> None:
@@ -312,11 +343,7 @@ footer{{padding:32px 0 48px;opacity:.8}}
         if not relative:
             raise ValueError("Produkt nie ma artefaktu do spakowania.")
         artifact = resolve_workspace_path(self.workspace, relative)
-        if not artifact.is_file():
-            raise FileNotFoundError("Artefakt produktu nie istnieje.")
-        if artifact.stat().st_size <= 0 or artifact.stat().st_size > 2 * 1024 * 1024:
-            raise ValueError("Artefakt przekracza dozwolony rozmiar paczki (2 MiB).")
-        source = artifact.read_bytes()
+        source = _read_bounded_regular_file(artifact, 2 * 1024 * 1024, "artefakt produktu")
         digest = hashlib.sha256(source).hexdigest()
         if not row["artifact_sha256"] or digest != row["artifact_sha256"]:
             raise ValueError("Artefakt zmienił się po QA; paczka nie zostanie utworzona.")
@@ -324,7 +351,7 @@ footer{{padding:32px 0 48px;opacity:.8}}
         report = inspect_static_html(artifact)
         if not report["passed"]:
             raise ValueError("Artefakt nie przechodzi ponownej kontroli QA.")
-        if hashlib.sha256(artifact.read_bytes()).hexdigest() != digest:
+        if hashlib.sha256(_read_bounded_regular_file(artifact, 2 * 1024 * 1024, "artefakt produktu")).hexdigest() != digest:
             raise RuntimeError("Artefakt zmienił się podczas przygotowywania paczki.")
         manifest = {
             "schema_version": 1,
@@ -392,14 +419,9 @@ footer{{padding:32px 0 48px;opacity:.8}}
         artifact = resolve_workspace_path(self.workspace, row["artifact_path"])
         package_relative = f"products/{product_id}/delivery-package.zip"
         package = resolve_workspace_path(self.workspace, package_relative)
-        for candidate, label in ((artifact, "artefakt"), (package, "paczka")):
-            if candidate.is_symlink() or not candidate.is_file():
-                raise ValueError(f"{label.capitalize()} nie jest zwykłym plikiem.")
-        artifact_size = artifact.stat().st_size
-        package_size = package.stat().st_size
-        if not 0 < artifact_size <= 2 * 1024 * 1024 or not 0 < package_size <= 4 * 1024 * 1024:
-            raise ValueError("Rozmiar artefaktu lub paczki wykracza poza limit.")
-        source = artifact.read_bytes()
+        source = _read_bounded_regular_file(artifact, 2 * 1024 * 1024, "artefakt")
+        package_bytes = _read_bounded_regular_file(package, 4 * 1024 * 1024, "paczka")
+        artifact_size = len(source)
         digest = hashlib.sha256(source).hexdigest()
         if digest != row["artifact_sha256"]:
             raise ValueError("Artefakt źródłowy zmienił się po zatwierdzeniu QA.")
@@ -408,7 +430,7 @@ footer{{padding:32px 0 48px;opacity:.8}}
         if not report["passed"]:
             raise ValueError("Artefakt źródłowy nie przechodzi ponownej kontroli QA.")
         try:
-            with zipfile.ZipFile(package, "r") as archive:
+            with zipfile.ZipFile(io.BytesIO(package_bytes), "r") as archive:
                 infos = archive.infolist()
                 names = [item.filename for item in infos]
                 expected = {"index.html", "HANDOVER.md", "manifest.json"}

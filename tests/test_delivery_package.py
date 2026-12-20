@@ -198,3 +198,25 @@ def test_delivery_package_verifier_rejects_unsupported_compression(tmp_path):
             archive.writestr(name, content)
     with pytest.raises(ValueError, match="nieobsługiwanej metody kompresji"):
         business.verify_delivery_package(product_id)
+
+
+def test_delivery_package_creation_rejects_artifact_symlink(tmp_path):
+    business, workspace, product_id, artifact = _ready_product(tmp_path)
+    original = artifact.read_bytes()
+    artifact.unlink()
+    outside = tmp_path / "outside.html"
+    outside.write_bytes(original)
+    artifact.symlink_to(outside)
+    with pytest.raises(ValueError, match="zwykłym plikiem"):
+        business.create_delivery_package(product_id)
+
+
+def test_delivery_package_verifier_rejects_artifact_symlink(tmp_path):
+    business, workspace, product_id, artifact = _ready_product(tmp_path)
+    original = artifact.read_bytes()
+    artifact.unlink()
+    outside = tmp_path / "outside.html"
+    outside.write_bytes(original)
+    artifact.symlink_to(outside)
+    with pytest.raises(ValueError, match="zwykłym plikiem"):
+        business.verify_delivery_package(product_id)

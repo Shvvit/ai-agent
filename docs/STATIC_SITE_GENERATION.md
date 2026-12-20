@@ -15,3 +15,7 @@ The release QA rejects all remote assets and non-anchor resource URLs, including
 
 ## ZIP handover verifier hardening
 The handover verifier does not extract archive entries. It accepts only stored/deflated entries and, where Unix metadata is present, only regular files (or entries without a declared file type). Unix symlinks and special files are rejected before content is read. These checks complement the exact three-entry allowlist, duplicate-name rejection, byte limits, manifest/SHA-256 comparison and CRC verification. This is a ZIP-format security boundary, not the multi-file Product Factory v2 implementation.
+
+
+## File-handle boundary for handover packages
+The package builder and verifier open source HTML and ZIP files through bounded regular-file descriptors, reject final symlinks/special files, compare file identity before and after opening, and detect size/mtime changes during reads. ZIP verification operates on the already-bounded in-memory byte buffer rather than reopening a mutable path. This narrows path-swap and TOCTOU exposure; it does not protect against a privileged local attacker who can mutate the workspace concurrently on platforms without no-follow support.

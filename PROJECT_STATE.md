@@ -1,3 +1,10 @@
+## 2026-12-20 — Bezpieczny odczyt artefaktów paczek i odporność audytu CI
+- Product Factory: odczyt HTML i ZIP podczas tworzenia/weryfikacji paczki korzysta z deskryptorów plików, kontroli typu regular file, O_NOFOLLOW tam gdzie dostępne, zgodności inode/dev oraz kontroli rozmiaru i mtime po odczycie.
+- Weryfikator ZIP pracuje na ograniczonym buforze bajtów, zamiast ponownie otwierać zmienną ścieżkę; dodano regresje symlinków artefaktu przy tworzeniu i weryfikacji.
+- CI: pip-audit otrzymuje maksymalnie trzy próby z rosnącym opóźnieniem; błąd audytu nadal kończy job niepowodzeniem. Zmiana reaguje na wykryty timeout TLS do pypi.org w Ubuntu Python 3.12, nie wycisza podatności.
+- Testy lokalne nie zostały uruchomione; wymagane pełne CI dla nowego HEAD.
+- Ograniczenie: na platformach bez O_NOFOLLOW pozostaje ograniczone ryzyko wyścigu z uprzywilejowanym lokalnym procesem.
+
 ## 2026-12-20 — Zarządzanie cyklem życia automatyzacji
 - Automation Center: dodano odczyt metadanych zadania po kanonicznym UUID, bez prezentowania payloadu w CLI.
 - Dodano pauzę/wznowienie, zmianę interwału (60 s–1 rok) i anulowanie wyłącznie wstrzymanych zadań bez aktywnej dzierżawy.
