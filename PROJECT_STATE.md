@@ -1,3 +1,11 @@
+## 2026-12-20 — Trwała historia zagregowanych KPI Analytics
+- Dodano AnalyticsHistoryStore zapisujący wyłącznie jawnie dozwolone agregaty CRM, projektów, produktów, księgi i podglądu skarbca; żadne opisy, nazwy firm ani kontakty nie są utrwalane.
+- Zapis sprawdza typy, zakresy, zgodność sum statusów, salda księgi i waluty przed transakcją SQLite.
+- Historia ma indeks miesiąc/waluta, stronicowany odczyt i konfigurowalną retencję (1–3650, domyślnie 365 rekordów); limit odczytu 100.
+- CLI udostępnia `/analytics [YYYY-MM]` do jawnego zapisu snapshotu oraz `/analytics-history [limit]` do lokalnego przeglądu.
+- Dodano testy walidacji, prywatności, retencji, filtrów i integracji z rzeczywistymi magazynami.
+- Testy i CI dla końcowego commita pozostają wymagane; nie wykonano lokalnego uruchomienia testów.
+
 ## 2026-12-20 — Kontrolowany obieg szkiców ofert CRM
 - ProposalManager udostępnia odczyt oferty po kanonicznym UUID oraz listowanie newest-first z limitem 1–200 i offsetem do 1 000 000.
 - Dodano warunkową decyzję draft → approved/rejected w transakcji SQLite; powtórne i nieaktualne decyzje są odrzucane.
