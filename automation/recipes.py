@@ -63,7 +63,7 @@ class CsvReportAutomation:
         sums = {column: Decimal(0) for column in sum_columns}
         row_count = 0
         with source.open("r", encoding="utf-8-sig", newline="") as stream:
-            reader = csv.DictReader(stream)
+            reader = csv.DictReader(stream, strict=True)
             headers = reader.fieldnames
             if not headers or len(headers) > MAX_COLUMNS or any(not h or not h.strip() for h in headers):
                 raise ValueError("CSV musi mieć od 1 do 100 nazwanych kolumn.")
