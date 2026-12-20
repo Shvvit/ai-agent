@@ -83,7 +83,7 @@ class FinanceStore:
             raise ValueError("Opis może mieć maksymalnie 1000 znaków bez niedozwolonych znaków sterujących.")
         minor = int(value * 100)
         now = datetime.now(timezone.utc).isoformat()
-        item = LedgerEntry(str(uuid.uuid4()), kind, minor, currency.upper(),
+        item = LedgerEntry(str(uuid.uuid4()), kind, minor, currency.strip().upper(),
                            category.strip(), description.strip(), now)
         with self._lock, self._connection() as db:
             db.execute("INSERT INTO finance_ledger VALUES (?, ?, ?, ?, ?, ?, ?)",
