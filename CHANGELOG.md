@@ -1,3 +1,8 @@
+## 2026-12-20 — Korekta regresji nagłówka Host
+- Naprawiono nowy test brakującego Host, aby używał publicznego wrappera WSGI i istniejącego helpera testowego.
+- Odrzucane są również authority z pustym portem (`localhost:` i `[::1]:`); zaktualizowano dokumentację bezpieczeństwa.
+- Pełne CI dla poprawki wymagane.
+
 ## 2026-12-20 — Testy Host dla lokalnego control-plane
 - Testowy klient WSGI teraz emuluje obowiązkowy nagłówek Host, jaki dostarcza serwer HTTP.
 - Dodano jawny test odrzucania żądań bez Host. Nie osłabiono walidacji produkcyjnej.
