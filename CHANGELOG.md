@@ -1,3 +1,9 @@
+## 2026-12-20 — Desktop Security-to-tool audit integration
+- Connected the verified desktop audit log to the interactive and scheduled agent tool executors after the Security startup integrity gate.
+- Agent workspace writes now append a minimal intent event before mutation; paths and file contents are excluded, and audit-store failure blocks the write.
+- The runtime detaches the audit dependency on Security shutdown; standalone tool executors remain unchanged unless explicitly injected.
+- Added privacy, fail-closed, read-only compatibility and desktop lifecycle tests.
+
 ## 2026-12-20 — Event journal macOS CI follow-up
 - Corrected the bounded-history persistence test to inspect a retained event rather than one intentionally evicted by the configured limit.
 - Preserved the explicit closed-journal lifecycle error while retaining sanitized fail-closed handling for unexpected persistence failures.

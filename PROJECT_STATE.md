@@ -1,3 +1,11 @@
+## 2026-12-20 — Desktop Security-to-tool audit integration
+- Connected the desktop Security module's verified hash-chained audit log to tool executors owned by interactive and scheduled AgentEngine instances.
+- Agent write_file calls record a minimal tool.workspace_write.intent event before changing the workspace. Audit details contain only the tool name and risk class; neither paths nor file contents are stored.
+- If audit persistence fails, the workspace mutation is blocked. Read-only and validation tools do not emit workspace-write intent events.
+- Security shutdown detaches the audit dependency so a stopped desktop runtime does not leave stale wiring behind. Standalone ToolExecutor behavior remains backward-compatible when no audit log is injected.
+- Added tests for audit privacy, fail-closed writes, read-only behavior, runtime injection/detachment and integrity-gate failure.
+- Verification: pending CI on the resulting commit. No local execution is claimed in this connector-only environment.
+
 ## 2026-12-20 — Event journal macOS CI follow-up
 - macOS Python 3.12 and 3.13 CI ran the full suite and exposed two issues (656 passed, 2 failed, 11 skipped): the nested payload assertion inspected an event correctly evicted by bounded history, and publish wrapped the explicit closed-journal lifecycle error.
 - Moved the nested payload fixture to the retained event and preserved the explicit closed-journal error before the generic fail-closed persistence wrapper.

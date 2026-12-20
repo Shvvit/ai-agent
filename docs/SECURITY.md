@@ -53,3 +53,10 @@
 - Runtime diagnostics render only module keys, lifecycle states, enabled flags, stable error codes, event timestamps and event names. Event payloads and correlation IDs are not exposed in the UI.
 - Runtime start/stop controls exist only in the local desktop UI; the loopback HTTP control plane remains GET/HEAD-only.
 - Shutdown stops the local storefront server before its runtime dependencies. Any uncertain shutdown outcome leaves the desktop open for operator recovery.
+
+
+## Desktop agent workspace-write audit
+- Once the desktop Security module verifies the local hash chain and records its startup event, it injects that audit log into the tool executors owned by interactive and scheduled AgentEngine instances.
+- Every agent write_file call records a minimal intent event before the filesystem mutation. The event contains only the tool name and risk class; file paths and contents are never written to the audit log.
+- If the audit append fails, the workspace write is blocked. Standalone ToolExecutor instances remain compatible and side-effect-free unless an audit log is explicitly injected.
+- Read-only and validation tools do not create workspace-write events. This is a local audit trail, not a per-user authorization system or a substitute for OS filesystem permissions.

@@ -64,16 +64,41 @@ class DesktopRuntimeController:
         if getattr(self.worker, "engine", None) is not None:
             self.worker.engine.event_bus = None
 
+    def _tool_executors(self):
+        """Return unique agent tool executors owned by this desktop runtime."""
+        engines = list(self.engines)
+        worker_engine = getattr(self.worker, "engine", None)
+        if worker_engine is not None:
+            engines.append(worker_engine)
+        seen = set()
+        for engine in engines:
+            agent = getattr(engine, "agent", None)
+            executor = getattr(agent, "tools", None)
+            if executor is not None and id(executor) not in seen and hasattr(executor, "audit_log"):
+                seen.add(id(executor))
+                yield executor
+
     def _start_security(self) -> None:
         valid, checked, _reason = self.audit.verify()
         if not valid:
             raise RuntimeError("Audit integrity check failed.")
         self.audit.append("desktop.runtime.security.started", details={"verified_events": checked})
+        # Attach only after the integrity gate and startup audit event succeed.
+        # All workspace writes through these desktop-owned agents are now audited.
+        for executor in self._tool_executors():
+            executor.audit_log = self.audit
 
     def _stop_security(self) -> None:
         # Shutdown must release dependent services even if a later audit check
         # detects tampering; the startup gate already verified the chain.
-        self.audit.append("desktop.runtime.security.stopped")
+        try:
+            self.audit.append("desktop.runtime.security.stopped")
+        finally:
+            # Do not leave a stopped desktop runtime's audit dependency attached
+            # to agents that may be reused outside this runtime.
+            for executor in self._tool_executors():
+                if executor.audit_log is self.audit:
+                    executor.audit_log = None
 
     def _start_automation(self) -> None:
         if self.thread is not None and self.thread.is_alive():

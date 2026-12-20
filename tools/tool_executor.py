@@ -11,12 +11,17 @@ from tools.registry import DEFAULT_TOOL_REGISTRY, ToolRegistry
 class ToolExecutor:
     """Wykonuje dozwolone narzędzia agenta."""
 
-    def __init__(self, file_manager: FileManager | None = None, test_runner: TestRunner | None = None, *, registry: ToolRegistry | None = None) -> None:
+    def __init__(self, file_manager: FileManager | None = None, test_runner: TestRunner | None = None, *, registry: ToolRegistry | None = None, audit_log=None) -> None:
         if registry is not None and not isinstance(registry, ToolRegistry):
             raise TypeError("registry musi być instancją ToolRegistry.")
+        if audit_log is not None and not callable(getattr(audit_log, "append", None)):
+            raise TypeError("audit_log musi udostępniać metodę append.")
         self.files = file_manager or FileManager()
         self.tests = test_runner or TestRunner(workspace=self.files.workspace)
         self.registry = registry or DEFAULT_TOOL_REGISTRY
+        # Optional by default to preserve side-effect-free standalone tool use.
+        # The desktop Security module injects its verified local audit log.
+        self.audit_log = audit_log
 
     def execute(self, name: str, arguments: dict) -> str:
         if not isinstance(arguments, dict):
@@ -28,6 +33,13 @@ class ToolExecutor:
             path, content = arguments.get("path"), arguments.get("content")
             if not isinstance(path, str) or not isinstance(content, str):
                 raise ValueError("write_file wymaga pól path i content.")
+            if self.audit_log is not None:
+                # Record only the intent and tool identity; never persist paths or file contents.
+                # If the audit store is unavailable, the mutation is blocked (fail closed).
+                self.audit_log.append(
+                    "tool.workspace_write.intent",
+                    details={"tool": "write_file", "risk": "workspace_write"},
+                )
             return self.files.write_file(path, content)
         if name == "list_files":
             path, limit = arguments.get("path", "."), arguments.get("limit", 100)

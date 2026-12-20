@@ -1,0 +1,103 @@
+from __future__ import annotations
+
+import pytest
+
+from apps.desktop.runtime import DesktopRuntimeController
+from tools.file_manager import FileManager
+from tools.tool_executor import ToolExecutor
+
+
+class AuditRecorder:
+    def __init__(self, *, fail=False):
+        self.events = []
+        self.fail = fail
+
+    def append(self, action, *, details=None):
+        if self.fail:
+            raise OSError("private audit storage detail")
+        self.events.append((action, details))
+
+
+def test_workspace_write_is_audited_without_path_or_content(tmp_path):
+    audit = AuditRecorder()
+    files = FileManager(tmp_path / "workspace")
+    executor = ToolExecutor(file_manager=files, audit_log=audit)
+
+    result = executor.execute("write_file", {"path": "site/index.html", "content": "<h1>private</h1>"})
+
+    assert "site/index.html" in result
+    assert audit.events == [(
+        "tool.workspace_write.intent",
+        {"tool": "write_file", "risk": "workspace_write"},
+    )]
+    assert "site/index.html" not in repr(audit.events)
+    assert "private" not in repr(audit.events)
+
+
+def test_workspace_write_fails_closed_when_audit_store_is_unavailable(tmp_path):
+    audit = AuditRecorder(fail=True)
+    files = FileManager(tmp_path / "workspace")
+    executor = ToolExecutor(file_manager=files, audit_log=audit)
+
+    with pytest.raises(OSError):
+        executor.execute("write_file", {"path": "must-not-exist.txt", "content": "blocked"})
+
+    assert not (files.workspace / "must-not-exist.txt").exists()
+
+
+def test_read_only_tool_does_not_create_workspace_write_audit_event(tmp_path):
+    audit = AuditRecorder()
+    files = FileManager(tmp_path / "workspace")
+    files.write_file("readme.txt", "safe")
+    executor = ToolExecutor(file_manager=files, audit_log=audit)
+
+    assert executor.execute("read_file", {"path": "readme.txt"}) == "safe"
+    assert audit.events == []
+
+
+class FakeWorker:
+    def __init__(self, engine):
+        self.engine = engine
+        self.event_bus = None
+
+
+class FakeAudit(AuditRecorder):
+    def verify(self):
+        return True, 3, None
+
+
+def test_desktop_security_module_attaches_and_detaches_audit_from_owned_agents(tmp_path):
+    from types import SimpleNamespace
+
+    executor = ToolExecutor(file_manager=FileManager(tmp_path / "workspace"))
+    engine = SimpleNamespace(agent=SimpleNamespace(tools=executor), event_bus=None)
+    audit = FakeAudit()
+    controller = DesktopRuntimeController(
+        FakeWorker(engine), audit, tmp_path / "data", engines=(engine,),
+    )
+
+    controller._start_security()
+    assert executor.audit_log is audit
+    assert audit.events[0][0] == "desktop.runtime.security.started"
+
+    controller._stop_security()
+    assert executor.audit_log is None
+    assert audit.events[-1][0] == "desktop.runtime.security.stopped"
+
+
+def test_desktop_security_does_not_attach_audit_when_integrity_check_fails(tmp_path):
+    from types import SimpleNamespace
+
+    class InvalidAudit(FakeAudit):
+        def verify(self):
+            return False, 3, "tampered"
+
+    executor = ToolExecutor(file_manager=FileManager(tmp_path / "workspace"))
+    engine = SimpleNamespace(agent=SimpleNamespace(tools=executor), event_bus=None)
+    controller = DesktopRuntimeController(
+        FakeWorker(engine), InvalidAudit(), tmp_path / "data", engines=(engine,),
+    )
+
+    with pytest.raises(RuntimeError, match="integrity"):
+        controller._start_security()
+    assert executor.audit_log is None
