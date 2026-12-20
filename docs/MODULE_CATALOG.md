@@ -134,4 +134,4 @@ Proposal drafts can be retrieved by canonical UUID, read through a bounded no-fo
 
 ### Analytics KPI history
 
-`business.analytics_history.AnalyticsHistoryStore` persists a strict whitelist of aggregate CRM, project, product, ledger and treasury values. It rejects inconsistent counts/balances/currencies, stores no names, contact details or descriptions, and prunes history to a configured maximum (default 365 rows). CLI capture is explicit (`/analytics`); history is local-only and does not transmit data.
+`business.analytics_history.AnalyticsHistoryStore` persists a strict whitelist of aggregate CRM, project, product, ledger and treasury values. It rejects inconsistent counts/balances/currencies, stores no names, contact details or descriptions, and prunes history to a configured maximum (default 365 rows). CLI capture is explicit (`/analytics`); `/analytics-history` lists stored records and `/analytics-trend` computes month-to-month aggregate deltas using the newest snapshot per month. History is local-only and does not transmit data.
