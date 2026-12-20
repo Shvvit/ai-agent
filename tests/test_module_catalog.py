@@ -64,3 +64,10 @@ def test_module_catalog_is_descriptive_and_has_no_activation_api() -> None:
     assert DEFAULT_MODULE_CATALOG.get("ai_gateway").status == "disabled"
     assert not hasattr(DEFAULT_MODULE_CATALOG, "enable")
     assert not hasattr(DEFAULT_MODULE_CATALOG, "start")
+
+
+def test_analytics_catalog_reports_local_kpi_history_and_remaining_dashboard_gap():
+    analytics = DEFAULT_MODULE_CATALOG.get("analytics")
+    assert analytics.status == "partial"
+    assert any("historia zagregowanych KPI" in item for item in analytics.current_capabilities)
+    assert any("wykresów trendów KPI" in item for item in analytics.known_gaps)
