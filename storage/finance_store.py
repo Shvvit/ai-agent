@@ -93,7 +93,7 @@ class FinanceStore:
     def summary(self, currency: str = "PLN") -> dict[str, int | str]:
         if not isinstance(currency, str) or not re.fullmatch(r"[A-Za-z]{3}", currency.strip()):
             raise ValueError("Waluta musi być trzyliterowym kodem ASCII, np. PLN.")
-        code = currency.upper()
+        code = currency.strip().upper()
         with self._lock, self._connection() as db:
             row = db.execute(
                 """SELECT
