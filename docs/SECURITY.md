@@ -90,4 +90,4 @@
 
 
 ## Ochrona lokalnego serwera przed DNS rebinding
-Warstwa `wrap_local_app` sprawdza nagłówek HTTP `Host` dla wszystkich tras (także storefront), dopuszczając wyłącznie `localhost` i adresy IP loopback. Odrzuca obce nazwy DNS, userinfo, ścieżki i nieprawidłowe porty. To dodatkowa ochrona przeglądarki; serwer nadal nie jest publicznym API i nie powinien nasłuchiwać na interfejsie publicznym.
+Warstwa `wrap_local_app` sprawdza nagłówek HTTP `Host` dla wszystkich tras (także storefront), dopuszczając wyłącznie `localhost` i adresy IP loopback. Odrzuca obce nazwy DNS, userinfo, ścieżki, nieprawidłowe porty oraz authority z pustym portem (końcowy dwukropek). To dodatkowa ochrona przeglądarki; serwer nadal nie jest publicznym API i nie powinien nasłuchiwać na interfejsie publicznym.
