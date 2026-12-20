@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import re
 import sqlite3
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Mapping
@@ -63,11 +64,15 @@ class AnalyticsHistoryStore:
             )
             db.execute("CREATE INDEX IF NOT EXISTS idx_analytics_history ON analytics_snapshots(month,currency,id DESC)")
 
+    @contextmanager
     def _connect(self):
         db = sqlite3.connect(self.database_path, timeout=10, isolation_level=None)
         db.row_factory = sqlite3.Row
         db.execute("PRAGMA busy_timeout=10000")
-        return db
+        try:
+            yield db
+        finally:
+            db.close()
 
     @staticmethod
     def _normalize(snapshot: Mapping[str, Any]) -> dict[str, Any]:
