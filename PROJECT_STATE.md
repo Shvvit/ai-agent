@@ -1,3 +1,10 @@
+## 2026-12-20 — Kontrolowany obieg szkiców ofert CRM
+- ProposalManager udostępnia odczyt oferty po kanonicznym UUID oraz listowanie newest-first z limitem 1–200 i offsetem do 1 000 000.
+- Dodano warunkową decyzję draft → approved/rejected w transakcji SQLite; powtórne i nieaktualne decyzje są odrzucane.
+- Dodano testy ścieżek błędnych, brakujących rekordów, granic paginacji, stabilności stron i terminalności decyzji.
+- Decyzja jest wyłącznie lokalnym stanem przeglądu; nie wysyła oferty, nie podpisuje umowy, nie tworzy płatności i nie przesuwa środków.
+- Pełne CI dla nowego HEAD pozostaje wymagane; testy lokalne nie zostały uruchomione w tej sesji.
+
 ## 2026-12-20 — Fail-closed rate limiting formularza zamówień
 - OrderIntakeApp korzysta ze wspólnego SlidingWindowRateLimiter zamiast własnego słownika, który usuwał najstarsze aktywne limity przy churnie adresów.
 - Twardy limit wynosi 4 096 kubełków klient/endpoint; po osiągnięciu limitu nowe klucze są odrzucane, a aktywne kubełki nie są wypierane.
