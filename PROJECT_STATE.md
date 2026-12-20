@@ -1,6 +1,17 @@
 # Astra AI — Project State
 
 ## 2026-12-20 — Pięć bloków Astra City: Product Factory, CRM, Finance, Automation, Analytics
+- Product Factory: odczyt pojedynczego projektu i aktualizacja wyłącznie nazwy/opisu; kanoniczne UUID; workspace_path pozostaje niezmienny. Dodano count_projects() używający SQL COUNT(*) bez ładowania opisów.
+- CRM: update_lead odrzuca błędne typy statusów/ID, zbyt długie notatki i znaki sterujące; brak cichego obcinania danych.
+- Finance: walidacja kwot/walut/kategorii/opisów; waluta jest normalizowana po walidacji; brak operacji transferowych.
+- Automation: ścisłe parsowanie CSV; regresja sprawdza konkretnie csv.Error.
+- Analytics: lokalny snapshot agregatów CRM/projektów/produktów/księgi/podglądu skarbca; bez PII, dokładny licznik projektów bez pobierania rekordów.
+- CI: wcześniejszy run 50630178899 wykrył brak importu re (8 błędów na wszystkich platformach); poprawka jest na branchu. Run 50630439174 potwierdził sukces Ubuntu Python 3.12 i 3.13, Windows był jeszcze w toku. Kolejne zmiany wymagają nowego pełnego CI.
+- Nie wykonano wdrożenia produkcyjnego, kontaktu z klientami, płatności, aktywacji modeli ani zmian w master.
+
+# Astra AI — Project State
+
+## 2026-12-20 — Pięć bloków Astra City: Product Factory, CRM, Finance, Automation, Analytics
 - Product Factory: dodano odczyt pojedynczego projektu oraz aktualizację wyłącznie nazwy/opisu; identyfikatory są walidowane jako kanoniczne UUID, a ścieżka workspace pozostaje niezmienna.
 - CRM: update_lead odrzuca nieprawidłowe typy statusów/ID, zbyt długie notatki i znaki sterujące; nie obcina po cichu danych.
 - Finance: FinanceStore odrzuca float/bool, nieprawidłowe kody walut, nadmierne kwoty, niebezpieczne kategorie/opisy; limit listy jest ściśle walidowany.
