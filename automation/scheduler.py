@@ -102,6 +102,61 @@ class PersistentScheduler:
             rows = db.execute("SELECT * FROM scheduled_jobs ORDER BY next_run").fetchall()
         return [dict(row) for row in rows]
 
+    @staticmethod
+    def _validate_job_id(job_id: str) -> str:
+        if not isinstance(job_id, str):
+            raise ValueError("Id zadania musi być kanonicznym UUID.")
+        try:
+            parsed = uuid.UUID(job_id)
+        except (ValueError, AttributeError) as exc:
+            raise ValueError("Id zadania musi być kanonicznym UUID.") from exc
+        if str(parsed) != job_id:
+            raise ValueError("Id zadania musi być kanonicznym UUID.")
+        return job_id
+
+    def get_job(self, job_id: str) -> dict:
+        job_id = self._validate_job_id(job_id)
+        with self._lock, self._connection() as db:
+            row = db.execute("SELECT * FROM scheduled_jobs WHERE id=?", (job_id,)).fetchone()
+        if row is None:
+            raise KeyError(job_id)
+        return dict(row)
+
+    def reschedule(self, job_id: str, interval_seconds: int) -> dict:
+        job_id = self._validate_job_id(job_id)
+        if isinstance(interval_seconds, bool) or not isinstance(interval_seconds, int) or not 60 <= interval_seconds <= 31_536_000:
+            raise ValueError("Interwał musi być liczbą całkowitą z zakresu 60 s–1 rok.")
+        next_run = (_now() + timedelta(seconds=interval_seconds)).isoformat()
+        with self._lock, self._connection() as db:
+            cursor = db.execute(
+                """UPDATE scheduled_jobs SET interval_seconds=?,next_run=?
+                   WHERE id=? AND lease_token IS NULL AND dead_lettered_at IS NULL""",
+                (interval_seconds, next_run, job_id),
+            )
+            if cursor.rowcount != 1:
+                row = db.execute("SELECT id,lease_token,dead_lettered_at FROM scheduled_jobs WHERE id=?", (job_id,)).fetchone()
+                if row is None:
+                    raise KeyError(job_id)
+                if row["lease_token"] is not None:
+                    raise RuntimeError("Nie można zmienić harmonogramu aktywnie wykonywanego zadania.")
+                if row["dead_lettered_at"] is not None:
+                    raise ValueError("Zadanie dead-letter wymaga jawnego retry_job().")
+                raise RuntimeError("Nie udało się zmienić harmonogramu zadania.")
+            row = db.execute("SELECT * FROM scheduled_jobs WHERE id=?", (job_id,)).fetchone()
+        return dict(row)
+
+    def cancel_job(self, job_id: str) -> None:
+        job_id = self._validate_job_id(job_id)
+        with self._lock, self._connection() as db:
+            row = db.execute("SELECT enabled,lease_token FROM scheduled_jobs WHERE id=?", (job_id,)).fetchone()
+            if row is None:
+                raise KeyError(job_id)
+            if row["enabled"]:
+                raise ValueError("Najpierw wstrzymaj zadanie poleceniem /job-pause.")
+            if row["lease_token"] is not None:
+                raise RuntimeError("Nie można usunąć zadania z aktywną dzierżawą.")
+            db.execute("DELETE FROM scheduled_jobs WHERE id=?", (job_id,))
+
     def set_enabled(self, job_id: str, enabled: bool) -> None:
         if not isinstance(enabled, bool):
             raise TypeError("enabled musi być wartością bool.")
