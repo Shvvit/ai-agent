@@ -301,3 +301,28 @@ def test_delivery_package_v2_verifier_rejects_missing_package_and_invalid_id(tmp
         business.verify_delivery_package_v2(product_id)
     with pytest.raises(ValueError):
         business.verify_delivery_package_v2("../escape")
+
+
+def test_delivery_package_v2_collects_workspace_assets_without_following_symlinks(tmp_path):
+    business, workspace, product_id, artifact = _ready_product(tmp_path)
+    assets = workspace / "products" / product_id / "assets"
+    assets.mkdir()
+    (assets / "site.css").write_bytes(b"body { color: #123; }")
+    nested = assets / "js"
+    nested.mkdir()
+    (nested / "app.js").write_bytes(b"document.documentElement.dataset.ready = '1';")
+    relative = business.create_delivery_package_v2(product_id)
+    report = business.verify_delivery_package_v2(product_id)
+    assert report["entries"] == ["assets/js/app.js", "assets/site.css", "index.html"]
+    assert report["package_path"] == relative
+
+
+def test_delivery_package_v2_rejects_symlinked_asset_directory(tmp_path):
+    business, workspace, product_id, artifact = _ready_product(tmp_path)
+    outside = tmp_path / "outside-assets"
+    outside.mkdir()
+    (outside / "secret.txt").write_text("do not package", encoding="utf-8")
+    assets = workspace / "products" / product_id / "assets"
+    assets.symlink_to(outside, target_is_directory=True)
+    with pytest.raises(PermissionError, match="dowiązaniem"):
+        business.create_delivery_package_v2(product_id)

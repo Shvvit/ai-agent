@@ -24,3 +24,9 @@
 - Paczka v2 wymaga `index.html` identycznego z artefaktem zatwierdzonym przez QA; pozostałe zasoby są przekazywane jako ograniczona mapa bajtów.
 - Dodano komendy CLI `/product-package-v2` oraz `/product-package-v2-verify`; API pipeline obsługuje dodatkowe pliki, CLI pakuje zatwierdzony HTML.
 - Dodano testy round-trip, zgodności v1/v2, odrzucenia niezaufanego HTML, zmian artefaktu i manipulacji zasobami. CI dla nowego commita jest wymagane; milestone bez zmian.
+
+
+## 2026-12-21 — Automatyczne dołączanie zasobów do ZIP v2
+- Domyślne tworzenie paczki v2 dołącza pliki z `products/<id>/assets/` (rekurencyjnie), bez podążania za dowiązaniami symbolicznymi; API nadal może przyjąć jawne mapowanie bytes.
+- Zasoby są ograniczone limitami manifestu (128 plików, 2 MiB na plik, 8 MiB łącznie); dodano testy zasobów zagnieżdżonych i odrzucenia symlinków.
+- CLI v2 może teraz spakować dodatkowe CSS/JS/obrazy umieszczone w katalogu assets produktu. CI końcowego commita pozostaje wymagane.

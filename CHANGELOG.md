@@ -1,3 +1,7 @@
+## 2026-12-21 — Automatyczne zasoby Product Factory v2
+- Domyślne tworzenie paczki v2 skanuje wyłącznie katalog `products/<id>/assets/`, dołącza zwykłe pliki rekurencyjnie i odrzuca symlinki oraz obiekty specjalne.
+- Zastosowano limity plików i bajtów przed wczytaniem całości do pamięci; dodano testy zagnieżdżonych zasobów i symlinków.
+
 ## 2026-12-21 — Integracja Product Factory v2 z BusinessPipeline i CLI
 - Podłączono builder/verifier ZIP v2 do rzeczywistego cyklu produktu; v1 pozostał kompatybilny i niezależny.
 - `index.html` musi być identyczny z artefaktem zatwierdzonym przez QA; dodatkowe pliki są przekazywane w pamięci, bez dowolnego odczytu ścieżek.

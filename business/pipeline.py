@@ -518,6 +518,27 @@ footer{{padding:32px 0 48px;opacity:.8}}
             raise RuntimeError("Artefakt zmienił się podczas przygotowywania paczki.")
         if files is None:
             files = {"index.html": source}
+            product_root = resolve_workspace_path(self.workspace, f"products/{product_id}")
+            asset_root = resolve_workspace_path(self.workspace, f"products/{product_id}/assets")
+            if asset_root.exists() or asset_root.is_symlink():
+                if asset_root.is_symlink() or not asset_root.is_dir():
+                    raise PermissionError("Katalog assets nie może być dowiązaniem ani plikiem specjalnym.")
+                total_asset_bytes = 0
+                for candidate in sorted(asset_root.rglob("*")):
+                    if candidate.is_symlink():
+                        raise PermissionError("Zasoby paczki nie mogą zawierać dowiązań symbolicznych.")
+                    if candidate.is_dir():
+                        continue
+                    if not candidate.is_file():
+                        raise ValueError("Katalog assets zawiera obiekt niebędący zwykłym plikiem.")
+                    if len(files) >= 128:
+                        raise ValueError("Katalog assets przekracza limit 128 plików.")
+                    relative_asset = candidate.relative_to(product_root).as_posix()
+                    asset_bytes = _read_bounded_regular_file(candidate, 2 * 1024 * 1024, "zasób produktu")
+                    total_asset_bytes += len(asset_bytes)
+                    if total_asset_bytes > 8 * 1024 * 1024 - len(source):
+                        raise ValueError("Łączny rozmiar zasobów przekracza limit 8 MiB.")
+                    files[relative_asset] = asset_bytes
         if not isinstance(files, dict) or files.get("index.html") != source:
             raise ValueError("Paczka v2 musi zawierać index.html identyczny z artefaktem zatwierdzonym przez QA.")
         from business.delivery_zip import build_delivery_zip
