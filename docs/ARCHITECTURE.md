@@ -1,7 +1,6 @@
 
 
-## Product Factory — manifest wieloplikowy v2 (fundament)
-- `business.delivery_manifest` buduje deterministyczny manifest z mapy względnych ścieżek POSIX do bajtów plików.
-- Manifest v2 wiąże każdy plik z rozmiarem i SHA-256; verifier wymaga dokładnego zestawu pól, ścieżek, długości i digestów.
-- Limity są stałe: 128 plików, 2 MiB na plik, 8 MiB łącznie. Odrzucane są traversal, ścieżki absolutne/Windows, segmenty niekanoniczne, kontrolne znaki i kolizje nazw bez rozróżniania wielkości liter.
-- To wyłącznie prymityw manifestu. Obecny generator i ZIP handover nadal używają schema v1; nie ma jeszcze integracji wieloplikowych ani rozpakowywania.
+## Product Factory — ZIP v2 primitives
+- `business.delivery_zip` buduje deterministyczne archiwa v2 z manifestem v2.
+- Weryfikacja jest in-memory i nie wykonuje ekstrakcji; wymaga zgodności wpisów z manifestem, limitów rozmiaru/kompresji, typów plików, SHA-256 i CRC.
+- API pozostaje na razie odseparowane od BusinessPipeline; format v1 jest nadal jedynym formatem używanym przez istniejący handover.
