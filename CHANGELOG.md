@@ -1,3 +1,7 @@
+## 2026-12-21 — Zapis stanu ciągłej kolejki Product Factory v2
+- Zapisano SHA finalnego HEAD i identyfikatory workflow CI dla kolejnych bloków; testy pośrednie anulowane przez nowszy push nie są liczone jako PASS.
+- Licznik milestone bez zmian. Następny etap to integracja v2 z BusinessPipeline/CLI i kompatybilność v1.
+
 ## 2026-12-21 — Hardening nazw zastrzeżonych manifestu v2
 - Zarezerwowano manifest.json i jego warianty case-insensitive wśród plików danych; zabezpiecza to przed kolizją z wpisem kontrolnym ZIP.
 - Verifier zamienia błędy typów przy nieprawidłowej strukturze wpisów na kontrolowany błąd walidacji.

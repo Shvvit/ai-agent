@@ -11,3 +11,9 @@
 - Zarezerwowano nazwę `manifest.json` (także warianty różniące się wielkością liter), aby plik użytkownika nie kolidował z manifestem kontrolnym archiwum.
 - Verifier ZIP normalizuje TypeError z uszkodzonych struktur manifestu do kontrolowanego błędu walidacji.
 - Korekta jest częścią bieżącego bloku; wymagane CI dla końcowego HEAD.
+
+## 2026-12-21 — Stan kolejki po trzech blokach Product Factory v2
+- Aktualny HEAD: 6a5b1d8264ad886cec5528917bd54cdce2cd625c; wszystkie zmiany pozostają na work/pc-first-no-model.
+- CI dla pierwszego commita implementacyjnego 70d80226bd6632e3357b1a062f2a1cc3bc2c12be: workflow Astra tests, macOS i Windows installer nadal in_progress w ostatnim odczycie (run IDs 50831999978, 50832000021, 50832000007); Ubuntu 3.12/3.13, cloud integration i Windows installer verify były już PASS, pozostałe joby w toku.
+- CI dla pośredniego commita abf173596dab68e1d1b12620ea2201a87424a58f zostało anulowane po następnym pushu. Dla finalnego HEAD 6a5b1d8264ad886cec5528917bd54cdce2cd625c Actions nie zwróciło jeszcze runów w chwili zapisu; wymagane pełne CI dla finalnego HEAD.
+- Nie podnosić licznika milestone. Następny krok po CI: podłączyć v2 manifest/ZIP do BusinessPipeline i CLI, zachować odczyt/verify v1, dodać testy integracyjne i security. Wykonać CI dla finalnego commita integracji.
