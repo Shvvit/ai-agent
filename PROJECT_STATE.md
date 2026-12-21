@@ -17,3 +17,13 @@
 - CI dla pierwszego commita implementacyjnego 70d80226bd6632e3357b1a062f2a1cc3bc2c12be: workflow Astra tests, macOS i Windows installer nadal in_progress w ostatnim odczycie (run IDs 50831999978, 50832000021, 50832000007); Ubuntu 3.12/3.13, cloud integration i Windows installer verify były już PASS, pozostałe joby w toku.
 - CI dla pośredniego commita abf173596dab68e1d1b12620ea2201a87424a58f zostało anulowane po następnym pushu. Dla finalnego HEAD 6a5b1d8264ad886cec5528917bd54cdce2cd625c Actions nie zwróciło jeszcze runów w chwili zapisu; wymagane pełne CI dla finalnego HEAD.
 - Nie podnosić licznika milestone. Następny krok po CI: podłączyć v2 manifest/ZIP do BusinessPipeline i CLI, zachować odczyt/verify v1, dodać testy integracyjne i security. Wykonać CI dla finalnego commita integracji.
+
+## 2026-12-21 — Stan końcowy kolejki integracji v2 (przed CI)
+- HEAD implementacji: 9029ab7320a9a41c53a51eed26eed1588b65998a na branchu work/pc-first-no-model.
+- Zintegrowano osobne API tworzenia/weryfikacji ZIP v2 z BusinessPipeline, zachowując ścieżkę v1.
+- CLI: /product-package-v2 i /product-package-v2-verify; domyślne tworzenie dołącza pliki z products/<id>/assets/ z kontrolą symlinków i limitów.
+- Testy dodane do tests/test_delivery_package.py: round-trip wieloplikowy, zgodność v1, odrzucenie HTML niezatwierdzonego przez QA, zmienionego artefaktu, manipulacji zasobami, brakującej paczki, symlinków i automatycznego zbierania zasobów.
+- CI dla poprzedniego commita 2cd62eb0dfbb40caeab99ec180d681ea12e3094e: Astra tests zakończone sukcesem (Ubuntu/Windows Python 3.12/3.13 + cloud-integration); macOS i Windows installer były w toku w ostatnim odczycie.
+- CI dla implementacji 9029ab7320a9a41c53a51eed26eed1588b65998a: uruchomione workflow Astra tests 50833232288, macOS 50833232280 i Windows installer 50833232243; w chwili zapisu status pending, bez jobów dostępnych do inspekcji.
+- Nie wykonano lokalnego pytest; nie podnosić milestone i nie deklarować ukończenia dopóki workflow dla końcowego HEAD nie zakończą się sukcesem.
+- Następny krok: sprawdzić pełne CI dla końcowego commita; naprawić ewentualne błędy. Potem rozszerzyć generator/podgląd produktu o bezpieczne zarządzanie assets, jeśli CI potwierdzi integrację.
