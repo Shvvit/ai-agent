@@ -38,3 +38,8 @@
 - Nie deklarować testów integracji v2 jako zaliczonych. Milestone bez zmian. Po wznowieniu sprawdzić wyłącznie te trzy runy i naprawić ewentualne niepowodzenia.
 
 - Rozszerzono pokrycie limitów: test wymusza odrzucenie przekroczenia 128 wpisów jeszcze przed zbudowaniem archiwum. Ten commit zawiera równocześnie kod testowy i zapis stanu; nie wykonywać kolejnego pushu przed zakończeniem jego workflow, aby nie anulować CI.
+
+## 2026-12-21 — Naprawa regresji integracji Product Factory v2
+- CI commita 568e30d wykazało jeden błąd we wszystkich macierzach Python: metoda create_delivery_package_v2 nie była obecna w finalnym pliku pipeline. Przyczyną była późniejsza operacja tworzenia drzewa Git oparta na nieaktualnym tree SHA, która cofnęła część wcześniej dodanych zmian. CLI również utraciło komendy v2.
+- Przywrócono metody pipeline i CLI na podstawie commita, w którym implementacja była obecna; ponownie dodano bezpieczne zbieranie zasobów z assets, kontrolę symlinków i limitów oraz jawny komunikat dla brakującej paczki.
+- Nie podnosić milestone. Następny commit uruchomi CI na pełnym, aktualnym drzewie; zweryfikować pełne macierze i testy.

@@ -66,7 +66,7 @@ def _print_modules() -> None:
 def main() -> None:
     print("=" * 48)
     print("ASTRA AI — lokalny agent")
-    print("Komendy: /help, /status, /health, /modules, /agents, /agent-enable, /agent-disable, /orchestrate, /execution-stop, /execution-resume, /tasks, /budget, /audit, /backup, /jobs, /job-show, /job-pause, /job-resume, /job-reschedule, /job-cancel, /dead-letters, /job-retry, /leads, /lead-history, /lead-tasks, /lead-task-add, /lead-task-update, /products, /product-advance, /product-package, /product-package-verify, /lead-update, /sales, /analytics, /analytics-history, /analytics-trend, /schedule, /schedule-csv-report, /processes, /process-stop, /exit")
+    print("Komendy: /help, /status, /health, /modules, /agents, /agent-enable, /agent-disable, /orchestrate, /execution-stop, /execution-resume, /tasks, /budget, /audit, /backup, /jobs, /job-show, /job-pause, /job-resume, /job-reschedule, /job-cancel, /dead-letters, /job-retry, /leads, /lead-history, /lead-tasks, /lead-task-add, /lead-task-update, /products, /product-advance, /product-package, /product-package-verify, /product-package-v2, /product-package-v2-verify, /lead-update, /sales, /analytics, /analytics-history, /analytics-trend, /schedule, /schedule-csv-report, /processes, /process-stop, /exit")
     print("=" * 48)
     logger = configure_logging()
     data_dir = get_data_dir()
@@ -108,7 +108,8 @@ def main() -> None:
             print("/orchestrate <rola1,rola2> | <zadanie> — sekwencyjna praca do 3 aktywnych ról")
             print("/execution-stop /execution-resume /tasks /budget /audit /backup /jobs /job-show <id> /job-pause <id> /job-resume <id> /job-reschedule <id> <minuty> /job-cancel <id> /leads /products /processes /process-stop <pid>")
             print("/product-advance <id> | <notatki_QA> — zmiana stanu; dostarczenie wymaga potwierdzenia DELIVER")
-            print("/product-package <id> — przygotuj ZIP; /product-package-verify <id> — sprawdź integralność paczki")
+            print("/product-package <id> — przygotuj ZIP v1; /product-package-verify <id> — sprawdź v1")
+            print("/product-package-v2 <id> — przygotuj ZIP v2; /product-package-v2-verify <id> — sprawdź v2")
             print("/lead-update <id> | <status> | <notatki>")
             print("/lead-tasks <lead_id> | /lead-task-add <lead_id> | <tytuł> | <termin ISO 8601 lub pusty> | <opis>")
             print("/lead-task-update <task_id> | <open, done lub cancelled>")
@@ -384,6 +385,29 @@ def main() -> None:
         elif command == "/products":
             for product in business.list_products():
                 print(f"{product['id']} | {product['status']} | {product['title']} | {product['artifact_path'] or '-'}")
+        elif command.startswith("/product-package-v2-verify "):
+            try:
+                product_id = task[len("/product-package-v2-verify "):].strip()
+                report = business.verify_delivery_package_v2(product_id)
+                audit.append("business.product_package_v2_verified", details={
+                    "product_id": product_id, "artifact_sha256": report["artifact_sha256"],
+                    "artifact_bytes": report["artifact_bytes"], "entries": report["entries"],
+                })
+                print(f"Paczka v2 poprawna: {report['package_path']}")
+                print(f"SHA-256 artefaktu: {report['artifact_sha256']} | bajty: {report['artifact_bytes']}")
+                print("Pliki: " + ", ".join(report["entries"]))
+                print("Kontrola QA: " + ", ".join(report["qa_checks"]))
+            except (ValueError, KeyError, TypeError, PermissionError, FileNotFoundError, RuntimeError) as exc:
+                print(f"Weryfikacja paczki v2 nie powiodła się: {type(exc).__name__}: {exc}")
+        elif command.startswith("/product-package-v2 "):
+            try:
+                product_id = task[len("/product-package-v2 "):].strip()
+                artifact = business.create_delivery_package_v2(product_id)
+                audit.append("business.product_package_v2_created", details={"product_id": product_id, "artifact": artifact})
+                print(f"Utworzono paczkę v2: {Path('workspace') / artifact}")
+                print("Paczka jest lokalna; nie została wysłana ani opublikowana.")
+            except (ValueError, KeyError, TypeError, PermissionError, FileNotFoundError, RuntimeError) as exc:
+                print(f"Nie można utworzyć paczki v2: {type(exc).__name__}: {exc}")
         elif command.startswith("/product-package "):
             try:
                 product_id = task[len("/product-package "):].strip()
