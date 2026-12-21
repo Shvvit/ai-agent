@@ -518,13 +518,22 @@ footer{{padding:32px 0 48px;opacity:.8}}
             raise RuntimeError("Artefakt zmienił się podczas przygotowywania paczki.")
         if files is None:
             files = {"index.html": source}
-            product_root = resolve_workspace_path(self.workspace, f"products/{product_id}")
-            asset_root = resolve_workspace_path(self.workspace, f"products/{product_id}/assets")
-            if asset_root.exists() or asset_root.is_symlink():
-                if asset_root.is_symlink() or not asset_root.is_dir():
-                    raise PermissionError("Katalog assets nie może być dowiązaniem ani plikiem specjalnym.")
+            products_root = self.workspace / "products"
+            product_root = products_root / product_id
+            asset_root = product_root / "assets"
+            for directory in (products_root, product_root, asset_root):
+                if directory.is_symlink():
+                    raise PermissionError("Katalog produktu lub assets nie może być dowiązaniem symbolicznym.")
+                if directory.exists() and not directory.is_dir():
+                    raise ValueError("Ścieżka katalogu produktu/assets nie jest katalogiem.")
+            if asset_root.exists():
                 total_asset_bytes = 0
                 for candidate in sorted(asset_root.rglob("*")):
+                    for parent in candidate.parents:
+                        if parent == asset_root.parent:
+                            break
+                        if parent.is_symlink():
+                            raise PermissionError("Zasoby paczki nie mogą zawierać dowiązań symbolicznych.")
                     if candidate.is_symlink():
                         raise PermissionError("Zasoby paczki nie mogą zawierać dowiązań symbolicznych.")
                     if candidate.is_dir():
