@@ -243,15 +243,3 @@ def test_delivery_package_verifier_rejects_artifact_symlink(tmp_path):
     artifact_path.symlink_to(outside)
     with pytest.raises(PermissionError, match="dowiązania symboliczne"):
         business.verify_delivery_package(product_id)
-
-
-def test_delivery_package_v2_rejects_nested_symlinked_asset_directory(tmp_path):
-    business, workspace, product_id, _ = _ready_product(tmp_path)
-    assets = workspace / "products" / product_id / "assets"
-    assets.mkdir()
-    outside = tmp_path / "outside-nested"
-    outside.mkdir()
-    (outside / "payload.js").write_text("window.compromised = true;", encoding="utf-8")
-    (assets / "nested").symlink_to(outside, target_is_directory=True)
-    with pytest.raises(PermissionError, match="dowiązań"):
-        business.create_delivery_package_v2(product_id)

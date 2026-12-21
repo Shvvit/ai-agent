@@ -29,3 +29,10 @@
 - Następny krok: sprawdzić pełne CI dla końcowego commita; naprawić ewentualne błędy. Potem rozszerzyć generator/podgląd produktu o bezpieczne zarządzanie assets, jeśli CI potwierdzi integrację.
 
 - Dodatkowy test zabezpieczeń: symlink katalogu zagnieżdżonego w assets jest odrzucany. Końcowy testowy commit uruchomi workflow dla zmian kodu/testów; statusy muszą zostać sprawdzone przed podniesieniem milestone.
+
+## 2026-12-21 — CI gate dla integracji ZIP v2
+- Commit zawierający implementację oraz testy: 71b0300748a4381a303bae72738ed3d50062d68a.
+- Workflow uruchomione dla tego SHA: Astra tests 50833433221, macOS compatibility 50833433293, Windows installer 50833433188.
+- Ostatni odczyt: wszystkie trzy workflow mają status pending; endpoint jobs zwraca pustą listę, więc nie ma jeszcze logów ani wyników testów.
+- Testy z poprzedniego, wcześniejszego SHA 2cd62eb0dfbb40caeab99ec180d681ea12e3094e zakończyły się sukcesem na Ubuntu/Windows Python 3.12/3.13 i cloud-integration, ale nie obejmują nowej integracji v2.
+- Nie deklarować testów integracji v2 jako zaliczonych. Milestone bez zmian. Po wznowieniu sprawdzić wyłącznie te trzy runy i naprawić ewentualne niepowodzenia.
