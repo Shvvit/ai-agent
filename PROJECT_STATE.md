@@ -27,3 +27,5 @@
 - CI dla implementacji 9029ab7320a9a41c53a51eed26eed1588b65998a: uruchomione workflow Astra tests 50833232288, macOS 50833232280 i Windows installer 50833232243; w chwili zapisu status pending, bez jobów dostępnych do inspekcji.
 - Nie wykonano lokalnego pytest; nie podnosić milestone i nie deklarować ukończenia dopóki workflow dla końcowego HEAD nie zakończą się sukcesem.
 - Następny krok: sprawdzić pełne CI dla końcowego commita; naprawić ewentualne błędy. Potem rozszerzyć generator/podgląd produktu o bezpieczne zarządzanie assets, jeśli CI potwierdzi integrację.
+
+- Dodatkowy test zabezpieczeń: symlink katalogu zagnieżdżonego w assets jest odrzucany. Końcowy testowy commit uruchomi workflow dla zmian kodu/testów; statusy muszą zostać sprawdzone przed podniesieniem milestone.

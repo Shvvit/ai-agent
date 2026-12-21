@@ -1,7 +1,3 @@
-## 2026-12-21 — Hardening katalogu zasobów v2
-- Sprawdzanie dowiązań symbolicznych odbywa się na ścieżkach leksykalnych przed rozwiązywaniem ścieżek, także dla katalogów nadrzędnych produktu i zagnieżdżonych zasobów.
-- Zabezpiecza to przed przypadkowym podążeniem za dowiązaniami do katalogów wewnątrz lub poza workspace.
-
 ## 2026-12-21 — Zapis stanu ciągłej kolejki Product Factory v2
 - Zapisano SHA finalnego HEAD i identyfikatory workflow CI dla kolejnych bloków; testy pośrednie anulowane przez nowszy push nie są liczone jako PASS.
 - Licznik milestone bez zmian. Następny etap to integracja v2 z BusinessPipeline/CLI i kompatybilność v1.
