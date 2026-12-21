@@ -86,7 +86,7 @@ def verify_delivery_zip(archive_bytes: bytes) -> dict[str, object]:
             verify_delivery_manifest(manifest, contents)
             if archive.testzip() is not None:
                 raise ValueError("Paczka ZIP zawiera uszkodzony wpis.")
-    except (OSError, zipfile.BadZipFile, UnicodeDecodeError, json.JSONDecodeError, KeyError) as exc:
+    except (OSError, zipfile.BadZipFile, UnicodeDecodeError, json.JSONDecodeError, KeyError, TypeError) as exc:
         raise ValueError("Nie można bezpiecznie zweryfikować paczki ZIP.") from exc
     return {
         "passed": True,

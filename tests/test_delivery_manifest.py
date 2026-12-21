@@ -23,7 +23,7 @@ def test_manifest_is_deterministic_and_sorts_paths():
 @pytest.mark.parametrize("path", [
     "../escape.txt", "/absolute.txt", "C:/drive.txt", "assets\\site.css",
     "assets//site.css", "assets/./site.css", "assets/../site.css",
-    "assets/trailing. ", "assets/bad\x00name.css",
+    "assets/trailing. ", "assets/bad\x00name.css", "manifest.json", "MANIFEST.JSON",
 ])
 def test_manifest_rejects_unsafe_paths(path):
     with pytest.raises(ValueError):

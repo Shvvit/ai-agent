@@ -6,14 +6,12 @@ archives, follows symlinks, or performs network access.
 from __future__ import annotations
 
 import hashlib
-import re
 from collections.abc import Mapping
 from typing import Any
 
 MAX_FILES = 128
 MAX_FILE_BYTES = 2 * 1024 * 1024
 MAX_TOTAL_BYTES = 8 * 1024 * 1024
-_SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 
 
 def _validate_relative_path(path: object) -> str:
@@ -30,6 +28,8 @@ def _validate_relative_path(path: object) -> str:
         raise ValueError("Ścieżka pliku ma niebezpieczną końcówkę segmentu.")
     if any(len(part.encode("utf-8")) > 100 for part in parts):
         raise ValueError("Segment ścieżki jest zbyt długi.")
+    if path.casefold() == "manifest.json":
+        raise ValueError("Nazwa manifest.json jest zarezerwowana.")
     return path
 
 

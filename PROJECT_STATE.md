@@ -6,3 +6,8 @@
 - Ograniczenie: builder/verifier są fundamentem bibliotecznym, nie są jeszcze podłączone do BusinessPipeline/CLI; istniejące paczki v1 pozostają bez zmian.
 - Następny krok: integracja v1/v2 w BusinessPipeline z zachowaniem backward compatibility oraz testy regresji na rzeczywistym przepływie produktu. Nie podnosić milestone przed pełnym CI.
 
+
+## 2026-12-21 — Korekta granicy manifestu ZIP v2
+- Zarezerwowano nazwę `manifest.json` (także warianty różniące się wielkością liter), aby plik użytkownika nie kolidował z manifestem kontrolnym archiwum.
+- Verifier ZIP normalizuje TypeError z uszkodzonych struktur manifestu do kontrolowanego błędu walidacji.
+- Korekta jest częścią bieżącego bloku; wymagane CI dla końcowego HEAD.
