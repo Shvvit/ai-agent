@@ -1,7 +1,3 @@
-## 2026-12-21 — Weryfikacja CI integracji ZIP v2
-- Zapisano identyfikatory trzech workflow uruchomionych dla commita 71b0300748a4381a303bae72738ed3d50062d68a.
-- W chwili zapisu wszystkie były oczekujące; nie ma potwierdzonego wyniku testów nowej integracji. Nie podniesiono milestone.
-
 ## 2026-12-21 — Zapis stanu ciągłej kolejki Product Factory v2
 - Zapisano SHA finalnego HEAD i identyfikatory workflow CI dla kolejnych bloków; testy pośrednie anulowane przez nowszy push nie są liczone jako PASS.
 - Licznik milestone bez zmian. Następny etap to integracja v2 z BusinessPipeline/CLI i kompatybilność v1.

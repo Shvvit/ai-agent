@@ -243,3 +243,13 @@ def test_delivery_package_verifier_rejects_artifact_symlink(tmp_path):
     artifact_path.symlink_to(outside)
     with pytest.raises(PermissionError, match="dowiązania symboliczne"):
         business.verify_delivery_package(product_id)
+
+
+def test_delivery_package_v2_enforces_file_count_limit_before_packaging(tmp_path):
+    business, workspace, product_id, _ = _ready_product(tmp_path)
+    assets = workspace / "products" / product_id / "assets"
+    assets.mkdir()
+    for index in range(128):
+        (assets / f"asset-{index:03}.txt").write_bytes(b"x")
+    with pytest.raises(ValueError, match="128 plików"):
+        business.create_delivery_package_v2(product_id)
