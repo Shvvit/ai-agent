@@ -1,3 +1,8 @@
+## 2026-12-21 — Integracja Product Factory v2 z BusinessPipeline i CLI
+- Podłączono builder/verifier ZIP v2 do rzeczywistego cyklu produktu; v1 pozostał kompatybilny i niezależny.
+- `index.html` musi być identyczny z artefaktem zatwierdzonym przez QA; dodatkowe pliki są przekazywane w pamięci, bez dowolnego odczytu ścieżek.
+- Dodano CLI dla tworzenia i weryfikacji paczek v2 oraz testy regresji v1/v2 i manipulacji zawartością. CI dla nowego HEAD pozostaje wymagane.
+
 ## 2026-12-21 — Zapis stanu ciągłej kolejki Product Factory v2
 - Zapisano SHA finalnego HEAD i identyfikatory workflow CI dla kolejnych bloków; testy pośrednie anulowane przez nowszy push nie są liczone jako PASS.
 - Licznik milestone bez zmian. Następny etap to integracja v2 z BusinessPipeline/CLI i kompatybilność v1.

@@ -243,3 +243,61 @@ def test_delivery_package_verifier_rejects_artifact_symlink(tmp_path):
     artifact_path.symlink_to(outside)
     with pytest.raises(PermissionError, match="dowiązania symboliczne"):
         business.verify_delivery_package(product_id)
+
+
+def test_delivery_package_v2_round_trip_and_v1_compatibility(tmp_path):
+    business, workspace, product_id, artifact = _ready_product(tmp_path)
+    source = (workspace / artifact).read_bytes()
+    package_v2 = business.create_delivery_package_v2(product_id, {
+        "index.html": source, "assets/site.css": b"body { color: #222; }",
+        "assets/site.js": b"document.documentElement.dataset.ready = 'yes';",
+    })
+    report = business.verify_delivery_package_v2(product_id)
+    assert report["passed"] is True
+    assert report["schema_version"] == 2
+    assert report["entries"] == ["assets/site.css", "assets/site.js", "index.html"]
+    assert report["package_path"] == package_v2
+    assert (workspace / package_v2).is_file()
+    package_v1 = business.create_delivery_package(product_id)
+    assert package_v1.endswith("delivery-package.zip")
+    assert business.verify_delivery_package(product_id)["passed"] is True
+
+
+def test_delivery_package_v2_requires_approved_index_html(tmp_path):
+    business, _, product_id, _ = _ready_product(tmp_path)
+    with pytest.raises(ValueError, match="index.html"):
+        business.create_delivery_package_v2(product_id, {"index.html": b"<html>not approved</html>"})
+    with pytest.raises(ValueError, match="index.html"):
+        business.create_delivery_package_v2(product_id, {"assets/site.css": b"body{}"})
+
+
+def test_delivery_package_v2_rejects_modified_approved_artifact(tmp_path):
+    business, workspace, product_id, artifact = _ready_product(tmp_path)
+    (workspace / artifact).write_text("<!doctype html><script>bad()</script>", encoding="utf-8")
+    with pytest.raises(ValueError, match="zmienił się po QA"):
+        business.create_delivery_package_v2(product_id)
+
+
+def test_delivery_package_v2_verifier_rejects_tampered_asset(tmp_path):
+    business, workspace, product_id, artifact = _ready_product(tmp_path)
+    source = (workspace / artifact).read_bytes()
+    relative = business.create_delivery_package_v2(product_id, {
+        "index.html": source, "assets/site.css": b"body { color: black; }",
+    })
+    package = workspace / relative
+    with zipfile.ZipFile(package, "r") as original:
+        entries = {name: original.read(name) for name in original.namelist()}
+    entries["assets/site.css"] = b"body { color: red; }"
+    with zipfile.ZipFile(package, "w") as changed:
+        for name, content in entries.items():
+            changed.writestr(name, content)
+    with pytest.raises(ValueError, match="Manifest"):
+        business.verify_delivery_package_v2(product_id)
+
+
+def test_delivery_package_v2_verifier_rejects_missing_package_and_invalid_id(tmp_path):
+    business, _, product_id, _ = _ready_product(tmp_path)
+    with pytest.raises(ValueError, match="Paczka v2 nie istnieje"):
+        business.verify_delivery_package_v2(product_id)
+    with pytest.raises(ValueError):
+        business.verify_delivery_package_v2("../escape")

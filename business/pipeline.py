@@ -488,6 +488,100 @@ footer{{padding:32px 0 48px;opacity:.8}}
             "qa_checks": report["passed_checks"],
         }
 
+    def create_delivery_package_v2(self, product_id: str, files: dict[str, bytes] | None = None) -> str:
+        """Create a multi-file v2 handover ZIP for a QA-approved product."""
+        if not isinstance(product_id, str) or len(product_id) != 36:
+            raise ValueError("Nieprawidłowy identyfikator produktu.")
+        try:
+            if str(uuid.UUID(product_id)) != product_id:
+                raise ValueError("Identyfikator produktu musi być kanonicznym UUID.")
+        except (ValueError, TypeError, AttributeError) as exc:
+            raise ValueError("Nieprawidłowy identyfikator produktu.") from exc
+        with self._lock, self._connection() as db:
+            row = db.execute("SELECT * FROM products WHERE id=?", (product_id,)).fetchone()
+        if row is None:
+            raise KeyError(product_id)
+        if row["status"] not in {"ready", "delivered"}:
+            raise PermissionError("Paczka może powstać wyłącznie dla produktu po zatwierdzeniu QA.")
+        if not row["artifact_path"] or not row["artifact_sha256"]:
+            raise ValueError("Produkt nie ma zatwierdzonego artefaktu i sumy kontrolnej.")
+        artifact = resolve_workspace_path(self.workspace, row["artifact_path"])
+        source = _read_bounded_regular_file(artifact, 2 * 1024 * 1024, "artefakt produktu")
+        digest = hashlib.sha256(source).hexdigest()
+        if digest != row["artifact_sha256"]:
+            raise ValueError("Artefakt zmienił się po QA; paczka nie zostanie utworzona.")
+        from business.quality import inspect_static_html
+        report = inspect_static_html(artifact)
+        if not report["passed"]:
+            raise ValueError("Artefakt nie przechodzi ponownej kontroli QA.")
+        if hashlib.sha256(_read_bounded_regular_file(artifact, 2 * 1024 * 1024, "artefakt produktu")).hexdigest() != digest:
+            raise RuntimeError("Artefakt zmienił się podczas przygotowywania paczki.")
+        if files is None:
+            files = {"index.html": source}
+        if not isinstance(files, dict) or files.get("index.html") != source:
+            raise ValueError("Paczka v2 musi zawierać index.html identyczny z artefaktem zatwierdzonym przez QA.")
+        from business.delivery_zip import build_delivery_zip
+        archive_bytes = build_delivery_zip(files)
+        package_relative = f"products/{product_id}/delivery-package-v2.zip"
+        package = resolve_workspace_path(self.workspace, package_relative)
+        package.parent.mkdir(parents=True, exist_ok=True)
+        temporary: Path | None = None
+        try:
+            with tempfile.NamedTemporaryFile(dir=package.parent, prefix=".delivery-v2-", suffix=".tmp", delete=False) as stream:
+                temporary = Path(stream.name)
+                stream.write(archive_bytes)
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.replace(temporary, package)
+        except Exception:
+            if temporary is not None:
+                temporary.unlink(missing_ok=True)
+            raise
+        return package_relative
+
+    def verify_delivery_package_v2(self, product_id: str) -> dict[str, Any]:
+        """Verify a v2 package and bind its index.html to the QA-approved artifact."""
+        if not isinstance(product_id, str) or len(product_id) != 36:
+            raise ValueError("Nieprawidłowy identyfikator produktu.")
+        try:
+            if str(uuid.UUID(product_id)) != product_id:
+                raise ValueError("Identyfikator produktu musi być kanonicznym UUID.")
+        except (ValueError, TypeError, AttributeError) as exc:
+            raise ValueError("Nieprawidłowy identyfikator produktu.") from exc
+        with self._lock, self._connection() as db:
+            row = db.execute("SELECT * FROM products WHERE id=?", (product_id,)).fetchone()
+        if row is None:
+            raise KeyError(product_id)
+        if row["status"] not in {"ready", "delivered"}:
+            raise PermissionError("Weryfikacja paczki wymaga produktu po zatwierdzeniu QA.")
+        if not row["artifact_path"] or not row["artifact_sha256"]:
+            raise ValueError("Produkt nie ma zatwierdzonego artefaktu i sumy kontrolnej.")
+        artifact = resolve_workspace_path(self.workspace, row["artifact_path"])
+        source = _read_bounded_regular_file(artifact, 2 * 1024 * 1024, "artefakt")
+        digest = hashlib.sha256(source).hexdigest()
+        if digest != row["artifact_sha256"]:
+            raise ValueError("Artefakt źródłowy zmienił się po zatwierdzeniu QA.")
+        from business.quality import inspect_static_html
+        report = inspect_static_html(artifact)
+        if not report["passed"]:
+            raise ValueError("Artefakt źródłowy nie przechodzi ponownej kontroli QA.")
+        package_relative = f"products/{product_id}/delivery-package-v2.zip"
+        package = resolve_workspace_path(self.workspace, package_relative)
+        package_bytes = _read_bounded_regular_file(package, 10 * 1024 * 1024, "paczka v2")
+        from business.delivery_zip import verify_delivery_zip
+        result = verify_delivery_zip(package_bytes)
+        try:
+            with zipfile.ZipFile(io.BytesIO(package_bytes), "r") as archive:
+                if "index.html" not in archive.namelist() or archive.read("index.html") != source:
+                    raise ValueError("index.html w paczce v2 nie odpowiada artefaktowi zatwierdzonemu przez QA.")
+        except (OSError, zipfile.BadZipFile, KeyError) as exc:
+            raise ValueError("Nie można bezpiecznie odczytać paczki ZIP v2.") from exc
+        return {
+            **result, "product_id": product_id, "package_path": package_relative,
+            "artifact_sha256": digest, "artifact_bytes": len(source),
+            "qa_checks": report["passed_checks"],
+        }
+
     def add_lead(self, company: str, need: str, contact: str | None = None,
                  estimated_value_minor: int = 0, *, source: str = "manual",
                  source_url: str = "") -> str:
