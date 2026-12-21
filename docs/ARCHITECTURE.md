@@ -1,9 +1,8 @@
+## Product Factory v2 — builder, pipeline i CLI
 
-
-## Product Factory — ZIP v2 primitives
-- `business.delivery_zip` buduje deterministyczne archiwa v2 z manifestem v2.
-- Weryfikacja jest in-memory i nie wykonuje ekstrakcji; wymaga zgodności wpisów z manifestem, limitów rozmiaru/kompresji, typów plików, SHA-256 i CRC.
-- API pozostaje na razie odseparowane od BusinessPipeline; format v1 jest nadal jedynym formatem używanym przez istniejący handover.
-
-## Product Factory v2 — integracja
-BusinessPipeline udostępnia osobne API tworzenia/weryfikacji paczek ZIP v2, a CLI ma komendy /product-package-v2 i /product-package-v2-verify. Domyślna paczka zbiera pliki z katalogu products/<id>/assets/ z ograniczeniami i ochroną przed symlinkami. Stare API v1 pozostaje osobne.
+- `business.delivery_zip` buduje deterministyczne archiwa ZIP schema v2 z manifestem, stałymi metadanymi i limitami rozmiaru.
+- Weryfikacja działa in-memory, bez ekstrakcji do workspace; kontroluje allowlistę wpisów, duplikaty nazw, szyfrowanie, typy plików, metody kompresji, rozmiary, współczynnik kompresji, SHA-256 i CRC.
+- `BusinessPipeline.create_delivery_package_v2` integruje builder z cyklem produktu. Wymaga stanu po QA, ponownie sprawdza artefakt i automatycznie zbiera ograniczone zasoby z `products/<id>/assets/`.
+- `BusinessPipeline.verify_delivery_package_v2` weryfikuje istniejącą paczkę bez jej rozpakowywania.
+- CLI udostępnia `/product-package-v2` oraz `/product-package-v2-verify`. API i format v1 pozostają dostępne osobno dla kompatybilności wstecznej.
+- Paczka pozostaje lokalnym artefaktem. Nie jest wysyłana, publikowana ani wdrażana automatycznie.

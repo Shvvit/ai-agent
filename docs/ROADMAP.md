@@ -1,7 +1,11 @@
+## Product Factory v2 — aktualny stan
 
+Builder i verifier ZIP v2 są zintegrowane z BusinessPipeline oraz CLI. Dostępne są osobne komendy tworzenia i weryfikacji, automatyczne zbieranie zasobów z katalogu produktu z ochroną przed symlinkami i limitami oraz zachowana ścieżka v1.
 
-### ZIP v2 primitives
-Biblioteczny builder/verifier ZIP v2 jest dostępny i ma testy round-trip oraz tamper checks. Następny krok to podłączenie go do rzeczywistego cyklu produktu i zachowanie weryfikacji paczek v1; nie traktować samego API jako ukończonej fabryki.
+### Następny blok: asset workflow i odbiór produktu
+1. Zweryfikować granice ścieżek, katalogów, nazw i limitów dla automatycznie zbieranych assets.
+2. Dodać testy regresji dla pustego katalogu assets, zagnieżdżonych katalogów, kolizji nazw i zmiany zasobu pomiędzy QA a pakowaniem.
+3. Ujednolicić podgląd/listę zasobów z pipeline i CLI bez wykonywania plików użytkownika.
+4. Uruchomić pełne CI dla końcowego SHA; nie zwiększać milestone przy niepełnym lub nieudanym CI.
 
-### Naprawa integracji v2
-Ponownie przywrócono metody pipeline i komendy CLI po wykryciu regresji w CI. Następny etap: pełny zielony CI na aktualnym HEAD oraz rozszerzenie generatora/podglądu o zarządzanie assets.
+ZIP v2 pozostaje lokalnym eksportem. Automatyczna wysyłka, publikacja i produkcyjne wdrożenie są poza zakresem.

@@ -1,5 +1,10 @@
+## Product Factory — aktualizacja ZIP v2
 
+Status modułu należy oceniać razem z całym cyklem produktu, a nie samą obecnością prymitywów ZIP. ZIP v2 jest zintegrowany z BusinessPipeline i CLI:
+- tworzenie: `/product-package-v2 <product_id>`;
+- weryfikacja: `/product-package-v2-verify <product_id>`;
+- zasoby: ograniczone pliki z `products/<id>/assets/`, bez akceptowania symlinków;
+- QA: tworzenie wymaga zatwierdzonego stanu produktu i ponownej kontroli artefaktu;
+- kompatybilność: v1 pozostaje osobną ścieżką i nie jest automatycznie migrowane.
 
-Dalszy fundament Product Factory v2 obejmuje budowanie i weryfikację ZIP w pamięci, bez ekstrakcji. Nadal nie ma integracji tego API z cyklem produktu, więc status pozostaje `partial`.
-
-Product Factory v2: BusinessPipeline udostępnia osobne API tworzenia/weryfikacji paczek ZIP v2, a CLI ma komendy /product-package-v2 i /product-package-v2-verify. Domyślna paczka zbiera pliki z katalogu products/<id>/assets/ z ograniczeniami i ochroną przed symlinkami. Stare API v1 pozostaje osobne.
+Ograniczenia: brak automatycznego wysyłania, hostingu, publikacji i wdrożenia. Pełny odbiór modułu nadal wymaga testów końcowych dla kolejnych zmian i ręcznej akceptacji procesu dostarczenia.
