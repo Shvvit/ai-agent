@@ -9,3 +9,6 @@ Builder i verifier ZIP v2 są zintegrowane z BusinessPipeline oraz CLI. Dostępn
 4. Uruchomić pełne CI dla końcowego SHA; nie zwiększać milestone przy niepełnym lub nieudanym CI.
 
 ZIP v2 pozostaje lokalnym eksportem. Automatyczna wysyłka, publikacja i produkcyjne wdrożenie są poza zakresem.
+
+### Bieżące zabezpieczenia assets
+Dodano testy dla kolizji zastrzeżonego manifestu i podmiany zatwierdzonego HTML w jawnej mapie plików. Oczekują na pełne CI. Kolejne przypadki: pusty katalog assets, zagnieżdżone pliki i stabilność pakowania.

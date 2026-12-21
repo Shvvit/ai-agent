@@ -253,3 +253,24 @@ def test_delivery_package_v2_enforces_file_count_limit_before_packaging(tmp_path
         (assets / f"asset-{index:03}.txt").write_bytes(b"x")
     with pytest.raises(ValueError, match="128 plików"):
         business.create_delivery_package_v2(product_id)
+
+
+def test_delivery_package_v2_rejects_reserved_manifest_asset_name(tmp_path):
+    business, workspace, product_id, _ = _ready_product(tmp_path)
+    assets = workspace / "products" / product_id / "assets"
+    assets.mkdir()
+    (assets / "MANIFEST.JSON").write_bytes(b"user-controlled manifest")
+    with pytest.raises(ValueError, match="manifest.json jest zarezerwowana"):
+        business.create_delivery_package_v2(product_id)
+
+
+def test_delivery_package_v2_rejects_custom_files_without_approved_html(tmp_path):
+    business, workspace, product_id, artifact = _ready_product(tmp_path)
+    approved_html = (workspace / artifact).read_bytes()
+    with pytest.raises(ValueError, match="index.html identyczny"):
+        business.create_delivery_package_v2(
+            product_id,
+            {"index.html": b"<!doctype html><html></html>", "notes.txt": b"notes"},
+        )
+    # A caller cannot mutate the approved source as a side effect of a rejected package.
+    assert (workspace / artifact).read_bytes() == approved_html
