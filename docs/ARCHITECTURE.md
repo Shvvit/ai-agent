@@ -6,3 +6,7 @@
 - `BusinessPipeline.verify_delivery_package_v2` weryfikuje istniejącą paczkę bez jej rozpakowywania.
 - CLI udostępnia `/product-package-v2` oraz `/product-package-v2-verify`. API i format v1 pozostają dostępne osobno dla kompatybilności wstecznej.
 - Paczka pozostaje lokalnym artefaktem. Nie jest wysyłana, publikowana ani wdrażana automatycznie.
+
+
+### Granice nazw manifestu w ZIP v2
+Główny wpis `manifest.json` jest zarezerwowany bez względu na wielkość liter. Zagnieżdżony zasób, np. `assets/MANIFEST.JSON`, jest odrębną ścieżką i może być pakowany; test integracyjny potwierdza jego zachowanie i poprawną weryfikację archiwum.
