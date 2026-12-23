@@ -3,3 +3,9 @@
 ## 2026-12-21 — Testy graniczne Product Factory v2 assets
 - Dodano test odrzucenia zastrzeżonej nazwy manifestu w assets oraz test integralności zatwierdzonego index.html dla jawnie przekazanych plików.
 - Wynik CI dla tego bloku oczekuje; nie zaliczać testów ani nie zwiększać milestone przed potwierdzeniem.
+
+
+## 2026-12-23 — Korekta testu Product Factory v2 assets
+- Poprawiono błędne oczekiwanie testu: `assets/MANIFEST.JSON` jest legalnym zagnieżdżonym zasobem i nie koliduje z zarezerwowanym głównym wpisem `manifest.json` ZIP.
+- Nowy test sprawdza zachowanie zasobu w archiwum oraz pozytywny wynik pełnej weryfikacji paczki.
+- Commit: `5db0f758b5672c82853d48330959ec23efe14729`; pełne CI oczekuje.
