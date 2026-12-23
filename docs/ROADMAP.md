@@ -12,3 +12,7 @@ ZIP v2 pozostaje lokalnym eksportem. Automatyczna wysyłka, publikacja i produkc
 
 ### Bieżące zabezpieczenia assets
 Dodano testy dla kolizji zastrzeżonego manifestu i podmiany zatwierdzonego HTML w jawnej mapie plików. Oczekują na pełne CI. Kolejne przypadki: pusty katalog assets, zagnieżdżone pliki i stabilność pakowania.
+
+
+### Korekta testu granicy manifestu — 2026-12-23
+Logi CI wykazały błędne założenie testu: zasób `assets/MANIFEST.JSON` nie jest kolizją z głównym wpisem ZIP `manifest.json`. Test zmieniono na weryfikację poprawnego zachowania zagnieżdżonego zasobu i końcowej weryfikacji paczki. Po CI PASS kontynuować przypadki pustych assets, głębokich katalogów, nazw kolizyjnych i stabilności pakowania.
