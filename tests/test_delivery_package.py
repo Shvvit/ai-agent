@@ -255,13 +255,18 @@ def test_delivery_package_v2_enforces_file_count_limit_before_packaging(tmp_path
         business.create_delivery_package_v2(product_id)
 
 
-def test_delivery_package_v2_rejects_reserved_manifest_asset_name(tmp_path):
+def test_delivery_package_v2_allows_nested_manifest_named_asset_without_colliding(tmp_path):
     business, workspace, product_id, _ = _ready_product(tmp_path)
     assets = workspace / "products" / product_id / "assets"
     assets.mkdir()
-    (assets / "MANIFEST.JSON").write_bytes(b"user-controlled manifest")
-    with pytest.raises(ValueError, match="manifest.json jest zarezerwowana"):
-        business.create_delivery_package_v2(product_id)
+    (assets / "MANIFEST.JSON").write_bytes(b"user-controlled asset")
+    package_relative = business.create_delivery_package_v2(product_id)
+    package_path = workspace / package_relative
+    with zipfile.ZipFile(package_path) as archive:
+        assert "assets/MANIFEST.JSON" in archive.namelist()
+        assert archive.read("assets/MANIFEST.JSON") == b"user-controlled asset"
+    result = business.verify_delivery_package_v2(product_id)
+    assert result["passed"] is True
 
 
 def test_delivery_package_v2_rejects_custom_files_without_approved_html(tmp_path):
