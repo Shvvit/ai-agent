@@ -14,3 +14,9 @@
 - Commit korekty: `5db0f758b5672c82853d48330959ec23efe14729`. CI dla tego SHA oczekuje; milestone bez zmian.
 - Następny krok: sprawdzić pełne CI dla `5db0f758`; przy PASS przejść do testów pustych i zagnieżdżonych assets, kolizji case-insensitive oraz stabilności QA/pakowania. Przy FAIL odczytać logi i naprawić przyczynę.
 - Nie wykonano lokalnego pytest w tym środowisku. Nie zmieniano master, nie scalano, nie wdrażano, nie aktywowano usług ani płatności.
+
+## 2026-12-23 — Stan końcowy wykonania
+- Dokumentacja korekty została zapisana w commitach `9dd84e6`, `58c4087`, `b211eb2` i `f778a55`; commit bez zmian w drzewie `d18bf7ee975467024d18d29ccba87d626ce503d7` ustanawia SHA końcowy do CI.
+- Końcowy HEAD zweryfikowany na gałęzi `work/pc-first-no-model`: `d18bf7ee975467024d18d29ccba87d626ce503d7`.
+- CI dla końcowego SHA: Astra tests run 51449978208 oraz Astra macOS compatibility tests run 51449978149 — oba oczekują (status pending w ostatnim odczycie 2026-12-23). Windows installer nie pojawił się dla końcowego SHA. Nie deklarować bloku jako zaliczonego i nie zwiększać milestone przed potwierdzonymi wynikami wymaganych workflow.
+- Następny krok: odczytać status obu runów i sprawdzić, czy workflow Windows installer został uruchomiony; jeżeli nie, potwierdzić przyczynę konfiguracji workflow i uruchomić testy końcowego SHA w dostępny sposób. Po CI PASS kontynuować zaplanowane testy pustych/zagnieżdżonych assets.
