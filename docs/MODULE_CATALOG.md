@@ -8,3 +8,7 @@ Status modułu należy oceniać razem z całym cyklem produktu, a nie samą obec
 - kompatybilność: v1 pozostaje osobną ścieżką i nie jest automatycznie migrowane.
 
 Ograniczenia: brak automatycznego wysyłania, hostingu, publikacji i wdrożenia. Pełny odbiór modułu nadal wymaga testów końcowych dla kolejnych zmian i ręcznej akceptacji procesu dostarczenia.
+
+
+### Reguła nazwy manifestu ZIP v2
+Zarezerwowana jest wyłącznie główna ścieżka `manifest.json` (case-insensitive). Zagnieżdżone zasoby o tej samej nazwie bazowej, np. `assets/MANIFEST.JSON`, są dozwolone, ponieważ nie zastępują manifestu archiwum. Potwierdzenie testem integracyjnym oczekuje na CI.
