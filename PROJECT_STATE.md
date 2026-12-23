@@ -5,3 +5,12 @@
 - Dodano test integracyjny odrzucający zastrzeżoną nazwę manifestu w zasobach użytkownika (case-insensitive) oraz test odrzucający podmianę index.html w jawnie przekazanej mapie plików.
 - Testy są zapisane, ale nie są jeszcze zaliczone. Wymagane pełne CI dla commita z tymi testami; milestone bez zmian do czasu PASS.
 - Następny krok: jeśli CI przejdzie, rozszerzyć testy na puste assets i zagnieżdżone katalogi; jeśli nie przejdzie, naprawić przyczynę i ponowić CI.
+
+
+## 2026-12-23 — Korekta testu granicy manifestu w assets
+- Zweryfikowano aktualny HEAD gałęzi: `577cf5902a0c402d66e3eec3e8a947e5b45a82fd`; branch pozostaje `work/pc-first-no-model`.
+- Odczytano logi trzech workflow z 21.12.2026. Przyczyna wspólnej porażki: test `test_delivery_package_v2_rejects_reserved_manifest_asset_name` oczekiwał wyjątku dla `assets/MANIFEST.JSON`, ale nazwa ta jest zagnieżdżonym zasobem i nie koliduje z głównym wpisem `manifest.json` ZIP. Walidator manifestu poprawnie rezerwuje dokładnie ścieżkę główną `manifest.json` (case-insensitive).
+- Zmieniono test na pozytywny test integracyjny: zagnieżdżony `assets/MANIFEST.JSON` ma być zachowany jako zasób, a wygenerowana paczka ma przejść weryfikację. Nie osłabiono walidatora ani asercji integralności.
+- Commit korekty: `5db0f758b5672c82853d48330959ec23efe14729`. CI dla tego SHA oczekuje; milestone bez zmian.
+- Następny krok: sprawdzić pełne CI dla `5db0f758`; przy PASS przejść do testów pustych i zagnieżdżonych assets, kolizji case-insensitive oraz stabilności QA/pakowania. Przy FAIL odczytać logi i naprawić przyczynę.
+- Nie wykonano lokalnego pytest w tym środowisku. Nie zmieniano master, nie scalano, nie wdrażano, nie aktywowano usług ani płatności.
