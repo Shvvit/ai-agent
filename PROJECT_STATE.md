@@ -29,3 +29,12 @@
 - Nie zwiększono milestone. Nowe testy wymagają pełnego CI na końcowym SHA, w tym Windows installer.
 - Następny krok po PASS: zbadać i dodać test dla zmiany zasobu w trakcie budowania (jeśli możliwy bez niestabilnych testów), następnie kontynuować kolejkę modułów Product Factory.
 - Brak lokalnego środowiska uruchomieniowego w tej sesji; weryfikacja wykonana przez GitHub Actions. Nie zmieniano master, nie scalano, nie wdrażano ani nie wykonywano operacji płatnych.
+
+## 2026-12-24 — Punkt wznowienia po dodaniu testów assets
+- Commit testów i dokumentacji: `9ac8d6d8f9cb30f9e0e3432af404ff185fd0bbe7`; HEAD gałęzi został potwierdzony jako ten SHA.
+- Dodano dwa testy: pusty katalog assets (paczka zawiera wyłącznie zatwierdzony index.html i manifest) oraz zagnieżdżona ścieżka assets z kontrolą bajtów i końcową weryfikacją ZIP.
+- Zaktualizowano PROJECT_STATE, CHANGELOG oraz dokumentację architektury, katalogu modułów i roadmapy.
+- Po zapisie commita przez Git Data API nie pojawiły się żadne workflow runs dla SHA `9ac8d6d8f9cb30f9e0e3432af404ff185fd0bbe7`; odczyt listy Actions potwierdził brak uruchomień. Poprzednie PASS dla Astra tests i macOS dotyczą SHA `db9860d1f14bbf623b34c3205cea32ba6d340395`, a nie nowego testowego SHA. Windows installer PASS dotyczy starszego kodowego SHA `5db0f758b5672c82853d48330959ec23efe14729`.
+- Nie można uruchomić workflow_dispatch w dostępnych narzędziach tej sesji (dostępne są wyłącznie odczyty workflow); nie można więc potwierdzić nowych testów ani zaliczyć bloku. Milestone bez zmian.
+- Następny krok: wywołać GitHub Actions `workflow_dispatch` dla `tests.yml`, `macos-tests.yml` i `windows-installer.yml` na gałęzi `work/pc-first-no-model`; sprawdzić pełne wyniki i naprawić ewentualne regresje. Dopiero po PASS kontynuować kolejkę.
+- Brak lokalnego pytest/środowiska wykonawczego w tej sesji. Nie zmieniano master, nie scalano, nie wdrażano ani nie wykonywano płatności/usług zewnętrznych.
