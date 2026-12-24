@@ -12,3 +12,6 @@ Ograniczenia: brak automatycznego wysyłania, hostingu, publikacji i wdrożenia.
 
 ### Reguła nazwy manifestu ZIP v2
 Zarezerwowana jest wyłącznie główna ścieżka `manifest.json` (case-insensitive). Zagnieżdżone zasoby o tej samej nazwie bazowej, np. `assets/MANIFEST.JSON`, są dozwolone, ponieważ nie zastępują manifestu archiwum. Potwierdzenie testem integracyjnym oczekuje na CI.
+
+### Testy integracyjne assets ZIP v2
+Testy obejmują pusty katalog assets (bez sztucznych wpisów katalogowych) oraz zachowanie pełnej ścieżki względnej dla zagnieżdżonych zasobów. Odbiór zależy od zielonego CI dla końcowego SHA.

@@ -10,3 +10,6 @@
 
 ### Granice nazw manifestu w ZIP v2
 Główny wpis `manifest.json` jest zarezerwowany bez względu na wielkość liter. Zagnieżdżony zasób, np. `assets/MANIFEST.JSON`, jest odrębną ścieżką i może być pakowany; test integracyjny potwierdza jego zachowanie i poprawną weryfikację archiwum.
+
+### ZIP v2 — semantyka pustych i zagnieżdżonych assets
+Pusty katalog `products/<id>/assets/` nie dodaje wpisów do archiwum; paczka nadal zawiera zatwierdzony `index.html` i manifest. Zagnieżdżone pliki są pakowane pod ścieżką względną względem katalogu produktu (np. `assets/css/site.css`) bez spłaszczania nazw.

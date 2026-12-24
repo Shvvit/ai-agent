@@ -9,3 +9,7 @@
 - Poprawiono błędne oczekiwanie testu: `assets/MANIFEST.JSON` jest legalnym zagnieżdżonym zasobem i nie koliduje z zarezerwowanym głównym wpisem `manifest.json` ZIP.
 - Nowy test sprawdza zachowanie zasobu w archiwum oraz pozytywny wynik pełnej weryfikacji paczki.
 - Commit: `5db0f758b5672c82853d48330959ec23efe14729`; pełne CI oczekuje.
+
+## 2026-12-24 — Product Factory v2 assets
+- Dodano testy integracyjne pustego katalogu assets oraz zachowania zagnieżdżonych zasobów w ZIP v2.
+- Weryfikacja nowego bloku oczekuje na CI dla końcowego commita; milestone bez zmian do czasu PASS.

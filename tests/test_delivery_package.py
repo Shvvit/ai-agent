@@ -279,3 +279,35 @@ def test_delivery_package_v2_rejects_custom_files_without_approved_html(tmp_path
         )
     # A caller cannot mutate the approved source as a side effect of a rejected package.
     assert (workspace / artifact).read_bytes() == approved_html
+
+
+
+def test_delivery_package_v2_accepts_empty_assets_directory(tmp_path):
+    business, workspace, product_id, _ = _ready_product(tmp_path)
+    assets = workspace / "products" / product_id / "assets"
+    assets.mkdir()
+    package_relative = business.create_delivery_package_v2(product_id)
+    package_path = workspace / package_relative
+    with zipfile.ZipFile(package_path) as archive:
+        assert set(archive.namelist()) == {"index.html", "manifest.json"}
+        assert archive.read("index.html") == (workspace / "products" / product_id / "index.html").read_bytes()
+    result = business.verify_delivery_package_v2(product_id)
+    assert result["passed"] is True
+    assert result["file_count"] == 1
+
+
+def test_delivery_package_v2_preserves_nested_asset_paths_and_bytes(tmp_path):
+    business, workspace, product_id, _ = _ready_product(tmp_path)
+    assets = workspace / "products" / product_id / "assets"
+    nested = assets / "css" / "themes" / "dark"
+    nested.mkdir(parents=True)
+    payload = b":root { color-scheme: dark; }"
+    (nested / "site.css").write_bytes(payload)
+    package_relative = business.create_delivery_package_v2(product_id)
+    package_path = workspace / package_relative
+    with zipfile.ZipFile(package_path) as archive:
+        assert "assets/css/themes/dark/site.css" in archive.namelist()
+        assert archive.read("assets/css/themes/dark/site.css") == payload
+    result = business.verify_delivery_package_v2(product_id)
+    assert result["passed"] is True
+    assert "assets/css/themes/dark/site.css" in result["entries"]

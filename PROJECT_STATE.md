@@ -20,3 +20,12 @@
 - Końcowy HEAD zweryfikowany na gałęzi `work/pc-first-no-model`: `d18bf7ee975467024d18d29ccba87d626ce503d7`.
 - CI dla końcowego SHA: Astra tests run 51449978208 oraz Astra macOS compatibility tests run 51449978149 — oba oczekują (status pending w ostatnim odczycie 2026-12-23). Windows installer nie pojawił się dla końcowego SHA. Nie deklarować bloku jako zaliczonego i nie zwiększać milestone przed potwierdzonymi wynikami wymaganych workflow.
 - Następny krok: odczytać status obu runów i sprawdzić, czy workflow Windows installer został uruchomiony; jeżeli nie, potwierdzić przyczynę konfiguracji workflow i uruchomić testy końcowego SHA w dostępny sposób. Po CI PASS kontynuować zaplanowane testy pustych/zagnieżdżonych assets.
+
+## 2026-12-24 — Kontynuacja odbioru assets ZIP v2
+- Zweryfikowany branch: `work/pc-first-no-model`; HEAD wejściowy: `db9860d1f14bbf623b34c3205cea32ba6d340395`.
+- CI dla HEAD wejściowego: Astra tests run 51450025640 — PASS (Ubuntu/Windows, Python 3.12/3.13, PostgreSQL, package smoke-test, pip-audit); macOS compatibility run 51450025662 — PASS (Python 3.12/3.13).
+- Windows installer workflow nie uruchomił się dla dokumentacyjnego HEAD, ponieważ jego ścieżki `paths` nie obejmują zmian dokumentacji. Ostatni pełny Windows installer PASS: run 51449910100 dla kodowego SHA `5db0f758b5672c82853d48330959ec23efe14729`. Bieżący blok dodaje wyłącznie testy i dokumentację; kolejny commit testowy uruchomi ponownie Windows workflow.
+- Rozpoczęty blok testów assets: pusta przestrzeń assets ma zachować poprawną paczkę z samym zatwierdzonym `index.html`; zagnieżdżone katalogi mają zachować ścieżki względne i zawartość.
+- Nie zwiększono milestone. Nowe testy wymagają pełnego CI na końcowym SHA, w tym Windows installer.
+- Następny krok po PASS: zbadać i dodać test dla zmiany zasobu w trakcie budowania (jeśli możliwy bez niestabilnych testów), następnie kontynuować kolejkę modułów Product Factory.
+- Brak lokalnego środowiska uruchomieniowego w tej sesji; weryfikacja wykonana przez GitHub Actions. Nie zmieniano master, nie scalano, nie wdrażano ani nie wykonywano operacji płatnych.

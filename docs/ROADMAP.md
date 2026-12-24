@@ -16,3 +16,9 @@ Dodano testy dla kolizji zastrzeżonego manifestu i podmiany zatwierdzonego HTML
 
 ### Korekta testu granicy manifestu — 2026-12-23
 Logi CI wykazały błędne założenie testu: zasób `assets/MANIFEST.JSON` nie jest kolizją z głównym wpisem ZIP `manifest.json`. Test zmieniono na weryfikację poprawnego zachowania zagnieżdżonego zasobu i końcowej weryfikacji paczki. Po CI PASS kontynuować przypadki pustych assets, głębokich katalogów, nazw kolizyjnych i stabilności pakowania.
+
+### Odbiór assets ZIP v2 — kolejny przyrost
+- [x] Udokumentować semantykę pustego katalogu i ścieżek zagnieżdżonych.
+- [ ] Potwierdzić testy pustego i zagnieżdżonego assets w pełnym CI.
+- [ ] Dodać stabilny test integralności przy zmianie zasobu w trakcie przygotowywania paczki, jeśli da się wymusić deterministycznie.
+- [ ] Kontynuować odbiór kolejnych modułów Product Factory.
