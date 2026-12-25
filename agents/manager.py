@@ -42,7 +42,7 @@ _SPECIALIST_SYSTEM_PROMPTS = {
 
 
 class AgentManager:
-    """Explicit local agent registry with bounded sequential specialist orchestration."""
+    """Explicit local agent registry with bounded sequential and parallel orchestration."""
 
     def __init__(self, base_agent: BaseAgent | None = None, *, include_planned_roles: bool = True) -> None:
         if base_agent is not None and not isinstance(base_agent, BaseAgent):
@@ -292,7 +292,13 @@ class AgentManager:
                     model=self._base_agent.model,
                     system_prompt=prompt,
                     # Specialists analyze and review; they never receive workspace tools.
-                    tools=ToolExecutor(registry=ToolRegistry(())),
+                    tools=ToolExecutor(
+                        file_manager=self._base_agent.tools.files,
+                        test_runner=self._base_agent.tools.tests,
+                        registry=ToolRegistry(()),
+                        audit_log=self._base_agent.tools.audit_log,
+                        permission_policy=self._base_agent.tools.permission_policy,
+                    ),
                     max_tool_calls=self._base_agent.max_tool_calls,
                     max_history_messages=self._base_agent.max_history_messages,
                 )

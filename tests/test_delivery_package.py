@@ -463,6 +463,8 @@ def test_delivery_package_v2_rejects_case_insensitive_asset_collisions(tmp_path)
         pytest.skip("System plików nie pozwala utworzyć dwóch nazw różniących się wielkością liter.")
 
     with pytest.raises(ValueError, match="wielkością liter"):
+        business.list_product_assets(product_id)
+    with pytest.raises(ValueError, match="wielkością liter"):
         business.create_delivery_package_v2(product_id)
 
 
