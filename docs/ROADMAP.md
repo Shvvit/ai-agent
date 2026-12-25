@@ -5,8 +5,8 @@ Roadmapa odzwierciedla rzeczywisty stan kodu i wymagań, a nie samą obecność 
 ## Bieżący stan
 
 - Aktywny branch integracyjny: `work/pc-first-no-model`.
-- Ostatni commit z pełnym zielonym CI: `45e50280800bd2f3546a4620983031c87f37f500`.
-- Head `6f9691564fa279e62128797d29fb5e58133e87a8` zawiera nową równoległą orkiestrację specjalistów; pełne CI dla tego SHA jest w toku/oczekuje na ponowienie po korekcie testu.
+- Ostatni zweryfikowany commit z pełnym zielonym CI: `3ad757037aeb958355b2df41a5f4873eef3fffef` (Astra tests, macOS compatibility i Windows installer — PASS).
+- Lokalny odbiór tego SHA: 963 testy PASS, 9 PostgreSQL testów pominiętych lokalnie; osobny job PostgreSQL CI PASS. Demo Product Factory ZIP v2 zbudowane i zweryfikowane lokalnie.
 - Katalog modułów: 14 obszarów; 1 `ready_local`, 12 `partial`, 1 `disabled`.
 - Produkcyjne wdrożenie i publiczne przyjmowanie danych klientów: NOT READY.
 
