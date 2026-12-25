@@ -495,7 +495,10 @@ def test_product_factory_end_to_end_create_qa_package_verify_and_approve_deliver
     assert verification["product_id"] == product_id
     assert (workspace / package_path).is_file()
     assert "index.html" in verification["entries"]
-    assert "manifest.json" in verification["entries"]
+    assert verification["entries"] == ["index.html"]
+    assert verification["schema_version"] == 2
+    assert verification["file_count"] == 1
+    assert verification["total_bytes"] > 0
 
     with pytest.raises(PermissionError):
         business.advance_product(product_id)
