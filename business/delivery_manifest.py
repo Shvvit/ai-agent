@@ -56,7 +56,7 @@ def build_delivery_manifest(files: Mapping[str, bytes]) -> dict[str, Any]:
         path = _validate_relative_path(raw_path)
         folded = unicodedata.normalize("NFC", path).casefold()
         if folded in seen:
-            raise ValueError("Manifest zawiera ścieżki kolidujące po normalizacji Unicode lub wielkości liter.")
+            raise ValueError("Manifest zawiera ścieżki różniące się wielkością liter lub kolidujące po normalizacji Unicode.")
         seen.add(folded)
         if not isinstance(content, bytes):
             raise TypeError("Zawartość każdego pliku musi być typu bytes.")
