@@ -165,3 +165,8 @@ Równoległa orkiestracja jest ograniczona do trzech odrębnych ról. Specjaliś
 ### Ochrona równoległych agentów przed podmienionym executorem
 
 Samo sprawdzenie pustego rejestru nie wystarcza, ponieważ podklasa executora mogłaby nadpisać `execute`. Manager wymaga dokładnych typów `ToolExecutor` i `ToolRegistry`, pustego rejestru i osobnej instancji agenta. Test regresji rejestruje executor z nadpisanym dispatch i potwierdza, że manager odrzuca go przed wywołaniem modelu. Dodatkowy test wysyła do specjalisty próbę wywołania `write_file` i potwierdza, że plik nie powstaje.
+
+
+## Uprawnienia GitHub Actions
+
+Workflow nakładania archiwum patch został usunięty, ponieważ nie jest już potrzebny i posiadał token z uprawnieniami zapisu do repozytorium. W workflow release globalne uprawnienia są tylko do odczytu; wyłącznie job publikujący ma `contents: write`. Joby weryfikujące nie zachowują poświadczeń checkout. Workflow testowe i instalatora obejmują branch roboczy, master i PR-y do master, aby kontrola nie kończyła się na gałęzi deweloperskiej.

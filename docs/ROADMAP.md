@@ -161,3 +161,11 @@ Logi CI wykazały błędne założenie testu: zasób `assets/MANIFEST.JSON` nie 
 - [x] Połączyć wersje PL/EN i skierować portfolio do wersji polskiej.
 - [x] Dodać testy struktury, linków, responsywności, ujawnienia fikcyjnego charakteru i braku zewnętrznych zasobów.
 - [ ] Przeprowadzić ręczny odbiór w przeglądarce na komputerze i telefonie użytkownika.
+
+
+## Kontrola integracji GitHub — 2026-12-25
+
+- [x] Usunąć zbędny workflow patch z tokenem zapisu.
+- [x] Ograniczyć uprawnienia workflow release do joba publikującego.
+- [x] Włączyć testy na push do master i PR-y kierowane do master.
+- [ ] Potwierdzić wszystkie workflow na aktualnym HEAD i ponownie po fast-forward merge.

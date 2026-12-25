@@ -77,3 +77,9 @@
 - Zaktualizowano opisy ról i dodano regresję blokującą próby wywołania narzędzi przez specjalistów.
 - Dodano polską wersję fikcyjnej strony demo, przełącznik PL/EN i podpięcie polskiego wariantu w portfolio.
 - Pełne CI dla aktualnego HEAD jest wymagane przed integracją z master.
+
+
+## 2026-12-25 — Utwardzenie CI i workflow release
+- Usunięto uprzywilejowany workflow automatycznego nakładania archiwów patch.
+- CI testów, macOS i instalatora obejmuje teraz branch roboczy, master oraz PR-y kierowane do master.
+- Uprawnienia publikowania GitHub Release ograniczono do osobnego joba; joby weryfikujące nie mają tokena zapisu.

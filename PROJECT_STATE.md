@@ -149,3 +149,14 @@
 - `master` jest przodkiem linii Astra, więc integracja może być fast-forward. PR #3 pozostaje draftem do czasu pełnego CI na dokładnym finalnym SHA.
 - CI dla poprzedniego w pełni zweryfikowanego SHA `6f9691564fa279e62128797d29fb5e58133e87a8`: Astra tests, macOS compatibility i Windows installer PASS. Kolejne zmiany wymagają nowego odbioru.
 - Klientowa gotowość pozostaje ograniczona: cloud nie jest wdrożony, płatności live wyłączone, publiczny intake NOT READY, brak potwierdzonego klienta i przychodu.
+
+
+## 2026-12-25 — CI integracji master i ograniczenie uprawnień workflow
+
+- Ostatni pełny kodowy checkpoint przed tą aktualizacją dokumentacji: `33d6dc9d6281ab82ed3273360aed3ccef156d151`.
+- Usunięto `.github/workflows/apply-astra-city-patch.yml`: workflow miał uprawnienie `contents: write` i automatycznie commitował archiwum dostarczone przez pliki patch. Nie ma już potrzeby używania tego mechanizmu; zmiany są wykonywane bezpośrednio przez kontrolowane operacje Git.
+- W workflow release uprawnienie `contents: write` ograniczono do joba publikującego; joby weryfikujące mają tylko read, a checkout nie zachowuje poświadczeń.
+- Testy, macOS i Windows installer reagują teraz na push do `work/pc-first-no-model` i `master`; dodano również pull_request do `master`. Filtry ścieżek Windows pozostały ograniczone do kodu, testów i konfiguracji instalatora.
+- Odbiór bieżącego kodu: Astra tests na macOS Python 3.12/3.13 PASS dla SHA `b503249661ae7dd4b9261ee0114a947cbc50e80d`; macierz Astra dla SHA `d7eca9302c54e8e22ada3212af4c813d8ad8f17c` ma Linux 3.12/3.13 i PostgreSQL PASS, Windows testy w toku; Windows installer build dla SHA `8d429f4b5f44d9dbeb4b322632877fdd5ba30d30` w toku.
+- Najnowszy checkpoint po konfiguracji CI i release: `33d6dc9d6281ab82ed3273360aed3ccef156d151`; pełne CI dla tego SHA oczekuje na kolejkę GitHub Actions.
+- Master nadal niezmieniony; przed integracją istnieje kopia `backup/master-before-astra-integration-2026-12-25`.
