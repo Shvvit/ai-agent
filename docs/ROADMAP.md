@@ -5,8 +5,9 @@ Roadmapa odzwierciedla rzeczywisty stan kodu i wymagań, a nie samą obecność 
 ## Bieżący stan
 
 - Aktywny branch integracyjny: `work/pc-first-no-model`.
-- Ostatni zweryfikowany commit z pełnym zielonym CI: `3ad757037aeb958355b2df41a5f4873eef3fffef` (Astra tests, macOS compatibility i Windows installer — PASS).
-- Lokalny odbiór tego SHA: 963 testy PASS, 9 PostgreSQL testów pominiętych lokalnie; osobny job PostgreSQL CI PASS. Demo Product Factory ZIP v2 zbudowane i zweryfikowane lokalnie.
+- Ostatni commit z pełnym zielonym CI przed poprawką backupów: `9d6c1dbd710a4ad98777ac2f16408fe956784988` (Astra tests, macOS compatibility i Windows installer — PASS).
+- Aktualny lokalny baseline po hardeningu backupów: **1009 testów PASS, 9 SKIPPED, 0 FAIL**; testy backup/restore 49/49, pokrycie modułu 87%. Dziewięć pominięć wymaga lokalnego `DATABASE_URL`.
+- CI dla najnowszej gałęzi było w stanie pending przy ostatniej kontroli; nie oznaczono go jako PASS.
 - Katalog modułów: 14 obszarów; 1 `ready_local`, 12 `partial`, 1 `disabled`.
 - Produkcyjne wdrożenie i publiczne przyjmowanie danych klientów: NOT READY.
 
