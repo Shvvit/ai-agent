@@ -187,3 +187,19 @@
 
 
 - Uwaga operacyjna: commit `177d50129ab4e54d4064fe66d293ced7b7889a24` został utworzony przez Git Data API; bezpośrednio po aktualizacji ref GitHub nie zwrócił runów Actions dla tego SHA. Utworzono dodatkowy commit przez Contents API, aby wygenerować standardowe zdarzenie push i uruchomić wymagane workflow. SHA testowy pozostaje osobnym, audytowalnym rodzicem tego checkpointu.
+
+
+## 2026-12-25 — Audyt wznowienia Astra City i lokalna weryfikacja
+
+- Zweryfikowany HEAD gałęzi `work/pc-first-no-model`: `3ad757037aeb958355b2df41a5f4873eef3fffef`. Pull request #4 pozostaje otwarty i niescalony. Nie wykonano merge, nie zmieniano master, nie wdrażano usług ani nie aktywowano płatności/modeli.
+- Źródła pobrano z artefaktu audytowego GitHub Actions przypisanego do dokładnego SHA `3ad757037aeb958355b2df41a5f4873eef3fffef`; lokalna kopia nie zawierała sekretów ani historii Git.
+- Lokalny pełny zestaw: `python -m pytest -q -rs` — **963 passed, 9 skipped, 0 failed** (10,40 s). Wszystkie 9 pominiętych testów dotyczą PostgreSQL i braku lokalnego `DATABASE_URL`; osobny job `cloud-integration` dla tego samego SHA przeszedł na PostgreSQL 16.
+- Dodatkowo PASS: `compileall` dla wszystkich pakietów Python, `node --check apps/web/app.js`, `node --check web/panel.js`, `bash -n` dla instalacji/deinstalacji i skryptów backup/restore.
+- Reprodukowalny demo Product Factory zbudowano lokalnie przez `scripts/build_demo_product.py`; weryfikator zwrócił `verified=true`, ZIP zawiera `index.html` i `manifest.json`, CRC ZIP PASS. Lokalny artefakt testowy: 1 646 B, SHA-256 `38860f02d82373930427f639ade7f7ac2db26fa0da74940f7b1ecf0be30bc32c` (plik tymczasowy poza repozytorium).
+- GitHub Actions dla dokładnego SHA `3ad757037aeb958355b2df41a5f4873eef3fffef`: Astra tests run `51853652109` PASS (Linux/Windows, Python 3.12/3.13, PostgreSQL integration, demo package, source bundle), macOS compatibility run `51853652119` PASS (Python 3.12/3.13), Windows installer run `51853652104` PASS (verify/build).
+- Lokalny `pip-audit` nie był dostępny, a środowisko nie ma dostępu do PyPI; nie instalowano go. Workflow Astra tests wykonał własny `pip-audit` i zakończył się sukcesem.
+- Inwentaryzacja kodu: 338 plików w tree, 83 pliki testowe, 77 pustych plików łącznie (w tym część `__init__.py` i historycznych/szkieletowych modułów). Puste moduły wymagają osobnego sprawdzenia referencji przed usunięciem lub implementacją; sama pustka nie dowodzi błędu runtime.
+- Katalog `core/module_catalog.py`: 14 obszarów, 1 `ready_local`, 12 `partial`, 1 `disabled`; wskaźnik pełnej gotowości modułów 7,1% nie jest procentem realizacji wszystkich wymagań projektu.
+- Nadal otwarte bramki produktu: pełny generator aplikacji/sklepów, przeglądarkowe i desktopowe E2E/manualny odbiór, test na docelowym PC, adversarial security, pełna próba odtworzenia backupu, trwałe workflow/zgody, cloud/monitoring i prawna gotowość do danych klientów. Publiczne dane klientów pozostają NOT READY; płatności, outreach i live AI pozostają wyłączone.
+- Blokada w tej sesji: nie mam dostępu do fizycznego komputera użytkownika ani danych prawnych/organizacyjnych, a nieautoryzowane wdrożenie, uruchomienie płatności, kontakt z klientami lub wysłanie danych poza uzgodnioną infrastrukturę jest zabronione. Pozostałe prace lokalne mogą być kontynuowane bez tych działań.
+- Nie podniesiono procentu ukończenia projektu i nie zadeklarowano 100%. Następny techniczny priorytet: adversarialne testy generatora/intake i pełny przegląd bezpieczeństwa, następnie E2E/restore i dalsze domykanie Product Factory.
