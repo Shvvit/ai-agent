@@ -142,6 +142,23 @@ def test_quality_allows_scroll_behavior_but_rejects_legacy_behavior_property(tmp
     assert inspect_static_html(unsafe)["passed"] is False
 
 
+
+def test_static_html_quality_rejects_comment_obfuscated_css_tokens(tmp_path):
+    cases = [
+        '<div style="background:u/**/rl(https://evil.example/x)"></div>',
+        '<style>.x{background:u/**/rl(https://evil.example/x)}</style>',
+        '<style>@/**/import url(https://evil.example/x);</style>',
+        '<div style="behav/**/ior:none"></div>',
+    ]
+    for index, payload in enumerate(cases):
+        page = tmp_path / f"obfuscated-css-{index}.html"
+        page.write_text(_page(payload + '<a href="#end">Go</a>'), encoding="utf-8")
+        report = inspect_static_html(page)
+        assert report["passed"] is False
+        assert any("unsafe CSS" in item or "unsafe inline CSS" in item for item in report["failures"])
+
+
+
 def test_static_html_quality_rejects_all_remote_assets_and_form_controls(tmp_path):
     page = tmp_path / "index.html"
     page.write_text(_page(
