@@ -6,6 +6,7 @@ from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parents[1] / "web"
 DEMO = ROOT / "demo-firma.html"
+DEMO_PL = ROOT / "demo-firma-pl.html"
 PORTFOLIO = ROOT / "realizacje.html"
 
 
@@ -74,3 +75,27 @@ def test_demo_is_linked_from_portfolio_as_a_concept():
     assert 'href="demo-firma.html"' in html
     assert "DEMO CONCEPT / 04" in html
     assert "fictional" in html.lower()
+
+
+def test_polish_demo_is_safe_responsive_and_disclosed():
+    html = DEMO_PL.read_text(encoding="utf-8")
+    audit = Audit()
+    audit.feed(html)
+    audit.close()
+    assert '<html lang="pl">' in html
+    assert audit.title.strip()
+    assert '<meta charset="utf-8">' in html.lower()
+    assert 'name="viewport"' in html.lower()
+    assert audit.duplicates == set()
+    assert audit.images_without_alt == 0
+    assert audit.unsafe == []
+    assert audit.external_assets == []
+    assert "Northline Home to fikcyjna marka" in html
+    assert "prefers-reduced-motion" in html
+    assert "grid-template-columns" in html
+    assert 'href="demo-firma.html"' in html
+
+
+def test_portfolio_links_to_polish_demo():
+    html = PORTFOLIO.read_text(encoding="utf-8")
+    assert 'href="demo-firma-pl.html"' in html
