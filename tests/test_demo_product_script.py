@@ -15,7 +15,7 @@ def test_demo_product_script_builds_a_verified_portable_package(tmp_path):
     assert len(result["sha256"]) == 64
     assert output.is_file()
     with zipfile.ZipFile(output) as archive:
-        assert set(archive.namelist()) == {"index.html", "HANDOVER.md", "manifest.json"}
+        assert set(archive.namelist()) == {"index.html", "manifest.json"}
         manifest = json.loads(archive.read("manifest.json"))
         html = archive.read("index.html").decode("utf-8")
     assert manifest["qa_passed"] is True
