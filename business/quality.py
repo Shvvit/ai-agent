@@ -15,9 +15,9 @@ _VOID_TAGS = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link"
 
 def _contains_unsafe_css(value: str) -> bool:
     """Fail closed on active CSS after removing comments that can split tokens."""
-    if "\\\\" in value:
+    if "\\" in value:
         return True
-    uncommented = re.sub(r"/\\*.*?\\*/", "", value, flags=re.DOTALL)
+    uncommented = re.sub(r"/\*.*?\*/", "", value, flags=re.DOTALL)
     if "/*" in uncommented or "*/" in uncommented:
         return True
     lowered = "".join(uncommented.lower().split())
@@ -26,7 +26,7 @@ def _contains_unsafe_css(value: str) -> bool:
         or "@import" in lowered
         or "expression(" in lowered
         or "-moz-binding" in lowered
-        or re.search(r"(?:^|[;{])behavior\\s*:", lowered) is not None
+        or re.search(r"(?:^|[;{])behavior\s*:", lowered) is not None
     )
 
 
