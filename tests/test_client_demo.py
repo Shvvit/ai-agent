@@ -72,7 +72,7 @@ def test_local_service_demo_is_safe_responsive_and_disclosed():
 
 def test_demo_is_linked_from_portfolio_as_a_concept():
     html = PORTFOLIO.read_text(encoding="utf-8")
-    assert 'href="demo-firma.html"' in html
+    assert 'href="demo-firma-pl.html"' in html
     assert "DEMO CONCEPT / 04" in html
     assert "fictional" in html.lower()
 
@@ -98,4 +98,9 @@ def test_polish_demo_is_safe_responsive_and_disclosed():
 
 def test_portfolio_links_to_polish_demo():
     html = PORTFOLIO.read_text(encoding="utf-8")
+    assert 'href="demo-firma-pl.html"' in html
+
+
+def test_english_demo_links_to_polish_version():
+    html = DEMO.read_text(encoding="utf-8")
     assert 'href="demo-firma-pl.html"' in html
