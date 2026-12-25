@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from business.quality import inspect_static_html
 
 
@@ -119,7 +121,6 @@ def test_static_html_quality_rejects_unclosed_elements_and_bad_viewport(tmp_path
     assert any("width=device-width" in item for item in report["failures"])
 
 
-
 def test_quality_allows_scroll_behavior_but_rejects_legacy_behavior_property(tmp_path):
     safe = tmp_path / "safe.html"
     safe.write_text(
@@ -139,7 +140,6 @@ def test_quality_allows_scroll_behavior_but_rejects_legacy_behavior_property(tmp
         encoding="utf-8",
     )
     assert inspect_static_html(unsafe)["passed"] is False
-
 
 
 def test_static_html_quality_rejects_all_remote_assets_and_form_controls(tmp_path):
@@ -184,3 +184,12 @@ def test_static_html_quality_rejects_fifo_without_blocking(tmp_path):
     fifo = tmp_path / "artifact.html"
     os.mkfifo(fifo)
     assert inspect_static_html(fifo)["passed"] is False
+
+
+def test_static_html_quality_rejects_legacy_css_properties_in_inline_styles(tmp_path):
+    for index, style in enumerate(("behavior:none", "-moz-binding:none")):
+        page = tmp_path / f"inline-style-{index}.html"
+        page.write_text(_page(f'<div style="{style}"></div><a href="#end">Go</a>'), encoding="utf-8")
+        report = inspect_static_html(page)
+        assert report["passed"] is False
+        assert any("unsafe inline CSS" in item for item in report["failures"])
