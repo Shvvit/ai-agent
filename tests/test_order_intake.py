@@ -232,17 +232,17 @@ def _valid_png():
 
 def _valid_jpeg(width=1, height=1):
     sof = (
-        b"\\xff\\xc0" + (11).to_bytes(2, "big") + b"\\x08"
+        b"\xff\xc0" + (11).to_bytes(2, "big") + b"\x08"
         + height.to_bytes(2, "big") + width.to_bytes(2, "big")
-        + b"\\x01\\x01\\x11\\x00"
+        + b"\x01\x01\x11\x00"
     )
-    return b"\\xff\\xd8" + sof + b"\\xff\\xd9"
+    return b"\xff\xd8" + sof + b"\xff\xd9"
 
 
 def _webp_container(chunk_type, data):
     chunk = chunk_type + len(data).to_bytes(4, "little") + data
     if len(data) & 1:
-        chunk += b"\\x00"
+        chunk += b"\x00"
     body = b"WEBP" + chunk
     return b"RIFF" + len(body).to_bytes(4, "little") + body
 
@@ -259,7 +259,7 @@ def _valid_webp_vp8(width=1, height=1):
 
 def _valid_webp_vp8l(width=1, height=1):
     bits = (width - 1) | ((height - 1) << 14)
-    return _webp_container(b"VP8L", b"\\x2f" + bits.to_bytes(4, "little"))
+    return _webp_container(b"VP8L", b"\x2f" + bits.to_bytes(4, "little"))
 
 def test_reference_image_is_stored_privately_and_linked_to_order(app, tmp_path):
     response, body = request(app, valid_payload())

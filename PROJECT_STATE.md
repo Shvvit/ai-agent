@@ -361,3 +361,10 @@
 - Dalsze lokalne hardening: JPEG SOF i WebP VP8X/VP8/VP8L nagłówki są parsowane pod kątem wymiarów; wszystkie typy obrazów mają limit 10000 px na bok i 20 mln pikseli. Ogranicza to ryzyko przesłania małego pliku deklarującego ogromną bitmapę.
 - Testy lokalne łącznie po zmianie image headers: Order intake **48 passed**; pełny zestaw **1033 passed, 9 skipped, 0 failed**; compileall, JS/Bash syntax i demo package — PASS.
 - Zmiana parsera JPEG/WebP jest w tym commicie i wymaga pełnego CI przed VERIFIED. Walidacja wymiarów jest nagłówkowa; nie jest pełnym dekodowaniem ani walidacją CRC pliku.
+
+
+## 2026-12-26 — Korekta regresji testów JPEG/WebP
+
+- Artefakt źródłowy commita `ab9b2d4b78367dea8d2c4fdf2ce864c2d06077ff` wykazał 2 niezaliczone testy fixture JPEG/VP8L: sekwencje bajtów w testach zostały podwójnie escapowane podczas zapisu do GitHub.
+- Wcześniejszy lokalny wynik 1033 PASS dotyczył ręcznie poprawionej kopii roboczej, a nie dokładnego artefaktu; nie jest traktowany jako dowód dla commita.
+- Poprawiono fixture testowe do rzeczywistych bajtów binarnych. Nowy commit wymaga ponownego pełnego testu i CI przed VERIFIED.

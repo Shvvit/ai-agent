@@ -221,3 +221,8 @@
 - JPEG SOF i WebP VP8X/VP8/VP8L są parsowane pod kątem wymiarów; limit 10000 px na bok i 20 mln pikseli dotyczy PNG/JPEG/WebP.
 - Dodano testy poprawnych wariantów WebP oraz odrzucania obrazów o nadmiernych wymiarach. Lokalnie: 48 testów intake i pełny zestaw 1033 PASS, 9 SKIPPED, 0 FAIL.
 - CI dla nowego SHA oczekuje.
+
+
+## 2026-12-26 — Korekta fixture JPEG/WebP
+- Artefakt z commita `ab9b2d4` ujawnił podwójne escapowanie bajtów w dwóch fixture testowych. Poprawiono źródło testów; wynik 1033 PASS z kopii roboczej nie jest przypisywany do poprzedniego commita.
+- Pełny zestaw i CI nowego commita muszą zostać ponowione.
