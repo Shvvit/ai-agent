@@ -361,3 +361,23 @@ def test_product_assets_listing_rejects_unknown_product_and_invalid_id(tmp_path)
     with pytest.raises(ValueError, match="identyfikator"):
         business.list_product_assets("../outside")
 
+\n
+def test_product_assets_listing_enforces_file_count_limit(tmp_path):
+    business, workspace, product_id, _ = _ready_product(tmp_path)
+    assets = workspace / "products" / product_id / "assets"
+    assets.mkdir()
+    for index in range(129):
+        (assets / f"{index:03d}.txt").write_bytes(b"x")
+
+    with pytest.raises(ValueError, match="128 plików"):
+        business.list_product_assets(product_id)
+
+
+def test_product_assets_listing_enforces_per_file_size_limit(tmp_path):
+    business, workspace, product_id, _ = _ready_product(tmp_path)
+    assets = workspace / "products" / product_id / "assets"
+    assets.mkdir()
+    (assets / "oversized.bin").write_bytes(b"x" * (2 * 1024 * 1024 + 1))
+
+    with pytest.raises(ValueError, match="rozmiar"):
+        business.list_product_assets(product_id)
