@@ -24,3 +24,7 @@ The package builder and verifier open source HTML and ZIP files through bounded 
 ## Bounded QA state transitions
 
 The transition into `ready` and the explicitly approved transition into `delivered` read the HTML through the same bounded regular-file descriptor helper used by package creation and verification. Each transition compares the bytes before and after static QA and hashes the verified in-memory bytes; it does not use an unbounded `Path.read_bytes()` call. A changed artifact fails closed and cannot advance the product state.
+
+
+## Kontrast CTA i obsługa klawiatury
+Wszystkie cztery motywy generatora używają kontrastu tekstu CTA do tła co najmniej 4.5:1 (WCAG AA dla zwykłego tekstu) i widocznego wskaźnika `:focus-visible`. Test regresji generuje każdy motyw, odczytuje faktyczny token CSS i oblicza współczynnik kontrastu. Nie zastępuje to pełnego audytu dostępności ani ręcznego testu na urządzeniach.

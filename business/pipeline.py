@@ -174,8 +174,8 @@ class BusinessPipeline:
         themes = {
             "modern": ("#f4f6fb", "#ffffff", "#5145cd", "#172033"),
             "elegant": ("#f3eee7", "#fffaf3", "#8a6741", "#30261f"),
-            "bold": ("#111827", "#1f2937", "#f59e0b", "#f9fafb"),
-            "friendly": ("#effaf6", "#ffffff", "#138a72", "#15332d"),
+            "bold": ("#111827", "#1f2937", "#8a5a00", "#f9fafb"),
+            "friendly": ("#effaf6", "#ffffff", "#0f6b58", "#15332d"),
         }
         if not isinstance(style, str) or style not in themes:
             raise ValueError("Nieznany styl strony.")
@@ -224,6 +224,7 @@ h1{{font-size:clamp(2.4rem,7vw,5.2rem);line-height:1.04;letter-spacing:-.045em;m
 h2{{font-size:clamp(1.7rem,4vw,2.5rem);line-height:1.15}}
 p{{max-width:68ch}}
 .cta{{display:inline-block;margin-top:22px;padding:13px 22px;border-radius:999px;background:var(--accent);color:#fff;text-decoration:none;font-weight:700}}
+a:focus-visible{{outline:3px solid var(--text);outline-offset:4px}}
 .service-grid{{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px}}
 .service-card{{padding:22px;background:var(--surface);border-radius:16px}}
 .service-card h3{{margin:0;font-size:1.1rem}}

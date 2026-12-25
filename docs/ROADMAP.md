@@ -179,3 +179,9 @@ PR #3 został scalony po PASS wszystkich trzech workflow dla dokładnego head PR
 - [x] Dodać integracyjny test CRM → szkic oferty → zatwierdzenie → produkt → QA → ZIP v2 → przekazanie.
 - [x] Sprawdzić historię zdarzeń CRM, status zadania i stan produktu po dostawie.
 - [x] Utrzymać test bez sieci, wysyłania wiadomości, aktywacji płatności i danych prawdziwego klienta.
+
+
+### Dostępność generatora — 2026-12-25
+- [x] Skorygować kontrast CTA w motywach bold i friendly do minimum 4.5:1 względem białego tekstu.
+- [x] Dodać wyraźny wskaźnik `:focus-visible` dla nawigacji klawiaturą.
+- [x] Dodać parametryzowane testy wszystkich czterech motywów; ręczny audyt pozostaje otwarty.
