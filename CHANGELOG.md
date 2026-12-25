@@ -103,3 +103,10 @@
 - Dodano automatyczny test lokalnych linków i kotwic w demo PL/EN oraz portfolio.
 - Test potwierdza istnienie plików docelowych, istnienie kotwic oraz blokuje ścieżki wychodzące poza katalog `web/`.
 - Pełny odbiór wymaga Astra tests, macOS compatibility i Windows installer dla końcowego SHA.
+
+
+## 2026-12-25 — Audyt Astra City i odbiór lokalny
+- Zweryfikowano commit `3ad757037aeb958355b2df41a5f4873eef3fffef` na `work/pc-first-no-model`; wszystkie trzy wymagane workflow GitHub Actions zakończyły się sukcesem.
+- Lokalnie: 963 testy PASS, 9 PostgreSQL testów pominiętych z powodu braku lokalnego `DATABASE_URL`; osobny job PostgreSQL CI PASS.
+- PASS: kompilacja wszystkich pakietów Python, składnia JavaScript, składnia skryptów Bash oraz lokalne zbudowanie i weryfikacja fikcyjnej paczki Product Factory ZIP v2.
+- Uzupełniono punkt wznowienia o rzeczywiste ograniczenia, otwarte bramki produktu i status modułów. Nie zmieniano kodu funkcjonalnego, master, nie scalano ani nie wdrażano.
