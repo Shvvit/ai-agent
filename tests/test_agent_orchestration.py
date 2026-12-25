@@ -13,7 +13,7 @@ class FakeModel:
         return "specialist result"
 
 
-def test_specialist_roles_are_materialized_with_the_same_model_and_tools():
+def test_specialist_roles_are_materialized_with_the_same_model_and_no_tools():
     base = BaseAgent(model=FakeModel())
     manager = AgentManager(base)
     assert manager.get("analyst").status == "planned"
@@ -25,7 +25,9 @@ def test_specialist_roles_are_materialized_with_the_same_model_and_tools():
     assert isinstance(runner, BaseAgent)
     assert runner is not base
     assert runner.model is base.model
-    assert runner.tools is base.tools
+    assert runner.tools is not base.tools
+    assert runner.tools.registry.definitions() == []
+    assert runner.tools.files is base.tools.files
     assert "analitykiem" in runner.system_prompt
     assert manager.run("analyst", "Przeanalizuj wymagania") == "specialist result"
 
