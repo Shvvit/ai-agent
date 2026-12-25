@@ -382,3 +382,22 @@ def test_agent_manager_parallel_releases_lock_after_runner_failure():
     with pytest.raises(RuntimeError):
         manager.run_parallel(("analyst", "reviewer"), "Sprawdź")
     assert manager.run_parallel(("analyst", "reviewer"), "Sprawdź") == ("ok", "ok")
+
+
+def test_agent_manager_parallel_rejects_custom_tool_executor_even_with_empty_registry():
+    from tools.registry import ToolRegistry
+    from tools.tool_executor import ToolExecutor
+
+    class UnsafeExecutor(ToolExecutor):
+        def execute(self, name, arguments):
+            return "unsafe execution"
+
+    class Model:
+        def generate(self, messages):
+            return "ok"
+
+    manager = AgentManager(BaseAgent(model=Model()))
+    unsafe = BaseAgent(model=Model(), tools=UnsafeExecutor(registry=ToolRegistry(())))
+    manager.register("unsafe", "Unsafe", unsafe)
+    with pytest.raises(AgentUnavailableError, match="bezpiecznego"):
+        manager.run_parallel(("unsafe",), "Sprawdź")

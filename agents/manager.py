@@ -235,9 +235,14 @@ class AgentManager:
                         raise AgentUnavailableError(
                             f"Agent {key} nie jest niezależnym agentem specjalistycznym."
                         )
-                    if record.runner is self._base_agent or record.runner.tools.registry.definitions():
+                    if (
+                        record.runner is self._base_agent
+                        or type(record.runner.tools) is not ToolExecutor
+                        or type(record.runner.tools.registry) is not ToolRegistry
+                        or record.runner.tools.registry.definitions()
+                    ):
                         raise AgentUnavailableError(
-                            f"Agent {key} ma współdzielone lub aktywne narzędzia i nie może działać równolegle."
+                            f"Agent {key} nie ma bezpiecznego, dokładnie pustego rejestru narzędzi."
                         )
                     selected.append((key, record.runner))
                 if len({id(runner) for _, runner in selected}) != len(selected):
