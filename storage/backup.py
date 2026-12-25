@@ -3,6 +3,8 @@ from __future__ import annotations
 import os
 import sqlite3
 import tempfile
+import re
+import unicodedata
 from contextlib import closing
 from pathlib import Path, PurePosixPath, PureWindowsPath
 
@@ -98,18 +100,31 @@ def restore_backup(backup: str | Path, database: str | Path) -> Path:
 
 
 
+_WINDOWS_DEVICE_NAME = re.compile(
+    r"^(?:con|prn|aux|nul|conin\$|conout\$|com[1-9¹²³]|lpt[1-9¹²³])$",
+    re.IGNORECASE,
+)
+
+
 def _safe_archive_name(name: str) -> bool:
-    """Reject ZIP entry names that may escape on POSIX or Windows extractors."""
-    if not name or "\\" in name:
+    """Reject ZIP paths unsafe or non-portable across POSIX and Windows."""
+    if not isinstance(name, str) or not name or len(name) > 1024 or "\\" in name:
         return False
+    if any(ord(char) < 32 or ord(char) == 127 for char in name):
+        return False
+    # Inspect raw segments: pathlib normalizes repeated separators and dot segments.
+    raw_parts = name.split("/")
+    if any(part in {"", ".", ".."} for part in raw_parts):
+        return False
+    for part in raw_parts:
+        if len(part.encode("utf-8")) > 255 or part.endswith((".", " ")) or ":" in part:
+            return False
+        device_stem = part.split(".", 1)[0].rstrip(" .")
+        if _WINDOWS_DEVICE_NAME.fullmatch(device_stem):
+            return False
     posix = PurePosixPath(name)
     windows = PureWindowsPath(name)
-    return (
-        not posix.is_absolute()
-        and not windows.is_absolute()
-        and not windows.drive
-        and all(part not in {"", ".", ".."} for part in posix.parts)
-    )
+    return not posix.is_absolute() and not windows.is_absolute() and not windows.drive
 
 
 def create_directory_backup(directory: str | Path, destination: str | Path) -> Path:
@@ -241,9 +256,10 @@ def restore_directory_backup(
                 if (not _safe_archive_name(name) or info.is_dir()
                     or stat.S_ISLNK(mode) or stat.S_IFMT(mode) not in (0, stat.S_IFREG)):
                     raise BackupError("Archiwum zawiera niedozwoloną ścieżkę lub typ pliku.")
-                if name in seen:
+                normalized_name = unicodedata.normalize("NFC", name).casefold()
+                if normalized_name in seen:
                     raise BackupError("Archiwum zawiera zduplikowane ścieżki.")
-                seen.add(name)
+                seen.add(normalized_name)
                 if info.flag_bits & 0x1 or info.file_size > max_file_bytes:
                     raise BackupError("Archiwum zawiera zaszyfrowany lub zbyt duży plik.")
                 total += info.file_size
