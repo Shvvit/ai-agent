@@ -117,3 +117,8 @@
 - Dodano 16 testów regresyjnych (12 odrzuceń i 4 dozwolone podobne nazwy).
 - Lokalnie: 979 testów PASS, 9 pominiętych z powodu braku lokalnego PostgreSQL; kompilacja Python, składnia JS i Bash PASS.
 - Pełne CI dla commita testowego oczekuje; bez deklaracji ukończenia przed potwierdzeniem.
+
+
+## 2026-12-25 — CSS security inspection correction
+- Fixed over-escaped whitespace regexes in static HTML QA so legacy CSS `behavior` declarations are actually detected. Existing regression tests cover `behavior:none` and `-moz-binding:none`.
+- Full CI is required for the exact correction commit; no completion percentage increase is claimed.
