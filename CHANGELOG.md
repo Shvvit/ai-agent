@@ -110,3 +110,10 @@
 - Lokalnie: 963 testy PASS, 9 PostgreSQL testów pominiętych z powodu braku lokalnego `DATABASE_URL`; osobny job PostgreSQL CI PASS.
 - PASS: kompilacja wszystkich pakietów Python, składnia JavaScript, składnia skryptów Bash oraz lokalne zbudowanie i weryfikacja fikcyjnej paczki Product Factory ZIP v2.
 - Uzupełniono punkt wznowienia o rzeczywiste ograniczenia, otwarte bramki produktu i status modułów. Nie zmieniano kodu funkcjonalnego, master, nie scalano ani nie wdrażano.
+
+
+## 2026-12-25 — Bezpieczne nazwy ścieżek ZIP na Windows
+- Product Factory odrzuca zastrzeżone nazwy urządzeń Windows w każdym segmencie ścieżki, również z rozszerzeniem i cyframi superskryptowymi.
+- Dodano 16 testów regresyjnych (12 odrzuceń i 4 dozwolone podobne nazwy).
+- Lokalnie: 979 testów PASS, 9 pominiętych z powodu braku lokalnego PostgreSQL; kompilacja Python, składnia JS i Bash PASS.
+- Pełne CI dla commita testowego oczekuje; bez deklaracji ukończenia przed potwierdzeniem.
