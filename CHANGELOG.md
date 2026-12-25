@@ -18,3 +18,7 @@
 - Dodano `BusinessPipeline.list_product_assets` i CLI `/product-assets <id>` do przeglądu metadanych (ścieżka, rozmiar, SHA-256) bez wykonywania plików.
 - Dodano walidację UUID/produktu, ochronę przed symlinkami i plikami specjalnymi oraz limity liczby i rozmiaru zasobów.
 - Dodano testy jednostkowe/integracyjne; oczekują na pełne CI dla nowego SHA. Brak deklaracji ukończenia przed potwierdzeniem.
+
+\n\n## 2026-12-25 — Testy graniczne listy assets
+- Dodano testy limitu 128 plików i 2 MiB na plik dla bezpiecznego podglądu assets.
+- Brak workflow Actions dla commita testowego; testy pozostają niezweryfikowane do czasu uruchomienia CI na aktualnym HEAD.
