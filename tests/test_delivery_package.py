@@ -411,3 +411,66 @@ def test_product_assets_listing_enforces_per_file_size_limit(tmp_path):
 
     with pytest.raises(ValueError, match="rozmiar"):
         business.list_product_assets(product_id)
+
+
+def test_delivery_package_v2_rejects_asset_over_per_file_limit(tmp_path):
+    business, workspace, product_id, _ = _ready_product(tmp_path)
+    assets = workspace / "products" / product_id / "assets"
+    assets.mkdir()
+    (assets / "oversized.bin").write_bytes(b"x" * (2 * 1024 * 1024 + 1))
+
+    with pytest.raises(ValueError, match="rozmiar"):
+        business.create_delivery_package_v2(product_id)
+
+
+def test_delivery_package_v2_rejects_assets_over_total_size_limit(tmp_path):
+    business, workspace, product_id, _ = _ready_product(tmp_path)
+    assets = workspace / "products" / product_id / "assets"
+    assets.mkdir()
+    for index in range(4):
+        (assets / f"asset-{index}.bin").write_bytes(b"x" * (2 * 1024 * 1024))
+
+    with pytest.raises(ValueError, match="Łączny rozmiar zasobów"):
+        business.create_delivery_package_v2(product_id)
+
+
+def test_delivery_package_v2_rejects_nested_asset_symlink(tmp_path):
+    business, workspace, product_id, _ = _ready_product(tmp_path)
+    assets = workspace / "products" / product_id / "assets"
+    nested = assets / "css"
+    nested.mkdir(parents=True)
+    outside = workspace / "outside"
+    outside.mkdir()
+    (outside / "secret.css").write_text("private", encoding="utf-8")
+    try:
+        (nested / "external").symlink_to(outside, target_is_directory=True)
+    except (OSError, NotImplementedError) as exc:
+        pytest.skip(f"Symlinks are unavailable: {exc}")
+
+    with pytest.raises(PermissionError, match="symbolicznych"):
+        business.create_delivery_package_v2(product_id)
+
+
+def test_delivery_package_v2_rejects_case_insensitive_asset_collisions(tmp_path):
+    business, workspace, product_id, _ = _ready_product(tmp_path)
+    assets = workspace / "products" / product_id / "assets"
+    assets.mkdir()
+    (assets / "Theme.css").write_bytes(b"body{}")
+    (assets / "theme.CSS").write_bytes(b"body{color:red}")
+
+    with pytest.raises(ValueError, match="wielkością liter"):
+        business.create_delivery_package_v2(product_id)
+
+
+def test_delivery_package_v2_rejects_special_asset_files(tmp_path):
+    import os
+
+    if not hasattr(os, "mkfifo"):
+        pytest.skip("FIFO special files are unavailable on this platform")
+    business, workspace, product_id, _ = _ready_product(tmp_path)
+    assets = workspace / "products" / product_id / "assets"
+    assets.mkdir()
+    os.mkfifo(assets / "stream.pipe")
+
+    with pytest.raises(ValueError, match="obiekt niebędący zwykłym plikiem"):
+        business.create_delivery_package_v2(product_id)

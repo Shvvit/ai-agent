@@ -28,3 +28,10 @@ Logi CI wykazały błędne założenie testu: zasób `assets/MANIFEST.JSON` nie 
 - [x] Zdefiniować kontrakt: paczka wykorzystuje spójne bajty assets przechwycone podczas odczytu.
 - [ ] Potwierdzić test regresji snapshotu w pełnym CI.
 - [ ] Kontynuować pełny odbiór Product Factory i pozostałych modułów; nie podnosić oceny ukończenia bez kompletnych kryteriów.
+
+
+### Granice automatycznego zbierania assets — 2026-12-25
+- [x] Potwierdzić stabilny snapshot bajtów assets podczas budowania ZIP v2 w pełnym CI (commit `57b9a51`).
+- [ ] Potwierdzić odrzucanie assets przekraczających 2 MiB na plik i 8 MiB łącznie.
+- [ ] Potwierdzić odrzucanie zagnieżdżonych symlinków, kolizji case-insensitive i plików specjalnych.
+- [ ] Po pełnym CI kontynuować odbiór całego Product Factory: scenariusz od utworzenia produktu do zweryfikowanego pakietu i dokumentacji przekazania.

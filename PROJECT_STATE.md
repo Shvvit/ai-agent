@@ -94,3 +94,14 @@
 - Test oczekuje na CI dla nowego SHA. Nie uznawać za zaliczony przed pełnym PASS. Milestone bez zmian.
 - Następny krok: pełny CI; potem sprawdzić, czy workflow instalatora Windows uruchamia się dla zmian testowych. Kontynuować audyt Product Factory i pozostałych modułów według katalogu.
 - Bez deployu, aktywacji modeli/usług płatnych, płatności i kontaktu z klientami.
+
+
+## 2026-12-25 — Odbiór stabilności snapshotu ZIP v2 i kolejny blok granic assets
+- Zweryfikowany HEAD: `57b9a51fee09a5df6f8a523f21faac393ecccdec` na branchu `work/pc-first-no-model`; aktualne tree SHA pobrane bezpośrednio z obiektu commita: `de50c7df0cf233958f31a12dab9895fc2d0baa78`.
+- Astra tests run `51844855244`: completed/success; Ubuntu i Windows, Python 3.12/3.13, cloud integration, source bundle, kompilacja, test suite, build/smoke i audit — PASS.
+- macOS compatibility run `51844855166`: completed/success; Python 3.12/3.13 — PASS.
+- Windows installer run `51844855227`: completed/success; verify, build, smoke-test instalacji/deinstalacji i kontrola zachowania danych użytkownika — PASS. Artefakt `AstraAI-Windows-Setup-57b9a51fee09a5df6f8a523f21faac393ecccdec` (20,318,031 bajtów).
+- Test stabilności snapshotu assets (zmiana pliku po odczycie, przed budową ZIP) przeszedł wszystkie trzy wymagane workflow. Blok snapshotu jest zaliczony.
+- Następny blok testowy: granice zbierania assets przez pipeline — przekroczenie 2 MiB na plik, przekroczenie 8 MiB łącznie, symlink w zagnieżdżonym katalogu, kolizja ścieżek case-insensitive oraz plik specjalny FIFO (z pominięciem na platformach bez FIFO).
+- Testy nowego bloku wymagają osobnego pełnego CI na nowym SHA. Nie zwiększać milestone przed PASS.
+- Nie wykonano lokalnego pytest; weryfikacja odbywa się przez GitHub Actions. Nie zmieniano master, nie scalano, nie wdrażano, nie aktywowano płatnych usług, nie wykonywano płatności i nie kontaktowano klientów.

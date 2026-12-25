@@ -46,3 +46,9 @@
 - Dodano test potwierdzający spójny snapshot assets ZIP v2 przy zmianie źródłowego pliku już po odczytaniu jego bajtów.
 - Naprawiono formatowanie sekwencji `\\n` w historii stanu i dokumentacji architektury.
 - Test nowego commita wymaga potwierdzenia przez GitHub Actions.
+
+
+## 2026-12-25 — Odbiór snapshotu assets ZIP v2
+- Stabilność snapshotu potwierdzona przez Astra tests, macOS compatibility i Windows installer dla commita `57b9a51`.
+- Artefakt instalatora Windows został zbudowany i przeszedł smoke test instalacji/deinstalacji z ochroną danych użytkownika.
+- Rozpoczęto kolejny zestaw testów granicznych pipeline assets: limity per-file/total, zagnieżdżony symlink, kolizje case-insensitive i pliki specjalne.

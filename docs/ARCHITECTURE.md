@@ -21,3 +21,7 @@ Pusty katalog `products/<id>/assets/` nie dodaje wpisów do archiwum; paczka nad
 
 ### Snapshot zasobów podczas budowania ZIP v2
 Builder pipeline odczytuje ograniczone pliki assets do pamięci, a następnie tworzy archiwum z przechwyconych bajtów. Zmiana pliku źródłowego po tym odczycie nie modyfikuje zawartości bieżącej paczki; test regresji sprawdza ten kontrakt i końcową weryfikację manifestu.
+
+
+### Granice automatycznego zbierania assets
+Pipeline przechwytuje zawartość zwykłych plików do ograniczonego snapshotu przed budową ZIP v2. Testy graniczne obejmują 2 MiB na plik, 8 MiB łącznie (razem z zatwierdzonym HTML), 128 plików, zagnieżdżone symlinki, kolizje ścieżek ignorujące wielkość liter i pliki specjalne. Weryfikacja archiwum pozostaje in-memory i nie rozpakowuje danych do workspace.

@@ -23,3 +23,7 @@ CLI `/product-assets <id>` wyświetla bezpieczne metadane zasobów lokalnych (ś
 
 ### Spójność snapshotu assets
 Paczka ZIP v2 jest budowana z bajtów odczytanych do pamięci. Modyfikacja pliku źródłowego po odczycie nie powinna zmienić bieżącego eksportu; test regresji został dodany i oczekuje na CI dla commita testowego.
+
+
+### Odbiór snapshotu i granic assets
+Test stabilności snapshotu przeszedł trzy wymagane workflow dla commita `57b9a51` (Astra tests, macOS compatibility, Windows installer). Dodatkowe testy limitów i złośliwych obiektów systemu plików są w trakcie odbioru na kolejnym SHA.

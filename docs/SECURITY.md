@@ -149,3 +149,9 @@ Warstwa `wrap_local_app` sprawdza nagłówek HTTP `Host` dla wszystkich tras (ta
 
 ## Local order-intake rate limiting
 The local order-intake API uses the shared bounded sliding-window limiter. It retains at most 4,096 client/scope buckets, reclaims only expired buckets, and rejects new keys when capacity remains exhausted rather than evicting active clients. Invalid clock values fail closed. This is a process-local abuse safeguard only: it resets on restart and does not coordinate multiple processes or hosts; public deployment still requires a trusted edge limiter and authenticated administration.
+
+
+## Product Factory ZIP v2 — bounded asset collection
+- Asset collection reads regular files into a bounded in-memory snapshot before ZIP construction; the snapshot is stable if the source file changes after the read.
+- The pipeline enforces 2 MiB per asset, 8 MiB total archive payload (including the approved HTML), and 128 files. ZIP manifest validation additionally rejects case-insensitive path collisions and unsafe relative paths.
+- Symbolic links and special filesystem objects must be rejected; the regression suite covers nested links and FIFO where supported. The package is never extracted during verification.
