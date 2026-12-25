@@ -353,3 +353,11 @@
   - macOS push `51864754283` i PR `51864758784` — PASS (Python 3.12/3.13, package smoke, dependency audit).
   - Windows installer push `51864754157` i PR `51864758740` — PASS (verify, build, install/run/uninstall smoke, dane użytkownika).
 - Gałąź `master` pozostaje bez zmian: `a166e1b5130a9b9b3ab26b212f270d657daab659`. Nie wykonano merge ani deploymentu.
+
+
+## 2026-12-26 — Odbiór Order intake symlink guard i kontrola wymiarów obrazów
+
+- Symlink guard w `OrderStore` — commit `f6c32372eedbd06adcf7480174c199f591d43f70`; lokalny pełny zestaw 1025 PASS, 9 SKIPPED; sześć workflowów push/PR (Astra tests, macOS, Windows installer) — PASS.
+- Dalsze lokalne hardening: JPEG SOF i WebP VP8X/VP8/VP8L nagłówki są parsowane pod kątem wymiarów; wszystkie typy obrazów mają limit 10000 px na bok i 20 mln pikseli. Ogranicza to ryzyko przesłania małego pliku deklarującego ogromną bitmapę.
+- Testy lokalne łącznie po zmianie image headers: Order intake **48 passed**; pełny zestaw **1033 passed, 9 skipped, 0 failed**; compileall, JS/Bash syntax i demo package — PASS.
+- Zmiana parsera JPEG/WebP jest w tym commicie i wymaga pełnego CI przed VERIFIED. Walidacja wymiarów jest nagłówkowa; nie jest pełnym dekodowaniem ani walidacją CRC pliku.

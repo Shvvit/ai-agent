@@ -39,6 +39,86 @@ _PNG_SIGNATURE = bytes.fromhex("89504e470d0a1a0a")
 _PNG_END = bytes.fromhex("0000000049454e44ae426082")
 _JPEG_START = bytes.fromhex("ffd8ff")
 _JPEG_END = bytes.fromhex("ffd9")
+MAX_REFERENCE_PIXELS = 20_000_000
+_JPEG_SOF_MARKERS = {0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF}
+
+
+def _dimensions_allowed(dimensions: tuple[int, int] | None) -> bool:
+    if dimensions is None:
+        return False
+    width, height = dimensions
+    return 1 <= width <= 10000 and 1 <= height <= 10000 and width * height <= MAX_REFERENCE_PIXELS
+
+
+def _jpeg_dimensions(raw: bytes) -> tuple[int, int] | None:
+    if not raw.startswith(_JPEG_START) or not raw.endswith(_JPEG_END):
+        return None
+    index = 2
+    while index < len(raw) - 2:
+        if raw[index] != 0xFF:
+            return None
+        while index < len(raw) and raw[index] == 0xFF:
+            index += 1
+        if index >= len(raw):
+            return None
+        marker = raw[index]
+        index += 1
+        if marker in {0xD8, 0xD9, 0x01, *range(0xD0, 0xD8)}:
+            continue
+        if index + 2 > len(raw):
+            return None
+        segment_length = int.from_bytes(raw[index:index + 2], "big")
+        if segment_length < 2 or index + segment_length > len(raw):
+            return None
+        if marker in _JPEG_SOF_MARKERS:
+            if segment_length < 8:
+                return None
+            height = int.from_bytes(raw[index + 3:index + 5], "big")
+            width = int.from_bytes(raw[index + 5:index + 7], "big")
+            components = raw[index + 7]
+            if segment_length < 8 + 3 * components:
+                return None
+            return width, height
+        if marker == 0xDA:
+            return None
+        index += segment_length
+    return None
+
+
+def _webp_dimensions(raw: bytes) -> tuple[int, int] | None:
+    if len(raw) < 20 or raw[:4] != b"RIFF" or raw[8:12] != b"WEBP":
+        return None
+    if int.from_bytes(raw[4:8], "little") + 8 != len(raw):
+        return None
+    index = 12
+    while index + 8 <= len(raw):
+        chunk_type = raw[index:index + 4]
+        chunk_size = int.from_bytes(raw[index + 4:index + 8], "little")
+        data_start = index + 8
+        data_end = data_start + chunk_size
+        if data_end > len(raw):
+            return None
+        if chunk_type == b"VP8X":
+            if chunk_size < 10:
+                return None
+            width = int.from_bytes(raw[data_start + 4:data_start + 7], "little") + 1
+            height = int.from_bytes(raw[data_start + 7:data_start + 10], "little") + 1
+            return width, height
+        if chunk_type == b"VP8 ":
+            if chunk_size < 10 or raw[data_start + 3:data_start + 6] != bytes.fromhex("9d012a"):
+                return None
+            width = int.from_bytes(raw[data_start + 6:data_start + 8], "little") & 0x3FFF
+            height = int.from_bytes(raw[data_start + 8:data_start + 10], "little") & 0x3FFF
+            return width, height
+        if chunk_type == b"VP8L":
+            if chunk_size < 5 or raw[data_start] != 0x2F:
+                return None
+            bits = int.from_bytes(raw[data_start + 1:data_start + 5], "little")
+            width = (bits & 0x3FFF) + 1
+            height = ((bits >> 14) & 0x3FFF) + 1
+            return width, height
+        index = data_end + (chunk_size & 1)
+    return None
 
 
 class OrderValidationError(ValueError):
@@ -179,13 +259,12 @@ class OrderStore:
         detected = None
         if raw.startswith(_PNG_SIGNATURE) and len(raw) >= 45 and raw[12:16] == b"IHDR":
             width, height = struct.unpack(">II", raw[16:24])
-            if 1 <= width <= 10000 and 1 <= height <= 10000 and width * height <= 20_000_000 and raw.endswith(_PNG_END):
+            if _dimensions_allowed((width, height)) and raw.endswith(_PNG_END):
                 detected = "image/png"
-        elif raw.startswith(_JPEG_START) and raw.endswith(_JPEG_END):
+        elif _dimensions_allowed(_jpeg_dimensions(raw)):
             detected = "image/jpeg"
-        elif len(raw) >= 30 and raw[:4] == b"RIFF" and raw[8:12] == b"WEBP":
-            if int.from_bytes(raw[4:8], "little") + 8 == len(raw):
-                detected = "image/webp"
+        elif _dimensions_allowed(_webp_dimensions(raw)):
+            detected = "image/webp"
         if detected != mime:
             raise OrderValidationError("Zawartość pliku nie odpowiada zadeklarowanemu formatowi obrazu.")
 

@@ -238,3 +238,7 @@ Workflow nakładania archiwum patch został usunięty, ponieważ nie jest już p
 - Directory restore rejects non-regular archive sources before opening, uses a checked non-blocking/no-follow descriptor where supported, compares inode/device and post-read metadata, and enforces a separate compressed-archive size cap.
 - It rejects a backup archive stored inside the directory being replaced.
 - Local full suite: 1,024 passed / 9 skipped / 0 failed; backup suite: 56 passed. Full push and PR CI for commit `f0493c08d2a06cc2718592a8270bc996ed414123` passed on Linux, Windows and macOS, including installer smoke tests.
+
+
+### Order intake image dimensions
+PNG, JPEG and WebP reference uploads are bounded to 10,000 pixels per side and 20 million total pixels. JPEG SOF and WebP VP8X/VP8/VP8L headers are inspected before storage, reducing image decompression-bomb risk. This is header-level dimension validation, not full image decoding or CRC validation.

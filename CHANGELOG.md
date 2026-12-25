@@ -215,3 +215,9 @@
 - Dodano niezależny limit skompresowanego archiwum, ochronę przed samousunięciem źródła archiwum przy wymianie katalogu i trzy testy regresyjne.
 - Lokalnie: backup 56 PASS; pełny zestaw 1024 PASS, 9 SKIPPED, 0 FAIL; demo package verified.
 - Pełne workflow push/PR Astra tests, macOS compatibility i Windows installer dla `f0493c08` — PASS.
+
+
+## 2026-12-26 — Order intake: kontrola wymiarów JPEG/WebP
+- JPEG SOF i WebP VP8X/VP8/VP8L są parsowane pod kątem wymiarów; limit 10000 px na bok i 20 mln pikseli dotyczy PNG/JPEG/WebP.
+- Dodano testy poprawnych wariantów WebP oraz odrzucania obrazów o nadmiernych wymiarach. Lokalnie: 48 testów intake i pełny zestaw 1033 PASS, 9 SKIPPED, 0 FAIL.
+- CI dla nowego SHA oczekuje.

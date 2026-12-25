@@ -167,3 +167,7 @@ Directory restore accepts only regular archive files, uses a checked non-blockin
 
 ### Backup restore verification
 The regular-file input guard, checked descriptor, compressed ZIP size cap and target-contained archive rejection passed 56 backup tests and the full 1,024-test suite (9 PostgreSQL tests skipped locally). Required Linux/Windows/macOS and installer CI passed for commit `f0493c08d2a06cc2718592a8270bc996ed414123`.
+
+
+### Reference image bounds
+Order intake inspects PNG IHDR, JPEG SOF and WebP VP8X/VP8/VP8L dimensions before accepting a reference image. All accepted formats share a 10,000-pixel per-side and 20-million-pixel total bound.
