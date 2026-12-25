@@ -51,8 +51,15 @@ class OrderStore:
     def __init__(self, path: str | Path) -> None:
         self.path = Path(path).expanduser().resolve()
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        self.upload_dir = (self.path.parent / "order_uploads").resolve()
-        self.upload_dir.mkdir(parents=True, exist_ok=True)
+        requested_upload_dir = self.path.parent / "order_uploads"
+        if requested_upload_dir.is_symlink():
+            raise ValueError("Katalog plików referencyjnych nie może być dowiązaniem symbolicznym.")
+        requested_upload_dir.mkdir(parents=True, exist_ok=True)
+        if requested_upload_dir.is_symlink() or not requested_upload_dir.is_dir():
+            raise ValueError("Katalog plików referencyjnych musi być zwykłym katalogiem.")
+        self.upload_dir = requested_upload_dir.resolve(strict=True)
+        if not self.upload_dir.is_relative_to(self.path.parent):
+            raise ValueError("Katalog plików referencyjnych musi pozostać w katalogu danych.")
         if os.name == "posix":
             try:
                 self.upload_dir.chmod(0o700)

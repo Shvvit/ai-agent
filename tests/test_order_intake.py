@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import io
+import os
 import json
 
 import pytest
@@ -392,3 +393,27 @@ def test_order_rate_limiter_fails_closed_when_clock_is_invalid(app):
         limit=5, window_seconds=900, clock=lambda: float("nan"),
     )
     assert app._check_rate_limit({"REMOTE_ADDR": "198.51.100.1"}) is False
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX permission bits are not portable.")
+def test_order_store_rejects_symlink_upload_directory_without_changing_external_permissions(tmp_path):
+    import stat
+
+    data_dir = tmp_path / "data"
+    data_dir.mkdir()
+    external_dir = tmp_path / "external-uploads"
+    external_dir.mkdir()
+    external_dir.chmod(0o755)
+    upload_link = data_dir / "order_uploads"
+    try:
+        upload_link.symlink_to(external_dir, target_is_directory=True)
+    except (OSError, NotImplementedError):
+        pytest.skip("Directory symlinks are unavailable for this account/platform.")
+
+    before_mode = stat.S_IMODE(external_dir.stat().st_mode)
+    with pytest.raises(ValueError, match="nie może być dowiązaniem symbolicznym"):
+        OrderStore(data_dir / "orders.db")
+
+    assert stat.S_IMODE(external_dir.stat().st_mode) == before_mode
+    assert not (external_dir / "reference.png").exists()
+    assert not (data_dir / "orders.db").exists()
