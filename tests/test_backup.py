@@ -337,3 +337,54 @@ def test_private_directory_backup_rejects_non_regular_entries(tmp_path):
     os.mkfifo(fifo)
     with pytest.raises(BackupError, match="plik specjalny"):
         create_directory_backup(source, tmp_path / "backup.zip")
+
+
+@pytest.mark.parametrize("entry_name", [
+    "CON", "con.txt", "nested/PRN.css", "AUX.data", "nul.log",
+    "COM1", "com9.txt", "LPT1.csv", "lpt9.bin",
+    "COM¹.txt", "com²", "LPT³.log", "CONIN$", "CONOUT$.txt",
+    "nested/file.txt:alternate-stream", "trailing./file.txt", "space /file.txt",
+    "nested//file.txt", "nested/./file.txt", "nested/../escape.txt",
+    "control\x01name.txt",
+])
+def test_private_directory_restore_rejects_nonportable_windows_paths(tmp_path, entry_name):
+    import zipfile
+    from storage.backup import restore_directory_backup
+
+    archive = tmp_path / "nonportable.zip"
+    with zipfile.ZipFile(archive, "w") as stream:
+        stream.writestr(entry_name, b"unsafe")
+    destination = tmp_path / "uploads"
+    destination.mkdir()
+    (destination / "keep.txt").write_text("keep", encoding="utf-8")
+    with pytest.raises(BackupError, match="niedozwoloną ścieżkę"):
+        restore_directory_backup(archive, destination)
+    assert (destination / "keep.txt").read_text(encoding="utf-8") == "keep"
+
+
+def test_private_directory_restore_rejects_casefolded_path_collisions(tmp_path):
+    import zipfile
+    from storage.backup import restore_directory_backup
+
+    archive = tmp_path / "case-collision.zip"
+    with zipfile.ZipFile(archive, "w") as stream:
+        stream.writestr("Assets/Logo.svg", b"first")
+        stream.writestr("assets/logo.SVG", b"second")
+    destination = tmp_path / "uploads"
+    with pytest.raises(BackupError, match="zduplikowane"):
+        restore_directory_backup(archive, destination)
+    assert not destination.exists()
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Windows does not permit reserved device filenames.")
+@pytest.mark.parametrize("filename", ["CON.txt", "PRN", "AUX.data", "COM1.log", "LPT¹.txt", "file:stream"])
+def test_private_directory_backup_rejects_nonportable_windows_filenames(tmp_path, filename):
+    from storage.backup import create_directory_backup
+
+    source = tmp_path / "uploads"
+    source.mkdir()
+    (source / filename).write_text("unsafe", encoding="utf-8")
+    archive = tmp_path / "unsafe.zip"
+    with pytest.raises(BackupError, match="niebezpieczną ścieżkę"):
+        create_directory_backup(source, archive)
+    assert not archive.exists()
