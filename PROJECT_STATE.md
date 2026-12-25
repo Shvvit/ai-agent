@@ -221,3 +221,10 @@
 - Poprawiono oba wzorce w `business/quality.py` do pojedynczego escapowania regexu. Test regresyjny istniejący w `tests/test_quality.py` obejmuje odrzucanie `behavior:none` oraz `-moz-binding:none`.
 - Commit poprawki: `3798d23e6912add22f2aa2dc61d021f3df7f9e83`. Pełne CI dla tego SHA jest wymagane; wyników nie przypisuje się wcześniejszemu SHA.
 - Nie podniesiono procentu ukończenia; nie wykonano merge, deploy ani operacji płatnych.
+
+
+## 2026-12-25 — Odporność kontroli CSS na komentarze
+
+- Kontrola statycznego HTML normalizuje teraz komentarze CSS przed wyszukiwaniem aktywnych konstrukcji, aby odrzucać tokeny rozdzielone komentarzem (np. `u/**/rl(`, `@/**/import`, `behav/**/ior`). Niekompletne komentarze i backslash powodują odmowę.
+- Dodano testy regresyjne dla atrybutu `style` i elementu `style`, w tym zaciemnionych tokenów URL, importu i właściwości legacy.
+- Zmiany kodu/testów: `d100e7c1fff8d5b4e516c7f725d84a32cb8a1351`, `025c9742153bd53adc29e2c01d9f9e8bf1fd405d`. Pełne CI dla końcowego SHA pozostaje wymagane.
