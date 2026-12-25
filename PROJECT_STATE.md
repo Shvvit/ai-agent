@@ -245,3 +245,11 @@
 - `compileall`, `node --check` dla `apps/web/app.js` i `web/panel.js`, `bash -n` dla czterech skryptów instalacji/backup/restore: PASS.
 - Fuzz sanity check 25 000 losowych nazw archiwum: bez wyjątków; przykładowe poprawne ścieżki POSIX/Unicode akceptowane.
 - CI dla aktualnego SHA `2a73a1396cac6f158e5648398ba130a63d8fb291` jest w stanie `pending`; nie przypisujemy mu jeszcze wyniku PASS.
+
+
+## 2026-12-25 — Dodatkowe utwardzenie nazw Unicode w backup ZIP
+- Audyt walidatora _safe_archive_name wykazał, że nazwa zawierająca nieparzysty surogat Unicode mogła wywołać UnicodeEncodeError podczas pomiaru długości UTF-8 zamiast zostać odrzucona jako niebezpieczna.
+- Zmieniono walidację na fail-closed: błąd kodowania zwraca False. Dodano regresje dla nieparzystego surogatu oraz kolizji NFC/NFD (np. złożony i rozłożony zapis tej samej nazwy).
+- Commity: 7bcaddc2bc4558b4bd9de11f0cf561bb4598da2d (kod), 58aaec0344d9005d9a39f3b15cdd11cd66b78874 (testy).
+- Testy lokalne nie zostały uruchomione w tej sesji; nowe testy i poprawka oczekują na pełne CI dla końcowego SHA. Nie oznaczać poprawki jako VERIFIED przed PASS.
+- Nie zmieniano master, nie wykonywano merge/deploy ani operacji płatnych. Następny krok: odebrać CI na końcowym SHA, a następnie kontynuować adversarialny audyt Product Factory i backup/restore.
