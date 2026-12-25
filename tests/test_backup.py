@@ -388,3 +388,30 @@ def test_private_directory_backup_rejects_nonportable_windows_filenames(tmp_path
     with pytest.raises(BackupError, match="niebezpieczną ścieżkę"):
         create_directory_backup(source, archive)
     assert not archive.exists()
+
+
+
+def test_private_directory_restore_rejects_unicode_normalization_collisions(tmp_path):
+    import unicodedata
+    import zipfile
+    from storage.backup import restore_directory_backup
+
+    composed = "café.txt"
+    decomposed = unicodedata.normalize("NFD", composed)
+    assert composed != decomposed
+    archive = tmp_path / "unicode-collision.zip"
+    with zipfile.ZipFile(archive, "w") as stream:
+        stream.writestr(composed, b"first")
+        stream.writestr(decomposed, b"second")
+
+    destination = tmp_path / "uploads"
+    with pytest.raises(BackupError, match="zduplikowane"):
+        restore_directory_backup(archive, destination)
+    assert not destination.exists()
+
+
+def test_archive_path_validator_rejects_unpaired_unicode_surrogate():
+    from storage.backup import _safe_archive_name
+
+    assert _safe_archive_name("valid/é.txt")
+    assert not _safe_archive_name("invalid/\ud800.txt")
