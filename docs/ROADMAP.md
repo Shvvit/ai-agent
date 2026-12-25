@@ -19,6 +19,6 @@ Logi CI wykazały błędne założenie testu: zasób `assets/MANIFEST.JSON` nie 
 
 ### Odbiór assets ZIP v2 — kolejny przyrost
 - [x] Udokumentować semantykę pustego katalogu i ścieżek zagnieżdżonych.
-- [ ] Potwierdzić testy pustego i zagnieżdżonego assets w pełnym CI.
+- [x] Potwierdzić testy pustego i zagnieżdżonego assets w pełnym CI dla kodu commita `3a518b6`.
 - [ ] Dodać stabilny test integralności przy zmianie zasobu w trakcie przygotowywania paczki, jeśli da się wymusić deterministycznie.
 - [ ] Kontynuować odbiór kolejnych modułów Product Factory.

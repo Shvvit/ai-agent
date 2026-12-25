@@ -22,3 +22,8 @@
 \n\n## 2026-12-25 — Testy graniczne listy assets
 - Dodano testy limitu 128 plików i 2 MiB na plik dla bezpiecznego podglądu assets.
 - Brak workflow Actions dla commita testowego; testy pozostają niezweryfikowane do czasu uruchomienia CI na aktualnym HEAD.
+
+\n\n## 2026-12-25 — Odbiór bezpiecznej listy assets
+- Poprawiono dwa błędne dosłowne separatory `\\n` w CLI i teście; poprawki potwierdzono kompilacją i pełnymi testami.
+- Dla commita `3a518b66a0978f03ab129e7e64cef95c64030a43` wszystkie wymagane workflow zakończyły się sukcesem: Astra tests `51843741319`, macOS compatibility `51843741351`, Windows installer `51843741283`.
+- Windows installer został zbudowany, zainstalowany, uruchomiony, odinstalowany i przeszedł kontrolę zachowania danych użytkownika; artefakt został opublikowany w GitHub Actions.

@@ -55,3 +55,15 @@
 - CI dla SHA `cf49bb56b75a5fc6b3f2d20c09840a67c972d6f8` i `2dd75cb977c0fa239c3f72531e7f9b01625f6cbd` nie zwróciło żadnych runów; nie ma potwierdzenia wykonania nowych testów. Dostępne narzędzia nie oferują workflow_dispatch ani lokalnego checkoutu/test runnera. Nie oznaczać bloku jako zaliczonego.
 - Wcześniejszy CI PASS dla SHA `7e45fadb4edb0cec365b706bc94d8e9eb5952d41` pozostaje ważny wyłącznie dla tego SHA i nie jest dowodem dla nowego kodu.
 - Rzeczywista blokada: uruchomienie Actions dla aktualnego HEAD. Należy wznowić od uruchomienia `Astra tests`, `Astra macOS compatibility tests` i `Astra Windows installer` na aktualnej gałęzi, sprawdzić logi/artefakty, poprawić błędy i dopiero wtedy kontynuować implementację zmian wymagających testów.
+
+\n\n## 2026-12-25 — Odbiór listy assets i końcowy CI
+- Zweryfikowany commit kodu: `3a518b66a0978f03ab129e7e64cef95c64030a43` na `work/pc-first-no-model`.
+- Astra tests run `51843741319`: completed/success; Ubuntu i Windows, Python 3.12/3.13, cloud integration i source bundle — PASS.
+- Astra macOS compatibility run `51843741351`: completed/success; Python 3.12/3.13 — PASS.
+- Astra Windows installer run `51843741283`: completed/success; pełna weryfikacja, build instalatora, smoke test uruchomienia, instalacji i deinstalacji z ochroną danych użytkownika — PASS. Artefakt `AstraAI-Windows-Setup-3a518b66a0978f03ab129e7e64cef95c64030a43`, 20,319,685 bajtów.
+- Wcześniejsze runy dla SHA `2dd75cb` i `dffef53` zakończyły się błędem składni z powodu dosłownego `\\n` w CLI i separatorze testów. Oba miejsca poprawiono w kolejnych commitach; końcowy SHA `3a518b6` przeszedł wszystkie trzy wymagane workflow.
+- Blok bezpiecznej listy assets jest zaliczony: metadane SHA-256, pusty katalog, symlink, nieznany/nieprawidłowy identyfikator, limit liczby plików i rozmiaru pojedynczego pliku pokryte testami. API nie wykonuje plików i odrzuca pliki specjalne.
+- Katalog modułów: 14 obszarów — 1 `ready_local`, 12 `partial`, 1 `disabled`. To statusy gotowości modułów, nie procent ukończenia całego produktu.
+- Pozostałe główne bramki: generator pełnych aplikacji/sklepów, AI Gateway (pozostaje wyłączony bez osobnej zgody), pełne E2E przeglądarki/desktopu, adversarial security, pełny restore rehearsal, ręczny odbiór na docelowym PC, gotowość prawna/prywatności oraz wdrożenie tylko po osobnej autoryzacji.
+- Następny blok kolejki: deterministyczny test snapshotu assets w trakcie pakowania, potem dalszy audyt i domknięcie Product Factory oraz CRM/Cloud zgodnie z katalogiem. Nie deklarować 100% przed spełnieniem wszystkich kryteriów i ręcznych bramek.
+- Nie wykonywano deployu, aktywacji modeli, płatności ani kontaktu z klientami.

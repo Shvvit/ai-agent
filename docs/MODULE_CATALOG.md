@@ -7,11 +7,11 @@ Status modułu należy oceniać razem z całym cyklem produktu, a nie samą obec
 - QA: tworzenie wymaga zatwierdzonego stanu produktu i ponownej kontroli artefaktu;
 - kompatybilność: v1 pozostaje osobną ścieżką i nie jest automatycznie migrowane.
 
-Ograniczenia: brak automatycznego wysyłania, hostingu, publikacji i wdrożenia. Pełny odbiór modułu nadal wymaga testów końcowych dla kolejnych zmian i ręcznej akceptacji procesu dostarczenia.
+Ograniczenia: brak automatycznego wysyłania, hostingu, publikacji i wdrożenia. Testy listowania i ZIP v2 przeszły pełne CI dla commita `3a518b6`; ręczna akceptacja procesu dostarczenia pozostaje wymagana.
 
 
 ### Reguła nazwy manifestu ZIP v2
-Zarezerwowana jest wyłącznie główna ścieżka `manifest.json` (case-insensitive). Zagnieżdżone zasoby o tej samej nazwie bazowej, np. `assets/MANIFEST.JSON`, są dozwolone, ponieważ nie zastępują manifestu archiwum. Potwierdzenie testem integracyjnym oczekuje na CI.
+Zarezerwowana jest wyłącznie główna ścieżka `manifest.json` (case-insensitive). Zagnieżdżone zasoby o tej samej nazwie bazowej, np. `assets/MANIFEST.JSON`, są dozwolone, ponieważ nie zastępują manifestu archiwum. Potwierdzenie testem integracyjnym: PASS w CI dla commita `3a518b6`.
 
 ### Testy integracyjne assets ZIP v2
 Testy obejmują pusty katalog assets (bez sztucznych wpisów katalogowych) oraz zachowanie pełnej ścieżki względnej dla zagnieżdżonych zasobów. Odbiór zależy od zielonego CI dla końcowego SHA.
