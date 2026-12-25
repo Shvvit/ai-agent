@@ -609,6 +609,61 @@ footer{{padding:32px 0 48px;opacity:.8}}
             "qa_checks": report["passed_checks"],
         }
 
+
+    def list_product_assets(self, product_id: str) -> list[dict[str, Any]]:
+        """List bounded metadata for a product's local assets without executing them."""
+        if not isinstance(product_id, str) or len(product_id) != 36:
+            raise ValueError("Nieprawidłowy identyfikator produktu.")
+        try:
+            if str(uuid.UUID(product_id)) != product_id:
+                raise ValueError("Identyfikator produktu musi być kanonicznym UUID.")
+        except (ValueError, TypeError, AttributeError) as exc:
+            raise ValueError("Nieprawidłowy identyfikator produktu.") from exc
+        with self._lock, self._connection() as db:
+            row = db.execute("SELECT id FROM products WHERE id=?", (product_id,)).fetchone()
+        if row is None:
+            raise KeyError(product_id)
+
+        products_root = self.workspace / "products"
+        product_root = products_root / product_id
+        asset_root = product_root / "assets"
+        for directory in (products_root, product_root, asset_root):
+            if directory.is_symlink():
+                raise PermissionError("Katalog produktu lub assets nie może być dowiązaniem symbolicznym.")
+            if directory.exists() and not directory.is_dir():
+                raise ValueError("Ścieżka katalogu produktu/assets nie jest katalogiem.")
+        if not asset_root.exists():
+            return []
+
+        assets: list[dict[str, Any]] = []
+        total_bytes = 0
+        pending = [asset_root]
+        while pending:
+            directory = pending.pop()
+            if directory.is_symlink():
+                raise PermissionError("Katalog assets nie może zawierać dowiązań symbolicznych.")
+            for candidate in sorted(directory.iterdir(), key=lambda item: item.name.casefold(), reverse=True):
+                mode = candidate.lstat().st_mode
+                if stat.S_ISLNK(mode):
+                    raise PermissionError("Zasoby produktu nie mogą zawierać dowiązań symbolicznych.")
+                if stat.S_ISDIR(mode):
+                    pending.append(candidate)
+                    continue
+                if not stat.S_ISREG(mode):
+                    raise ValueError("Katalog assets zawiera obiekt niebędący zwykłym plikiem.")
+                if len(assets) >= 128:
+                    raise ValueError("Katalog assets przekracza limit 128 plików.")
+                content = _read_bounded_regular_file(candidate, 2 * 1024 * 1024, "zasób produktu")
+                total_bytes += len(content)
+                if total_bytes > 8 * 1024 * 1024:
+                    raise ValueError("Łączny rozmiar zasobów przekracza limit 8 MiB.")
+                assets.append({
+                    "path": candidate.relative_to(product_root).as_posix(),
+                    "bytes": len(content),
+                    "sha256": hashlib.sha256(content).hexdigest(),
+                })
+        return sorted(assets, key=lambda item: item["path"].casefold())
+
     def add_lead(self, company: str, need: str, contact: str | None = None,
                  estimated_value_minor: int = 0, *, source: str = "manual",
                  source_url: str = "") -> str:

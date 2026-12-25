@@ -38,3 +38,12 @@
 - Nie można uruchomić workflow_dispatch w dostępnych narzędziach tej sesji (dostępne są wyłącznie odczyty workflow); nie można więc potwierdzić nowych testów ani zaliczyć bloku. Milestone bez zmian.
 - Następny krok: wywołać GitHub Actions `workflow_dispatch` dla `tests.yml`, `macos-tests.yml` i `windows-installer.yml` na gałęzi `work/pc-first-no-model`; sprawdzić pełne wyniki i naprawić ewentualne regresje. Dopiero po PASS kontynuować kolejkę.
 - Brak lokalnego pytest/środowiska wykonawczego w tej sesji. Nie zmieniano master, nie scalano, nie wdrażano ani nie wykonywano płatności/usług zewnętrznych.
+
+\n\n## 2026-12-25 — Audyt wznowienia i bezpieczna lista assets
+- Zweryfikowany branch: `work/pc-first-no-model`; HEAD wejściowy: `7e45fadb4edb0cec365b706bc94d8e9eb5952d41`; tree SHA pobrany z obiektu tego commita: `3b613f42e0363c301d2550a5a65b7374f7130ed2`.
+- Najnowsze CI dla HEAD wejściowego: Astra tests run `51675414566` PASS (Windows/Ubuntu Python 3.12/3.13, cloud integration i source bundle); macOS compatibility run `51675414514` PASS (Python 3.12/3.13). Workflow Windows installer nie został uruchomiony dla dokumentacyjnego HEAD; workflow ma filtr ścieżek i ręczne workflow_dispatch, ale dostępne narzędzia GitHub w tej sesji nie udostępniają dispatch. Ostatni wcześniejszy installer PASS nie jest dowodem dla obecnego SHA.
+- Katalog modułów zawiera 14 obszarów; jawne luki obejmują m.in. AI Gateway wyłączony, Product Factory bez generatora pełnych aplikacji/sklepów, Cloud bez potwierdzonego wdrożenia i manualny odbiór Stage 3 na docelowym PC.
+- Implementowany blok: bezpieczna lista metadanych zasobów produktu w BusinessPipeline i komenda CLI `/product-assets`; limity 128 plików, 2 MiB/pliku i 8 MiB łącznie, odrzucanie symlinków i plików specjalnych.
+- Dodano testy listowania, pustego katalogu, symlinków i nieznanego/niepoprawnego identyfikatora. Testy nie są zaliczone do czasu zielonego CI dla commita z tym kodem.
+- Następne kroki: sprawdzić końcowy CI (w tym uruchomienie instalatora przez workflow_dispatch lub równoważny dowód), następnie kontynuować brakujące elementy Product Factory i pozostałe moduły według katalogu. Nie podnosić procentu ukończenia na podstawie samego kodu.
+- Nie wykonano lokalnego pytest; dostępne środowisko nie ma checkoutu repozytorium. Nie zmieniano master, nie scalano, nie wdrażano i nie wykonywano operacji płatnych.

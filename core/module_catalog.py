@@ -62,7 +62,7 @@ _MODULES: tuple[ModuleDefinition, ...] = (
     ModuleDefinition(
         key="product_factory", name="Fabryka produktów", status="partial",
         summary="Lokalny pipeline produktów wspiera głównie statyczne strony i paczki przekazania.",
-        current_capabilities=("pipeline projektów i produktów", "kontrola jakości statycznego HTML", "wersjonowanie artefaktów i paczki ZIP"),
+        current_capabilities=("pipeline projektów i produktów", "kontrola jakości statycznego HTML", "wersjonowanie artefaktów i paczki ZIP", "bezpieczny podgląd metadanych assets z limitami i kontrolą symlinków"),
         known_gaps=("brak kompletnego generatora aplikacji i sklepów", "brak automatycznego testowania pełnych aplikacji", "wdrożenie wymaga ręcznego zatwierdzenia"),
         dependencies=("agents", "security"),
     ),

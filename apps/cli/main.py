@@ -66,7 +66,7 @@ def _print_modules() -> None:
 def main() -> None:
     print("=" * 48)
     print("ASTRA AI — lokalny agent")
-    print("Komendy: /help, /status, /health, /modules, /agents, /agent-enable, /agent-disable, /orchestrate, /execution-stop, /execution-resume, /tasks, /budget, /audit, /backup, /jobs, /job-show, /job-pause, /job-resume, /job-reschedule, /job-cancel, /dead-letters, /job-retry, /leads, /lead-history, /lead-tasks, /lead-task-add, /lead-task-update, /products, /product-advance, /product-package, /product-package-verify, /product-package-v2, /product-package-v2-verify, /lead-update, /sales, /analytics, /analytics-history, /analytics-trend, /schedule, /schedule-csv-report, /processes, /process-stop, /exit")
+    print("Komendy: /help, /status, /health, /modules, /agents, /agent-enable, /agent-disable, /orchestrate, /execution-stop, /execution-resume, /tasks, /budget, /audit, /backup, /jobs, /job-show, /job-pause, /job-resume, /job-reschedule, /job-cancel, /dead-letters, /job-retry, /leads, /lead-history, /lead-tasks, /lead-task-add, /lead-task-update, /products, /product-advance, /product-package, /product-package-verify, /product-package-v2, /product-package-v2-verify, /product-assets, /lead-update, /sales, /analytics, /analytics-history, /analytics-trend, /schedule, /schedule-csv-report, /processes, /process-stop, /exit")
     print("=" * 48)
     logger = configure_logging()
     data_dir = get_data_dir()
@@ -109,7 +109,7 @@ def main() -> None:
             print("/execution-stop /execution-resume /tasks /budget /audit /backup /jobs /job-show <id> /job-pause <id> /job-resume <id> /job-reschedule <id> <minuty> /job-cancel <id> /leads /products /processes /process-stop <pid>")
             print("/product-advance <id> | <notatki_QA> — zmiana stanu; dostarczenie wymaga potwierdzenia DELIVER")
             print("/product-package <id> — przygotuj ZIP v1; /product-package-verify <id> — sprawdź v1")
-            print("/product-package-v2 <id> — przygotuj ZIP v2; /product-package-v2-verify <id> — sprawdź v2")
+            print("/product-package-v2 <id> — przygotuj ZIP v2; /product-package-v2-verify <id> — sprawdź v2")\n            print("/product-assets <id> — pokaż bezpieczną listę zasobów produktu i ich sumy SHA-256")
             print("/lead-update <id> | <status> | <notatki>")
             print("/lead-tasks <lead_id> | /lead-task-add <lead_id> | <tytuł> | <termin ISO 8601 lub pusty> | <opis>")
             print("/lead-task-update <task_id> | <open, done lub cancelled>")
@@ -385,6 +385,17 @@ def main() -> None:
         elif command == "/products":
             for product in business.list_products():
                 print(f"{product['id']} | {product['status']} | {product['title']} | {product['artifact_path'] or '-'}")
+        elif command.startswith("/product-assets "):
+            try:
+                product_id = task[len("/product-assets "):].strip()
+                assets = business.list_product_assets(product_id)
+                if not assets:
+                    print("Brak zasobów produktu.")
+                for asset in assets:
+                    print(f"{asset['path']} | {asset['bytes']} B | SHA-256 {asset['sha256']}")
+                print(f"Zasoby: {len(assets)} | odczyt tylko metadanych; pliki nie są wykonywane.")
+            except (ValueError, KeyError, TypeError, PermissionError, OSError, RuntimeError) as exc:
+                print(f"Nie można wyświetlić zasobów produktu: {type(exc).__name__}: {exc}")
         elif command.startswith("/product-package-v2-verify "):
             try:
                 product_id = task[len("/product-package-v2-verify "):].strip()

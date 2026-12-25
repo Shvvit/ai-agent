@@ -13,3 +13,8 @@
 ## 2026-12-24 — Product Factory v2 assets
 - Dodano testy integracyjne pustego katalogu assets oraz zachowania zagnieżdżonych zasobów w ZIP v2.
 - Weryfikacja nowego bloku oczekuje na CI dla końcowego commita; milestone bez zmian do czasu PASS.
+
+\n\n## 2026-12-25 — Product Factory: bezpieczna lista assets
+- Dodano `BusinessPipeline.list_product_assets` i CLI `/product-assets <id>` do przeglądu metadanych (ścieżka, rozmiar, SHA-256) bez wykonywania plików.
+- Dodano walidację UUID/produktu, ochronę przed symlinkami i plikami specjalnymi oraz limity liczby i rozmiaru zasobów.
+- Dodano testy jednostkowe/integracyjne; oczekują na pełne CI dla nowego SHA. Brak deklaracji ukończenia przed potwierdzeniem.

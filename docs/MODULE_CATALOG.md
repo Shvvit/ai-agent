@@ -15,3 +15,6 @@ Zarezerwowana jest wyłącznie główna ścieżka `manifest.json` (case-insensit
 
 ### Testy integracyjne assets ZIP v2
 Testy obejmują pusty katalog assets (bez sztucznych wpisów katalogowych) oraz zachowanie pełnej ścieżki względnej dla zagnieżdżonych zasobów. Odbiór zależy od zielonego CI dla końcowego SHA.
+
+\n### Podgląd zasobów Product Factory
+CLI `/product-assets <id>` wyświetla bezpieczne metadane zasobów lokalnych (ścieżka, rozmiar, SHA-256). Lista nie wykonuje plików, odrzuca symlinki i pliki specjalne oraz egzekwuje limity eksportu.

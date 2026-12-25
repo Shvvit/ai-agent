@@ -311,3 +311,53 @@ def test_delivery_package_v2_preserves_nested_asset_paths_and_bytes(tmp_path):
     result = business.verify_delivery_package_v2(product_id)
     assert result["passed"] is True
     assert "assets/css/themes/dark/site.css" in result["entries"]
+
+    
+def test_product_assets_listing_returns_sorted_bounded_metadata(tmp_path):
+    import hashlib
+
+    business, workspace, product_id, _ = _ready_product(tmp_path)
+    assets = workspace / "products" / product_id / "assets"
+    (assets / "z").mkdir(parents=True)
+    (assets / "a").mkdir()
+    first = b"body { color: black; }"
+    second = b"console.log('safe metadata only');"
+    (assets / "z" / "site.css").write_bytes(first)
+    (assets / "a" / "app.js").write_bytes(second)
+
+    result = business.list_product_assets(product_id)
+
+    assert [item["path"] for item in result] == ["assets/a/app.js", "assets/z/site.css"]
+    assert result == [
+        {"path": "assets/a/app.js", "bytes": len(second), "sha256": hashlib.sha256(second).hexdigest()},
+        {"path": "assets/z/site.css", "bytes": len(first), "sha256": hashlib.sha256(first).hexdigest()},
+    ]
+
+
+def test_product_assets_listing_returns_empty_for_missing_assets_directory(tmp_path):
+    business, _, product_id, _ = _ready_product(tmp_path)
+    assert business.list_product_assets(product_id) == []
+
+
+def test_product_assets_listing_rejects_symlinked_asset(tmp_path):
+    business, workspace, product_id, _ = _ready_product(tmp_path)
+    assets = workspace / "products" / product_id / "assets"
+    assets.mkdir()
+    target = workspace / "outside.txt"
+    target.write_text("must not be read", encoding="utf-8")
+    try:
+        (assets / "outside.txt").symlink_to(target)
+    except (OSError, NotImplementedError) as exc:
+        pytest.skip(f"Symlinks are unavailable: {exc}")
+
+    with pytest.raises(PermissionError, match="symbolicznych"):
+        business.list_product_assets(product_id)
+
+
+def test_product_assets_listing_rejects_unknown_product_and_invalid_id(tmp_path):
+    business, _, product_id, _ = _ready_product(tmp_path)
+    with pytest.raises(KeyError):
+        business.list_product_assets("00000000-0000-4000-8000-000000000000")
+    with pytest.raises(ValueError, match="identyfikator"):
+        business.list_product_assets("../outside")
+
