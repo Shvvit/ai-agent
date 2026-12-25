@@ -226,3 +226,9 @@ Workflow nakładania archiwum patch został usunięty, ponieważ nie jest już p
 ### Static HTML QA — verified checkpoint
 - Local verification for commit `707832c8c8a44a40709f0f9736f87826e3d8f6c4`: 17 quality tests passed and the full suite reported 1,021 passed / 9 skipped / 0 failed; generated demo package reported `verified: true`.
 - Full Astra tests, macOS compatibility and Windows installer workflows passed for checkpoint `3a5412b57a187b93765b0d4bf6a07ee464fa8b37`, which has the identical code tree.
+
+
+## Backup restore: archive input boundary
+- Directory restore rejects FIFOs, sockets, directories and other non-regular archive sources before opening them. The archive is opened through a checked file descriptor with non-blocking/no-follow flags where supported, and device/inode/size/mtime are rechecked.
+- The compressed archive itself is size-bounded independently of the uncompressed per-file and total extraction limits. A backup archive located inside the directory being replaced is rejected to avoid deleting the input during restore.
+- Regression tests cover FIFO non-blocking behavior, archive-size enforcement and self-contained restore-source rejection.

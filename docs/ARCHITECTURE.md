@@ -159,3 +159,7 @@ The source-IP sliding window is checked before the per-account limiter. Requests
 
 ### Static Product Factory HTML request surface
 Static release QA rejects URL-bearing `background`, `ping`, and `attributionsrc` attributes in addition to the existing external-resource and form-action checks. Only validated HTTPS anchor navigation and local fragment anchors are permitted.
+
+
+### Backup restore input handling
+Directory restore accepts only regular archive files, uses a checked non-blocking file descriptor, compares source identity metadata and enforces a separate compressed-archive size cap before extraction. It rejects a source archive located inside the target directory being replaced.

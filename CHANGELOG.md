@@ -201,3 +201,9 @@
 - QA odrzuca `background`, `ping` i `attributionsrc`; dodano regresję dla ukrytych zewnętrznych pobrań i żądań raportujących.
 - Lokalnie: **1021 passed, 9 skipped, 0 failed**; 17 testów jakości PASS; demo ZIP verified.
 - Pełne CI dla końcowego checkpointu `3a5412b5` (identyczne drzewo kodu co `707832c8`): Astra tests, macOS compatibility i Windows installer — wszystkie wymagane workflow PASS, w tym package smoke i pip-audit.
+
+
+## 2026-12-26 — Backup/restore: bounded archive input and FIFO safety
+- Restore odrzuca teraz FIFO i inne pliki niebędące zwykłym plikiem bez blokowania; otwiera wejście z ochroną przed symlink/race i porównuje inode/metadane.
+- Dodano limit rozmiaru wejściowego ZIP oraz ochronę przed usunięciem archiwum wejściowego, gdy znajduje się wewnątrz zastępowanego katalogu.
+- Dodano trzy testy regresyjne. Lokalnie: backup 56 PASS; pełny zestaw 1024 PASS, 9 SKIPPED, 0 FAIL. CI dla nowego SHA oczekuje.

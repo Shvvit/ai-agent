@@ -329,3 +329,13 @@
   - Windows installer PR `51863643983` — PASS (verify, build, install/run/uninstall smoke test, kontrola zachowania danych użytkownika).
 - Wcześniejsze runy dla commita `707832c` zostały anulowane przed przydzieleniem jobów po przesunięciu branch. Weryfikację powtórzono na checkpointcie `3a5412b5` z identycznym drzewem; wszystkie wymagane workflow zakończyły się sukcesem.
 - Nie zmieniano `master`, nie wykonywano merge ani deploymentu. Ten odbiór dotyczy tylko hardeningu statycznego HTML i nie oznacza ukończenia całego Astra City.
+
+
+## 2026-12-26 — Backup/restore: blokada FIFO i limit wejściowego ZIP
+
+- Audyt wykazał, że `restore_directory_backup` przekazywał ścieżkę bezpośrednio do `zipfile.ZipFile`; wskazanie FIFO mogło zablokować proces na otwieraniu pliku.
+- Przywracanie sprawdza teraz zwykły typ pliku przed otwarciem, otwiera deskryptor z `O_NONBLOCK` i `O_NOFOLLOW` (gdy dostępne), porównuje inode/dev z metadanymi przed otwarciem oraz kontroluje metadane po odczycie.
+- Dodano limit rozmiaru wejściowego archiwum (domyślnie limit rozpakowanych danych + 64 MiB, maksymalnie 2 GiB) oraz opcję `max_archive_bytes`.
+- Odrzucane jest także archiwum znajdujące się wewnątrz katalogu, który restore ma zastąpić, aby nie usunąć własnego pliku wejściowego podczas wymiany katalogów.
+- Testy lokalne: moduł backup **56 passed**; pełny zestaw **1024 passed, 9 skipped, 0 failed**; compileall, JS i Bash syntax — PASS. Test FIFO działa w subprocess z timeoutem, więc regresja nie może zawiesić całego zestawu.
+- Pełne CI dla nowego SHA wymagane przed uznaniem poprawki za VERIFIED.

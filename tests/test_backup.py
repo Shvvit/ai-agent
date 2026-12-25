@@ -437,3 +437,63 @@ def test_private_directory_backup_rejects_normalized_name_collisions(tmp_path, n
     with pytest.raises(BackupError, match="kolizję nazw"):
         create_directory_backup(source, archive)
     assert not archive.exists()
+
+
+
+def test_directory_restore_rejects_fifo_archive_without_blocking(tmp_path):
+    import os
+    import subprocess
+    import sys
+
+    if not hasattr(os, "mkfifo"):
+        pytest.skip("Named pipes are unavailable on this platform.")
+    archive = tmp_path / "archive.fifo"
+    os.mkfifo(archive)
+    destination = tmp_path / "uploads"
+    code = (
+        "from storage.backup import restore_directory_backup; "
+        "from pathlib import Path; import sys; "
+        "restore_directory_backup(Path(sys.argv[1]), Path(sys.argv[2]))"
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", code, str(archive), str(destination)],
+        capture_output=True,
+        text=True,
+        timeout=3,
+    )
+    assert result.returncode != 0
+    assert "zwykłym plikiem" in result.stderr
+    assert not destination.exists()
+
+
+def test_directory_restore_enforces_archive_size_before_opening_zip(tmp_path):
+    import zipfile
+    from storage.backup import restore_directory_backup
+
+    archive = tmp_path / "large-container.zip"
+    with zipfile.ZipFile(archive, "w") as stream:
+        stream.writestr("file.txt", b"small payload")
+    destination = tmp_path / "uploads"
+    destination.mkdir()
+    (destination / "keep.txt").write_text("keep", encoding="utf-8")
+
+    with pytest.raises(BackupError, match="limit rozmiaru"):
+        restore_directory_backup(archive, destination, max_archive_bytes=archive.stat().st_size - 1)
+    assert (destination / "keep.txt").read_text(encoding="utf-8") == "keep"
+
+
+def test_directory_restore_rejects_archive_inside_replaced_target(tmp_path):
+    import zipfile
+    from storage.backup import restore_directory_backup
+
+    destination = tmp_path / "uploads"
+    destination.mkdir()
+    archive = destination / "backup.zip"
+    with zipfile.ZipFile(archive, "w") as stream:
+        stream.writestr("restored.txt", b"restored")
+    (destination / "keep.txt").write_text("keep", encoding="utf-8")
+
+    with pytest.raises(BackupError, match="wewnątrz przywracanego katalogu"):
+        restore_directory_backup(archive, destination)
+    assert archive.is_file()
+    assert (destination / "keep.txt").read_text(encoding="utf-8") == "keep"
