@@ -174,3 +174,8 @@ Workflow nakładania archiwum patch został usunięty, ponieważ nie jest już p
 
 ## CSS token obfuscation in static product QA
 - The static HTML release inspector removes CSS comments before scanning both inline `style` attributes and `<style>` blocks for URL fetches, imports, expressions and legacy `behavior`/`-moz-binding` properties. Incomplete comments and backslash escapes fail closed. Regression tests cover comment-split tokens such as `u/**/rl(`, `@/**/import` and `behav/**/ior`.
+
+
+## Backup ZIP path validation
+- ZIP backup entries are validated using their raw POSIX path segments before any extraction. Paths with empty/dot/traversal segments, control characters, backslashes, colons/NTFS alternate streams, trailing dots/spaces, overlong segments, or Windows device basenames (including superscript COM/LPT and CONIN$/CONOUT$) are rejected.
+- Restore rejects path collisions after Unicode NFC normalization and case folding, preventing archives that would overwrite the same target on case-insensitive filesystems. Validation occurs before swapping the destination directory; regression tests assert existing data remains intact after rejection.
