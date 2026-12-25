@@ -83,3 +83,10 @@
 - Usunięto uprzywilejowany workflow automatycznego nakładania archiwów patch.
 - CI testów, macOS i instalatora obejmuje teraz branch roboczy, master oraz PR-y kierowane do master.
 - Uprawnienia publikowania GitHub Release ograniczono do osobnego joba; joby weryfikujące nie mają tokena zapisu.
+
+
+## 2026-12-25 — Integracja Astra City z master
+- PR #3 został scalony do master w merge commit `dbb30c79fd88c3283d94029431e3cf2932d091b3`; poprzedni master zachowano na branchu backup.
+- Dla dokładnego head PR wszystkie wymagane workflow zakończyły się sukcesem: testy Linux/Windows, Python 3.12/3.13, PostgreSQL/cloud integration, demo Product Factory, macOS 3.12/3.13 oraz build i smoke-test instalatora Windows.
+- Demo Product Factory zostało wygenerowane przez rzeczywisty pipeline i opublikowane jako artefakt ZIP; instalator Windows został zbudowany i opublikowany jako artefakt.
+- Post-merge CI na merge commicie master pozostaje do potwierdzenia. Generator nadal jest ograniczony do statycznych stron; public cloud/customer data i płatności pozostają wyłączone.

@@ -160,3 +160,17 @@
 - Odbiór bieżącego kodu: Astra tests na macOS Python 3.12/3.13 PASS dla SHA `b503249661ae7dd4b9261ee0114a947cbc50e80d`; macierz Astra dla SHA `d7eca9302c54e8e22ada3212af4c813d8ad8f17c` ma Linux 3.12/3.13 i PostgreSQL PASS, Windows testy w toku; Windows installer build dla SHA `8d429f4b5f44d9dbeb4b322632877fdd5ba30d30` w toku.
 - Najnowszy checkpoint po konfiguracji CI i release: `33d6dc9d6281ab82ed3273360aed3ccef156d151`; pełne CI dla tego SHA oczekuje na kolejkę GitHub Actions.
 - Master nadal niezmieniony; przed integracją istnieje kopia `backup/master-before-astra-integration-2026-12-25`.
+
+
+## 2026-12-25 — Integracja Astra City z master i odbiór końcowego branch CI
+
+- PR #3 został scalony do `master` merge commit `dbb30c79fd88c3283d94029431e3cf2932d091b3`; jego head przed scaleniem: `e92118515efca8a8dbf4288620c43640e8723627`.
+- Kopia poprzedniego master pozostaje zachowana na `backup/master-before-astra-integration-2026-12-25` (SHA `ec2cf7d98a5e9bde16d9bad636164d40adc25f2a`).
+- Dla dokładnego head PR zakończyły się sukcesem: Astra tests run `51850345756` (Ubuntu/Windows Python 3.12/3.13, cloud integration, demo-product package), macOS compatibility run `51850345764` (Python 3.12/3.13), Windows installer run `51850345856` (verify, build, smoke-test instalacji/deinstalacji).
+- Artefakt demo `astra-demo-product`: 1 725 bajtów, SHA-256 `ade9ee3928ba77af12135454f345916edd810a9cad20c61d282eac02c0f55df1`.
+- Artefakt instalatora `AstraAI-Windows-Setup-b3881f277ac4caae58a742da8733ac6865735b4e`: 20 323 377 bajtów, SHA-256 `38b96e6c2107a825ba586198f1660eb725618dff8b72b71d5f6dbb81ffc84322`.
+- Poprawiono dwa rozbieżne oczekiwania testów manifestu v2 i utwardzono zapis demo ZIP przed wyścigiem nadpisania pliku; CI dokładnego head jest zielone.
+- Post-merge CI dla merge commit `dbb30c79` nie pojawiło się jeszcze w historii Actions w chwili tego wpisu. Nie deklarować master jako zweryfikowanego końcowego SHA, dopóki workflow na master nie zakończą się sukcesem.
+- Pozostałe branche: `feature/agent-zero-integration`, `feature/autonomous-work-engine`, `feature/opencode-native-ui`, `work/full-agent-rebuild` i `main` zawierają niezależne projekty/prace i zostały pozostawione bez zmian. Nie zostały włączone do Astra City.
+- Aktualne ograniczenia: generator tworzy statyczny landing page, nie dowolne aplikacje full-stack/sklepy; cloud nie jest wdrożony; publiczna gotowość danych klientów pozostaje NOT READY; płatności i kontakt z klientami nie są aktywowane; nie ma potwierdzonego klienta ani przychodu.
+- Następny krok: odbiór CI na master, następnie dalszy rozwój generatora pełnych stron, E2E przeglądarki/desktopu, adversarial security, backup/restore rehearsal oraz klientowego procesu od briefu do dostawy.

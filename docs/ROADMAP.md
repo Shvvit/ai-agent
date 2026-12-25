@@ -16,7 +16,7 @@ Roadmapa odzwierciedla rzeczywisty stan kodu i wymagań, a nie samą obecność 
 - [x] Dodać ochronę case-insensitive dla automatycznie zbieranych assets i podglądu assets.
 - [x] Potwierdzić pełnym CI commit `45e5028`: Astra tests, macOS compatibility i Windows installer — PASS.
 - [ ] Potwierdzić pełnym CI nową równoległą orkiestrację na finalnym SHA.
-- [ ] Przeprowadzić przegląd wszystkich zmian względem `master` i dopiero potem zintegrować do `master`.
+- [x] Przeprowadzić przegląd zmian i zintegrować zweryfikowaną linię Astra City do `master` (PR #3, merge commit `dbb30c79`).
 - [ ] Zautomatyzować audyt driftu dokumentacji względem katalogu modułów.
 
 ## Priorytet 1 — Product Factory i pierwsza dostawa
@@ -25,7 +25,7 @@ Roadmapa odzwierciedla rzeczywisty stan kodu i wymagań, a nie samą obecność 
 - [x] Wykonywać deterministyczne QA i wiązać zatwierdzony artefakt z SHA-256.
 - [x] Tworzyć i weryfikować ZIP v1/v2, manifest i integralność plików.
 - [x] Zbierać assets z limitami liczby/rozmiaru, ochroną symlinków i kontrolą kolizji nazw.
-- [ ] Dodać jeden kompletny przykład produktu wygenerowany przez rzeczywisty pipeline i przechowywać jego artefakty demo.
+- [x] Dodać kompletny fikcyjny przykład produktu generowany przez rzeczywisty pipeline; ZIP jest publikowany jako artefakt CI.
 - [ ] Wykonać ręczny przegląd przeglądarkowy/responsywny przykładowego produktu na komputerze.
 - [ ] Uzupełnić testy linków, kontrastu, klawiatury i czytelności dla demo.
 - [ ] Zweryfikować odtworzenie paczki na czystym środowisku bez danych roboczych.
@@ -43,7 +43,7 @@ Roadmapa odzwierciedla rzeczywisty stan kodu i wymagań, a nie samą obecność 
 
 - [x] Pozostawić AI Gateway domyślnie wyłączony.
 - [x] Wprowadzić rejestr ról, tryb sekwencyjny i równoległy do trzech beznarzędziowych specjalistów.
-- [ ] Potwierdzić pełnym CI nową ścieżkę równoległą.
+- [x] Potwierdzić pełnym CI nową ścieżkę równoległą na head PR (Linux/Windows/macOS, Python 3.12/3.13).
 - [ ] Dodać trwały stan delegacji, wznowienie i kontrolę idempotencji.
 - [ ] Rozdzielić konfiguracje modeli i limity kosztów per rola.
 - [ ] Dodać opcjonalne testy live z dostawcą wyłącznie po osobnej zgodzie właściciela i ustawieniu limitu po stronie dostawcy.
@@ -168,4 +168,8 @@ Logi CI wykazały błędne założenie testu: zasób `assets/MANIFEST.JSON` nie 
 - [x] Usunąć zbędny workflow patch z tokenem zapisu.
 - [x] Ograniczyć uprawnienia workflow release do joba publikującego.
 - [x] Włączyć testy na push do master i PR-y kierowane do master.
-- [ ] Potwierdzić wszystkie workflow na aktualnym HEAD i ponownie po fast-forward merge.
+- [ ] Potwierdzić wszystkie workflow ponownie na merge commit master (post-merge CI).
+
+
+## Integracja master — 2026-12-25
+PR #3 został scalony po PASS wszystkich trzech workflow dla dokładnego head PR. Pozostaje osobny odbiór CI na merge commicie master; zielone wyniki head PR nie są automatycznie przypisywane do merge SHA.
