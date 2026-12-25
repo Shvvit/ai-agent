@@ -98,4 +98,4 @@ def test_manifest_rejects_unicode_normalization_collisions():
 
 def test_manifest_rejects_unpaired_unicode_surrogate_as_validation_error():
     with pytest.raises(ValueError, match="nieprawidłowe Unicode"):
-        build_delivery_manifest({"invalid/\\ud800.txt": b"payload"})
+        build_delivery_manifest({"invalid/\ud800.txt": b"payload"})
