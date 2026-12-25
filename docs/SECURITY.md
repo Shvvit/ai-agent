@@ -179,3 +179,9 @@ Workflow nakładania archiwum patch został usunięty, ponieważ nie jest już p
 ## Backup ZIP path validation
 - ZIP backup entries are validated using their raw POSIX path segments before any extraction. Paths with empty/dot/traversal segments, control characters, backslashes, colons/NTFS alternate streams, trailing dots/spaces, overlong segments, or Windows device basenames (including superscript COM/LPT and CONIN$/CONOUT$) are rejected.
 - Restore rejects path collisions after Unicode NFC normalization and case folding, preventing archives that would overwrite the same target on case-insensitive filesystems. Validation occurs before swapping the destination directory; regression tests assert existing data remains intact after rejection.
+
+
+## Walidacja nazw Unicode w archiwach kopii zapasowych
+- Nazwy wpisów ZIP muszą dać się zakodować jako UTF-8; nieparzyste surogaty Unicode są odrzucane fail-closed.
+- Odtwarzanie wykrywa kolizje nazw po normalizacji Unicode NFC i casefold, aby dwie różne reprezentacje tej samej nazwy nie nadpisały się na systemie docelowym.
+- Regresje obejmują kolizje NFC/NFD i nieprawidłowy surogat. Poprawka wymaga zielonego CI dla dokładnego SHA.
