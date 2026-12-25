@@ -139,3 +139,7 @@ Automatyczny collector ZIP v2 i podgląd assets sprawdzają unikalność ścież
 ## Agenci i narzędzia — równoległa orkiestracja
 
 Siedem ról specjalistycznych może być aktywowanych po konfiguracji AI Gateway. Sekwencyjna komenda `/orchestrate` pozostaje bez zmian; `/orchestrate-parallel` uruchamia maksymalnie trzy niezależne instancje specjalistów bez narzędzi workspace. Wyniki są ograniczone i zwracane w kolejności ról. Trwały rejestr delegacji i niezależne konfiguracje modeli per rola pozostają poza zakresem tej poprawki.
+
+
+### Cloud authentication throttling — 2026-12-26
+Cloud login/registration now has independent bounded process-local limits per normalized account (10/15 min) and source IP (30/15 min). Each has a 4,096-key cap and fails closed for new keys at capacity. Regression tests cover rotating account names and source IPs. This strengthens the module but does not change `cloud` from PARTIAL: distributed rate limiting, full browser E2E and deployment/legal acceptance remain outstanding.

@@ -215,3 +215,11 @@ PR #3 został scalony po PASS wszystkich trzech workflow dla dokładnego head PR
 - [x] Zablokować wypieranie aktywnych liczników przy osiągnięciu limitu kluczy.
 - [ ] Potwierdzić test regresyjny i pełne CI na końcowym SHA.
 - [ ] Przed publicznym wdrożeniem skonfigurować współdzielony limiter na zaufanej krawędzi; obecny limiter jest procesowy.
+
+
+### Cloud authentication hardening — 2026-12-26
+- [x] Prevent active rate-limit bucket eviction at key-capacity exhaustion.
+- [x] Enforce independent account and source-IP budgets to prevent single-dimension rotation bypass.
+- [x] Add regression tests for account rotation and IP rotation.
+- [ ] Verify the final code SHA across Linux/Windows/macOS, PostgreSQL integration, package smoke and dependency audit.
+- [ ] Before public multi-instance hosting, configure and test a trusted shared edge limiter and proxy trust boundary.

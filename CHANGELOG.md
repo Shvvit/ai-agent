@@ -164,3 +164,9 @@
 - Zastąpiono limiter, który wypierał aktywne wpisy po osiągnięciu pojemności, wspólnym bounded sliding-window limiterem odrzucającym nowe klucze przy pełnym limicie.
 - Dodano regresję potwierdzającą, że aktywny licznik nie może zostać wyzerowany przez rotację tożsamości.
 - Weryfikacja nowego SHA wymaga pełnego CI.
+
+
+## 2026-12-26 — Cloud auth: limity konta i IP
+- Dodano niezależne ograniczenia prób logowania/rejestracji na konto i źródłowy adres IP, aby rotowanie e-maili lub IP nie omijało limitu.
+- Zachowano twarde limity pamięci; pojemność wyczerpana oznacza odmowę nowych kluczy, bez usuwania aktywnych liczników.
+- Dodano testy regresyjne obu scenariuszy obchodzenia limitów. CI dla końcowego SHA oczekuje na zakończenie.

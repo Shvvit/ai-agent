@@ -147,3 +147,7 @@ Manifesty Product Factory i verifier ZIP v2 odrzucają kolizje pełnych ścieże
 
 ## Cloud authentication throttling
 Cloud login/registration uses a bounded process-local sliding-window limiter (10 attempts per identity/IP key over 15 minutes, maximum 4,096 active keys). Capacity exhaustion fails closed for new keys instead of evicting active counters. This is not a distributed limiter; public multi-instance hosting requires a trusted shared edge control.
+
+
+## Cloud login throttling
+Cloud authentication enforces independent sliding-window budgets per normalized account (10 attempts/15 minutes) and source IP (30 attempts/15 minutes), each bounded to 4,096 active keys. Capacity exhaustion rejects new keys instead of evicting active counters. The implementation is process-local; multi-instance deployments need a trusted shared edge limiter. Source IP comes from the WSGI server's `REMOTE_ADDR`, not untrusted forwarded headers.

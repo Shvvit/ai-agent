@@ -200,3 +200,9 @@ Workflow nakładania archiwum patch został usunięty, ponieważ nie jest już p
 ## Cloud authentication rate-limit capacity
 - Cloud login/registration throttling uses the shared bounded sliding-window limiter with a hard 4,096-key cap. When capacity is exhausted, new identities are rejected; active account/IP buckets are never evicted to make room, preventing an attacker from resetting another identity's active counter by cycling arbitrary account names.
 - The limiter is process-local and resets on restart. Multi-instance/public deployments still require a trusted shared edge limiter; do not treat this as distributed abuse protection.
+
+
+## Cloud authentication: independent account and source-IP limits
+- Login and registration use two independent process-local sliding windows: 10 attempts per normalized account per 15 minutes and 30 attempts per source IP per 15 minutes. Each limiter is capped at 4,096 keys and fails closed for new keys at capacity; active counters are not evicted.
+- This prevents rotating email addresses from bypassing the IP budget and rotating source IPs from bypassing the account budget. `REMOTE_ADDR` must be supplied by the trusted WSGI server; do not trust arbitrary forwarded headers.
+- The limiters are process-local and reset on restart. Multi-instance/public deployments require a trusted shared edge limiter with atomic counters and appropriate proxy configuration.

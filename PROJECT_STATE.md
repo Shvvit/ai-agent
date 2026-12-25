@@ -275,3 +275,10 @@
 - Zastąpiono własną mapę wspólnym `SlidingWindowRateLimiter` z twardym limitem kluczy; po wyczerpaniu pojemności nowe tożsamości są odrzucane, a aktywne liczniki nie są usuwane.
 - Dodano test regresyjny wyczerpania pojemności. Limiter nadal jest lokalny dla procesu i nie zastępuje limitowania na zaufanej krawędzi dla wdrożenia wieloinstancyjnego.
 - Poprawka oczekuje na pełne CI dla nowego SHA.
+
+
+## 2026-12-26 — Cloud auth: niezależne limity konta i źródłowego IP
+- Dalszy audyt wykazał, że limiter oparty na kluczu złożonym (IP + e-mail) można było omijać przez rotowanie jednego z wymiarów.
+- `CloudApp` stosuje teraz dwa niezależne sliding-window limity: 10 prób/15 min na znormalizowane konto oraz 30 prób/15 min na źródłowy adres IP. Oba mają twardy limit 4096 kluczy; przy pełnej pojemności nowe klucze są odrzucane zamiast wypierać aktywne liczniki.
+- Dodano regresje dla rotowania e-maili z jednego IP i rotowania IP dla jednego konta. Limity są procesowe; dla wielu instancji nadal wymagany jest zaufany, współdzielony limiter brzegowy.
+- Kod/testy: commit `e673149bb795cc302283fcb3d18892b0b5b9f7b9`. Pełne CI tego SHA jest oczekujące; nie oznaczać jako VERIFIED do zakończenia testów Linux/Windows/macOS, PostgreSQL, smoke pakietów i audytu zależności.
