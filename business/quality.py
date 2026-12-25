@@ -78,7 +78,7 @@ class _StaticHTMLInspector(HTMLParser):
                     or "@import" in lowered
                     or "expression(" in lowered
                     or "-moz-binding" in lowered
-                    or re.search(r"(?:^|[;{])behavior\\s*:", lowered)
+                    or re.search(r"(?:^|[;{])behavior\s*:", lowered)
                 ):
                     self.failures.append("unsafe inline CSS URL or expression")
         if tag == "meta":
@@ -157,7 +157,7 @@ class _StaticHTMLInspector(HTMLParser):
             lowered = "".join(data.lower().split())
             if ("\\" in data
                     or any(pattern in lowered for pattern in ("url(", "@import", "expression(", "-moz-binding"))
-                    or re.search(r"(?:^|[;{])behavior\\s*:", lowered)):
+                    or re.search(r"(?:^|[;{])behavior\s*:", lowered)):
                 self.failures.append("unsafe CSS in style element")
         if self._capture == "title":
             self.title_text.append(data)
