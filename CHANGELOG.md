@@ -97,3 +97,9 @@
 - Dodano wewnętrzny przewodnik pakietów usług, oparty na rzeczywistych możliwościach generatora statycznych stron i istniejącym estymatorze cen.
 - README dokumentuje powtarzalne budowanie fikcyjnego demo Product Factory.
 - Windows installer workflow obejmuje teraz zmiany dokumentacji, aby kontrola instalatora mogła być powtarzana na finalnych checkpointach dokumentacyjnych.
+
+
+## 2026-12-25 — Walidacja lokalnych odnośników demo
+- Dodano automatyczny test lokalnych linków i kotwic w demo PL/EN oraz portfolio.
+- Test potwierdza istnienie plików docelowych, istnienie kotwic oraz blokuje ścieżki wychodzące poza katalog `web/`.
+- Pełny odbiór wymaga Astra tests, macOS compatibility i Windows installer dla końcowego SHA.

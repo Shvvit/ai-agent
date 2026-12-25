@@ -174,3 +174,13 @@
 - Pozostałe branche: `feature/agent-zero-integration`, `feature/autonomous-work-engine`, `feature/opencode-native-ui`, `work/full-agent-rebuild` i `main` zawierają niezależne projekty/prace i zostały pozostawione bez zmian. Nie zostały włączone do Astra City.
 - Aktualne ograniczenia: generator tworzy statyczny landing page, nie dowolne aplikacje full-stack/sklepy; cloud nie jest wdrożony; publiczna gotowość danych klientów pozostaje NOT READY; płatności i kontakt z klientami nie są aktywowane; nie ma potwierdzonego klienta ani przychodu.
 - Następny krok: odbiór CI na master, następnie dalszy rozwój generatora pełnych stron, E2E przeglądarki/desktopu, adversarial security, backup/restore rehearsal oraz klientowego procesu od briefu do dostawy.
+
+
+## 2026-12-25 — Automatyczny odbiór lokalnych odnośników demo
+- Zweryfikowany branch: `work/pc-first-no-model`; wejściowy HEAD: `122d292fbdfa88d6214a572efd62899aeeabcf58`.
+- Dla wejściowego HEAD trzy wymagane workflow zakończyły się sukcesem: Astra tests `51852452169`, macOS compatibility `51852452166`, Windows installer `51852452178`.
+- Dodano test integracyjny sprawdzający lokalne cele plików i kotwic w demo PL/EN oraz portfolio; test wymaga, aby rozstrzygnięte ścieżki pozostały wewnątrz katalogu `web/`.
+- Zaktualizowano opis architektury, katalog modułów, roadmapę i changelog. Nie zmieniono statusów modułów ani licznika milestone.
+- Testy nowego commita nie są jeszcze zaliczone; wymagane są trzy workflow dla końcowego SHA. Nie wykonano lokalnego pytest w tym środowisku.
+- Następny krok: sprawdzić pełne CI dla nowego SHA. Po PASS rozpocząć kolejny blok security: adversarialne przypadki linków i ścieżek generatora oraz bezpieczne granice lokalnego intake.
+- Nie wykonano merge, deploy, płatności, aktywacji modeli/usług zewnętrznych ani kontaktu z klientami.

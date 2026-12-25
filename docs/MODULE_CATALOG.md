@@ -96,7 +96,7 @@ Istnieją CLI, aplikacja desktopowa i instalatory; odbiór na fizycznym komputer
 ### 14. Knowledge i Developer Experience — `devex` — PARTIAL
 Repozytorium ma testy, CI i dokumentację, ale roadmapa i część modułów szkieletowych wymagają uporządkowania.
 
-- Działa: GitHub Actions dla testów/kompatybilności, dokumentacja architektury/instalacji/bezpieczeństwa, rejestr stanu i changelog.
+- Działa: GitHub Actions dla testów/kompatybilności, dokumentacja architektury/instalacji/bezpieczeństwa, rejestr stanu i changelog; testy statyczne demo sprawdzają lokalne cele plików i kotwic bez wychodzenia poza katalog `web/`.
 - Braki: brak automatycznego raportu pokrycia i macierzy gotowości; część historycznych wpisów wymaga porządkowania; brak automatycznego audytu driftu dokumentacji względem kodu.
 
 ---

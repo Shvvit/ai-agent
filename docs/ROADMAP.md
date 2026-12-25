@@ -27,7 +27,8 @@ Roadmapa odzwierciedla rzeczywisty stan kodu i wymagań, a nie samą obecność 
 - [x] Zbierać assets z limitami liczby/rozmiaru, ochroną symlinków i kontrolą kolizji nazw.
 - [x] Dodać kompletny fikcyjny przykład produktu generowany przez rzeczywisty pipeline; ZIP jest publikowany jako artefakt CI.
 - [ ] Wykonać ręczny przegląd przeglądarkowy/responsywny przykładowego produktu na komputerze.
-- [ ] Uzupełnić testy linków, kontrastu, klawiatury i czytelności dla demo.
+- [x] Dodać automatyczną walidację lokalnych celów plików i kotwic w demo PL/EN oraz portfolio; test odrzuca ścieżki wychodzące poza katalog `web/`.
+- [ ] Przeprowadzić ręczny audyt czytelności, responsywności i dostępności w rzeczywistej przeglądarce.
 - [ ] Zweryfikować odtworzenie paczki na czystym środowisku bez danych roboczych.
 
 ## Priorytet 2 — Desktop i instalacja
@@ -185,3 +186,9 @@ PR #3 został scalony po PASS wszystkich trzech workflow dla dokładnego head PR
 - [x] Skorygować kontrast CTA w motywach bold i friendly do minimum 4.5:1 względem białego tekstu.
 - [x] Dodać wyraźny wskaźnik `:focus-visible` dla nawigacji klawiaturą.
 - [x] Dodać parametryzowane testy wszystkich czterech motywów; ręczny audyt pozostaje otwarty.
+
+
+### Integralność lokalnych odnośników demo — 2026-12-25
+- [x] Sprawdzać lokalne cele plików i kotwic dla wersji PL, EN oraz portfolio.
+- [x] Odrzucać lokalne odnośniki, których znormalizowana ścieżka wychodzi poza katalog `web/`.
+- [ ] Nadal wymagany ręczny przegląd wizualny i klawiaturowy w przeglądarce na urządzeniu docelowym.

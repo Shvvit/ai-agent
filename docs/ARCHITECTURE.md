@@ -81,7 +81,7 @@ Product Factory obecnie celuje w statyczne strony/landing pages. Nie jest pełny
 
 ## CI, instalacja i weryfikacja
 
-GitHub Actions sprawdza testy na Linux/Windows dla Python 3.12 i 3.13, osobną macOS macierz oraz budowanie i smoke test instalatora Windows. Zielone CI nie zastępuje testu akceptacyjnego na fizycznym komputerze użytkownika, przeglądarkowego E2E, wdrożenia produkcyjnego ani przeglądu prawnego.
+GitHub Actions sprawdza testy na Linux/Windows dla Python 3.12 i 3.13, osobną macOS macierz oraz budowanie i smoke test instalatora Windows. Testy statyczne stron demo weryfikują również, czy lokalne odnośniki do plików i kotwic prowadzą do istniejących zasobów wewnątrz katalogu `web/`. Zielone CI nie zastępuje testu akceptacyjnego na fizycznym komputerze użytkownika, przeglądarkowego E2E, wdrożenia produkcyjnego ani przeglądu prawnego.
 
 ## Znane ograniczenia architektury
 
