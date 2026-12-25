@@ -61,3 +61,17 @@ def test_v2_zip_rejects_non_bytes_and_oversized_archive():
         verify_delivery_zip("not bytes")
     with pytest.raises(ValueError):
         verify_delivery_zip(b"")
+
+
+def test_v2_zip_rejects_unicode_normalization_collisions():
+    import unicodedata
+
+    composed = "café.txt"
+    decomposed = unicodedata.normalize("NFD", composed)
+    output = io.BytesIO()
+    with zipfile.ZipFile(output, "w") as archive:
+        archive.writestr(composed, b"first")
+        archive.writestr(decomposed, b"second")
+        archive.writestr("manifest.json", b'{"schema_version":2,"files":[],"total_bytes":0}')
+    with pytest.raises(ValueError, match="normalizacji Unicode"):
+        verify_delivery_zip(output.getvalue())

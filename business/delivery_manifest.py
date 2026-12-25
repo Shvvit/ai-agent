@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import re
+import unicodedata
 from collections.abc import Mapping
 from typing import Any
 
@@ -32,8 +33,11 @@ def _validate_relative_path(path: object) -> str:
     # Reject them on every platform so delivered ZIPs remain safely extractable cross-platform.
     if any(_WINDOWS_DEVICE_NAME.fullmatch(part.split(".", 1)[0].rstrip(" .")) for part in parts):
         raise ValueError("Ścieżka pliku zawiera zastrzeżoną nazwę urządzenia systemu Windows.")
-    if any(len(part.encode("utf-8")) > 100 for part in parts):
-        raise ValueError("Segment ścieżki jest zbyt długi.")
+    try:
+        if any(len(part.encode("utf-8")) > 100 for part in parts):
+            raise ValueError("Segment ścieżki jest zbyt długi.")
+    except UnicodeEncodeError as exc:
+        raise ValueError("Ścieżka zawiera nieprawidłowe Unicode.") from exc
     if path.casefold() == "manifest.json":
         raise ValueError("Nazwa manifest.json jest zarezerwowana.")
     return path
@@ -50,9 +54,9 @@ def build_delivery_manifest(files: Mapping[str, bytes]) -> dict[str, Any]:
     total = 0
     for raw_path, content in files.items():
         path = _validate_relative_path(raw_path)
-        folded = path.casefold()
+        folded = unicodedata.normalize("NFC", path).casefold()
         if folded in seen:
-            raise ValueError("Manifest zawiera ścieżki różniące się wyłącznie wielkością liter.")
+            raise ValueError("Manifest zawiera ścieżki kolidujące po normalizacji Unicode lub wielkości liter.")
         seen.add(folded)
         if not isinstance(content, bytes):
             raise TypeError("Zawartość każdego pliku musi być typu bytes.")

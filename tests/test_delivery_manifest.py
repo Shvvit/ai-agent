@@ -84,3 +84,18 @@ def test_manifest_rejects_non_mapping_and_empty_input():
         build_delivery_manifest({})
     with pytest.raises(ValueError):
         build_delivery_manifest(None)
+
+
+def test_manifest_rejects_unicode_normalization_collisions():
+    import unicodedata
+
+    composed = "café.txt"
+    decomposed = unicodedata.normalize("NFD", composed)
+    assert composed != decomposed
+    with pytest.raises(ValueError, match="normalizacji Unicode"):
+        build_delivery_manifest({composed: b"first", decomposed: b"second"})
+
+
+def test_manifest_rejects_unpaired_unicode_surrogate_as_validation_error():
+    with pytest.raises(ValueError, match="nieprawidłowe Unicode"):
+        build_delivery_manifest({"invalid/\\ud800.txt": b"payload"})
