@@ -160,3 +160,8 @@ The local order-intake API uses the shared bounded sliding-window limiter. It re
 ## Równoległe role specjalistyczne
 
 Równoległa orkiestracja jest ograniczona do trzech odrębnych ról. Specjaliści nie otrzymują żadnych definicji narzędzi workspace i nie mogą delegować rekurencyjnie; role ogólna i planista nie mogą być uruchamiane równolegle. Manager preflightuje wszystkie role przed rozpoczęciem pracy, blokuje zmianę stanu agentów podczas wykonywania i zwalnia blokadę także po błędzie. Równoległe żądania korzystają ze wspólnego skonfigurowanego modelu i lokalnego rejestru budżetu; każde żądanie przechodzi przez istniejącą rezerwację kosztu. AI Gateway pozostaje domyślnie wyłączony.
+
+
+### Ochrona równoległych agentów przed podmienionym executorem
+
+Samo sprawdzenie pustego rejestru nie wystarcza, ponieważ podklasa executora mogłaby nadpisać `execute`. Manager wymaga dokładnych typów `ToolExecutor` i `ToolRegistry`, pustego rejestru i osobnej instancji agenta. Test regresji rejestruje executor z nadpisanym dispatch i potwierdza, że manager odrzuca go przed wywołaniem modelu. Dodatkowy test wysyła do specjalisty próbę wywołania `write_file` i potwierdza, że plik nie powstaje.

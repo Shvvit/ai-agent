@@ -134,3 +134,8 @@ Pipeline ZIP v2 oraz podgląd assets odrzucają ścieżki względne, których po
 - Każda rola zachowuje własną historię rozmowy; model i budżet dostawcy są współdzielone. Wymagany jest aktywny AI Gateway, który pozostaje wyłączony domyślnie.
 - `AgentOrchestrator.run` zachowuje tryb sekwencyjny. `run_parallel` udostępnia tryb równoległy, a CLI ma osobną komendę `/orchestrate-parallel`.
 - Zadanie ma limit 256 KiB, każda odpowiedź 1 MiB, liczba ról wynosi 1–3, a łączny wynik jest ograniczony. Błędy dostawcy są zamieniane na stabilny kod błędu bez ujawniania treści odpowiedzi.
+
+
+### Granica bezpieczeństwa równoległych specjalistów
+
+Równoległy manager dopuszcza wyłącznie dokładne instancje `BaseAgent` z dokładnym typem `ToolExecutor`, dokładnym typem `ToolRegistry` i pustym zestawem definicji. To celowo odrzuca podklasy mogące nadpisać dispatch narzędzi. Specjaliści nadal współdzielą skonfigurowany obiekt modelu/budżetu, ale mają osobne historie i nie otrzymują żadnych definicji narzędzi.

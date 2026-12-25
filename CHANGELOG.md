@@ -70,3 +70,10 @@
 - Zaktualizowano katalog 14 modułów na podstawie `core/module_catalog.py`; statusy pozostają evidence-based.
 - Rozbudowano roadmapę o bramki dla Product Factory, desktopu, AI, cloud, CRM, automatyzacji, security i pierwszego klienta.
 - Skorygowano opis modułu agentów, który nadal określał role specjalistyczne jako planowane mimo implementacji.
+
+
+## 2026-12-25 — Równoległa orkiestracja i polska demonstracja
+- Dodano bezpieczną równoległą orkiestrację do trzech specjalistów, bez narzędzi workspace i z dokładnym sprawdzaniem typów executor/registry.
+- Zaktualizowano opisy ról i dodano regresję blokującą próby wywołania narzędzi przez specjalistów.
+- Dodano polską wersję fikcyjnej strony demo, przełącznik PL/EN i podpięcie polskiego wariantu w portfolio.
+- Pełne CI dla aktualnego HEAD jest wymagane przed integracją z master.

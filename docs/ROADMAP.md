@@ -153,3 +153,11 @@ Logi CI wykazały błędne założenie testu: zasób `assets/MANIFEST.JSON` nie 
 - [x] Zachować kolejność wyników, limity wejścia/wyjścia i bezpieczne błędy.
 - [ ] Potwierdzić nową ścieżkę pełnym CI na Windows, Linux i macOS.
 - [ ] Dodać trwały stan orkiestracji i niezależne limity/model routing per rola.
+
+
+## Demo klienta — wersja polska
+
+- [x] Dodać polskojęzyczną koncepcję strony lokalnej firmy.
+- [x] Połączyć wersje PL/EN i skierować portfolio do wersji polskiej.
+- [x] Dodać testy struktury, linków, responsywności, ujawnienia fikcyjnego charakteru i braku zewnętrznych zasobów.
+- [ ] Przeprowadzić ręczny odbiór w przeglądarce na komputerze i telefonie użytkownika.

@@ -64,3 +64,11 @@ Status: preparation only; no client contract, acceptance, payment or production 
 - The site builder currently targets static HTML landing pages, not arbitrary full-stack applications.
 - Render Free may sleep. No 24/7 execution guarantee is made.
 - A demo page is not evidence of client acceptance or production readiness.
+
+
+## Polish demo variant
+
+- Polish-language concept: `web/demo-firma-pl.html`.
+- English-language concept: `web/demo-firma.html`, with a visible link to the Polish version.
+- Portfolio now links to the Polish concept by default. Both pages are static, responsive, self-contained and use no external assets, trackers or real customer details.
+- Northline Home is fictional. Replace all brand, service, coverage, contact, legal and pricing information only after the actual client confirms it in writing.

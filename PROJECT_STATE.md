@@ -135,3 +135,17 @@
 - Cloud nie jest wdrożony, płatności live nie są aktywne, AI Gateway jest domyślnie wyłączony, publiczna rejestracja pozostaje wyłączona.
 - Publiczne przyjmowanie danych klientów: NOT READY. Pełne bramki znajdują się w `docs/LAUNCH_READINESS.md`.
 - Najbliższe kroki: odebrać CI dla `6f9691`; naprawić ewentualne błędy; następnie kontynuować E2E Product Factory, demo i odbiór desktopu, audyt security/cloud oraz pierwszy klientowy workflow bez kontaktowania klienta ani aktywacji usług bez zgody.
+
+
+## 2026-12-25 — Równolegli specjaliści, bezpieczeństwo i polski demo-site
+
+- Główna linia Astra: `work/pc-first-no-model`; kod przed checkpointem dokumentacyjnym: `8d429f4b5f44d9dbeb4b322632877fdd5ba30d30`.
+- Feature branch `feature/parallel-agent-orchestration` został fast-forwardowany do tej samej linii. Nie jest osobnym projektem.
+- Dodano siedem specjalistycznych ról z opisami zgodnymi z implementacją. Równoległa orkiestracja uruchamia maksymalnie trzy niezależne instancje bez narzędzi workspace. Weryfikacja wymaga dokładnego typu `ToolExecutor` i `ToolRegistry` oraz pustego rejestru; odrzucone są niestandardowe executory mogące nadpisać dispatch.
+- Testy obejmują rzeczywistą współbieżność (bariera), preflight, kolejność wyników, sanitizację błędów, odzyskanie blokady oraz próbę wymuszenia `write_file` przez model specjalisty.
+- Dodano polskojęzyczny demo-site `web/demo-firma-pl.html`, przełącznik języka w wersji angielskiej, link do wersji polskiej w portfolio i testy bezpieczeństwa/struktury obu wersji. To nadal fikcyjna koncepcja, nie realizacja klienta.
+- Pozostałe branche `feature/agent-zero-integration`, `feature/autonomous-work-engine`, `feature/opencode-native-ui`, `work/full-agent-rebuild` oraz `main` należą do innych projektów i nie są scalane do Astry. Otwarte PR #1 i #2 nie są częścią tego zakresu. Brak dostępnej operacji usunięcia branchy w aktualnym GitHub connectorze; nie nadpisano ich.
+- Utworzono kopię punktu master: `backup/master-before-astra-integration-2026-12-25` z SHA `ec2cf7d98a5e9bde16d9bad636164d40adc25f2a`.
+- `master` jest przodkiem linii Astra, więc integracja może być fast-forward. PR #3 pozostaje draftem do czasu pełnego CI na dokładnym finalnym SHA.
+- CI dla poprzedniego w pełni zweryfikowanego SHA `6f9691564fa279e62128797d29fb5e58133e87a8`: Astra tests, macOS compatibility i Windows installer PASS. Kolejne zmiany wymagają nowego odbioru.
+- Klientowa gotowość pozostaje ograniczona: cloud nie jest wdrożony, płatności live wyłączone, publiczny intake NOT READY, brak potwierdzonego klienta i przychodu.
