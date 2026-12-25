@@ -194,3 +194,8 @@ PR #3 został scalony po PASS wszystkich trzech workflow dla dokładnego head PR
 - [x] Sprawdzać lokalne cele plików i kotwic dla wersji PL, EN oraz portfolio.
 - [x] Odrzucać lokalne odnośniki, których znormalizowana ścieżka wychodzi poza katalog `web/`.
 - [ ] Nadal wymagany ręczny przegląd wizualny i klawiaturowy w przeglądarce na urządzeniu docelowym.
+
+
+### Backup ZIP — nieprawidłowe Unicode i kolizje kanoniczne
+- [ ] Potwierdzić w pełnym CI odrzucanie lone surrogates i kolizji nazw NFC/NFD dla dokładnego SHA poprawki.
+- [ ] Po odbiorze kontynuować testy adversarialne archiwów (ZIP bombs, symlink/race, duplikaty i limity rozpakowywania).
