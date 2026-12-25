@@ -171,3 +171,7 @@ The regular-file input guard, checked descriptor, compressed ZIP size cap and ta
 
 ### Reference image bounds
 Order intake inspects PNG IHDR, JPEG SOF and WebP VP8X/VP8/VP8L dimensions before accepting a reference image. All accepted formats share a 10,000-pixel per-side and 20-million-pixel total bound.
+
+
+### Order intake image dimension verification
+PNG/JPEG/WebP dimension bounds (10,000 px per side, 20 million total pixels) passed the exact-source 1,033-test suite and all required Linux/Windows/macOS push/PR workflows for `fcb4508c474c188ef50ee5a96cf4298bfe3ab515`.

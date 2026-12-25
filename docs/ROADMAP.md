@@ -5,7 +5,7 @@ Roadmapa odzwierciedla rzeczywisty stan kodu i wymagań, a nie samą obecność 
 ## Bieżący stan
 
 - Aktywny branch integracyjny: `work/pc-first-no-model`.
-- Ostatni zweryfikowany kodowy HEAD: `f6c32372eedbd06adcf7480174c199f591d43f70`; pełne workflow push i PR — PASS. Parser wymiarów JPEG/WebP jest w trakcie korekty fixture testowych po wykryciu podwójnego escapowania w artefakcie; nowy commit wymaga ponownej weryfikacji.
+- Ostatni zweryfikowany kodowy HEAD: `fcb4508c474c188ef50ee5a96cf4298bfe3ab515`; pełne workflow push i PR dla Astra tests, macOS compatibility i Windows installer — PASS. Pełny zestaw: 1033 PASS, 9 SKIPPED.
 - Historyczny lokalny baseline po hardeningu backupów: **1009 testów PASS, 9 SKIPPED, 0 FAIL**; testy backup/restore 49/49, pokrycie modułu 87%. To nie jest wynik bieżącej sesji.
 - Nowa poprawka spójności nazw źródłowych backup ZIP oczekuje na CI dla własnego SHA; nie przypisuje się jej wcześniejszym wynikom.
 - Katalog modułów: 14 obszarów; 1 `ready_local`, 12 `partial`, 1 `disabled`.

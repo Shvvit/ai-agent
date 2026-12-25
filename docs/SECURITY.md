@@ -242,3 +242,7 @@ Workflow nakładania archiwum patch został usunięty, ponieważ nie jest już p
 
 ### Order intake image dimensions
 PNG, JPEG and WebP reference uploads are bounded to 10,000 pixels per side and 20 million total pixels. JPEG SOF and WebP VP8X/VP8/VP8L headers are inspected before storage, reducing image decompression-bomb risk. This is header-level dimension validation, not full image decoding or CRC validation.
+
+
+### Order intake image dimensions — verified
+The exact source artifact for commit `fcb4508c474c188ef50ee5a96cf4298bfe3ab515` passed 1,033 tests (9 PostgreSQL tests skipped locally). All six required push/PR workflows passed, including cloud integration, package smoke and installer verification. JPEG/WebP header dimension checks are regression-tested; this remains a dimension guard rather than full image decoding.

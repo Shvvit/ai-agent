@@ -226,3 +226,9 @@
 ## 2026-12-26 — Korekta fixture JPEG/WebP
 - Artefakt z commita `ab9b2d4` ujawnił podwójne escapowanie bajtów w dwóch fixture testowych. Poprawiono źródło testów; wynik 1033 PASS z kopii roboczej nie jest przypisywany do poprzedniego commita.
 - Pełny zestaw i CI nowego commita muszą zostać ponowione.
+
+
+## 2026-12-26 — Odbiór limitów wymiarów JPEG/WebP
+- JPEG SOF i WebP VP8X/VP8/VP8L są sprawdzane przed zapisaniem obrazu referencyjnego. PNG/JPEG/WebP mają wspólny limit 10000 px na bok i 20 mln pikseli.
+- Pełny lokalny zestaw z artefaktu dokładnego SHA: 1033 PASS, 9 SKIPPED, 0 FAIL; intake + backup 104 PASS; demo ZIP verified.
+- Astra tests, macOS compatibility i Windows installer — wszystkie workflow push/PR dla `fcb4508c` zakończone PASS.

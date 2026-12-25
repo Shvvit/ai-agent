@@ -368,3 +368,17 @@
 - Artefakt źródłowy commita `ab9b2d4b78367dea8d2c4fdf2ce864c2d06077ff` wykazał 2 niezaliczone testy fixture JPEG/VP8L: sekwencje bajtów w testach zostały podwójnie escapowane podczas zapisu do GitHub.
 - Wcześniejszy lokalny wynik 1033 PASS dotyczył ręcznie poprawionej kopii roboczej, a nie dokładnego artefaktu; nie jest traktowany jako dowód dla commita.
 - Poprawiono fixture testowe do rzeczywistych bajtów binarnych. Nowy commit wymaga ponownego pełnego testu i CI przed VERIFIED.
+
+
+## 2026-12-26 — Odbiór Order intake image dimension guard
+
+- Commit kodu/testów: `fcb4508c474c188ef50ee5a96cf4298bfe3ab515`.
+- Artefakt źródłowy pobrany dla dokładnego SHA: pełny zestaw **1033 passed, 9 skipped, 0 failed**; testy `test_order_intake.py` + `test_backup.py`: **104 passed**.
+- Poprawione fixture testowe zawierają rzeczywiste bajty JPEG/WebP. Weryfikacja dokładnego artefaktu potwierdziła, że poprzedni problem podwójnego escapowania nie występuje.
+- Kontrole dodatkowe: compileall, składnia JS i Bash — PASS; demo ZIP builder — `verified: true`.
+- Limity obrazów: maksymalnie 10000 px na bok i 20 mln pikseli; parsowanie PNG IHDR, JPEG SOF oraz WebP VP8X/VP8/VP8L. Jest to kontrola wymiarów nagłówka, nie pełne dekodowanie obrazu.
+- Pełne GitHub Actions dla dokładnego SHA:
+  - Astra tests push `51866434776` i PR `51866439401` — PASS (Linux/Windows, Python 3.12/3.13, cloud integration, demo package).
+  - macOS push `51866434781` i PR `51866439459` — PASS (Python 3.12/3.13, package smoke, dependency audit).
+  - Windows installer push `51866434805` i PR `51866439508` — PASS (verify, build, install/run/uninstall smoke, dane użytkownika).
+- Poprzedni artefakt `ab9b2d4` ujawnił 2 błędne fixture; poprawka testów została zapisana w `fcb4508c` i ponownie zweryfikowana na dokładnym artefakcie.
