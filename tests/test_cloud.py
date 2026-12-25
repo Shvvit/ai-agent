@@ -498,6 +498,23 @@ def test_auth_rate_limiter_enforces_source_ip_budget_across_rotating_accounts():
     assert app.allow_auth(env, "third@example.test") is False
 
 
+def test_blocked_source_ip_cannot_exhaust_account_bucket_capacity():
+    from security.rate_limiter import SlidingWindowRateLimiter
+
+    app = CloudApp(object(), allowed_origin=None, secure_cookie=False)
+    app._auth_limiter = SlidingWindowRateLimiter(limit=10, window_seconds=900, max_keys=2)
+    app._auth_ip_limiter = SlidingWindowRateLimiter(limit=1, window_seconds=900, max_keys=10)
+
+    attacker_ip = {"REMOTE_ADDR": "192.0.2.30"}
+    assert app.allow_auth(attacker_ip, "first-attacker@example.test") is True
+    assert app.allow_auth(attacker_ip, "rotated-attacker@example.test") is False
+    assert app._auth_limiter.active_keys() == 1
+
+    # A new source IP can still allocate the remaining account bucket.
+    assert app.allow_auth({"REMOTE_ADDR": "192.0.2.31"}, "legitimate@example.test") is True
+    assert app._auth_limiter.active_keys() == 2
+
+
 def test_auth_rate_limiter_enforces_account_budget_across_rotating_source_ips():
     from security.rate_limiter import SlidingWindowRateLimiter
 

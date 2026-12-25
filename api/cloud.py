@@ -322,9 +322,12 @@ class CloudApp:
         ip_key=hashlib.sha256(remote.encode("utf-8","replace")).hexdigest()
         # Apply independent account and source-IP budgets. A composite-only
         # key lets an attacker bypass throttling by rotating email addresses.
-        account_allowed=self._auth_limiter.allow(account_key).allowed
+        # Check the source-IP budget first. Once an IP is blocked, do not
+        # allocate account buckets for attacker-controlled rotating identities.
         ip_allowed=self._auth_ip_limiter.allow(ip_key).allowed
-        return account_allowed and ip_allowed
+        if not ip_allowed:
+            return False
+        return self._auth_limiter.allow(account_key).allowed
     def raw_body(self,env):
         try: size=int(env.get("CONTENT_LENGTH") or "0")
         except ValueError: raise ValueError("bad_length")

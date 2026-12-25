@@ -206,3 +206,8 @@ Workflow nakładania archiwum patch został usunięty, ponieważ nie jest już p
 - Login and registration use two independent process-local sliding windows: 10 attempts per normalized account per 15 minutes and 30 attempts per source IP per 15 minutes. Each limiter is capped at 4,096 keys and fails closed for new keys at capacity; active counters are not evicted.
 - This prevents rotating email addresses from bypassing the IP budget and rotating source IPs from bypassing the account budget. `REMOTE_ADDR` must be supplied by the trusted WSGI server; do not trust arbitrary forwarded headers.
 - The limiters are process-local and reset on restart. Multi-instance/public deployments require a trusted shared edge limiter with atomic counters and appropriate proxy configuration.
+
+
+## Cloud authentication: kolejność limitów i ochrona pojemności
+- Source-IP throttling is evaluated before account-key allocation. Once an IP exceeds its budget, further requests from it do not create or consume account buckets for attacker-controlled identities.
+- Regression coverage verifies that a blocked source cannot exhaust the remaining account-key capacity and deny a new identity from another source.

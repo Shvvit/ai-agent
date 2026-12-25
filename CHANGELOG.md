@@ -170,3 +170,9 @@
 - Dodano niezależne ograniczenia prób logowania/rejestracji na konto i źródłowy adres IP, aby rotowanie e-maili lub IP nie omijało limitu.
 - Zachowano twarde limity pamięci; pojemność wyczerpana oznacza odmowę nowych kluczy, bez usuwania aktywnych liczników.
 - Dodano testy regresyjne obu scenariuszy obchodzenia limitów. CI dla końcowego SHA oczekuje na zakończenie.
+
+
+## 2026-12-26 — Cloud auth: blokada alokacji kont po limicie IP
+- Limiter źródłowego IP jest sprawdzany przed limiterem kont. Żądania z już zablokowanego IP nie tworzą kolejnych bucketów dla rotowanych e-maili.
+- Dodano test regresyjny wyczerpania pojemności limitera kont przez zablokowane IP.
+- Weryfikacja nowego SHA wymaga pełnego CI.

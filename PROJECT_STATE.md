@@ -282,3 +282,10 @@
 - `CloudApp` stosuje teraz dwa niezależne sliding-window limity: 10 prób/15 min na znormalizowane konto oraz 30 prób/15 min na źródłowy adres IP. Oba mają twardy limit 4096 kluczy; przy pełnej pojemności nowe klucze są odrzucane zamiast wypierać aktywne liczniki.
 - Dodano regresje dla rotowania e-maili z jednego IP i rotowania IP dla jednego konta. Limity są procesowe; dla wielu instancji nadal wymagany jest zaufany, współdzielony limiter brzegowy.
 - Kod/testy: commit `e673149bb795cc302283fcb3d18892b0b5b9f7b9`. Pełne CI tego SHA jest oczekujące; nie oznaczać jako VERIFIED do zakończenia testów Linux/Windows/macOS, PostgreSQL, smoke pakietów i audytu zależności.
+
+
+## 2026-12-26 — Cloud auth: ochrona pojemności limitera kont przed zablokowanym IP
+- Dodatkowy przegląd wykazał, że po przekroczeniu limitu IP kolejne żądania nadal tworzyły wpisy w limiterze kont. Rotowanie e-maili z jednego zablokowanego adresu mogło wyczerpać globalną pojemność 4096 kluczy kont.
+- Zmieniono kolejność: najpierw sprawdzany jest limit źródłowego IP; po jego przekroczeniu żądanie kończy się bez alokowania/zużywania klucza konta.
+- Dodano regresję: zablokowany adres nie może zająć ostatniego wolnego klucza konta i uniemożliwić logowania z innego IP.
+- Test lokalny i pełne CI dla nowego SHA wymagane; nie oznaczać poprawki jako VERIFIED przed PASS.

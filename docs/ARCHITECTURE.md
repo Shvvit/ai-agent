@@ -151,3 +151,7 @@ Cloud login/registration uses a bounded process-local sliding-window limiter (10
 
 ## Cloud login throttling
 Cloud authentication enforces independent sliding-window budgets per normalized account (10 attempts/15 minutes) and source IP (30 attempts/15 minutes), each bounded to 4,096 active keys. Capacity exhaustion rejects new keys instead of evicting active counters. The implementation is process-local; multi-instance deployments need a trusted shared edge limiter. Source IP comes from the WSGI server's `REMOTE_ADDR`, not untrusted forwarded headers.
+
+
+### Cloud authentication limiter allocation
+The source-IP sliding window is checked before the per-account limiter. Requests rejected by the IP budget do not allocate account buckets, preventing a blocked source from exhausting the bounded account-key map by rotating identifiers. Both limiters remain process-local and fail closed at capacity.
