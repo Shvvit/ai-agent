@@ -289,3 +289,13 @@
 - Zmieniono kolejność: najpierw sprawdzany jest limit źródłowego IP; po jego przekroczeniu żądanie kończy się bez alokowania/zużywania klucza konta.
 - Dodano regresję: zablokowany adres nie może zająć ostatniego wolnego klucza konta i uniemożliwić logowania z innego IP.
 - Test lokalny i pełne CI dla nowego SHA wymagane; nie oznaczać poprawki jako VERIFIED przed PASS.
+
+
+## 2026-12-26 — Odbiór cloud auth limiter na końcowym SHA
+
+- Końcowy commit kodu: `adbced3447624526512aa5526d3e0b59b3dd090c`, branch `work/pc-first-no-model`.
+- Poprawka kolejności limitów IP/konto i regresja ochrony pojemności kont przeszły pełny lokalny zestaw z dokładnego źródła artefaktu tego SHA: **1020 passed, 9 skipped, 0 failed**. Pominięte testy wymagają lokalnego `DATABASE_URL`.
+- Dodatkowo: cloud/security subset **60 passed**; `compileall`, składnia JS i Bash — PASS; test współbieżności 200 prób potwierdził dokładnie 10 dopuszczonych żądań dla konta; pomiar limitera przy 4096 kluczach utrzymał limit pamięci (około 6,09 MiB dla jednego limitera z 30 zdarzeniami na klucz).
+- Pełne GitHub Actions dla dokładnego SHA: Astra tests run `51862856763` — PASS (Linux/Windows, Python 3.12/3.13, PostgreSQL/cloud integration, demo package); macOS compatibility run `51862856755` — PASS (Python 3.12/3.13); Windows installer run `51862856754` — PASS (verify, build, install/run/uninstall smoke test i kontrola danych użytkownika).
+- Zmiana zabezpiecza przed wyczerpaniem mapy kluczy kont przez żądania z adresu IP, który już przekroczył limit. Limity nadal są procesowe; publiczne multi-instance wymaga zaufanego współdzielonego limitera brzegowego.
+- Weryfikacja obejmuje wyłącznie ten SHA. Nie oznacza gotowości całego Astra City ani gotowości produkcyjnej cloud.

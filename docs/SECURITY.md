@@ -211,3 +211,8 @@ Workflow nakładania archiwum patch został usunięty, ponieważ nie jest już p
 ## Cloud authentication: kolejność limitów i ochrona pojemności
 - Source-IP throttling is evaluated before account-key allocation. Once an IP exceeds its budget, further requests from it do not create or consume account buckets for attacker-controlled identities.
 - Regression coverage verifies that a blocked source cannot exhaust the remaining account-key capacity and deny a new identity from another source.
+
+
+### Cloud authentication limiter — verified checkpoint
+- The source-IP-first allocation guard and regression for blocked-IP account-bucket exhaustion passed the full test suite and all required Linux/Windows/macOS CI workflows for commit `adbced3447624526512aa5526d3e0b59b3dd090c`.
+- This verification does not remove the documented requirement for a trusted shared edge limiter in multi-instance deployments.

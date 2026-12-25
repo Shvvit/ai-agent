@@ -176,3 +176,10 @@
 - Limiter źródłowego IP jest sprawdzany przed limiterem kont. Żądania z już zablokowanego IP nie tworzą kolejnych bucketów dla rotowanych e-maili.
 - Dodano test regresyjny wyczerpania pojemności limitera kont przez zablokowane IP.
 - Weryfikacja nowego SHA wymaga pełnego CI.
+
+
+## 2026-12-26 — Cloud auth: odbiór poprawki limitera
+
+- Dla commita `adbced3447624526512aa5526d3e0b59b3dd090c` pełny lokalny zestaw: **1020 passed, 9 skipped, 0 failed**; cloud/security subset: **60 passed**.
+- GitHub Actions dla dokładnego SHA: Astra tests `51862856763`, macOS compatibility `51862856755`, Windows installer `51862856754` — wszystkie **completed/success**.
+- Instalator Windows przeszedł build oraz smoke test instalacji, uruchomienia, deinstalacji i zachowania danych użytkownika.
