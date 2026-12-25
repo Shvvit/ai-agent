@@ -117,7 +117,13 @@ def _safe_archive_name(name: str) -> bool:
     if any(part in {"", ".", ".."} for part in raw_parts):
         return False
     for part in raw_parts:
-        if len(part.encode("utf-8")) > 255 or part.endswith((".", " ")) or ":" in part:
+        try:
+            encoded_length = len(part.encode("utf-8"))
+        except UnicodeEncodeError:
+            # ZIP metadata may contain lone surrogates from hostile or malformed
+            # archives. Reject them rather than leaking an encoding exception.
+            return False
+        if encoded_length > 255 or part.endswith((".", " ")) or ":" in part:
             return False
         device_stem = part.split(".", 1)[0].rstrip(" .")
         if _WINDOWS_DEVICE_NAME.fullmatch(device_stem):
