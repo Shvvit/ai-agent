@@ -109,3 +109,16 @@ def test_manager_sequence_releases_lock_after_runner_failure():
         manager.run_sequence(("first", "second"), "task")
     assert manager.run("second", "retry") == "ok"
     assert calls == ["first"]
+
+
+def test_enabled_specialist_descriptions_reflect_implemented_scope():
+    class Model:
+        def generate(self, messages):
+            return "ok"
+
+    manager = AgentManager(BaseAgent(model=Model()))
+    for role in ("analyst", "coordinator", "debugger", "programmer", "researcher", "reviewer", "tester"):
+        info = manager.enable(role)
+        assert info.status == "ready"
+        assert "planowana" not in info.description
+        assert info.description

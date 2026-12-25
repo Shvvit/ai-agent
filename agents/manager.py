@@ -65,13 +65,13 @@ class AgentManager:
                       capabilities=("planning",))
         if include_planned_roles:
             for key, name, description in (
-                ("analyst", "Analityk", "Rola analityczna — implementacja planowana."),
-                ("coordinator", "Koordynator", "Koordynacja wielu agentów — implementacja planowana."),
-                ("debugger", "Debugger", "Diagnostyka błędów — implementacja planowana."),
-                ("programmer", "Programista", "Implementacja kodu — implementacja planowana."),
-                ("researcher", "Researcher", "Badania — implementacja planowana."),
-                ("reviewer", "Recenzent", "Przegląd jakości — implementacja planowana."),
-                ("tester", "Tester", "Specjalistyczne testowanie — implementacja planowana."),
+                ("analyst", "Analityk", "Analiza faktów, założeń, ograniczeń i ryzyk bez wykonywania zmian."),
+                ("coordinator", "Koordynator", "Porządkowanie zakresu, zależności i kolejności prac."),
+                ("debugger", "Debugger", "Diagnoza przyczyn źródłowych i minimalnych poprawek."),
+                ("programmer", "Programista", "Projektowanie zmian kodu, walidacji i testów."),
+                ("researcher", "Researcher", "Analiza dostarczonego kontekstu bez fabrykowania źródeł."),
+                ("reviewer", "Recenzent", "Niezależny przegląd błędów, bezpieczeństwa i regresji."),
+                ("tester", "Tester", "Projektowanie testów jednostkowych, integracyjnych i bezpieczeństwa."),
             ):
                 self.register(key, name, None, status="planned", description=description)
 

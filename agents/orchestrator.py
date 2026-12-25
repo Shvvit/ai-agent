@@ -30,7 +30,7 @@ class AgentOrchestrationResult:
 
 
 class AgentOrchestrator:
-    """Sequential multi-role review using the same configured model and tools."""
+    """Bounded sequential or parallel specialist review using the configured model."""
 
     MAX_ROLES = 3
     MAX_TOTAL_OUTPUT_BYTES = 3 * 1024 * 1024 + 4096
