@@ -1,0 +1,180 @@
+from __future__ import annotations
+
+import pytest
+
+from memory.embeddings import EmbeddingsProvider
+from memory.errors import EmbeddingsDisabledError, MemoryValidationError
+from memory.manager import MemoryManager
+from memory.short_term_memory import ShortTermMemory
+from storage.workspace_store import WorkspaceStore
+
+
+def _project(manager: MemoryManager, tmp_path):
+    root = tmp_path / "project"
+    root.mkdir()
+    return manager.create_project("Demo", root)
+
+
+def test_project_memory_is_scoped_searchable_ranked_and_deletable(tmp_path):
+    manager = MemoryManager(tmp_path / "astra.db")
+    project = _project(manager, tmp_path)
+    other = tmp_path / "other"
+    other.mkdir()
+    other_project = manager.create_project("Other", other)
+    first = manager.remember_project(project.id, "Klient chce stronę internetową z formularzem", kind="requirement")
+    manager.remember_project(project.id, "Preferowana paleta: granat i biel", kind="design")
+    manager.remember_project(other_project.id, "Strona internetowa dla innego projektu", kind="note")
+    results = manager.search_project(project.id, "strona internetowa formularz")
+    assert results[0].id == first.id
+    assert len(results) == 1
+    assert manager.forget_project(project.id, first.id) is True
+    assert manager.forget_project(project.id, first.id) is False
+    assert manager.search_project(project.id, "formularz") == []
+    assert manager.search_project(other_project.id, "formularz") == []
+
+
+def test_session_memory_is_ephemeral_bounded_and_clearable():
+    memory = ShortTermMemory(max_sessions=2, max_messages_per_session=2, max_message_bytes=100)
+    memory.append("one", "user", "hello")
+    memory.append("one", "assistant", "hi")
+    memory.append("one", "user", "next")
+    assert [item.content for item in memory.get("one")] == ["hi", "next"]
+    memory.append("two", "user", "second")
+    memory.append("three", "user", "third")
+    assert memory.get("one") == []
+    assert memory.stats()["sessions"] == 2
+    assert memory.clear("two") is True
+    assert memory.clear("two") is False
+
+
+def test_memory_input_limits_and_invalid_roles_fail_closed(tmp_path):
+    manager = MemoryManager(tmp_path / "astra.db")
+    project = _project(manager, tmp_path)
+    with pytest.raises(MemoryValidationError):
+        manager.remember_project(project.id, " ")
+    with pytest.raises(MemoryValidationError):
+        manager.remember_project(project.id, "x", metadata={"not_json": object()})
+    with pytest.raises(MemoryValidationError):
+        manager.add_session_message("s", "system", "hidden system prompt")
+    with pytest.raises(MemoryValidationError):
+        manager.add_session_message("s", {"role": "user"}, "invalid role")
+    with pytest.raises(MemoryValidationError):
+        manager.search_project("", "query")
+    with pytest.raises(MemoryValidationError):
+        manager.add_session_message("s", "user", "x" * 20_000)
+
+
+def test_missing_project_is_not_created_implicitly(tmp_path):
+    store = WorkspaceStore(tmp_path / "astra.db")
+    manager = MemoryManager(workspace_store=store)
+    with pytest.raises(KeyError):
+        manager.remember_project("missing-project", "data")
+
+
+def test_memory_manager_rejects_conflicting_store_configuration(tmp_path):
+    with pytest.raises(ValueError):
+        MemoryManager(tmp_path / "astra.db", workspace_store=WorkspaceStore(tmp_path / "other.db"))
+
+
+def test_embeddings_remain_disabled_without_local_or_remote_inference():
+    with pytest.raises(EmbeddingsDisabledError):
+        EmbeddingsProvider().embed(["text"])
+
+
+def test_metadata_rejects_non_finite_numbers_and_oversized_values(tmp_path):
+    manager = MemoryManager(tmp_path / "astra.db")
+    project = _project(manager, tmp_path)
+    with pytest.raises(MemoryValidationError):
+        manager.remember_project(project.id, "note", metadata={"value": float("nan")})
+    with pytest.raises(MemoryValidationError):
+        manager.remember_project(project.id, "note", metadata={"value": "x" * 9000})
+
+
+def test_memory_index_uses_local_deterministic_search(tmp_path):
+    from memory.index import MemoryIndex
+    from memory.long_term_memory import LongTermMemory
+
+    store = WorkspaceStore(tmp_path / "astra.db")
+    project = MemoryManager(workspace_store=store).create_project("Index", tmp_path)
+    long_term = LongTermMemory(store)
+    item = long_term.remember(project.id, "Wymaganie: szybka strona bez zewnętrznych skryptów")
+    result = MemoryIndex(long_term).search(project.id, "szybka strona")
+    assert result and result[0].id == item.id
+
+
+def test_session_memory_is_not_persisted_between_manager_instances(tmp_path):
+    database = tmp_path / "astra.db"
+    first = MemoryManager(database)
+    first.add_session_message("private-session", "user", "temporary context")
+    second = MemoryManager(database)
+    assert second.get_session_messages("private-session") == []
+
+
+def test_short_term_memory_lru_evicts_oldest_session():
+    memory = ShortTermMemory(max_sessions=2, max_messages_per_session=3)
+    memory.append("a", "user", "one")
+    memory.append("b", "user", "two")
+    memory.get("a")
+    memory.append("c", "user", "three")
+    assert memory.get("a")
+    assert memory.get("b") == []
+    assert memory.get("c")
+
+
+def test_project_memory_ttl_expires_and_is_physically_purged(tmp_path):
+    import time
+
+    manager = MemoryManager(tmp_path / "ttl.db")
+    project = _project(manager, tmp_path)
+    expiring = manager.remember_project(project.id, "temporary client context", ttl_seconds=1)
+    permanent = manager.remember_project(project.id, "permanent project requirement")
+    assert expiring.expires_at is not None
+    assert permanent.expires_at is None
+    assert manager.search_project(project.id, "temporary")
+    time.sleep(1.05)
+    assert manager.search_project(project.id, "temporary") == []
+    assert manager.search_project(project.id, "permanent")[0].id == permanent.id
+    assert manager.workspace.purge_expired_memory(project_id=project.id) == 0
+
+
+def test_project_memory_ttl_validation_and_legacy_schema_migration(tmp_path):
+    import sqlite3
+
+    database = tmp_path / "legacy.db"
+    with sqlite3.connect(database) as db:
+        db.executescript("""
+            CREATE TABLE projects (id TEXT PRIMARY KEY, name TEXT NOT NULL, root TEXT NOT NULL,
+                created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
+            CREATE TABLE project_memory (id TEXT PRIMARY KEY,
+                project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+                kind TEXT NOT NULL, content TEXT NOT NULL, metadata_json TEXT NOT NULL,
+                created_at TEXT NOT NULL);
+        """)
+    store = WorkspaceStore(database)
+    assert "expires_at" in {row[1] for row in sqlite3.connect(database).execute("PRAGMA table_info(project_memory)")}
+    manager = MemoryManager(workspace_store=store)
+    project = _project(manager, tmp_path)
+    for invalid in (True, 0, -1, 315_360_001, 1.5, "60"):
+        with pytest.raises(MemoryValidationError):
+            manager.remember_project(project.id, "invalid ttl", ttl_seconds=invalid)
+
+
+def test_project_memory_search_treats_sql_like_metacharacters_literally(tmp_path):
+    manager = MemoryManager(tmp_path / "literal-search.db")
+    project = _project(manager, tmp_path)
+    literal = manager.remember_project(project.id, "identifier foo_bar is literal")
+    manager.remember_project(project.id, "identifier fooXbar is different")
+    results = manager.search_project(project.id, "foo_bar")
+    assert [item.id for item in results] == [literal.id]
+
+
+def test_workspace_memory_search_rejects_invalid_direct_limits_and_scope(tmp_path):
+    store = WorkspaceStore(tmp_path / "limits.db")
+    for invalid in (True, 0, 201, 1.5):
+        with pytest.raises(ValueError):
+            store.search_memory("project", "query", limit=invalid)
+    for invalid_project in ("", "  ", "x" * 65, None):
+        with pytest.raises(ValueError):
+            store.search_memory(invalid_project, "query")
+    with pytest.raises(ValueError):
+        store.search_memory("project", "x" * 257)

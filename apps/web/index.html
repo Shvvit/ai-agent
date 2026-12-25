@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Astra — zamów strony internetowe, aplikacje i automatyzacje dopasowane do Twoich potrzeb.">
+  <meta name="theme-color" content="#101116">
+  <title>Astra — usługi cyfrowe</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/cloud-index.html" aria-label="Astra — strona główna"><span class="brand-mark">A</span><span>astra<span class="brand-dot">.</span></span></a>
+    <nav aria-label="Nawigacja główna"><a href="#services">Usługi</a><a href="#how">Jak działamy</a><a href="#faq">FAQ</a></nav>
+    <details class="mobile-menu">
+      <summary class="menu-toggle" aria-label="Otwórz menu" title="Menu"><span></span><span></span><span></span></summary>
+      <nav class="mobile-panel" aria-label="Nawigacja mobilna">
+        <a href="/cloud-index.html">Strona główna</a>
+        <a href="#services">Usługi</a>
+        <a href="#how">Jak działamy</a>
+        <a href="#faq">FAQ</a>
+        <a href="/panel/">Panel klienta</a>
+      </nav>
+    </details>
+    <a class="top-cta" href="#services">Zamów usługę <span aria-hidden="true">↗</span></a>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="pulse"></span> TWOJE POMYSŁY. NASZA REALIZACJA.</p>
+        <h1>Pomysł zamieniamy<br> w <span class="gradient-text">gotowy produkt.</span></h1>
+        <p class="hero-lead">Strony internetowe, aplikacje i automatyzacje. Wybierz usługę, pokaż nam, czego potrzebujesz i skonfiguruj projekt po swojemu.</p>
+        <a class="primary-button" href="#services">Zobacz usługi <span aria-hidden="true">↓</span></a>
+        <div class="hero-proof"><span class="proof-icon">✦</span><span>Wycena zależna od zakresu</span><span class="proof-separator">·</span><span>Bez ukrytych dodatków</span></div>
+      </div>
+      <div class="hero-art" aria-label="Podgląd przykładowego panelu projektu">
+        <div class="orb orb-one"></div><div class="orb orb-two"></div>
+        <div class="preview-window">
+          <div class="window-bar"><div class="window-dots"><i></i><i></i><i></i></div><span>podgląd projektu</span><span class="window-live">LIVE PREVIEW</span></div>
+          <div class="mock-site">
+            <div class="mock-nav"><b>studio<span>.</span></b><div><i></i><i></i><i></i></div><button type="button" tabindex="-1">Kontakt</button></div>
+            <div class="mock-content"><small>PROJEKT • 2026</small><h2>Twórz rzeczy,<br><em>które mają sens.</em></h2><p>Nowoczesna strona dla Twojej marki.</p><div class="mock-shape"><span>✳</span></div><button type="button" tabindex="-1">Poznaj ofertę ↗</button></div>
+          </div>
+          <div class="floating-tag"><span class="tag-check">✓</span><span><b>Projekt gotowy</b><small>Podgląd przykładowy</small></span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section services-section" id="services">
+      <div class="section-heading"><div><p class="eyebrow">CO MOŻEMY ZROBIĆ</p><h2>Wybierz swój <span class="gradient-text">projekt.</span></h2></div><p>Każde zamówienie dopasowujemy do Twojego celu. Nie płacisz za funkcje, których nie potrzebujesz.</p></div>
+      <div class="service-grid">
+        <button class="service-card selected" type="button" data-service="website"><span class="service-icon">▧</span><span class="service-title">Strona internetowa</span><span class="service-desc">Wizytówka, landing page lub strona firmowa.</span><span class="service-price">od 200 zł</span><span class="card-arrow">↗</span></button>
+        <button class="service-card" type="button" data-service="app"><span class="service-icon">▦</span><span class="service-title">Aplikacja webowa</span><span class="service-desc">Panel klienta, system rezerwacji lub dashboard.</span><span class="service-price">od 500 zł</span><span class="card-arrow">↗</span></button>
+        <button class="service-card" type="button" data-service="automation"><span class="service-icon">⌘</span><span class="service-title">Automatyzacja</span><span class="service-desc">Połącz zadania i oszczędzaj czas.</span><span class="service-price">od 100 zł</span><span class="card-arrow">↗</span></button>
+      </div>
+    </section>
+
+    <section class="config-section" id="configurator">
+      <div class="config-intro"><a class="return-link" href="/cloud-index.html">← Wróć do strony głównej</a><p class="eyebrow">KONFIGURATOR ZAMÓWIENIA</p><h2>Opowiedz nam<br>o swoim <span class="gradient-text">pomyśle.</span></h2><p>Odpowiedz na kilka pytań. Możesz zmieniać wybory i sprawdzać przykładowy wygląd przed wysłaniem zapytania.</p><div class="config-note"><span>✦</span> To wstępna konfiguracja — ostateczną cenę potwierdzimy po sprawdzeniu zakresu.</div></div>
+      <div class="config-panel">
+        <div class="step-top"><span id="step-label">KROK 1 Z 4</span><span id="step-percent">25%</span></div><div class="progress"><span id="progress-fill"></span></div>
+        <form id="order-form" novalidate>
+          <section class="form-step active" data-step="0">
+            <h3>Co chcesz stworzyć?</h3><p class="step-help">Wybierz rodzaj usługi.</p>
+            <div class="choice-list">
+              <label class="choice"><input type="radio" name="service" value="website" checked><span class="choice-symbol">▧</span><span><b>Strona internetowa</b><small>Wizytówka, landing page, strona firmy</small></span><span class="choice-check">✓</span></label>
+              <label class="choice"><input type="radio" name="service" value="app"><span class="choice-symbol">▦</span><span><b>Aplikacja webowa</b><small>Panel, rezerwacje, konto klienta</small></span><span class="choice-check">✓</span></label>
+              <label class="choice"><input type="radio" name="service" value="automation"><span class="choice-symbol">⌘</span><span><b>Automatyzacja</b><small>Integracje i powtarzalne zadania</small></span><span class="choice-check">✓</span></label>
+            </div>
+          </section>
+          <section class="form-step" data-step="1">
+            <h3 id="details-title">Jaki rodzaj strony?</h3><p class="step-help">Wybierz najbliższą opcję. Szczegóły dopiszesz później.</p>
+            <div id="service-options" class="option-grid"></div>
+            <div id="service-extra-fields" class="service-extra-fields" aria-live="polite"></div>
+            <label class="field-label" for="project-description">Dodatkowy opis projektu <span>(opcjonalnie)</span></label><textarea id="project-description" name="description" maxlength="1500" placeholder="Dopisz szczegóły, których nie obejmują pytania…"></textarea>
+            <label class="field-label" for="project-complexity">Złożoność projektu</label>
+            <select id="project-complexity" name="complexity"><option value="simple">Prosty — podstawowy zakres</option><option value="standard" selected>Standardowy — typowy zakres</option><option value="advanced">Zaawansowany — więcej funkcji i integracji</option></select>
+          </section>
+          <section class="form-step" data-step="2">
+            <h3>Jaki styl Ci się podoba?</h3><p class="step-help">Wybierz styl. Kliknij, aby zobaczyć jego przykładowy podgląd.</p>
+            <div class="style-grid">
+              <button class="style-choice active" type="button" data-style="modern"><span class="style-thumb style-modern"><i></i><i></i><i></i></span><b>Nowoczesny</b><small>Minimalizm i przestrzeń</small></button>
+              <button class="style-choice" type="button" data-style="elegant"><span class="style-thumb style-elegant"><i></i><i></i><i></i></span><b>Elegancki</b><small>Spokój i premium</small></button>
+              <button class="style-choice" type="button" data-style="bold"><span class="style-thumb style-bold"><i></i><i></i><i></i></span><b>Odważny</b><small>Mocne kolory i kontrast</small></button>
+              <button class="style-choice" type="button" data-style="friendly"><span class="style-thumb style-friendly"><i></i><i></i><i></i></span><b>Przyjazny</b><small>Jasny i przystępny</small></button>
+            </div>
+            <div class="style-preview" id="style-preview" data-style="modern"><div class="preview-mini-nav"><b id="preview-brand">twojamarka.</b><span>O NAS　 OFERTA　 KONTAKT</span></div><div class="preview-mini-body"><small>POZNAJ NAS</small><h4 id="preview-title">Dobry pomysł<br>zasługuje na <em>dobrą stronę.</em></h4><p>Przykładowy układ Twojej przyszłej strony.</p><span class="preview-mini-button">Zobacz więcej ↗</span><div class="preview-mini-art"></div></div></div>
+            <label class="field-label" for="reference-image">Dodaj zdjęcie inspiracji <span>(opcjonalnie)</span></label><input id="reference-image" type="file" accept="image/png,image/jpeg,image/webp"><small class="field-hint">PNG, JPG lub WebP do 5 MB. W wersji chmurowej obraz służy wyłącznie do lokalnego podglądu w przeglądarce i nie jest wysyłany.</small><div id="image-preview" class="image-preview" hidden></div>
+          </section>
+          <section class="form-step" data-step="3">
+            <h3>Gdzie możemy odpisać?</h3><p class="step-help">Na tym etapie wysyłasz zapytanie o wycenę, nie płatność.</p>
+            <label class="field-label" for="customer-name">Imię lub nazwa firmy</label><input id="customer-name" name="name" maxlength="100" autocomplete="name" required placeholder="Jak mamy się do Ciebie zwracać?">
+            <label class="field-label" for="customer-email">Adres e-mail</label><input id="customer-email" name="email" type="email" maxlength="254" autocomplete="email" required placeholder="adres@email.pl">
+            <label class="consent"><input type="checkbox" id="privacy-consent" required><span>Potwierdzam, że chcę wysłać zapytanie i zgadzam się na zapisanie go w systemie Astra oraz kontakt w tej sprawie. Dane zgłoszenia będą widoczne wyłącznie dla administratora.</span></label>
+            <div class="estimate"><span>Orientacyjny budżet projektu</span><b id="estimate-value">200–500 zł</b><small>Wstępny zakres, nie jest ofertą ani zobowiązaniem do zakupu.</small></div>
+          </section>
+          <div class="form-error" id="form-error" role="alert" aria-live="polite"></div>
+          <div class="form-actions"><button type="button" id="back-button" class="secondary-button" disabled>Wstecz</button><button type="button" id="next-button" class="primary-button">Dalej <span aria-hidden="true">→</span></button></div>
+        </form>
+        <div id="success-panel" class="success-panel" hidden><span class="success-mark">✓</span><h3>Zapytanie przygotowane</h3><p id="success-message">Twoje zgłoszenie jest gotowe.</p><a class="return-home-button" href="/cloud-index.html">← Wróć do strony głównej</a><button id="restart-button" class="primary-button" type="button">Skonfiguruj kolejny projekt</button></div>
+      </div>
+    </section>
+
+    <section class="section how-section" id="how"><div class="section-heading"><div><p class="eyebrow">PROSTY PROCES</p><h2>Od pomysłu do <span class="gradient-text">realizacji.</span></h2></div><p>Wiesz, co zamawiasz i na jakim etapie jest projekt.</p></div><div class="steps-grid"><article><span>01</span><h3>Wybierasz usługę</h3><p>Odpowiadasz na pytania i pokazujesz inspiracje.</p></article><article><span>02</span><h3>Ustalamy zakres</h3><p>Sprawdzamy wymagania, termin i realny koszt.</p></article><article><span>03</span><h3>Akceptujesz wycenę</h3><p>Przed rozpoczęciem znasz zakres i warunki.</p></article><article><span>04</span><h3>Odbierasz produkt</h3><p>Testujemy i przekazujemy gotowy projekt.</p></article></div></section>
+    <section class="faq-section" id="faq"><div><p class="eyebrow">MASZ PYTANIA?</p><h2>Bez niespodzianek.</h2></div><div class="faq-list"><details><summary>Czy cena jest ostateczna?</summary><p>Nie. Widoczny przedział jest orientacyjny. Ostateczna wycena zależy od funkcji, treści, integracji i zakresu prac.</p></details><details><summary>Czy domena i hosting są w cenie?</summary><p>Nie. Domena, hosting i płatne usługi zewnętrzne są wyceniane osobno i wymagają akceptacji przed zakupem.</p></details><details><summary>Czy mogę pokazać własną inspirację?</summary><p>Możesz zobaczyć lokalny podgląd obrazu PNG/JPEG/WebP do 5 MB. W wersji chmurowej plik nie jest wysyłany na serwer. Prywatne załączniki dodamy dopiero po wdrożeniu bezpiecznego magazynu plików.</p></details><details><summary>Czy od razu pobieracie płatność?</summary><p>Nie. Najpierw ustalamy zakres i przedstawiamy ofertę. Płatności zostaną dodane dopiero po wdrożeniu bezpiecznego procesu zamówień.</p></details></div></section>
+  </main>
+  <footer><a class="brand" href="#"><span class="brand-mark">A</span><span>astra<span class="brand-dot">.</span></span></a><span>Tworzymy cyfrowe rzeczy, które działają.</span><span>© Astra AI</span></footer>
+</body>
+</html>

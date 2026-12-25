@@ -1,0 +1,171 @@
+# Astra City — roadmapa i kryteria odbioru
+
+Roadmapa odzwierciedla rzeczywisty stan kodu i wymagań, a nie samą obecność plików. Priorytetem jest powtarzalna, bezpieczna dostawa pierwszego statycznego produktu klientowi. Pełny generator aplikacji, publiczny cloud i płatności nie są warunkiem pierwszego lokalnego demo, ale pozostają osobnymi zakresami.
+
+## Bieżący stan
+
+- Aktywny branch integracyjny: `work/pc-first-no-model`.
+- Ostatni commit z pełnym zielonym CI: `45e50280800bd2f3546a4620983031c87f37f500`.
+- Head `6f9691564fa279e62128797d29fb5e58133e87a8` zawiera nową równoległą orkiestrację specjalistów; pełne CI dla tego SHA jest w toku/oczekuje na ponowienie po korekcie testu.
+- Katalog modułów: 14 obszarów; 1 `ready_local`, 12 `partial`, 1 `disabled`.
+- Produkcyjne wdrożenie i publiczne przyjmowanie danych klientów: NOT READY.
+
+## Priorytet 0 — stabilny zintegrowany baseline
+
+- [x] Zachować branch historyczny i odseparować prace w feature branch.
+- [x] Dodać ochronę case-insensitive dla automatycznie zbieranych assets i podglądu assets.
+- [x] Potwierdzić pełnym CI commit `45e5028`: Astra tests, macOS compatibility i Windows installer — PASS.
+- [ ] Potwierdzić pełnym CI nową równoległą orkiestrację na finalnym SHA.
+- [ ] Przeprowadzić przegląd wszystkich zmian względem `master` i dopiero potem zintegrować do `master`.
+- [ ] Zautomatyzować audyt driftu dokumentacji względem katalogu modułów.
+
+## Priorytet 1 — Product Factory i pierwsza dostawa
+
+- [x] Utworzyć produkt, przejść cykl stanów i generować statyczny HTML.
+- [x] Wykonywać deterministyczne QA i wiązać zatwierdzony artefakt z SHA-256.
+- [x] Tworzyć i weryfikować ZIP v1/v2, manifest i integralność plików.
+- [x] Zbierać assets z limitami liczby/rozmiaru, ochroną symlinków i kontrolą kolizji nazw.
+- [ ] Dodać jeden kompletny przykład produktu wygenerowany przez rzeczywisty pipeline i przechowywać jego artefakty demo.
+- [ ] Wykonać ręczny przegląd przeglądarkowy/responsywny przykładowego produktu na komputerze.
+- [ ] Uzupełnić testy linków, kontrastu, klawiatury i czytelności dla demo.
+- [ ] Zweryfikować odtworzenie paczki na czystym środowisku bez danych roboczych.
+
+## Priorytet 2 — Desktop i instalacja
+
+- [x] Utrzymywać CLI, desktop i instalatory Windows.
+- [x] Sprawdzać kompatybilność Python 3.12/3.13 na Linux, Windows i macOS w CI.
+- [x] Budować i smoke-testować instalator Windows w GitHub Actions.
+- [ ] Wykonać odbiór na fizycznym komputerze użytkownika: instalacja, pierwsze uruchomienie, restart, backup/restore, deinstalacja.
+- [ ] Dodać podpisany kanał aktualizacji, migracje danych i rollback.
+- [ ] Dodać pełny test UI/desktop E2E i przegląd dostępności.
+
+## Priorytet 3 — AI i agenci
+
+- [x] Pozostawić AI Gateway domyślnie wyłączony.
+- [x] Wprowadzić rejestr ról, tryb sekwencyjny i równoległy do trzech beznarzędziowych specjalistów.
+- [ ] Potwierdzić pełnym CI nową ścieżkę równoległą.
+- [ ] Dodać trwały stan delegacji, wznowienie i kontrolę idempotencji.
+- [ ] Rozdzielić konfiguracje modeli i limity kosztów per rola.
+- [ ] Dodać opcjonalne testy live z dostawcą wyłącznie po osobnej zgodzie właściciela i ustawieniu limitu po stronie dostawcy.
+- [ ] Nie włączać płatnych modeli ani usług automatycznie.
+
+## Priorytet 4 — Cloud i produkcyjne dane
+
+- [x] Utrzymywać oddzielny profil cloud z PostgreSQL i kontrolą dostępu.
+- [x] Pozostawić publiczną rejestrację wyłączoną domyślnie.
+- [ ] Zweryfikować wdrożenie testowe na zatwierdzonym koncie i środowisku.
+- [ ] Dodać przeglądarkowe E2E: rejestracja, logowanie, CSRF, izolacja tenantów, intake, panel admina, backup i restore.
+- [ ] Skonfigurować trwałe kopie zapasowe, monitoring, alerty, retencję i procedurę incydentu.
+- [ ] Uzupełnić prawdziwe dane administratora, politykę prywatności, regulamin, podstawy przetwarzania i proces żądań osób.
+- [ ] Nie przyjmować prawdziwych danych klientów przed przejściem wszystkich bramek z `docs/LAUNCH_READINESS.md`.
+
+## Priorytet 5 — CRM, sprzedaż i finanse
+
+- [x] Prowadzić lokalne leady, historię, zadania, szkice ofert i raporty.
+- [x] Utrzymywać lokalną ewidencję finansową bez transferu środków.
+- [ ] Przetestować pełny przebieg: lead → brief → zakres → szkic oferty → akceptacja → produkt → QA → ZIP → odbiór.
+- [ ] Dodać jawny rejestr akceptacji zakresu i zmian klienta.
+- [ ] Nie automatyzować outreachu, umów ani płatności bez osobnej autoryzacji.
+- [ ] Zapewnić udział rodzica/opiekuna prawnego w umowie, podatkach i płatności, jeżeli wymagają tego przepisy i sytuacja właściciela projektu.
+
+## Priorytet 6 — Automatyzacja i analityka
+
+- [x] Utrzymywać scheduler SQLite z dzierżawami, retry i dead-letter.
+- [x] Zapisywać zagregowaną historię KPI bez PII.
+- [ ] Dodać wizualny edytor ograniczonych workflow i walidację zależności.
+- [ ] Dodać niezawodne kanały powiadomień z deduplikacją i zgodą użytkownika.
+- [ ] Dodać wykresy KPI w panelu i atrybucję rentowności end-to-end.
+- [ ] Zweryfikować idempotencję każdego handlera ze skutkami zewnętrznymi.
+
+## Priorytet 7 — Security i niezawodność
+
+- [x] Ograniczać dostęp do workspace, rozmiary plików i operacje narzędzi.
+- [x] Prowadzić hash-chained audit log i sprawdzać integralność backupów.
+- [x] Odmawiać wykonania kodu bez Linux sandboxa zamiast używać niezabezpieczonego fallbacku.
+- [ ] Dodać adversarial testy path traversal, symlink/race, ZIP bombs, archive extraction i auth/session abuse.
+- [ ] Zaprojektować równoważną izolację OS dla Windows/macOS lub trwale wyłączyć te możliwości na tych platformach.
+- [ ] Przećwiczyć backup/restore po awarii i potwierdzić RPO/RTO dla docelowego hostingu.
+- [ ] Wykonać niezależny przegląd bezpieczeństwa przed publicznym uruchomieniem.
+
+## Priorytet 8 — pierwszy płatny klient
+
+- [x] Przygotować fikcyjne demo i playbook dostawy bez fałszywych referencji.
+- [ ] Potwierdzić rzeczywisty brief potencjalnego klienta i zakres bez obiecywania niezaimplementowanych funkcji.
+- [ ] Przygotować indywidualny zakres, wycenę, kryteria odbioru i ograniczenia.
+- [ ] Uzyskać zgodę odpowiedzialnego dorosłego na warunki, umowę, podatki i płatność.
+- [ ] Zbudować i sprawdzić demo na danych nieprodukcyjnych.
+- [ ] Przekazać ZIP, zebrać akceptację i odnotować przychód dopiero po rzeczywistym potwierdzeniu płatności.
+
+## Definicja ukończenia
+
+100% wymaga zielonego CI na finalnym zintegrowanym SHA, przejścia wszystkich krytycznych workflow, testów bezpieczeństwa i odzyskiwania, dokumentacji zgodnej z kodem, poprawnej instalacji oraz powtarzalnego przykładowego procesu dostawy. Produkcyjna gotowość cloud i gotowość prawna do danych klientów są osobnymi bramkami i nie mogą być wywnioskowane z zielonego CI.
+
+---
+
+## Product Factory v2 — aktualny stan
+
+Builder i verifier ZIP v2 są zintegrowane z BusinessPipeline oraz CLI. Dostępne są osobne komendy tworzenia i weryfikacji, automatyczne zbieranie zasobów z katalogu produktu z ochroną przed symlinkami i limitami oraz zachowana ścieżka v1.
+
+### Następny blok: asset workflow i odbiór produktu
+1. Zweryfikować granice ścieżek, katalogów, nazw i limitów dla automatycznie zbieranych assets.
+2. Dodać testy regresji dla pustego katalogu assets, zagnieżdżonych katalogów, kolizji nazw i zmiany zasobu pomiędzy QA a pakowaniem.
+3. Ujednolicić podgląd/listę zasobów z pipeline i CLI bez wykonywania plików użytkownika.
+4. Uruchomić pełne CI dla końcowego SHA; nie zwiększać milestone przy niepełnym lub nieudanym CI.
+
+ZIP v2 pozostaje lokalnym eksportem. Automatyczna wysyłka, publikacja i produkcyjne wdrożenie są poza zakresem.
+
+### Bieżące zabezpieczenia assets
+Dodano testy dla kolizji zastrzeżonego manifestu i podmiany zatwierdzonego HTML w jawnej mapie plików. Oczekują na pełne CI. Kolejne przypadki: pusty katalog assets, zagnieżdżone pliki i stabilność pakowania.
+
+
+### Korekta testu granicy manifestu — 2026-12-23
+Logi CI wykazały błędne założenie testu: zasób `assets/MANIFEST.JSON` nie jest kolizją z głównym wpisem ZIP `manifest.json`. Test zmieniono na weryfikację poprawnego zachowania zagnieżdżonego zasobu i końcowej weryfikacji paczki. Po CI PASS kontynuować przypadki pustych assets, głębokich katalogów, nazw kolizyjnych i stabilności pakowania.
+
+### Odbiór assets ZIP v2 — kolejny przyrost
+- [x] Udokumentować semantykę pustego katalogu i ścieżek zagnieżdżonych.
+- [x] Potwierdzić testy pustego i zagnieżdżonego assets w pełnym CI dla kodu commita `3a518b6`.
+- [ ] Dodać stabilny test integralności przy zmianie zasobu w trakcie przygotowywania paczki, jeśli da się wymusić deterministycznie.
+- [ ] Kontynuować odbiór kolejnych modułów Product Factory.
+
+
+### Stabilność snapshotu assets — 2026-12-25
+- [x] Zdefiniować kontrakt: paczka wykorzystuje spójne bajty assets przechwycone podczas odczytu.
+- [ ] Potwierdzić test regresji snapshotu w pełnym CI.
+- [ ] Kontynuować pełny odbiór Product Factory i pozostałych modułów; nie podnosić oceny ukończenia bez kompletnych kryteriów.
+
+
+### Granice automatycznego zbierania assets — 2026-12-25
+- [x] Potwierdzić stabilny snapshot bajtów assets podczas budowania ZIP v2 w pełnym CI (commit `57b9a51`).
+- [ ] Potwierdzić odrzucanie assets przekraczających 2 MiB na plik i 8 MiB łącznie.
+- [ ] Potwierdzić odrzucanie zagnieżdżonych symlinków, kolizji case-insensitive i plików specjalnych.
+- [ ] Po pełnym CI kontynuować odbiór całego Product Factory: scenariusz od utworzenia produktu do zweryfikowanego pakietu i dokumentacji przekazania.
+
+
+### Kolizje ścieżek assets — 2026-12-25
+- [x] Dodać wykrywanie kolizji case-insensitive w collectorze ZIP v2 i podglądzie assets.
+- [ ] Potwierdzić poprawkę pełnym CI na Windows, Linux i macOS dla nowego SHA.
+
+
+## Orkiestracja specjalistów — 2026-12-25
+
+- [x] Dodać równoległe wykonywanie maksymalnie trzech niezależnych specjalistów.
+- [x] Ograniczyć równoległość do agentów bez narzędzi i bez rekurencyjnej delegacji.
+- [x] Zachować kolejność wyników, limity wejścia/wyjścia i bezpieczne błędy.
+- [ ] Potwierdzić nową ścieżkę pełnym CI na Windows, Linux i macOS.
+- [ ] Dodać trwały stan orkiestracji i niezależne limity/model routing per rola.
+
+
+## Demo klienta — wersja polska
+
+- [x] Dodać polskojęzyczną koncepcję strony lokalnej firmy.
+- [x] Połączyć wersje PL/EN i skierować portfolio do wersji polskiej.
+- [x] Dodać testy struktury, linków, responsywności, ujawnienia fikcyjnego charakteru i braku zewnętrznych zasobów.
+- [ ] Przeprowadzić ręczny odbiór w przeglądarce na komputerze i telefonie użytkownika.
+
+
+## Kontrola integracji GitHub — 2026-12-25
+
+- [x] Usunąć zbędny workflow patch z tokenem zapisu.
+- [x] Ograniczyć uprawnienia workflow release do joba publikującego.
+- [x] Włączyć testy na push do master i PR-y kierowane do master.
+- [ ] Potwierdzić wszystkie workflow na aktualnym HEAD i ponownie po fast-forward merge.

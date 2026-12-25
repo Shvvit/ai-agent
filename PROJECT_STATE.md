@@ -1,0 +1,162 @@
+
+
+## 2026-12-21 — Odbiór CI integracji Product Factory v2 i wznowienie kolejki
+- Zweryfikowany branch: `work/pc-first-no-model`; repozytorium: `Shvvit/ai-agent`; nie zmieniano master ani nie wykonywano merge/deploy.
+- HEAD przed dokumentacyjną korektą: `8146330d6430b998246c8cb2dc6ad9da79db3ce1` (`fix(product-factory): restore v2 pipeline and CLI integration`).
+- CI tego SHA: Astra tests run `50838336254` — completed/success; Astra macOS compatibility tests run `50838336062` — completed/success; Astra Windows installer run `50838336075` — completed/success. Łącznie wszystkie trzy wymagane workflow PASS.
+- Integracja v2 z BusinessPipeline/CLI oraz zachowanie v1 są potwierdzone przez końcowy CI. Nie wykonano lokalnego pytest w tym środowisku; wynik CI jest źródłem potwierdzenia testów.
+- Dokumentacja ARCHITECTURE, MODULE_CATALOG i ROADMAP została skorygowana: usuwa nieaktualne stwierdzenia o braku integracji. README uzupełniono o komendy v2.
+- Licznik milestone pozostaje bez zmian: w istniejącym pliku nie ma jednoznacznego, trwałego pola licznika, więc nie dopisano arbitralnej wartości.
+- Następny blok kolejki: asset workflow i odbiór produktu — testy pustego assets, katalogów zagnieżdżonych, kolizji nazw, granic ścieżek oraz niezmienności zasobów pomiędzy QA i pakowaniem; potem pełne CI dla finalnego SHA.
+- Brak zgody na zewnętrzne modele/usługi, płatności, wysyłkę ofert, produkcyjne wdrożenie i zmianę gałęzi pozostaje bez zmian.
+
+
+## 2026-12-21 — Blok testów granicznych assets ZIP v2
+- Po potwierdzeniu CI integracji i korekcie dokumentacji rozpoczęto następny blok kolejki.
+- Dodano test integracyjny odrzucający zastrzeżoną nazwę manifestu w zasobach użytkownika (case-insensitive) oraz test odrzucający podmianę index.html w jawnie przekazanej mapie plików.
+- Testy są zapisane, ale nie są jeszcze zaliczone. Wymagane pełne CI dla commita z tymi testami; milestone bez zmian do czasu PASS.
+- Następny krok: jeśli CI przejdzie, rozszerzyć testy na puste assets i zagnieżdżone katalogi; jeśli nie przejdzie, naprawić przyczynę i ponowić CI.
+
+
+## 2026-12-23 — Korekta testu granicy manifestu w assets
+- Zweryfikowano aktualny HEAD gałęzi: `577cf5902a0c402d66e3eec3e8a947e5b45a82fd`; branch pozostaje `work/pc-first-no-model`.
+- Odczytano logi trzech workflow z 21.12.2026. Przyczyna wspólnej porażki: test `test_delivery_package_v2_rejects_reserved_manifest_asset_name` oczekiwał wyjątku dla `assets/MANIFEST.JSON`, ale nazwa ta jest zagnieżdżonym zasobem i nie koliduje z głównym wpisem `manifest.json` ZIP. Walidator manifestu poprawnie rezerwuje dokładnie ścieżkę główną `manifest.json` (case-insensitive).
+- Zmieniono test na pozytywny test integracyjny: zagnieżdżony `assets/MANIFEST.JSON` ma być zachowany jako zasób, a wygenerowana paczka ma przejść weryfikację. Nie osłabiono walidatora ani asercji integralności.
+- Commit korekty: `5db0f758b5672c82853d48330959ec23efe14729`. CI dla tego SHA oczekuje; milestone bez zmian.
+- Następny krok: sprawdzić pełne CI dla `5db0f758`; przy PASS przejść do testów pustych i zagnieżdżonych assets, kolizji case-insensitive oraz stabilności QA/pakowania. Przy FAIL odczytać logi i naprawić przyczynę.
+- Nie wykonano lokalnego pytest w tym środowisku. Nie zmieniano master, nie scalano, nie wdrażano, nie aktywowano usług ani płatności.
+
+## 2026-12-23 — Stan końcowy wykonania
+- Dokumentacja korekty została zapisana w commitach `9dd84e6`, `58c4087`, `b211eb2` i `f778a55`; commit bez zmian w drzewie `d18bf7ee975467024d18d29ccba87d626ce503d7` ustanawia SHA końcowy do CI.
+- Końcowy HEAD zweryfikowany na gałęzi `work/pc-first-no-model`: `d18bf7ee975467024d18d29ccba87d626ce503d7`.
+- CI dla końcowego SHA: Astra tests run 51449978208 oraz Astra macOS compatibility tests run 51449978149 — oba oczekują (status pending w ostatnim odczycie 2026-12-23). Windows installer nie pojawił się dla końcowego SHA. Nie deklarować bloku jako zaliczonego i nie zwiększać milestone przed potwierdzonymi wynikami wymaganych workflow.
+- Następny krok: odczytać status obu runów i sprawdzić, czy workflow Windows installer został uruchomiony; jeżeli nie, potwierdzić przyczynę konfiguracji workflow i uruchomić testy końcowego SHA w dostępny sposób. Po CI PASS kontynuować zaplanowane testy pustych/zagnieżdżonych assets.
+
+## 2026-12-24 — Kontynuacja odbioru assets ZIP v2
+- Zweryfikowany branch: `work/pc-first-no-model`; HEAD wejściowy: `db9860d1f14bbf623b34c3205cea32ba6d340395`.
+- CI dla HEAD wejściowego: Astra tests run 51450025640 — PASS (Ubuntu/Windows, Python 3.12/3.13, PostgreSQL, package smoke-test, pip-audit); macOS compatibility run 51450025662 — PASS (Python 3.12/3.13).
+- Windows installer workflow nie uruchomił się dla dokumentacyjnego HEAD, ponieważ jego ścieżki `paths` nie obejmują zmian dokumentacji. Ostatni pełny Windows installer PASS: run 51449910100 dla kodowego SHA `5db0f758b5672c82853d48330959ec23efe14729`. Bieżący blok dodaje wyłącznie testy i dokumentację; kolejny commit testowy uruchomi ponownie Windows workflow.
+- Rozpoczęty blok testów assets: pusta przestrzeń assets ma zachować poprawną paczkę z samym zatwierdzonym `index.html`; zagnieżdżone katalogi mają zachować ścieżki względne i zawartość.
+- Nie zwiększono milestone. Nowe testy wymagają pełnego CI na końcowym SHA, w tym Windows installer.
+- Następny krok po PASS: zbadać i dodać test dla zmiany zasobu w trakcie budowania (jeśli możliwy bez niestabilnych testów), następnie kontynuować kolejkę modułów Product Factory.
+- Brak lokalnego środowiska uruchomieniowego w tej sesji; weryfikacja wykonana przez GitHub Actions. Nie zmieniano master, nie scalano, nie wdrażano ani nie wykonywano operacji płatnych.
+
+## 2026-12-24 — Punkt wznowienia po dodaniu testów assets
+- Commit testów i dokumentacji: `9ac8d6d8f9cb30f9e0e3432af404ff185fd0bbe7`; HEAD gałęzi został potwierdzony jako ten SHA.
+- Dodano dwa testy: pusty katalog assets (paczka zawiera wyłącznie zatwierdzony index.html i manifest) oraz zagnieżdżona ścieżka assets z kontrolą bajtów i końcową weryfikacją ZIP.
+- Zaktualizowano PROJECT_STATE, CHANGELOG oraz dokumentację architektury, katalogu modułów i roadmapy.
+- Po zapisie commita przez Git Data API nie pojawiły się żadne workflow runs dla SHA `9ac8d6d8f9cb30f9e0e3432af404ff185fd0bbe7`; odczyt listy Actions potwierdził brak uruchomień. Poprzednie PASS dla Astra tests i macOS dotyczą SHA `db9860d1f14bbf623b34c3205cea32ba6d340395`, a nie nowego testowego SHA. Windows installer PASS dotyczy starszego kodowego SHA `5db0f758b5672c82853d48330959ec23efe14729`.
+- Nie można uruchomić workflow_dispatch w dostępnych narzędziach tej sesji (dostępne są wyłącznie odczyty workflow); nie można więc potwierdzić nowych testów ani zaliczyć bloku. Milestone bez zmian.
+- Następny krok: wywołać GitHub Actions `workflow_dispatch` dla `tests.yml`, `macos-tests.yml` i `windows-installer.yml` na gałęzi `work/pc-first-no-model`; sprawdzić pełne wyniki i naprawić ewentualne regresje. Dopiero po PASS kontynuować kolejkę.
+- Brak lokalnego pytest/środowiska wykonawczego w tej sesji. Nie zmieniano master, nie scalano, nie wdrażano ani nie wykonywano płatności/usług zewnętrznych.
+
+
+
+## 2026-12-25 — Audyt wznowienia i bezpieczna lista assets
+- Zweryfikowany branch: `work/pc-first-no-model`; HEAD wejściowy: `7e45fadb4edb0cec365b706bc94d8e9eb5952d41`; tree SHA pobrany z obiektu tego commita: `3b613f42e0363c301d2550a5a65b7374f7130ed2`.
+- Najnowsze CI dla HEAD wejściowego: Astra tests run `51675414566` PASS (Windows/Ubuntu Python 3.12/3.13, cloud integration i source bundle); macOS compatibility run `51675414514` PASS (Python 3.12/3.13). Workflow Windows installer nie został uruchomiony dla dokumentacyjnego HEAD; workflow ma filtr ścieżek i ręczne workflow_dispatch, ale dostępne narzędzia GitHub w tej sesji nie udostępniają dispatch. Ostatni wcześniejszy installer PASS nie jest dowodem dla obecnego SHA.
+- Katalog modułów zawiera 14 obszarów; jawne luki obejmują m.in. AI Gateway wyłączony, Product Factory bez generatora pełnych aplikacji/sklepów, Cloud bez potwierdzonego wdrożenia i manualny odbiór Stage 3 na docelowym PC.
+- Implementowany blok: bezpieczna lista metadanych zasobów produktu w BusinessPipeline i komenda CLI `/product-assets`; limity 128 plików, 2 MiB/pliku i 8 MiB łącznie, odrzucanie symlinków i plików specjalnych.
+- Dodano testy listowania, pustego katalogu, symlinków i nieznanego/niepoprawnego identyfikatora. Testy nie są zaliczone do czasu zielonego CI dla commita z tym kodem.
+- Następne kroki: sprawdzić końcowy CI (w tym uruchomienie instalatora przez workflow_dispatch lub równoważny dowód), następnie kontynuować brakujące elementy Product Factory i pozostałe moduły według katalogu. Nie podnosić procentu ukończenia na podstawie samego kodu.
+- Nie wykonano lokalnego pytest; dostępne środowisko nie ma checkoutu repozytorium. Nie zmieniano master, nie scalano, nie wdrażano i nie wykonywano operacji płatnych.
+
+
+
+## 2026-12-25 — Aktualizacja punktu wznowienia po testach limitów assets
+- Końcowy HEAD roboczego bloku: `2dd75cb977c0fa239c3f72531e7f9b01625f6cbd` na branchu `work/pc-first-no-model`.
+- Blok obejmuje `BusinessPipeline.list_product_assets`, CLI `/product-assets <id>`, katalog modułów, README, architekturę, katalog modułów, roadmapę i changelog.
+- Dodano 6 testów: posortowane metadane SHA-256, pusty katalog, symlink, nieznany produkt, nieprawidłowy UUID, limit 128 plików i limit 2 MiB na plik (łącznie 7 testów? Uwaga: zestaw obejmuje 6 funkcji testowych; test limitów plików i rozmiaru są dodatkowymi dwoma testami względem czterech wcześniejszych).
+- CI dla SHA `cf49bb56b75a5fc6b3f2d20c09840a67c972d6f8` i `2dd75cb977c0fa239c3f72531e7f9b01625f6cbd` nie zwróciło żadnych runów; nie ma potwierdzenia wykonania nowych testów. Dostępne narzędzia nie oferują workflow_dispatch ani lokalnego checkoutu/test runnera. Nie oznaczać bloku jako zaliczonego.
+- Wcześniejszy CI PASS dla SHA `7e45fadb4edb0cec365b706bc94d8e9eb5952d41` pozostaje ważny wyłącznie dla tego SHA i nie jest dowodem dla nowego kodu.
+- Rzeczywista blokada: uruchomienie Actions dla aktualnego HEAD. Należy wznowić od uruchomienia `Astra tests`, `Astra macOS compatibility tests` i `Astra Windows installer` na aktualnej gałęzi, sprawdzić logi/artefakty, poprawić błędy i dopiero wtedy kontynuować implementację zmian wymagających testów.
+
+
+
+## 2026-12-25 — Odbiór listy assets i końcowy CI
+- Zweryfikowany commit kodu: `3a518b66a0978f03ab129e7e64cef95c64030a43` na `work/pc-first-no-model`.
+- Astra tests run `51843741319`: completed/success; Ubuntu i Windows, Python 3.12/3.13, cloud integration i source bundle — PASS.
+- Astra macOS compatibility run `51843741351`: completed/success; Python 3.12/3.13 — PASS.
+- Astra Windows installer run `51843741283`: completed/success; pełna weryfikacja, build instalatora, smoke test uruchomienia, instalacji i deinstalacji z ochroną danych użytkownika — PASS. Artefakt `AstraAI-Windows-Setup-3a518b66a0978f03ab129e7e64cef95c64030a43`, 20,319,685 bajtów.
+- Wcześniejsze runy dla SHA `2dd75cb` i `dffef53` zakończyły się błędem składni z powodu dosłownego `\
+` w CLI i separatorze testów. Oba miejsca poprawiono w kolejnych commitach; końcowy SHA `3a518b6` przeszedł wszystkie trzy wymagane workflow.
+- Blok bezpiecznej listy assets jest zaliczony: metadane SHA-256, pusty katalog, symlink, nieznany/nieprawidłowy identyfikator, limit liczby plików i rozmiaru pojedynczego pliku pokryte testami. API nie wykonuje plików i odrzuca pliki specjalne.
+- Katalog modułów: 14 obszarów — 1 `ready_local`, 12 `partial`, 1 `disabled`. To statusy gotowości modułów, nie procent ukończenia całego produktu.
+- Pozostałe główne bramki: generator pełnych aplikacji/sklepów, AI Gateway (pozostaje wyłączony bez osobnej zgody), pełne E2E przeglądarki/desktopu, adversarial security, pełny restore rehearsal, ręczny odbiór na docelowym PC, gotowość prawna/prywatności oraz wdrożenie tylko po osobnej autoryzacji.
+- Następny blok kolejki: deterministyczny test snapshotu assets w trakcie pakowania, potem dalszy audyt i domknięcie Product Factory oraz CRM/Cloud zgodnie z katalogiem. Nie deklarować 100% przed spełnieniem wszystkich kryteriów i ręcznych bramek.
+- Nie wykonywano deployu, aktywacji modeli, płatności ani kontaktu z klientami.
+
+
+## 2026-12-25 — Test stabilności snapshotu assets
+- Potwierdzony HEAD wejściowy: `7128628c2b6bf4003f0c8dcee7c8da373978ce98`; wszystkie wymagane workflow dla tego SHA zakończone sukcesem: Astra tests `51844394359`, macOS compatibility `51844394315`.
+- Poprawiono formatowanie wcześniejszych wpisów PROJECT_STATE/CHANGELOG i dwóch dokumentów architektury: sekwencje dosłowne `\\n` zamieniono na rzeczywiste podziały wierszy.
+- Dodano test kontraktu snapshotu: po odczytaniu assets do pamięci, zmiana pliku na dysku przed serializacją ZIP nie zmienia bajtów już przechwyconych do paczki; verifier potwierdza integralność archiwum.
+- Test oczekuje na CI dla nowego SHA. Nie uznawać za zaliczony przed pełnym PASS. Milestone bez zmian.
+- Następny krok: pełny CI; potem sprawdzić, czy workflow instalatora Windows uruchamia się dla zmian testowych. Kontynuować audyt Product Factory i pozostałych modułów według katalogu.
+- Bez deployu, aktywacji modeli/usług płatnych, płatności i kontaktu z klientami.
+
+
+## 2026-12-25 — Odbiór stabilności snapshotu ZIP v2 i kolejny blok granic assets
+- Zweryfikowany HEAD: `57b9a51fee09a5df6f8a523f21faac393ecccdec` na branchu `work/pc-first-no-model`; aktualne tree SHA pobrane bezpośrednio z obiektu commita: `de50c7df0cf233958f31a12dab9895fc2d0baa78`.
+- Astra tests run `51844855244`: completed/success; Ubuntu i Windows, Python 3.12/3.13, cloud integration, source bundle, kompilacja, test suite, build/smoke i audit — PASS.
+- macOS compatibility run `51844855166`: completed/success; Python 3.12/3.13 — PASS.
+- Windows installer run `51844855227`: completed/success; verify, build, smoke-test instalacji/deinstalacji i kontrola zachowania danych użytkownika — PASS. Artefakt `AstraAI-Windows-Setup-57b9a51fee09a5df6f8a523f21faac393ecccdec` (20,318,031 bajtów).
+- Test stabilności snapshotu assets (zmiana pliku po odczycie, przed budową ZIP) przeszedł wszystkie trzy wymagane workflow. Blok snapshotu jest zaliczony.
+- Następny blok testowy: granice zbierania assets przez pipeline — przekroczenie 2 MiB na plik, przekroczenie 8 MiB łącznie, symlink w zagnieżdżonym katalogu, kolizja ścieżek case-insensitive oraz plik specjalny FIFO (z pominięciem na platformach bez FIFO).
+- Testy nowego bloku wymagają osobnego pełnego CI na nowym SHA. Nie zwiększać milestone przed PASS.
+- Nie wykonano lokalnego pytest; weryfikacja odbywa się przez GitHub Actions. Nie zmieniano master, nie scalano, nie wdrażano, nie aktywowano płatnych usług, nie wykonywano płatności i nie kontaktowano klientów.
+
+
+## 2026-12-25 — Naprawa kolizji ścieżek assets i odbiór CI
+- Audyt branchy: `master` = `ec2cf7d`; `work/pc-first-no-model` = `4f3fcc0`; pozostałe branche zawierają odrębne, rozbieżne prace i nie zostały scalone.
+- CI dla `4f3fcc0` ujawniło jeden wspólny błąd testu na Windows/macOS: automatyczne zbieranie assets nie odrzucało dwóch ścieżek różniących się wyłącznie wielkością liter. Test pomija przypadek, gdy sam system plików traktuje obie nazwy jako ten sam plik.
+- Dodano jawne wykrywanie kolizji case-insensitive w automatycznym pakowaniu ZIP v2 oraz w bezpiecznym listowaniu assets. Weryfikacja nowego commita oczekuje na CI; nie oznaczać jako zaliczone przed PASS.
+- Równoległe AI-agenty nie są dostępne w bieżącym środowisku; wykonano równoległe odczyty/porównania GitHub, bez udawania uruchomienia niezależnych agentów.
+- Następny krok: pełne CI dla nowego SHA, następnie dalszy audyt Product Factory i pozostałych workstreamów. Nie scalano do master ani innych branchy.
+
+
+## 2026-12-25 — Odbiór kolizji assets i równoległa orkiestracja
+
+- Poprawka assets: commit `45e50280800bd2f3546a4620983031c87f37f500`; Astra tests run `51846319422` PASS (Linux/Windows, Python 3.12/3.13, cloud integration i package smoke tests), macOS run `51846319396` PASS (Python 3.12/3.13), Windows installer run `51846319388` PASS (verify/build/smoke test). Artefakt instalatora: `AstraAI-Windows-Setup-45e50280800bd2f3546a4620983031c87f37f500`, 20,321,141 bajtów, SHA-256 `75f509c786c80d6c0381707bc78473a298295871146ec4e192d6797e94cb68f8`.
+- Utworzono izolowany branch `feature/parallel-agent-orchestration` od zweryfikowanego SHA `45e5028`.
+- Dodano `AgentManager.run_parallel`, `AgentOrchestrator.run_parallel` i CLI `/orchestrate-parallel`. Równolegle działają maksymalnie trzy niezależne role specjalistyczne; nie dostają narzędzi workspace. `general` i `planner` są odrzucani w trybie równoległym. AI Gateway pozostaje wyłączony domyślnie.
+- Dodano testy bariery współbieżności, preflight wszystkich ról, odrzucania współdzielonych agentów, odzyskiwania blokady po błędzie, sanitizacji błędów i zachowania trybu sekwencyjnego.
+- Kod znajduje się na `feature/parallel-agent-orchestration` (commit `af4779256291c8d0443b92904382194ab0b92c14`). Ten branch nie uruchamia obecnych workflow, ponieważ filtry GitHub Actions obejmują wyłącznie `work/pc-first-no-model`; integracja do tego brancha i pełne CI są wymagane przed uznaniem funkcji za zweryfikowaną.
+
+
+## Aktualny snapshot projektu — 2026-12-25
+
+- Aktywny branch: `work/pc-first-no-model`; feature branch zachowany: `feature/parallel-agent-orchestration`.
+- Aktualny HEAD: `6f9691564fa279e62128797d29fb5e58133e87a8`.
+- Ostatni pełny zielony baseline: `45e50280800bd2f3546a4620983031c87f37f500` — trzy workflow PASS. Kolejny SHA ma uruchomione/oczekujące workflow po wykryciu i poprawieniu starego testu, który wymagał współdzielenia narzędzi przez specjalistę.
+- Moduły według `core/module_catalog.py`: 14 łącznie, 1 lokalnie gotowy, 12 częściowych, 1 wyłączony, 0 planowanych. Wskaźnik gotowości modułów: 7,1% (wyłącznie `ready_local`).
+- Zaimplementowano ograniczoną równoległą orkiestrację do trzech niezależnych specjalistów. Specjaliści nie mają narzędzi workspace, a testy wymuszają rzeczywistą współbieżność barierą synchronizacyjną. Wynik końcowy oczekuje na CI.
+- Master nie został zmieniony. PR #3 pozostaje draftem; branch jest potomkiem master, ale nie jest scalany przed finalnym odbiorem.
+- Cloud nie jest wdrożony, płatności live nie są aktywne, AI Gateway jest domyślnie wyłączony, publiczna rejestracja pozostaje wyłączona.
+- Publiczne przyjmowanie danych klientów: NOT READY. Pełne bramki znajdują się w `docs/LAUNCH_READINESS.md`.
+- Najbliższe kroki: odebrać CI dla `6f9691`; naprawić ewentualne błędy; następnie kontynuować E2E Product Factory, demo i odbiór desktopu, audyt security/cloud oraz pierwszy klientowy workflow bez kontaktowania klienta ani aktywacji usług bez zgody.
+
+
+## 2026-12-25 — Równolegli specjaliści, bezpieczeństwo i polski demo-site
+
+- Główna linia Astra: `work/pc-first-no-model`; kod przed checkpointem dokumentacyjnym: `8d429f4b5f44d9dbeb4b322632877fdd5ba30d30`.
+- Feature branch `feature/parallel-agent-orchestration` został fast-forwardowany do tej samej linii. Nie jest osobnym projektem.
+- Dodano siedem specjalistycznych ról z opisami zgodnymi z implementacją. Równoległa orkiestracja uruchamia maksymalnie trzy niezależne instancje bez narzędzi workspace. Weryfikacja wymaga dokładnego typu `ToolExecutor` i `ToolRegistry` oraz pustego rejestru; odrzucone są niestandardowe executory mogące nadpisać dispatch.
+- Testy obejmują rzeczywistą współbieżność (bariera), preflight, kolejność wyników, sanitizację błędów, odzyskanie blokady oraz próbę wymuszenia `write_file` przez model specjalisty.
+- Dodano polskojęzyczny demo-site `web/demo-firma-pl.html`, przełącznik języka w wersji angielskiej, link do wersji polskiej w portfolio i testy bezpieczeństwa/struktury obu wersji. To nadal fikcyjna koncepcja, nie realizacja klienta.
+- Pozostałe branche `feature/agent-zero-integration`, `feature/autonomous-work-engine`, `feature/opencode-native-ui`, `work/full-agent-rebuild` oraz `main` należą do innych projektów i nie są scalane do Astry. Otwarte PR #1 i #2 nie są częścią tego zakresu. Brak dostępnej operacji usunięcia branchy w aktualnym GitHub connectorze; nie nadpisano ich.
+- Utworzono kopię punktu master: `backup/master-before-astra-integration-2026-12-25` z SHA `ec2cf7d98a5e9bde16d9bad636164d40adc25f2a`.
+- `master` jest przodkiem linii Astra, więc integracja może być fast-forward. PR #3 pozostaje draftem do czasu pełnego CI na dokładnym finalnym SHA.
+- CI dla poprzedniego w pełni zweryfikowanego SHA `6f9691564fa279e62128797d29fb5e58133e87a8`: Astra tests, macOS compatibility i Windows installer PASS. Kolejne zmiany wymagają nowego odbioru.
+- Klientowa gotowość pozostaje ograniczona: cloud nie jest wdrożony, płatności live wyłączone, publiczny intake NOT READY, brak potwierdzonego klienta i przychodu.
+
+
+## 2026-12-25 — CI integracji master i ograniczenie uprawnień workflow
+
+- Ostatni pełny kodowy checkpoint przed tą aktualizacją dokumentacji: `33d6dc9d6281ab82ed3273360aed3ccef156d151`.
+- Usunięto `.github/workflows/apply-astra-city-patch.yml`: workflow miał uprawnienie `contents: write` i automatycznie commitował archiwum dostarczone przez pliki patch. Nie ma już potrzeby używania tego mechanizmu; zmiany są wykonywane bezpośrednio przez kontrolowane operacje Git.
+- W workflow release uprawnienie `contents: write` ograniczono do joba publikującego; joby weryfikujące mają tylko read, a checkout nie zachowuje poświadczeń.
+- Testy, macOS i Windows installer reagują teraz na push do `work/pc-first-no-model` i `master`; dodano również pull_request do `master`. Filtry ścieżek Windows pozostały ograniczone do kodu, testów i konfiguracji instalatora.
+- Odbiór bieżącego kodu: Astra tests na macOS Python 3.12/3.13 PASS dla SHA `b503249661ae7dd4b9261ee0114a947cbc50e80d`; macierz Astra dla SHA `d7eca9302c54e8e22ada3212af4c813d8ad8f17c` ma Linux 3.12/3.13 i PostgreSQL PASS, Windows testy w toku; Windows installer build dla SHA `8d429f4b5f44d9dbeb4b322632877fdd5ba30d30` w toku.
+- Najnowszy checkpoint po konfiguracji CI i release: `33d6dc9d6281ab82ed3273360aed3ccef156d151`; pełne CI dla tego SHA oczekuje na kolejkę GitHub Actions.
+- Master nadal niezmieniony; przed integracją istnieje kopia `backup/master-before-astra-integration-2026-12-25`.

@@ -1,0 +1,34 @@
+# Astra — lista gotowości do publicznego przyjmowania klientów
+
+Status: NOT READY FOR PUBLIC CUSTOMER DATA
+
+## Dane wymagane od właściciela
+Uzupełnij przed włączeniem publicznej rejestracji lub formularzy:
+- Pełna nazwa osoby lub podmiotu będącego administratorem danych.
+- Adres kontaktowy administratora (adres e-mail przeznaczony do spraw prywatności i obsługi klientów).
+- Adres siedziby lub adres do doręczeń, jeżeli wymagają go właściwe przepisy i forma działalności.
+- Kraj prowadzenia działalności i właściwa forma prawna.
+- Kto faktycznie realizuje zamówienia i kto ma dostęp do danych.
+- Rzeczywiste okresy przechowywania zapytań, kont, wiadomości i kopii zapasowych.
+- Kanał obsługi żądań dostępu, sprostowania, usunięcia i pozostałych praw osób.
+- Zakres danych wymaganych do wyceny i realizacji usługi.
+
+## Dokumenty i procedury
+- Polityka prywatności z prawdziwymi danymi administratora, celami i podstawami przetwarzania, odbiorcami/podwykonawcami, transferami, retencją i prawami osób.
+- Regulamin/warunki zleceń: zakres, akceptacja wyceny, terminy, poprawki, odbiór, reklamacje, odpowiedzialność i zasady płatności.
+- Procedura usuwania kont i danych oraz obsługi żądań klientów.
+- Procedura incydentu bezpieczeństwa i ograniczenia dostępu.
+- Przetestowany eksport, backup i odtworzenie bazy.
+- Uzgodniony kanał kontaktowy oraz dane firmy/wykonawcy na stronie.
+
+## Bezpieczne ustawienia domyślne
+- `ASTRA_PUBLIC_REGISTRATION_ENABLED=false`.
+- Nie zbieraj prawdziwych danych klientów, dopóki powyższe informacje nie zostaną uzupełnione i sprawdzone.
+- Nie publikuj fikcyjnych danych firmy, adresu, opinii, referencji ani gwarancji.
+- Nie aktywuj płatności, automatycznego kontaktu ani wysyłania ofert bez osobnej zgody.
+- Sekrety i connection stringi przechowuj wyłącznie w zmiennych środowiskowych dostawcy hostingu; nigdy w czacie, commitach ani plikach publicznych.
+
+## Granice obecnej wersji
+Cloud panel i kolejka przyjmowania zamówień są zaimplementowane, ale obecny worker wykonuje tylko deterministyczną analizę formularza. Nie tworzy jeszcze gotowych aplikacji ani stron, nie wykonuje kodu klienta, nie korzysta z AI i nie wysyła wiadomości. Darmowy Render Web Service może zasypiać, a Neon Free ma limity i nie oferuje harmonogramu automatycznych backupów. Nie jest to jeszcze gwarantowana usługa produkcyjna 24/7.
+
+Weryfikacja prawna i podatkowa zależy od rzeczywistych danych właściciela, kraju i modelu działalności. Ten dokument jest checklistą techniczną, a nie poradą prawną.

@@ -1,0 +1,475 @@
+from __future__ import annotations
+import io,json
+import pytest
+from api.cloud import CloudApp,CloudConfigError,CloudStore,password_hash,password_verify,valid_email
+from api.cloud_client import AstraCloudClient
+
+def test_password_hash_and_verify():
+    a=password_hash("strong-password-123"); b=password_hash("strong-password-123")
+    assert a!=b and password_verify("strong-password-123",a)
+    assert not password_verify("wrong-password",a)
+@pytest.mark.parametrize("value",["","x","a@b",None,"x"*255])
+def test_email_validation(value):
+    with pytest.raises(ValueError): valid_email(value)
+def test_cloud_store_requires_postgresql():
+    with pytest.raises(CloudConfigError): CloudStore("sqlite:///tmp/a.db")
+def test_cloud_health_checks_database_dependency():
+    class HealthyStore:
+        def healthcheck(self): return True
+    class UnhealthyStore:
+        def healthcheck(self): raise RuntimeError("database unavailable")
+    status={}
+    def start(s,h): status["s"]=s
+    body=CloudApp(HealthyStore(),allowed_origin=None,secure_cookie=False)(
+        {"PATH_INFO":"/healthz","REQUEST_METHOD":"GET"},start)[0]
+    assert status["s"].startswith("200") and json.loads(body)["service"]=="astra-cloud"
+    body=CloudApp(UnhealthyStore(),allowed_origin=None,secure_cookie=False)(
+        {"PATH_INFO":"/healthz","REQUEST_METHOD":"GET"},start)[0]
+    assert status["s"].startswith("503") and json.loads(body)["status"]=="unavailable"
+def test_cross_origin_rejected():
+    app=CloudApp(object(),allowed_origin=None,secure_cookie=False); status={}
+    def start(s,h): status["s"]=s
+    env={"PATH_INFO":"/api/cloud/login","REQUEST_METHOD":"POST","HTTP_ORIGIN":"https://evil.example","CONTENT_LENGTH":"2","CONTENT_TYPE":"application/json","wsgi.input":io.BytesIO(b"{}")}
+    body=app(env,start)[0]
+    assert status["s"].startswith("403") and json.loads(body)["error"]=="origin_rejected"
+def test_client_requires_https():
+    with pytest.raises(ValueError): AstraCloudClient("http://example.com")
+    with pytest.raises(ValueError): AstraCloudClient("https://user:pass@example.com")
+def test_auth_attempts_are_bounded_per_ip_and_account():
+    app=CloudApp(object(),allowed_origin=None,secure_cookie=False); env={"REMOTE_ADDR":"192.0.2.10"}
+    assert all(app.allow_auth(env,"test@example.com") for _ in range(10))
+    assert not app.allow_auth(env,"test@example.com")
+    assert app.allow_auth(env,"other@example.com")
+def test_cloud_site_serves_marketing_configurator_and_panel():
+    from api.cloud_server import CloudSite
+    app=CloudSite(lambda env,start: [])
+    for path in ("/","/cloud-index.html","/panel/","/panel/panel.js","/zamowienie/","/app.js","/styles.css","/cloud-oferta.html","/cloud-realizacje.html","/cloud-proces.html","/cloud-wycena.html","/cloud-faq.html"):
+        status={}
+        def start(value,headers): status["value"]=value
+        body=app({"PATH_INFO":path,"REQUEST_METHOD":"GET"},start)
+        assert status["value"].startswith("200"), path
+        assert body and body[0], path
+def test_cloud_server_fails_closed_without_database(monkeypatch):
+    from api.cloud_server import create_app
+    monkeypatch.delenv("DATABASE_URL",raising=False)
+    with pytest.raises(CloudConfigError): create_app()
+
+def test_public_registration_is_disabled_by_default():
+    app=CloudApp(object(),allowed_origin=None,secure_cookie=False)
+    status={}
+    def start(value,headers): status["value"]=value
+    body=app({"PATH_INFO":"/api/cloud/register","REQUEST_METHOD":"POST",
+              "CONTENT_LENGTH":"2","CONTENT_TYPE":"application/json",
+              "wsgi.input":io.BytesIO(b"{}")},start)[0]
+    assert status["value"].startswith("503")
+    assert json.loads(body)["error"]=="registration_disabled"
+
+def test_remote_postgres_requires_tls():
+    remote = CloudStore("postgresql://user:secret@db.example.test/astra")
+    assert "sslmode=require" in remote.url
+    assert "sslmode=require" in CloudStore(
+        "postgresql://user:secret@db.example.test/astra?sslmode=require"
+    ).url
+    with pytest.raises(CloudConfigError):
+        CloudStore("postgresql://user:secret@db.example.test/astra?sslmode=disable")
+    assert "sslmode=" not in CloudStore(
+        "postgresql://postgres:postgres@localhost:5432/astra_test"
+    ).url
+
+def test_cloud_server_requires_admin_and_https_origin(monkeypatch):
+    from api.cloud_server import create_app
+    monkeypatch.setenv("DATABASE_URL","postgresql://postgres:postgres@localhost:5432/astra_test")
+    monkeypatch.delenv("ASTRA_ADMIN_EMAIL",raising=False)
+    monkeypatch.delenv("ASTRA_ADMIN_PASSWORD",raising=False)
+    monkeypatch.setenv("ASTRA_ALLOWED_ORIGIN","https://astra.example")
+    with pytest.raises(CloudConfigError):
+        create_app()
+    monkeypatch.setenv("ASTRA_ADMIN_EMAIL","admin@example.test")
+    monkeypatch.setenv("ASTRA_ADMIN_PASSWORD","strong-admin-password-123")
+    monkeypatch.setenv("ASTRA_ALLOWED_ORIGIN","http://astra.example")
+    with pytest.raises(CloudConfigError):
+        create_app()
+    monkeypatch.setenv("ASTRA_ALLOWED_ORIGIN","https://user@astra.example")
+    with pytest.raises(CloudConfigError):
+        create_app()
+
+
+def test_cloud_worker_builds_bounded_deterministic_review_brief():
+    from api.cloud_worker import review_order
+    result = review_order({
+        "service": "website", "detail": "landing", "style": "modern",
+        "description": "Small company landing page", "requirements": {"pages": "Start, Kontakt", "features": "Formularz kontaktowy"},
+        "complexity": "simple", "estimate_min_minor": 10000, "estimate_max_minor": 20000,
+    })
+    assert result["kind"] == "order_intake_review"
+    assert result["missing_information"] == []
+    assert result["next_action"] == "prepare_human_approved_proposal"
+    assert result["execution_policy"] == "no_customer_code_execution_no_ai_no_external_contact"
+
+
+@pytest.mark.parametrize("payload", [
+    {"service": "unknown", "detail": "x", "style": "x", "description": "", "requirements": {}, "complexity": "simple", "estimate_min_minor": 0, "estimate_max_minor": 0},
+    {"service": "website", "detail": "landing", "style": "modern", "description": "", "requirements": [], "complexity": "simple", "estimate_min_minor": 0, "estimate_max_minor": 0},
+    {"service": "website", "detail": "landing", "style": "modern", "description": "", "requirements": {"pages": "Start", "features": "Form"}, "complexity": "simple", "estimate_min_minor": 20, "estimate_max_minor": 10},
+])
+def test_cloud_worker_rejects_invalid_review_payloads(payload):
+    from api.cloud_worker import review_order
+    with pytest.raises(ValueError):
+        review_order(payload)
+
+
+def test_cloud_worker_run_once_completes_only_claimed_jobs():
+    from api.cloud_worker import run_once
+    class FakeStore:
+        def __init__(self):
+            self.completed = None
+            self.failed = None
+        def claim_job(self, worker_id):
+            return {"id": "job-1", "job_type": "order_intake_review", "payload": {
+                "service": "website", "detail": "landing", "style": "modern",
+                "description": "A landing page", "requirements": {"pages": "Start", "features": "Formularz"},
+                "complexity": "simple", "estimate_min_minor": 100, "estimate_max_minor": 200,
+            }}
+        def complete_job(self, job_id, worker_id, result):
+            self.completed = (job_id, worker_id, result)
+            return True
+        def fail_job(self, job_id, worker_id, error):
+            self.failed = (job_id, worker_id, error)
+            return True
+    store = FakeStore()
+    assert run_once(store, "worker-test") is True
+    assert store.completed[0:2] == ("job-1", "worker-test")
+    assert store.completed[2]["kind"] == "order_intake_review"
+    assert store.failed is None
+
+
+def test_cloud_worker_uses_current_tools_field_for_automation():
+    from api.cloud_worker import review_order
+    result = review_order({
+        "service": "automation", "detail": "workflow", "style": "modern",
+        "description": "Sync two systems", "requirements": {"current_tools": "CRM", "trigger": "new lead"},
+        "complexity": "standard", "estimate_min_minor": 100, "estimate_max_minor": 200,
+    })
+    assert result["missing_information"] == []
+
+
+@pytest.mark.parametrize("changes", [
+    {"detail": "unknown"},
+    {"style": "neon"},
+    {"complexity": "extreme"},
+    {"requirements": {"pages": "Start", "features": ["form"]}},
+    {"requirements": {"pages": "Start", "features": "Form", "extra": "value"}},
+    {"description": "x" * 1501},
+    {"estimate_min_minor": True},
+    {"estimate_max_minor": 10000001},
+])
+def test_cloud_worker_rejects_out_of_schema_values(changes):
+    from api.cloud_worker import review_order
+    payload = {
+        "service": "website", "detail": "landing", "style": "modern",
+        "description": "Landing page", "requirements": {"pages": "Start", "features": "Form"},
+        "complexity": "simple", "estimate_min_minor": 100, "estimate_max_minor": 200,
+    }
+    payload.update(changes)
+    with pytest.raises(ValueError):
+        review_order(payload)
+
+
+def test_cloud_worker_marks_blank_requirements_for_manual_review():
+    from api.cloud_worker import review_order
+    result = review_order({
+        "service": "website", "detail": "landing", "style": "modern",
+        "description": "", "requirements": {"pages": " ", "features": ""},
+        "complexity": "simple", "estimate_min_minor": 100, "estimate_max_minor": 200,
+    })
+    assert result["missing_information"] == ["pages", "features"]
+    assert result["next_action"] == "manual_scope_review"
+
+
+def test_cloud_worker_loop_waits_when_queue_is_empty():
+    import threading
+    from api.cloud_worker import run_worker_loop
+
+    class FakeStore:
+        recovered = 0
+        def recover_expired_jobs(self):
+            self.recovered += 1
+        def claim_job(self, worker_id):
+            return None
+
+    class StopAfterWait:
+        waited = False
+        def is_set(self):
+            return self.waited
+        def wait(self, seconds):
+            assert seconds == 5
+            self.waited = True
+
+    store = FakeStore()
+    run_worker_loop(store, "worker-test", StopAfterWait(), 5)
+    assert store.recovered == 1
+
+
+def test_authenticated_cloud_request_processes_one_queued_job(monkeypatch):
+    from api.cloud import CloudApp
+    from api import cloud_worker
+
+    class FakeStore:
+        def list_orders(self, user):
+            return []
+
+    store = FakeStore()
+    user = {"id": "customer-1", "email": "customer@example.test", "role": "customer"}
+    calls = []
+    monkeypatch.setattr(
+        cloud_worker, "process_pending_job",
+        lambda current_store, worker_id, order_id=None: calls.append((current_store, order_id)) or False,
+    )
+    app = CloudApp(store, allowed_origin=None, secure_cookie=False)
+    app.user = lambda env: (user, "session-token")
+    status = {}
+    app({"PATH_INFO": "/api/cloud/orders", "REQUEST_METHOD": "GET"},
+        lambda value, headers: status.update(value=value))
+    assert status["value"].startswith("200")
+    assert calls == [(store, None)]
+
+
+def test_cloud_worker_process_pending_job_claims_only_requested_order():
+    from api.cloud_worker import process_pending_job
+
+    class FakeStore:
+        def recover_expired_jobs(self):
+            return 0
+        def claim_job(self, worker_id, order_id=None):
+            assert worker_id == "request-worker"
+            assert order_id == "order-1"
+            return {"id": "job-1", "job_type": "order_intake_review", "payload": {
+                "service": "website", "detail": "landing", "style": "modern",
+                "description": "A landing page", "requirements": {"pages": "Start", "features": "Form"},
+                "complexity": "simple", "estimate_min_minor": 100, "estimate_max_minor": 200,
+            }}
+        def complete_job(self, job_id, worker_id, result):
+            return job_id == "job-1" and worker_id == "request-worker" and result["kind"] == "order_intake_review"
+        def fail_job(self, job_id, worker_id, error):
+            raise AssertionError("valid intake job should not fail")
+
+    assert process_pending_job(FakeStore(), "request-worker", "order-1") is True
+
+
+def test_cloud_site_rejects_traversal_and_non_read_methods():
+    from api.cloud_server import CloudSite
+    app = CloudSite(lambda env, start: [])
+    for path in ("/../PROJECT_STATE.md", "/panel/../PROJECT_STATE.md", "/%2e%2e/PROJECT_STATE.md"):
+        status = {}
+        body = app({"PATH_INFO": path, "REQUEST_METHOD": "GET"}, lambda value, headers: status.update(value=value))
+        assert status["value"].startswith("404")
+        assert body
+    status = {}
+    app({"PATH_INFO": "/", "REQUEST_METHOD": "POST"}, lambda value, headers: status.update(value=value))
+    assert status["value"].startswith("405")
+
+
+def test_cloud_order_submission_is_rate_limited_per_customer():
+    from api.cloud import CloudApp
+
+    class FakeStore:
+        created = 0
+        def create_order(self, user, payload, estimate):
+            self.created += 1
+            return "00000000-0000-4000-8000-000000000001"
+        def recover_expired_jobs(self):
+            return 0
+        def claim_job(self, worker_id, order_id=None):
+            return None
+
+    store = FakeStore()
+    app = CloudApp(store, allowed_origin=None, secure_cookie=False)
+    user = {"id": "customer-1", "email": "customer@example.test", "role": "customer"}
+    app.user = lambda env: (user, "session-token")
+    app.csrf = lambda env, current: None
+    payload = {
+        "name": "Customer", "email": "customer@example.test", "service": "website",
+        "detail": "landing", "style": "modern", "description": "Landing page",
+        "complexity": "simple", "requirements": {"pages": "Start", "features": "Contact form"},
+        "consent": True,
+    }
+    for _ in range(10):
+        status = {}
+        raw = json.dumps(payload).encode()
+        app({"PATH_INFO": "/api/cloud/orders", "REQUEST_METHOD": "POST",
+             "CONTENT_LENGTH": str(len(raw)), "CONTENT_TYPE": "application/json",
+             "REMOTE_ADDR": "192.0.2.44", "wsgi.input": io.BytesIO(raw)},
+            lambda value, headers: status.update(value=value))
+        assert status["value"].startswith("201")
+    status = {}
+    raw = json.dumps(payload).encode()
+    app({"PATH_INFO": "/api/cloud/orders", "REQUEST_METHOD": "POST",
+         "CONTENT_LENGTH": str(len(raw)), "CONTENT_TYPE": "application/json",
+         "REMOTE_ADDR": "192.0.2.44", "wsgi.input": io.BytesIO(raw)},
+        lambda value, headers: status.update(value=value))
+    assert status["value"].startswith("429")
+    assert store.created == 10
+
+
+def test_cloud_worker_on_demand_failure_is_recorded_for_retry():
+    from api.cloud_worker import process_pending_job
+
+    class FakeStore:
+        recovered = 0
+        failed = None
+        def recover_expired_jobs(self):
+            self.recovered += 1
+        def claim_job(self, worker_id, order_id=None):
+            return {"id": "job-bad", "job_type": "order_intake_review", "payload": {
+                "service": "website", "detail": "not-allowed", "style": "modern",
+                "description": "", "requirements": {"pages": "", "features": ""},
+                "complexity": "simple", "estimate_min_minor": 0, "estimate_max_minor": 0,
+            }}
+        def fail_job(self, job_id, worker_id, error):
+            self.failed = (job_id, worker_id, error)
+            return True
+
+    store = FakeStore()
+    assert process_pending_job(store, "request-worker", "order-bad") is False
+    assert store.recovered == 1
+    assert store.failed == ("job-bad", "request-worker", "ValueError")
+
+
+
+def test_storefront_order_api_alias_creates_order(monkeypatch):
+    from api import cloud_worker
+
+    class FakeStore:
+        created = None
+        def create_order(self, user, payload, estimate):
+            self.created = (user, payload, estimate)
+            return "00000000-0000-4000-8000-000000000001"
+
+    store = FakeStore()
+    user = {"id": "customer-1", "tenant_id": "tenant-1", "email": "customer@example.test", "role": "customer"}
+    app = CloudApp(store, allowed_origin=None, secure_cookie=False)
+    app.user = lambda env: (user, "session-token")
+    app.csrf = lambda env, current: None
+    monkeypatch.setattr(cloud_worker, "process_pending_job", lambda *args, **kwargs: True)
+    payload = {
+        "name": "Customer", "email": "customer@example.test", "service": "website",
+        "detail": "landing", "style": "modern", "description": "Landing page",
+        "complexity": "simple", "requirements": {"pages": "Start", "features": "Contact form"},
+        "consent": True,
+    }
+    raw = json.dumps(payload).encode()
+    status = {}
+    body = app({
+        "PATH_INFO": "/api/orders", "REQUEST_METHOD": "POST",
+        "CONTENT_LENGTH": str(len(raw)), "CONTENT_TYPE": "application/json",
+        "wsgi.input": io.BytesIO(raw),
+    }, lambda value, headers: status.update(value=value))
+    result = json.loads(body[0])
+    assert status["value"].startswith("201")
+    assert result["id"] == "00000000-0000-4000-8000-000000000001"
+    assert result["status"] == "reviewed"
+    assert store.created is not None
+
+
+
+def test_stripe_webhook_without_secret_fails_closed(monkeypatch):
+    from api.cloud import CloudApp
+    monkeypatch.delenv("STRIPE_WEBHOOK_SECRET", raising=False)
+    app = CloudApp(object(), allowed_origin=None, secure_cookie=False)
+    status = {}
+    def start(value, headers):
+        status["value"] = value
+    body = app({
+        "PATH_INFO": "/api/cloud/stripe/webhook", "REQUEST_METHOD": "POST",
+        "CONTENT_LENGTH": "2", "wsgi.input": io.BytesIO(b"{}"),
+    }, start)[0]
+    assert status["value"].startswith("503")
+    assert json.loads(body)["error"] == "payments_not_configured"
+
+
+def test_stripe_checkout_endpoint_rejects_customer_role(monkeypatch):
+    from api.cloud import CloudApp, token_hash
+    class FakeStore:
+        def session_get(self, token):
+            return {"id": "customer-id", "tenant_id": "tenant-id", "email": "customer@example.test",
+                    "role": "customer", "csrf_hash": token_hash("b" * 43)}
+    app = CloudApp(FakeStore(), allowed_origin=None, secure_cookie=True)
+    raw = json.dumps({"amount_minor": 12500}).encode()
+    status = {}
+    def start(value, headers):
+        status["value"] = value
+    body = app({
+        "PATH_INFO": "/api/cloud/orders/87654321-4321-4321-8321-210987654321/checkout",
+        "REQUEST_METHOD": "POST", "CONTENT_LENGTH": str(len(raw)),
+        "CONTENT_TYPE": "application/json", "HTTP_COOKIE": "astra_session=" + "a" * 43,
+        "HTTP_X_CSRF_TOKEN": "b" * 43, "wsgi.input": io.BytesIO(raw),
+    }, start)[0]
+    assert status["value"].startswith("403")
+    assert json.loads(body)["error"] == "admin_required"
+
+
+
+def test_public_lead_submission_is_saved_without_customer_account():
+    from api.cloud import CloudApp
+    class FakeStore:
+        created = None
+        def create_public_lead(self, payload, estimate):
+            self.created = (payload, estimate)
+            return "00000000-0000-4000-8000-000000000001"
+    store = FakeStore()
+    app = CloudApp(store, allowed_origin="https://astra.example", secure_cookie=True)
+    payload = {
+        "name":"Guest Customer","email":"guest@example.test","service":"website","detail":"landing",
+        "style":"modern","description":"A landing page","complexity":"simple",
+        "requirements":{"pages":"Start","features":"Contact form"},"consent":True,
+    }
+    raw=json.dumps(payload).encode()
+    status={}
+    body=app({
+        "PATH_INFO":"/api/cloud/public-leads","REQUEST_METHOD":"POST",
+        "CONTENT_LENGTH":str(len(raw)),"CONTENT_TYPE":"application/json",
+        "HTTP_ORIGIN":"https://astra.example","REMOTE_ADDR":"192.0.2.88",
+        "wsgi.input":io.BytesIO(raw),
+    },lambda value,headers:status.update(value=value))[0]
+    result=json.loads(body)
+    assert status["value"].startswith("201")
+    assert result["status"]=="received"
+    assert result["id"]=="00000000-0000-4000-8000-000000000001"
+    assert store.created[0]["email"]=="guest@example.test"
+    assert store.created[1][0]>0
+
+
+def test_public_lead_rejects_missing_or_foreign_origin_and_invalid_consent():
+    from api.cloud import CloudApp
+    class FakeStore:
+        def create_public_lead(self,*args): raise AssertionError("must not store rejected input")
+    app=CloudApp(FakeStore(),allowed_origin="https://astra.example",secure_cookie=True)
+    payload={"name":"Guest","email":"guest@example.test","service":"website","detail":"landing",
+        "style":"modern","description":"","complexity":"simple","requirements":{"pages":"Start","features":"Form"},"consent":True}
+    for origin in (None,"https://attacker.example"):
+        raw=json.dumps(payload).encode(); status={}
+        env={"PATH_INFO":"/api/cloud/public-leads","REQUEST_METHOD":"POST","CONTENT_LENGTH":str(len(raw)),
+             "CONTENT_TYPE":"application/json","REMOTE_ADDR":"192.0.2.89","wsgi.input":io.BytesIO(raw)}
+        if origin: env["HTTP_ORIGIN"]=origin
+        app(env,lambda value,headers:status.update(value=value))
+        assert status["value"].startswith("403")
+    payload["consent"]=False; raw=json.dumps(payload).encode(); status={}
+    app({"PATH_INFO":"/api/cloud/public-leads","REQUEST_METHOD":"POST","CONTENT_LENGTH":str(len(raw)),
+         "CONTENT_TYPE":"application/json","HTTP_ORIGIN":"https://astra.example","REMOTE_ADDR":"192.0.2.90",
+         "wsgi.input":io.BytesIO(raw)},lambda value,headers:status.update(value=value))
+    assert status["value"].startswith("400")
+
+
+def test_public_leads_admin_endpoint_is_role_restricted():
+    from api.cloud import CloudApp
+    class FakeStore:
+        def list_public_leads(self,user):
+            if user["role"]!="admin": raise PermissionError("admin_required")
+            return [{"id":"lead-1"}]
+    app=CloudApp(FakeStore(),allowed_origin=None,secure_cookie=False)
+    for role,expected in (("customer","403"),("admin","200")):
+        app.user=lambda env,role=role:({"id":"u","tenant_id":"t","email":"u@example.test","role":role},"token")
+        status={}
+        body=app({"PATH_INFO":"/api/cloud/leads","REQUEST_METHOD":"GET"},lambda value,headers:status.update(value=value))[0]
+        assert status["value"].startswith(expected)
+        if role=="admin": assert json.loads(body)["leads"]==[{"id":"lead-1"}]

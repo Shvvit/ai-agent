@@ -1,0 +1,198 @@
+from __future__ import annotations
+import os
+import uuid
+import pytest
+from api.cloud import CloudConfigError, CloudStore
+
+@pytest.fixture(scope="module")
+def store():
+    url=os.environ.get("DATABASE_URL")
+    if not url: pytest.skip("DATABASE_URL is not configured")
+    value=CloudStore(url)
+    value.initialize()
+    value.initialize()
+    return value
+
+def _customer(store):
+    suffix=uuid.uuid4().hex
+    return store.register(f"customer-{suffix}@example.test","strong-password-123",f"Customer {suffix[:8]}")
+
+def test_postgres_tenant_isolation_and_admin_status(store):
+    first=_customer(store)
+    second=_customer(store)
+    payload={"name":"Customer One","service":"website","detail":"landing","style":"modern",
+             "description":"test","requirements":{"pages":"Start","features":"Form"},"complexity":"simple"}
+    first_order=store.create_order(first,payload,(10000,20000))
+    second_order=store.create_order(second,payload,(10000,20000))
+    first_rows=store.list_orders(first)
+    second_rows=store.list_orders(second)
+    assert [str(row["id"]) for row in first_rows]==[first_order]
+    assert [str(row["id"]) for row in second_rows]==[second_order]
+    assert store.update_status(first,first_order,"won") is False
+    admin_email=f"admin-{uuid.uuid4().hex}@example.test"
+    store.bootstrap_admin(admin_email,"a-very-strong-admin-password")
+    admin_row=store.find_user(admin_email)
+    admin={k:admin_row[k] for k in ("id","tenant_id","email","role")}
+    assert admin["role"]=="admin"
+    assert store.update_status(admin,first_order,"reviewed") is True
+    assert store.list_orders(first)[0]["status"]=="reviewed"
+    assert len(store.list_orders(admin))>=2
+
+def test_postgres_admin_bootstrap_fails_closed_on_identity_conflict(store):
+    customer = _customer(store)
+    with pytest.raises(CloudConfigError, match="non-admin account"):
+        store.bootstrap_admin(customer["email"], "a-very-strong-admin-password")
+    email = f"bootstrap-{uuid.uuid4().hex}@example.test"
+    password = "a-very-strong-admin-password"
+    store.bootstrap_admin(email, password)
+    store.bootstrap_admin(email, password)
+    with pytest.raises(CloudConfigError, match="does not match"):
+        store.bootstrap_admin(email, "a-different-strong-admin-password")
+
+
+def test_postgres_sessions_store_only_token_hash(store):
+    user=_customer(store)
+    token=uuid.uuid4().hex+uuid.uuid4().hex[:11]
+    csrf=uuid.uuid4().hex+uuid.uuid4().hex[:11]
+    store.session_create(token,csrf,user["id"])
+    session=store.session_get(token)
+    assert session is not None
+    assert str(session["id"])==user["id"]
+    assert session["csrf_hash"] != csrf
+    store.session_delete(token)
+    assert store.session_get(token) is None
+
+
+def test_postgres_order_enqueues_and_worker_completes_review(store):
+    from api.cloud_worker import review_order
+    customer = _customer(store)
+    payload = {
+        "name": "Queue Customer", "service": "website", "detail": "landing",
+        "style": "modern", "description": "A concise landing page",
+        "requirements": {"pages": "Start", "features": "Form"}, "complexity": "simple",
+    }
+    order_id = store.create_order(customer, payload, (10000, 20000))
+    worker_id = "pytest-cloud-worker"
+    job = store.claim_job(worker_id, lease_seconds=60, order_id=order_id)
+    assert job is not None
+    assert job["job_type"] == "order_intake_review"
+    assert str(job["order_id"]) == order_id
+    result = review_order(job["payload"])
+    assert store.complete_job(job["id"], worker_id, result) is True
+    reviewed_order = store.list_orders(customer)[0]
+    assert reviewed_order["status"] == "reviewed"
+    assert reviewed_order["intake_review"]["kind"] == "order_intake_review"
+    assert reviewed_order["intake_review"]["next_action"] == "prepare_human_approved_proposal"
+    assert store.complete_job(job["id"], worker_id, result) is False
+
+
+def test_postgres_cloud_job_claim_is_exclusive(store):
+    customer = _customer(store)
+    payload = {
+        "name": "Concurrent Customer", "service": "website", "detail": "landing",
+        "style": "modern", "description": "", "requirements": {"pages": "Start", "features": "Form"},
+        "complexity": "simple",
+    }
+    order_id = store.create_order(customer, payload, (10000, 20000))
+    first = store.claim_job("worker-a", lease_seconds=60, order_id=order_id)
+    second = store.claim_job("worker-b", lease_seconds=60, order_id=order_id)
+    assert first is not None
+    assert second is None
+
+
+def test_postgres_expired_worker_cannot_complete_job(store):
+    customer = _customer(store)
+    payload = {
+        "name": "Expired Lease", "service": "website", "detail": "landing",
+        "style": "modern", "description": "", "requirements": {"pages": "1", "features": "contact"},
+        "complexity": "simple",
+    }
+    order_id = store.create_order(customer, payload, (10000, 20000))
+    job = store.claim_job("expired-worker", lease_seconds=30, order_id=order_id)
+    assert job is not None
+    with store.connect() as db:
+        db.execute("UPDATE cloud_jobs SET lease_until=now()-interval '1 second' WHERE id=%s", (job["id"],))
+    assert store.complete_job(job["id"], "expired-worker", {"kind": "late"}) is False
+
+
+
+def test_postgres_stripe_payment_request_is_idempotent_and_ledgered_once(store):
+    customer = _customer(store)
+    payload = {
+        "name": "Stripe Customer", "service": "website", "detail": "landing",
+        "style": "modern", "description": "Payment integration test",
+        "requirements": {"pages": "Start", "features": "Form"}, "complexity": "simple",
+    }
+    order_id = store.create_order(customer, payload, (10000, 20000))
+    admin_email = f"payments-{uuid.uuid4().hex}@example.test"
+    store.bootstrap_admin(admin_email, "a-very-strong-admin-password")
+    admin_row = store.find_user(admin_email)
+    admin = {k: admin_row[k] for k in ("id", "tenant_id", "email", "role")}
+    assert store.update_status(admin, order_id, "proposal") is True
+    payment = store.create_payment_request(admin, order_id, 12500)
+    assert payment["amount_minor"] == 12500
+    repeated = store.create_payment_request(admin, order_id, 12500)
+    assert repeated["id"] == payment["id"]
+    with pytest.raises(ValueError, match="pending_payment_request_exists"):
+        store.create_payment_request(admin, order_id, 15000)
+    session_id = "cs_test_" + uuid.uuid4().hex
+    checkout_url = "https://checkout.stripe.com/c/pay/" + session_id
+    store.attach_checkout_session(payment["id"], session_id, checkout_url)
+    event = {
+        "event_id": "evt_" + uuid.uuid4().hex,
+        "session_id": session_id,
+        "payment_intent_id": "pi_" + uuid.uuid4().hex,
+        "payment_request_id": payment["id"],
+        "order_id": order_id,
+        "amount_minor": 12500,
+        "currency": "PLN",
+    }
+    first = store.complete_stripe_checkout(event)
+    second = store.complete_stripe_checkout(event)
+    assert first["recorded"] is True
+    assert second["duplicate"] is True
+    assert store.list_orders(customer)[0]["status"] == "won"
+    with store.connect() as db:
+        ledger = db.execute("SELECT COUNT(*) AS count FROM cloud_finance_ledger WHERE payment_request_id=%s", (uuid.UUID(payment["id"]),)).fetchone()
+        events = db.execute("SELECT COUNT(*) AS count FROM cloud_payment_events WHERE payment_request_id=%s", (uuid.UUID(payment["id"]),)).fetchone()
+    assert ledger["count"] == 1
+    assert events["count"] == 1
+
+
+def test_postgres_payment_request_requires_admin_and_proposal_status(store):
+    customer = _customer(store)
+    payload = {
+        "name": "Not Yet Proposed", "service": "website", "detail": "landing",
+        "style": "modern", "description": "", "requirements": {"pages": "Start", "features": "Form"},
+        "complexity": "simple",
+    }
+    order_id = store.create_order(customer, payload, (10000, 20000))
+    with pytest.raises(PermissionError):
+        store.create_payment_request(customer, order_id, 12500)
+    admin_email = f"payment-admin-{uuid.uuid4().hex}@example.test"
+    store.bootstrap_admin(admin_email, "a-very-strong-admin-password")
+    row = store.find_user(admin_email)
+    admin = {k: row[k] for k in ("id", "tenant_id", "email", "role")}
+    with pytest.raises(ValueError, match="order_must_be_proposal"):
+        store.create_payment_request(admin, order_id, 12500)
+    with pytest.raises(ValueError, match="invalid_payment_amount"):
+        store.create_payment_request(admin, order_id, True)
+
+
+
+def test_postgres_public_lead_is_saved_and_visible_only_to_admin(store):
+    payload = {
+        "name":"Public Lead","email":f"lead-{uuid.uuid4().hex}@example.test",
+        "service":"website","detail":"landing","style":"modern","description":"Public inquiry",
+        "requirements":{"pages":"Start","features":"Contact"},"complexity":"simple",
+    }
+    estimate=(10000,20000)
+    lead_id=store.create_public_lead(payload,estimate)
+    admin_email=f"lead-admin-{uuid.uuid4().hex}@example.test"
+    store.bootstrap_admin(admin_email,"a-very-strong-admin-password")
+    row=store.find_user(admin_email)
+    admin={k:row[k] for k in ("id","tenant_id","email","role")}
+    leads=store.list_public_leads(admin)
+    assert any(str(lead["id"])==lead_id and lead["email"]==payload["email"] for lead in leads)
+    with pytest.raises(PermissionError):
+        store.list_public_leads(_customer(store))

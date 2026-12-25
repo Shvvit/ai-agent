@@ -1,0 +1,114 @@
+# Astra AI
+
+Astra AI is a PC-first, local-first agent foundation. Local task state, projects, memory, business tracking and workspace files are stored locally. Model inference is remote-only and remains **disabled by default**.
+
+## Current development branch
+
+`work/pc-first-no-model`
+
+## Current capabilities
+
+- Offline CLI, task persistence and crash recovery.
+- Project-scoped local text memory.
+- Remote OpenAI-compatible model connector with file-tool calling, enabled only by explicit configuration.
+- Persistent local monthly budget guard and usage accounting.
+- SQLite automation scheduler with cross-process leases, crash recovery and retry backoff.
+- Standalone cross-platform `astra-worker` process for scheduled tasks.
+- Local CRM, static landing-page product workflow with QA-fingerprinted ZIP handover packages and linked proposal-draft generation (manual review/send only).
+- Workspace path protection, bounded 2 MB atomic file I/O, secret/database path denial, bounded directory listing, Python syntax-only validation and deterministic static HTML QA.
+- Python syntax validation without execution; explicit `/run-python` confirmation for sandboxed execution.
+- Hash-chained audit log and verified SQLite backup/restore utilities.
+
+## Safety and limitations
+
+- No local inference, no Ollama.
+- No API request unless `AI_ENABLED=true` and all model, credential and pricing settings are provided.
+- The local budget is not a provider-side billing cap; configure an independent provider spending limit.
+- Sandboxed Python execution is currently Linux-only and fails closed without bubblewrap/prlimit.
+- No full GUI/browser automation, automated lead outreach, production publishing or production deployment.
+- Scheduled job delivery is at-least-once; handlers with external side effects must be idempotent.
+- No purchases, subscriptions, financial transactions or outbound offers without separate approval.
+
+## Install and test
+
+Requires Python 3.12 or 3.13.
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -e ".[dev]"
+python -m pytest
+astra
+```
+
+Run the automation worker in a second terminal:
+
+```powershell
+astra-worker
+```
+
+CLI commands include `/help`, `/status`, `/health`, `/modules`, `/tasks`, `/budget`, `/audit`, `/backup`, `/jobs`, `/leads`, `/lead-update`, `/products`, `/product-advance`, `/schedule`, `/lead-add`, `/product-new`, `/product-build`, `/product-package`, `/product-package-v2`, `/product-package-v2-verify`, `/product-assets`, `/proposal-new`, `/proposals` and `/run-python`.
+
+See [PROJECT_STATE.md](PROJECT_STATE.md), [docs/AUTOMATION.md](docs/AUTOMATION.md), [docs/SECURITY.md](docs/SECURITY.md), [docs/MODELS.md](docs/MODELS.md) and [docs/ORDER_NOTIFICATIONS.md](docs/ORDER_NOTIFICATIONS.md).
+
+
+## Windows desktop application
+
+Astra includes a lightweight Tk desktop interface. On Windows, with Python 3.12 or 3.13 installed, extract the repository ZIP and run `Set-ExecutionPolicy -Scope Process Bypass` followed by `./scripts/install-windows.ps1 -CreateDesktopShortcut` in PowerShell from the repository root. See [Windows desktop installation](docs/DESKTOP_WINDOWS.md). The desktop command is `astra-desktop`; it runs scheduled automation in the background while the window is open. The standalone `astra-worker` remains available for independent operation. The existing CLI remains available as `astra`. Python 3.14 is not supported by the current package metadata.
+
+
+### Local order-intake API (Stage 2)
+The storefront can submit quote requests to the local API. Start it from the repository root with `py -3.12 -m api.server` (or `astra-api` after package installation). It serves the storefront at `http://127.0.0.1:8765/` and listens on `127.0.0.1:8765` by default, storing requests in the shared per-user Astra data directory (`orders.db`). The API is a local-development foundation, not a production hosting configuration. See [docs/ORDER_INTAKE_API.md](docs/ORDER_INTAKE_API.md) for request fields, limitations and security requirements. Payments are not enabled; optional reference images are stored only in private local storage. A deterministic offline CSV report automation is also available through `astra-worker`.
+
+## Local treasury and profit allocation
+
+Astra includes a local accounting planner with an editable default net-profit split (owner 60%, reserve 15%, growth/server 15%, operating fund 10%). It allocates only recorded income less recorded expenses, preserves one immutable allocation snapshot per month and never moves money. See [Treasury](docs/TREASURY.md).
+
+
+## Astra Cloud (Stage 4)
+
+The cloud control plane is an optional deployment profile. Install with `pip install ".[cloud]"` and configure PostgreSQL plus the environment variables documented in [docs/CLOUD_HOSTING.md](docs/CLOUD_HOSTING.md). The local `astra-api` server remains loopback-only; do not expose it publicly. The cloud service is a separate entry point (`astra-cloud`) and serves the cloud landing page, order configurator, customer/admin panel and authenticated cloud API from one origin. The desktop app includes an Astra Cloud tab for login and order sync. Remote model inference and job execution remain disabled.
+
+
+## Order alerts and moneybox boundaries
+
+The desktop app checks the local order database every 10 seconds and shows a deduplicated alert for newly received orders. The first run records existing requests without generating a flood of historical alerts. This works only while Astra Desktop and the loopback-only local intake server are running on the same PC. It does not make the storefront reachable from the Internet.
+
+The desktop moneybox remains a local income/expense ledger and profit-allocation planner; it does not hold or transfer funds. Separately, the cloud backend contains a Stripe Checkout adapter for one-time PLN payments in test mode. The Stripe account has not been connected, and the cloud backend is not deployed. See [Stripe Sandbox setup and readiness](docs/STRIPE_SANDBOX_SETUP.md) and [project treasury payment readiness](docs/PROJECT_TREASURY_PAYMENTS.md).
+
+
+## Project treasury payment controls
+
+The local payment-control core supports manual treasury planning; the cloud PostgreSQL payment ledger separately records Stripe Checkout receipts only after a valid signed paid webhook. Stripe integration code is present, but no account credentials are configured and no real or Sandbox checkout has been connected end-to-end. Astra does not hold customer funds or initiate payouts. See [project treasury and payment readiness](docs/PROJECT_TREASURY_PAYMENTS.md).
+
+
+## Stripe payment integration
+
+The cloud backend includes a test-mode-ready Stripe Checkout adapter, admin quote-to-checkout flow, signed webhook verification and PostgreSQL gross-revenue ledger. The existing Render resource is only a Static Site; the separate cloud backend is not deployed, so the Sandbox account is not yet connected. Live payments remain disabled. A parent/legal guardian must handle the account representative and legal/provider setup. See [Stripe Sandbox setup](docs/STRIPE_SANDBOX_SETUP.md) and [Project treasury payment readiness](docs/PROJECT_TREASURY_PAYMENTS.md).
+
+
+## Astra „Miasto” — katalog modułów
+
+Aktualny, jawny stan 14 obszarów produktu i ich ograniczenia opisuje [`docs/MODULE_CATALOG.md`](docs/MODULE_CATALOG.md); roadmapa realizacji znajduje się w [`docs/ROADMAP.md`](docs/ROADMAP.md). W CLI użyj `/modules`. Statusy są informacyjne i nie aktywują usług, modeli ani płatności.
+
+
+## Pamięć lokalna
+
+Pamięć sesji w RAM i jawna pamięć projektowa SQLite są opisane w [`docs/MEMORY.md`](docs/MEMORY.md). Rozmowy nie są zapisywane automatycznie; wyszukiwanie jest deterministyczne, a embeddingi pozostają wyłączone.
+
+
+## Agenci i narzędzia
+
+Rejestr ról agentów i stany ich dostępności opisuje [`docs/AGENTS.md`](docs/AGENTS.md), a wspólny rejestr i kontrakty narzędzi — [`docs/TOOLS.md`](docs/TOOLS.md). Role planowane pozostają niedostępne, a `run_python` nie jest wystawione modelowi.
+
+
+## Core internals
+
+- [Event bus contract](docs/EVENT_BUS.md)
+- [Error handling contract](docs/ERROR_HANDLING.md)
+- [Agent registry](docs/AGENTS.md)
+
+
+### Parallel specialist orchestration
+
+Astra can run up to three independent specialist roles concurrently with `/orchestrate-parallel analyst,reviewer,tester | task`. Enable each specialist first with `/agent-enable <role>`. Parallel specialists receive no workspace tools, cannot recursively delegate, and return bounded results in the requested role order. The existing `/orchestrate` command remains sequential. Remote model use remains disabled unless the AI Gateway is explicitly configured.
