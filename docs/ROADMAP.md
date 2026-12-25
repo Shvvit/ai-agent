@@ -84,6 +84,7 @@ Roadmapa odzwierciedla rzeczywisty stan kodu i wymagań, a nie samą obecność 
 - [x] Prowadzić hash-chained audit log i sprawdzać integralność backupów.
 - [x] Odmawiać wykonania kodu bez Linux sandboxa zamiast używać niezabezpieczonego fallbacku.
 - [ ] Dodać adversarial testy path traversal, symlink/race, ZIP bombs, archive extraction i auth/session abuse.
+- [x] Odrzucać zastrzeżone nazwy urządzeń Windows (CON/PRN/AUX/NUL/COM/LPT) także z rozszerzeniem; 16 testów granicznych PASS lokalnie.
 - [ ] Zaprojektować równoważną izolację OS dla Windows/macOS lub trwale wyłączyć te możliwości na tych platformach.
 - [ ] Przećwiczyć backup/restore po awarii i potwierdzić RPO/RTO dla docelowego hostingu.
 - [ ] Wykonać niezależny przegląd bezpieczeństwa przed publicznym uruchomieniem.
