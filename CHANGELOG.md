@@ -63,3 +63,10 @@
 - Dodano ograniczone wykonywanie do trzech niezależnych specjalistów w osobnych wątkach oraz komendę `/orchestrate-parallel`.
 - Specjaliści działają bez narzędzi workspace i bez rekurencyjnej delegacji; dotychczasowy tryb sekwencyjny pozostaje dostępny.
 - Weryfikacja nowego kodu oczekuje na pełne CI dla zintegrowanego brancha.
+
+
+## 2026-12-25 — Pełny katalog modułów, architektura i roadmapa
+- Rozszerzono dokumentację architektury o warstwy, entrypointy, magazyny danych, granice zaufania i przepływ produktu.
+- Zaktualizowano katalog 14 modułów na podstawie `core/module_catalog.py`; statusy pozostają evidence-based.
+- Rozbudowano roadmapę o bramki dla Product Factory, desktopu, AI, cloud, CRM, automatyzacji, security i pierwszego klienta.
+- Skorygowano opis modułu agentów, który nadal określał role specjalistyczne jako planowane mimo implementacji.

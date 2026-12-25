@@ -1,3 +1,99 @@
+# Astra City — architektura systemu
+
+## Założenia i granice
+
+Astra jest projektem local-first/PC-first. Dane operacyjne na komputerze są przechowywane lokalnie, a zdalne wnioskowanie modelu jest opcjonalne i domyślnie wyłączone. Repozytorium i pakiet aplikacji nadal używają nazwy Astra AI. System składa się z kilku niezależnych punktów wejścia, wspólnego rdzenia, lokalnych magazynów danych oraz opcjonalnego profilu chmurowego.
+
+## Warstwy i główne moduły
+
+1. **Interfejsy**
+   - CLI: `apps/cli/main.py`, instalowane polecenie `astra`.
+   - Desktop: `apps/desktop/main.py`, instalowane polecenie `astra-desktop`; aplikacja desktopowa korzysta ze wspólnego katalogu danych użytkownika.
+   - Lokalny storefront i API: `apps/web/`, `web/`, `api/server.py`; serwer developerski nasłuchuje wyłącznie na loopback.
+   - Astra Cloud: `api/cloud_server.py`, `api/cloud.py`, panel i konfigurator webowy; to osobny, opcjonalny profil wdrożeniowy, nie aktywny backend produkcyjny.
+
+2. **Rdzeń**
+   - `core/engine.py`, `core/task_manager.py`, `core/paths.py`, `core/health.py` i katalog modułów.
+   - Obsługa zadań, diagnostyka, polityki, błędy, ścieżki danych i odzyskiwanie stanu.
+
+3. **Agenci i AI Gateway**
+   - `agents/base.py`, `agents/manager.py`, `agents/planner.py`, `agents/orchestrator.py`.
+   - Rejestr narzędzi w `tools/registry.py`; wykonanie i kontrola uprawnień w `tools/tool_executor.py`.
+   - `models/client.py` jest klientem zdalnego API zgodnego z OpenAI. AI wymaga jawnego `AI_ENABLED=true`, konfiguracji modelu, sekretu i cen tokenów. Nie ma domyślnego lokalnego inference.
+   - Specjaliści mogą pracować sekwencyjnie albo równolegle (maksymalnie trzy niezależne instancje bez narzędzi workspace). Współdzielą skonfigurowany model i budżet; nie otrzymują rekurencyjnej delegacji.
+
+4. **Domena biznesowa**
+   - `business/pipeline.py`: cykl produktu, QA, CRM, leady, zadania i aktywności.
+   - `business/quality.py`: deterministyczna kontrola statycznego HTML.
+   - `business/delivery_manifest.py` i `business/delivery_zip.py`: ograniczone manifesty i paczki ZIP.
+   - `business/proposals.py`, `business/sales.py`, `business/analytics.py`, `business/treasury.py`: szkice ofert, raporty i lokalne planowanie finansowe.
+
+5. **Automatyzacja i dane**
+   - `automation/scheduler.py` oraz zarejestrowane handlery: lokalny harmonogram SQLite, dzierżawy, retry i dead-letter.
+   - `storage/`: lokalne magazyny, kopie zapasowe i odtwarzanie.
+   - `memory/`: pamięć sesji i pamięć projektowa.
+   - `models/budget.py`: lokalna rezerwacja i rozliczanie szacowanego kosztu modelu.
+
+6. **Bezpieczeństwo**
+   - `security/`: zgody jednorazowe, polityki narzędzi, sekrety i dziennik audytowy.
+   - `tools/path_security.py`, `tools/file_manager.py`, `tools/managed_executor.py`: ograniczenia dostępu do workspace i wykonania.
+   - Kontrolowane wykonanie Pythona jest dostępne wyłącznie na wspieranym Linux z wymaganymi narzędziami izolacji; na Windows/macOS system odmawia wykonania zamiast przechodzić do zwykłego subprocess.
+
+## Punkty wejścia i profile uruchomienia
+
+| Profil | Wejście | Dane | Granica |
+|---|---|---|---|
+| CLI/desktop lokalny | `astra`, `astra-desktop` | lokalne SQLite i workspace | praca na koncie systemowym użytkownika |
+| Lokalny intake | `astra-api` / `python -m api.server` | lokalna baza zamówień i prywatne pliki | loopback only; nie jest serwerem publicznym |
+| Worker lokalny | `astra-worker` | wspólna baza harmonogramu | wykonuje tylko jawnie zarejestrowane handlery |
+| Astra Cloud | `astra-cloud` | PostgreSQL przez TLS | osobna konfiguracja, uwierzytelnianie i kontrola originu; nie wdrożono produkcyjnie |
+
+## Przepływ produktu i dostawy
+
+1. Utworzenie produktu w lokalnym pipeline.
+2. Przejście stanów produktu i zbudowanie statycznego artefaktu HTML.
+3. Deterministyczne QA oraz zapis SHA-256 zatwierdzonego artefaktu.
+4. Ponowna walidacja artefaktu przed eksportem.
+5. Zebranie assets z katalogu produktu z ochroną symlinków, typów plików, liczby plików i rozmiarów.
+6. Zbudowanie manifestu oraz ZIP v1/v2.
+7. Weryfikacja integralności ZIP i manifestu przed ręcznym przekazaniem.
+8. Publikacja, wysyłka i akceptacja klienta pozostają odrębnymi, ręcznie zatwierdzanymi czynnościami.
+
+Product Factory obecnie celuje w statyczne strony/landing pages. Nie jest pełnym generatorem aplikacji, sklepów ani arbitralnych backendów.
+
+## Magazyny danych
+
+- Lokalny stan operacyjny, CRM, projekty, budżet i harmonogram są przechowywane w SQLite w katalogu danych użytkownika.
+- Workspace produktów i plików jest oddzielony od publicznego katalogu statycznego.
+- Astra Cloud korzysta z PostgreSQL i nie może polegać na ulotnym systemie plików hostingu do przechowywania danych klientów.
+- Klucze API i connection stringi są przekazywane przez zmienne środowiskowe/sekrety; nie należą do repozytorium ani eksportów produktów.
+- Lokalna księga finansowa i podział zysku są ewidencją, a nie rachunkiem bankowym, portfelem lub mechanizmem transferu pieniędzy.
+
+## Główne granice zaufania
+
+- Treść użytkownika, brief klienta, pliki i odpowiedzi modelu są danymi niezaufanymi.
+- Narzędzia modelu są ograniczone do jawnego rejestru i walidowanych schematów; `run_python` nie jest narzędziem modelu.
+- Ścieżki są ograniczane do workspace; odczyty/eksporty mają limity rozmiaru i odrzucają symlinki oraz pliki specjalne.
+- Lokalny API order-intake nie udostępnia publicznego odczytu zamówień i blokuje bindy publiczne.
+- Cloud rejestracja publiczna pozostaje domyślnie wyłączona. Przed prawdziwymi danymi klientów wymagane są dokumenty prywatności/retencji, procedury, backup/restore, monitoring i przegląd prawny.
+- CRM nie wysyła automatycznie ofert ani wiadomości. Stripe nie jest połączony; płatności live nie są aktywne.
+- Specjaliści równolegli są beznarzędziowi i ograniczeni do trzech; tryb równoległy nie oznacza równoległego wykonywania kodu na komputerze.
+
+## CI, instalacja i weryfikacja
+
+GitHub Actions sprawdza testy na Linux/Windows dla Python 3.12 i 3.13, osobną macOS macierz oraz budowanie i smoke test instalatora Windows. Zielone CI nie zastępuje testu akceptacyjnego na fizycznym komputerze użytkownika, przeglądarkowego E2E, wdrożenia produkcyjnego ani przeglądu prawnego.
+
+## Znane ograniczenia architektury
+
+- AI Gateway jest wyłączony domyślnie; nie potwierdzono integracji live z kontem dostawcy.
+- Brak pełnego generatora aplikacji/sklepów i pełnych testów przeglądarkowych.
+- Brak równoważnego sandboxa OS dla Windows/macOS.
+- Cloud nie jest wdrożony i nie jest gotowy do przyjmowania prawdziwych danych klientów.
+- Brak podpisanego kanału aktualizacji i pełnej migracji danych.
+- Brak trwałego rejestru stanu delegacji agentów i niezależnych modeli/budżetów per rola.
+
+---
+
 ## Product Factory v2 — builder, pipeline i CLI
 
 - `business.delivery_zip` buduje deterministyczne archiwa ZIP schema v2 z manifestem, stałymi metadanymi i limitami rozmiaru.

@@ -122,3 +122,16 @@
 - Dodano `AgentManager.run_parallel`, `AgentOrchestrator.run_parallel` i CLI `/orchestrate-parallel`. Równolegle działają maksymalnie trzy niezależne role specjalistyczne; nie dostają narzędzi workspace. `general` i `planner` są odrzucani w trybie równoległym. AI Gateway pozostaje wyłączony domyślnie.
 - Dodano testy bariery współbieżności, preflight wszystkich ról, odrzucania współdzielonych agentów, odzyskiwania blokady po błędzie, sanitizacji błędów i zachowania trybu sekwencyjnego.
 - Kod znajduje się na `feature/parallel-agent-orchestration` (commit `af4779256291c8d0443b92904382194ab0b92c14`). Ten branch nie uruchamia obecnych workflow, ponieważ filtry GitHub Actions obejmują wyłącznie `work/pc-first-no-model`; integracja do tego brancha i pełne CI są wymagane przed uznaniem funkcji za zweryfikowaną.
+
+
+## Aktualny snapshot projektu — 2026-12-25
+
+- Aktywny branch: `work/pc-first-no-model`; feature branch zachowany: `feature/parallel-agent-orchestration`.
+- Aktualny HEAD: `6f9691564fa279e62128797d29fb5e58133e87a8`.
+- Ostatni pełny zielony baseline: `45e50280800bd2f3546a4620983031c87f37f500` — trzy workflow PASS. Kolejny SHA ma uruchomione/oczekujące workflow po wykryciu i poprawieniu starego testu, który wymagał współdzielenia narzędzi przez specjalistę.
+- Moduły według `core/module_catalog.py`: 14 łącznie, 1 lokalnie gotowy, 12 częściowych, 1 wyłączony, 0 planowanych. Wskaźnik gotowości modułów: 7,1% (wyłącznie `ready_local`).
+- Zaimplementowano ograniczoną równoległą orkiestrację do trzech niezależnych specjalistów. Specjaliści nie mają narzędzi workspace, a testy wymuszają rzeczywistą współbieżność barierą synchronizacyjną. Wynik końcowy oczekuje na CI.
+- Master nie został zmieniony. PR #3 pozostaje draftem; branch jest potomkiem master, ale nie jest scalany przed finalnym odbiorem.
+- Cloud nie jest wdrożony, płatności live nie są aktywne, AI Gateway jest domyślnie wyłączony, publiczna rejestracja pozostaje wyłączona.
+- Publiczne przyjmowanie danych klientów: NOT READY. Pełne bramki znajdują się w `docs/LAUNCH_READINESS.md`.
+- Najbliższe kroki: odebrać CI dla `6f9691`; naprawić ewentualne błędy; następnie kontynuować E2E Product Factory, demo i odbiór desktopu, audyt security/cloud oraz pierwszy klientowy workflow bez kontaktowania klienta ani aktywacji usług bez zgody.

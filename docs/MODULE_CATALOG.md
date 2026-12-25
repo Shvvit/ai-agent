@@ -1,3 +1,106 @@
+# Astra City — katalog modułów
+
+Źródło statusów: `core/module_catalog.py`. Katalog jest opisowy — nie uruchamia usług ani nie włącza funkcji.
+
+## Podsumowanie
+
+- Moduły: 14
+- Lokalnie gotowe: 1
+- Częściowe: 12
+- Wyłączone: 1
+- Planowane: 0
+- Wskaźnik `fully_ready_percent` z kodu katalogu: 7,1% (liczy wyłącznie moduły `ready_local`, nie sumę funkcji częściowych).
+
+Status `partial` oznacza, że istnieją działające funkcje, ale co najmniej jeden istotny zakres lub warunek odbioru pozostaje nieukończony. `disabled` oznacza, że funkcja wymaga jawnej konfiguracji/aktywacji.
+
+## Moduły
+
+### 1. Astra Core — `core` — READY_LOCAL
+Lokalny rdzeń zadań, polityk, diagnostyki, obsługi błędów i zdarzeń procesowych z opcjonalną historią SQLite.
+
+- Działa: silnik zadań i odzyskiwanie przerwanych zadań, lokalny stan SQLite, diagnostyka zasobów, polityki i błędy, ograniczona magistrala zdarzeń oraz dziennik SQLite.
+- Braki: brak jednego centralnego, wersjonowanego kontraktu wszystkich modułów; brak trwałego rejestru stanu modułów; dziennik historii nie jest kolejką i nie gwarantuje dostawy co najmniej raz.
+
+### 2. AI Gateway — `ai_gateway` — DISABLED
+Adapter zdalnego modelu i kontrola budżetu; połączenia AI pozostają domyślnie wyłączone.
+
+- Działa: klient zdalnego API, rejestr modeli i konfiguracja, rezerwacja oraz rozliczanie lokalnego szacunku kosztów.
+- Braki: brak aktywnego dostawcy i kluczy; brak potwierdzonego limitu po stronie dostawcy; brak testu E2E z rzeczywistym kontem.
+
+### 3. Pamięć i wiedza — `memory` — PARTIAL
+Jawna pamięć sesji w RAM i pamięć projektowa w lokalnym SQLite z deterministycznym wyszukiwaniem.
+
+- Działa: ograniczona pamięć sesji, pamięć projektowa, deterministyczny ranking tekstowy, jawne usuwanie i walidacja rozmiarów.
+- Braki: brak automatycznego zapisu rozmów; brak centralnej polityki retencji danych klientów; embeddingi i inference wyłączone.
+
+### 4. Agenci i narzędzia — `agents` — PARTIAL
+Rejestr AgentManager, BaseAgent i Planner; siedem ról specjalistycznych można aktywować po konfiguracji AI Gateway.
+
+- Działa: rejestr agentów ze stanami ready/disabled/planned; jawne włączanie/wyłączanie; sekwencyjna orkiestracja; równoległa orkiestracja do trzech niezależnych specjalistów bez narzędzi workspace; wspólny rejestr pięciu narzędzi.
+- Braki: brak trwałego rejestru stanu agentów i delegowanych zadań; brak niezależnych konfiguracji modeli i budżetów per rola.
+
+### 5. Fabryka produktów — `product_factory` — PARTIAL
+Lokalny pipeline produktów wspiera głównie statyczne strony i paczki przekazania.
+
+- Działa: cykl produktu, generowanie statycznego HTML, deterministyczne QA, wersjonowanie artefaktów, ZIP v1/v2, manifest, weryfikacja integralności i ograniczony podgląd assets.
+- Braki: brak kompletnego generatora aplikacji i sklepów; brak automatycznego testowania pełnych aplikacji; wdrożenie wymaga ręcznego zatwierdzenia.
+
+### 6. CRM — `crm` — PARTIAL
+Lokalny CRM obejmuje leady, aktywności, zadania i szkice ofert.
+
+- Działa: rejestr leadów, historia aktywności, ocena kompletności, zadania sprzedażowe i szkice propozycji.
+- Braki: brak pełnego obiegu umów i podpisów; brak automatycznej komunikacji; brak zewnętrznej synchronizacji CRM.
+
+### 7. Centrum finansowe — `finance` — PARTIAL
+Lokalny rejestr i plan podziału zysku; nie jest rachunkiem bankowym ani portfelem płatniczym.
+
+- Działa: ręcznie potwierdzana księga przychodów/kosztów, podgląd podziału środków, kod Stripe Checkout i weryfikacja webhooków.
+- Braki: brak aktywnego konta i płatności live; brak pełnego uzgadniania opłat/zwrotów/sporów/wypłat; brak automatycznych transferów.
+
+### 8. Infrastruktura — `infrastructure` — PARTIAL
+Istnieją narzędzia lokalne i konfiguracje usług, ale brak potwierdzonego kompletnego środowiska produkcyjnego.
+
+- Działa: konfiguracja usług i zmiennych środowiskowych, lokalne kopie zapasowe i procedury odtwarzania, pliki konfiguracyjne hostingu.
+- Braki: brak potwierdzonego live backendu i pełnego monitoringu; brak przećwiczonego odtworzenia produkcyjnej bazy; brak gwarantowanej dostępności 24/7.
+
+### 9. Security Center — `security` — PARTIAL
+Lokalne zabezpieczenia i ograniczony sandbox; pokrycie platform i testów adversarialnych jest niepełne.
+
+- Działa: zatwierdzenia jednorazowe, kontrola ścieżek, łańcuch audytu i izolacja wykonania na wspieranym Linux.
+- Braki: brak równoważnego sandboxa OS dla Windows/macOS; brak pełnego centralnego panelu zdarzeń i reakcji; wymagane dalsze testy adversarialne i odzyskiwania.
+
+### 10. Automation Center — `automation` — PARTIAL
+Lokalny harmonogram i worker obsługują ograniczone, jawnie zarejestrowane zadania.
+
+- Działa: trwały harmonogram SQLite, dzierżawy, retry, odzyskiwanie, jawne handlery, bezpieczny podgląd metadanych, pause/resume, reschedule, cancel i dead-letter/retry.
+- Braki: brak pełnego edytora wieloetapowych workflow; brak niezawodnych kanałów powiadomień zewnętrznych; skutki uboczne handlerów wymagają idempotencji.
+
+### 11. Analytics — `analytics` — PARTIAL
+Wybrane raporty biznesowe, budżetowe i zasobowe.
+
+- Działa: raport sprzedaży i kompletności leadów, budżet modeli, CPU/RAM/dysk, lokalny snapshot KPI oraz historia/trendy zagregowanych KPI bez PII.
+- Braki: brak pełnej atrybucji rentowności end-to-end; brak wykresów trendów KPI w panelu.
+
+### 12. Astra Cloud i panel — `cloud` — PARTIAL
+Kod API, panelu i obsługi zgłoszeń istnieje, ale dostępność backendu i pełny proces klienta wymagają osobnej weryfikacji wdrożenia.
+
+- Działa: kod API i panelu administratora, walidacja zgłoszeń, kontrola dostępu, integracja PostgreSQL w testach.
+- Braki: brak potwierdzonego wdrożenia produkcyjnego; brak pełnego przeglądarkowego E2E; brak gotowości prawnej do prawdziwych danych klientów.
+
+### 13. Instalacja PC-first i aktualizacje — `installation` — PARTIAL
+Istnieją CLI, aplikacja desktopowa i instalatory; odbiór na fizycznym komputerze użytkownika nie został potwierdzony.
+
+- Działa: pakiet CLI/desktop, skrypty instalacji i deinstalacji, testy kompatybilności w CI.
+- Braki: brak testu akceptacyjnego na komputerze użytkownika; brak kompletnego, podpisanego kanału aktualizacji i migracji.
+
+### 14. Knowledge i Developer Experience — `devex` — PARTIAL
+Repozytorium ma testy, CI i dokumentację, ale roadmapa i część modułów szkieletowych wymagają uporządkowania.
+
+- Działa: GitHub Actions dla testów/kompatybilności, dokumentacja architektury/instalacji/bezpieczeństwa, rejestr stanu i changelog.
+- Braki: brak automatycznego raportu pokrycia i macierzy gotowości; część historycznych wpisów wymaga porządkowania; brak automatycznego audytu driftu dokumentacji względem kodu.
+
+---
+
 ## Product Factory — aktualizacja ZIP v2
 
 Status modułu należy oceniać razem z całym cyklem produktu, a nie samą obecnością prymitywów ZIP. ZIP v2 jest zintegrowany z BusinessPipeline i CLI:
