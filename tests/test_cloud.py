@@ -473,3 +473,14 @@ def test_public_leads_admin_endpoint_is_role_restricted():
         body=app({"PATH_INFO":"/api/cloud/leads","REQUEST_METHOD":"GET"},lambda value,headers:status.update(value=value))[0]
         assert status["value"].startswith(expected)
         if role=="admin": assert json.loads(body)["leads"]==[{"id":"lead-1"}]
+
+
+def test_auth_rate_limiter_does_not_evict_active_accounts_when_key_capacity_is_full():
+    from security.rate_limiter import SlidingWindowRateLimiter
+
+    app = CloudApp(object(), allowed_origin=None, secure_cookie=False)
+    app._auth_limiter = SlidingWindowRateLimiter(limit=1, window_seconds=900, max_keys=1)
+    env = {"REMOTE_ADDR": "192.0.2.10"}
+    assert app.allow_auth(env, "first@example.test") is True
+    assert app.allow_auth(env, "second@example.test") is False
+    assert app.allow_auth(env, "first@example.test") is False

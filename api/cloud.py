@@ -1,7 +1,6 @@
 from __future__ import annotations
 import base64, hashlib, hmac, json, os, re, secrets, time, uuid
-from collections import defaultdict, deque
-import threading
+from security.rate_limiter import SlidingWindowRateLimiter
 from typing import Any
 from urllib.parse import urlsplit, parse_qs
 
@@ -281,7 +280,7 @@ class CloudApp:
     def __init__(self,store,*,allowed_origin,secure_cookie=True,registration_enabled=False):
         self.store=store; self.origin=allowed_origin.rstrip("/") if allowed_origin else None; self.secure=secure_cookie
         self.registration_enabled=registration_enabled
-        self._auth_attempts=defaultdict(deque); self._auth_lock=threading.Lock()
+        self._auth_limiter=SlidingWindowRateLimiter(limit=10,window_seconds=900,max_keys=4096)
     def response(self,start,status,data,headers=()):
         body=json.dumps(data,ensure_ascii=False,separators=(",",":"),default=str).encode()
         base=[("Content-Type","application/json; charset=utf-8"),("Content-Length",str(len(body))),("Cache-Control","no-store"),("X-Content-Type-Options","nosniff"),("Referrer-Policy","no-referrer"),("X-Frame-Options","DENY"),("Content-Security-Policy","default-src 'none'; frame-ancestors 'none'"),("Vary","Cookie, Origin")]
@@ -314,15 +313,13 @@ class CloudApp:
         value=env.get("HTTP_X_CSRF_TOKEN","")
         if not value or not hmac.compare_digest(token_hash(value),user["csrf_hash"]): raise PermissionError("csrf")
     def allow_auth(self,env,email):
-        key=((env.get("REMOTE_ADDR") or "unknown")[:64],email[:254])
-        now=time.monotonic()
-        with self._auth_lock:
-            if key not in self._auth_attempts and len(self._auth_attempts)>=4096: self._auth_attempts.pop(next(iter(self._auth_attempts)))
-            attempts=self._auth_attempts[key]
-            while attempts and now-attempts[0]>=900: attempts.popleft()
-            if len(attempts)>=10: return False
-            attempts.append(now)
-            return True
+        remote=env.get("REMOTE_ADDR") or "unknown"
+        if not isinstance(remote,str):
+            remote="unknown"
+        remote=remote[:64]
+        identity=(remote+"\\0"+str(email)[:254]).encode("utf-8","replace")
+        key=hashlib.sha256(identity).hexdigest()
+        return self._auth_limiter.allow(key).allowed
     def raw_body(self,env):
         try: size=int(env.get("CONTENT_LENGTH") or "0")
         except ValueError: raise ValueError("bad_length")
