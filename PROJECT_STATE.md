@@ -299,3 +299,10 @@
 - Pełne GitHub Actions dla dokładnego SHA: Astra tests run `51862856763` — PASS (Linux/Windows, Python 3.12/3.13, PostgreSQL/cloud integration, demo package); macOS compatibility run `51862856755` — PASS (Python 3.12/3.13); Windows installer run `51862856754` — PASS (verify, build, install/run/uninstall smoke test i kontrola danych użytkownika).
 - Zmiana zabezpiecza przed wyczerpaniem mapy kluczy kont przez żądania z adresu IP, który już przekroczył limit. Limity nadal są procesowe; publiczne multi-instance wymaga zaufanego współdzielonego limitera brzegowego.
 - Weryfikacja obejmuje wyłącznie ten SHA. Nie oznacza gotowości całego Astra City ani gotowości produkcyjnej cloud.
+
+
+## 2026-12-26 — Product Factory: blokada zewnętrznych żądań przez atrybuty HTML
+
+- Audyt statycznego HTML wykrył pominięte atrybuty URL: `background` może pobierać zewnętrzny obraz, a `ping` i `attributionsrc` mogą uruchamiać żądania raportujące po kliknięciu linku.
+- Rozszerzono listę atrybutów URL odrzucanych przez QA; wyjątkiem pozostaje wyłącznie jawna nawigacja przez bezpieczny `a href` (HTTPS lub lokalny anchor).
+- Dodano regresję dla zewnętrznego background image, ping endpoint i attribution endpoint. Testy i CI dla nowego SHA wymagane przed uznaniem poprawki za VERIFIED.

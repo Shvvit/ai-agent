@@ -216,3 +216,8 @@ Workflow nakładania archiwum patch został usunięty, ponieważ nie jest już p
 ### Cloud authentication limiter — verified checkpoint
 - The source-IP-first allocation guard and regression for blocked-IP account-bucket exhaustion passed the full test suite and all required Linux/Windows/macOS CI workflows for commit `adbced3447624526512aa5526d3e0b59b3dd090c`.
 - This verification does not remove the documented requirement for a trusted shared edge limiter in multi-instance deployments.
+
+
+## Static HTML external-request attributes
+- The static release inspector rejects legacy `background` resource attributes and link reporting attributes `ping` and `attributionsrc`. These can cause remote fetches or reporting requests without an explicit application runtime.
+- The only permitted URL-bearing navigation remains a validated HTTPS `a href` or a local fragment anchor. Regression tests cover all three rejected attributes.

@@ -10,7 +10,7 @@ from urllib.parse import urlparse
 
 _MAX_HTML_BYTES = 2 * 1024 * 1024
 _FORBIDDEN_TAGS = {"script", "iframe", "object", "embed", "base", "applet", "foreignobject", "form", "input", "button"}
-_URL_ATTRIBUTES = {"href", "src", "action", "formaction", "xlink:href", "poster"}
+_URL_ATTRIBUTES = {"href", "src", "action", "formaction", "xlink:href", "poster", "background", "ping", "attributionsrc"}
 _VOID_TAGS = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}
 
 def _contains_unsafe_css(value: str) -> bool:
@@ -84,7 +84,7 @@ class _StaticHTMLInspector(HTMLParser):
             if normalized in _URL_ATTRIBUTES:
                 allow_anchor = tag == "a" and normalized == "href"
                 if not allow_anchor:
-                    self.failures.append(f"unsafe URL attribute: {normalized} (external resource or form action is not allowed)")
+                    self.failures.append(f"unsafe URL attribute: {normalized} (external resource, reporting endpoint, or form action is not allowed)")
                 elif not isinstance(value, str) or not self._safe_url(value, allow_anchor=True):
                     self.failures.append(f"unsafe URL attribute: {normalized}")
             if normalized == "style" and isinstance(value, str) and _contains_unsafe_css(value):

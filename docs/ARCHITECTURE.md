@@ -155,3 +155,7 @@ Cloud authentication enforces independent sliding-window budgets per normalized 
 
 ### Cloud authentication limiter allocation
 The source-IP sliding window is checked before the per-account limiter. Requests rejected by the IP budget do not allocate account buckets, preventing a blocked source from exhausting the bounded account-key map by rotating identifiers. Both limiters remain process-local and fail closed at capacity.
+
+
+### Static Product Factory HTML request surface
+Static release QA rejects URL-bearing `background`, `ping`, and `attributionsrc` attributes in addition to the existing external-resource and form-action checks. Only validated HTTPS anchor navigation and local fragment anchors are permitted.

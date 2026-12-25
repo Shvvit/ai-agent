@@ -183,3 +183,8 @@
 - Dla commita `adbced3447624526512aa5526d3e0b59b3dd090c` pełny lokalny zestaw: **1020 passed, 9 skipped, 0 failed**; cloud/security subset: **60 passed**.
 - GitHub Actions dla dokładnego SHA: Astra tests `51862856763`, macOS compatibility `51862856755`, Windows installer `51862856754` — wszystkie **completed/success**.
 - Instalator Windows przeszedł build oraz smoke test instalacji, uruchomienia, deinstalacji i zachowania danych użytkownika.
+
+
+## 2026-12-26 — Product Factory: blokada ukrytych zewnętrznych żądań HTML
+- QA statycznych stron odrzuca teraz atrybuty `background`, `ping` i `attributionsrc`, aby ograniczyć zewnętrzne pobieranie zasobów i raportowanie po kliknięciu.
+- Dodano test regresyjny obejmujący wszystkie trzy atrybuty. Weryfikacja nowego SHA wymaga pełnego CI.

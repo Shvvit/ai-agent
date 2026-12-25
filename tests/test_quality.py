@@ -174,6 +174,20 @@ def test_static_html_quality_rejects_all_remote_assets_and_form_controls(tmp_pat
     assert any("forbidden element" in item for item in report["failures"])
 
 
+def test_static_html_quality_rejects_background_tracking_and_link_reporting_attributes(tmp_path):
+    page = tmp_path / "index.html"
+    page.write_text(_page(
+        '<table background="https://tracker.example/pixel.png"><tr><td>content</td></tr></table>'
+        '<a href="https://example.com/" ping="https://tracker.example/ping" '
+        'attributionsrc="https://tracker.example/register">Open</a>'
+    ), encoding="utf-8")
+    report = inspect_static_html(page)
+    assert report["passed"] is False
+    assert any("unsafe URL attribute: background" in item for item in report["failures"])
+    assert any("unsafe URL attribute: ping" in item for item in report["failures"])
+    assert any("unsafe URL attribute: attributionsrc" in item for item in report["failures"])
+
+
 def test_static_html_quality_allows_external_navigation_links(tmp_path):
     page = tmp_path / "index.html"
     page.write_text(_page('<a href="https://example.com/contact">Contact</a>'), encoding="utf-8")
