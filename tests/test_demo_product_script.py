@@ -19,7 +19,8 @@ def test_demo_product_script_builds_a_verified_portable_package(tmp_path):
         manifest = json.loads(archive.read("manifest.json"))
         html = archive.read("index.html").decode("utf-8")
     assert manifest["qa_passed"] is True
-    assert manifest["product_id"] == result["product_id"]
+    assert manifest["schema_version"] == 2
+    assert manifest["files"][0]["path"] == "index.html"
     assert 'lang="pl"' in html
     assert "Northline Home" in html
     assert "fikcyjna" in html.lower()
