@@ -63,7 +63,7 @@ Roadmapa odzwierciedla rzeczywisty stan kodu i wymagań, a nie samą obecność 
 
 - [x] Prowadzić lokalne leady, historię, zadania, szkice ofert i raporty.
 - [x] Utrzymywać lokalną ewidencję finansową bez transferu środków.
-- [ ] Przetestować pełny przebieg: lead → brief → zakres → szkic oferty → akceptacja → produkt → QA → ZIP → odbiór.
+- [x] Przetestować lokalny, symulowany przebieg: lead → brief → zakres → szkic oferty → zatwierdzenie → produkt → QA → ZIP → przekazanie (test integracyjny; bez kontaktu i płatności).
 - [ ] Dodać jawny rejestr akceptacji zakresu i zmian klienta.
 - [ ] Nie automatyzować outreachu, umów ani płatności bez osobnej autoryzacji.
 - [ ] Zapewnić udział rodzica/opiekuna prawnego w umowie, podatkach i płatności, jeżeli wymagają tego przepisy i sytuacja właściciela projektu.
@@ -173,3 +173,9 @@ Logi CI wykazały błędne założenie testu: zasób `assets/MANIFEST.JSON` nie 
 
 ## Integracja master — 2026-12-25
 PR #3 został scalony po PASS wszystkich trzech workflow dla dokładnego head PR. Pozostaje osobny odbiór CI na merge commicie master; zielone wyniki head PR nie są automatycznie przypisywane do merge SHA.
+
+
+### Lokalny test procesu klienta — 2026-12-25
+- [x] Dodać integracyjny test CRM → szkic oferty → zatwierdzenie → produkt → QA → ZIP v2 → przekazanie.
+- [x] Sprawdzić historię zdarzeń CRM, status zadania i stan produktu po dostawie.
+- [x] Utrzymać test bez sieci, wysyłania wiadomości, aktywacji płatności i danych prawdziwego klienta.
