@@ -127,3 +127,8 @@
 ## 2026-12-25 — CSS comment-obfuscation hardening
 - Static HTML QA strips CSS comments before checking active URL/import/expression/legacy behavior tokens, rejects incomplete comments and backslash escapes, and includes regression cases for comment-split tokens in style attributes and style elements.
 - CI for the final branch head is required before accepting the change.
+
+
+## 2026-12-25 — Backup archive path hardening
+- Hardened ZIP backup creation and restoration against Windows device names (including COM/LPT superscript variants and CONIN$/CONOUT$), NTFS alternate data streams, control characters, trailing dots/spaces, raw empty/dot segments, oversized path components, and case/Unicode-normalized collisions.
+- Added adversarial restore and backup-source tests. Local backup module result: 49 passed; full suite and CI must verify the final branch head.
