@@ -221,3 +221,8 @@ Workflow nakładania archiwum patch został usunięty, ponieważ nie jest już p
 ## Static HTML external-request attributes
 - The static release inspector rejects legacy `background` resource attributes and link reporting attributes `ping` and `attributionsrc`. These can cause remote fetches or reporting requests without an explicit application runtime.
 - The only permitted URL-bearing navigation remains a validated HTTPS `a href` or a local fragment anchor. Regression tests cover all three rejected attributes.
+
+
+### Static HTML QA — local checkpoint pending CI
+- Local verification for commit `707832c8c8a44a40709f0f9736f87826e3d8f6c4`: 17 quality tests passed and the full suite reported 1,021 passed / 9 skipped / 0 failed; generated demo package reported `verified: true`.
+- GitHub Actions for the exact commit are pending with no jobs assigned yet. Treat this as locally tested, not fully CI-verified, until all required workflows complete.

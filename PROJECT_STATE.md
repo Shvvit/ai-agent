@@ -306,3 +306,12 @@
 - Audyt statycznego HTML wykrył pominięte atrybuty URL: `background` może pobierać zewnętrzny obraz, a `ping` i `attributionsrc` mogą uruchamiać żądania raportujące po kliknięciu linku.
 - Rozszerzono listę atrybutów URL odrzucanych przez QA; wyjątkiem pozostaje wyłącznie jawna nawigacja przez bezpieczny `a href` (HTTPS lub lokalny anchor).
 - Dodano regresję dla zewnętrznego background image, ping endpoint i attribution endpoint. Testy i CI dla nowego SHA wymagane przed uznaniem poprawki za VERIFIED.
+
+
+## 2026-12-26 — Product Factory: rozszerzenie kontroli atrybutów URL
+
+- Commit kodu/testów: `707832c8c8a44a40709f0f9736f87826e3d8f6c4`.
+- QA statycznego HTML odrzuca teraz także atrybuty `background`, `ping` i `attributionsrc`, ograniczając zewnętrzne pobieranie zasobów i raportowanie po kliknięciu linków.
+- Testy lokalne z drzewa źródłowego opartego na zweryfikowanym SHA poprzedzającym tę zmianę: `tests/test_quality.py` **17 passed**; pełny zestaw **1021 passed, 9 skipped, 0 failed**; compileall, JS i Bash syntax — PASS.
+- Fikcyjna paczka Product Factory została zbudowana ponownie; builder zwrócił `verified: true`.
+- GitHub Actions dla dokładnego SHA `707832c` utworzyło workflow push i pull_request, ale wszystkie pozostają `pending` bez utworzonych jobów. Nie oznaczać poprawki jako VERIFIED do pełnego CI.

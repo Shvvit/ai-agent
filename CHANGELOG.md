@@ -188,3 +188,9 @@
 ## 2026-12-26 — Product Factory: blokada ukrytych zewnętrznych żądań HTML
 - QA statycznych stron odrzuca teraz atrybuty `background`, `ping` i `attributionsrc`, aby ograniczyć zewnętrzne pobieranie zasobów i raportowanie po kliknięciu.
 - Dodano test regresyjny obejmujący wszystkie trzy atrybuty. Weryfikacja nowego SHA wymaga pełnego CI.
+
+
+## 2026-12-26 — Product Factory: zewnętrzne atrybuty URL
+- Dodano blokowanie `background`, `ping` i `attributionsrc` w QA statycznego HTML oraz test regresyjny.
+- Lokalnie: 17 testów jakości i pełny zestaw 1021 PASS, 9 SKIPPED, 0 FAIL; demo ZIP ponownie zbudowane i zweryfikowane.
+- Pełne CI dla commita `707832c8` pozostaje pending; nie deklarować VERIFIED przed jego zakończeniem.

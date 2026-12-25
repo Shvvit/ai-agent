@@ -5,7 +5,7 @@ Roadmapa odzwierciedla rzeczywisty stan kodu i wymagań, a nie samą obecność 
 ## Bieżący stan
 
 - Aktywny branch integracyjny: `work/pc-first-no-model`.
-- Ostatni zweryfikowany kodowy HEAD: `adbced3447624526512aa5526d3e0b59b3dd090c`; Astra tests, macOS compatibility i Windows installer — PASS dla dokładnego SHA (runy `51862856763`, `51862856755`, `51862856754`).
+- Ostatni zweryfikowany kodowy HEAD: `adbced3447624526512aa5526d3e0b59b3dd090c`; najnowszy commit kodu `707832c8c8a44a40709f0f9736f87826e3d8f6c4` dodaje hardening HTML i oczekuje na CI (workflow utworzone, joby jeszcze nieprzydzielone).
 - Historyczny lokalny baseline po hardeningu backupów: **1009 testów PASS, 9 SKIPPED, 0 FAIL**; testy backup/restore 49/49, pokrycie modułu 87%. To nie jest wynik bieżącej sesji.
 - Nowa poprawka spójności nazw źródłowych backup ZIP oczekuje na CI dla własnego SHA; nie przypisuje się jej wcześniejszym wynikom.
 - Katalog modułów: 14 obszarów; 1 `ready_local`, 12 `partial`, 1 `disabled`.
