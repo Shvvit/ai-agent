@@ -90,3 +90,10 @@
 - Dla dokładnego head PR wszystkie wymagane workflow zakończyły się sukcesem: testy Linux/Windows, Python 3.12/3.13, PostgreSQL/cloud integration, demo Product Factory, macOS 3.12/3.13 oraz build i smoke-test instalatora Windows.
 - Demo Product Factory zostało wygenerowane przez rzeczywisty pipeline i opublikowane jako artefakt ZIP; instalator Windows został zbudowany i opublikowany jako artefakt.
 - Post-merge CI na merge commicie master pozostaje do potwierdzenia. Generator nadal jest ograniczony do statycznych stron; public cloud/customer data i płatności pozostają wyłączone.
+
+
+## 2026-12-25 — Dokumentacja orkiestracji i bezpiecznych pakietów usług
+- Zaktualizowano dokumentację rejestru agentów: rozróżnia tryb sekwencyjny i równoległy, opisuje granice narzędzi specjalistów oraz limity.
+- Dodano wewnętrzny przewodnik pakietów usług, oparty na rzeczywistych możliwościach generatora statycznych stron i istniejącym estymatorze cen.
+- README dokumentuje powtarzalne budowanie fikcyjnego demo Product Factory.
+- Windows installer workflow obejmuje teraz zmiany dokumentacji, aby kontrola instalatora mogła być powtarzana na finalnych checkpointach dokumentacyjnych.
