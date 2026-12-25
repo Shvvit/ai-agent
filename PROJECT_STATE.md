@@ -237,3 +237,11 @@
 - `tests/test_backup.py`: dodano przypadki złośliwych nazw archiwum, zachowanie istniejącego katalogu przy odrzuceniu oraz kolizje wielkości liter; dodano też kontrolę nazw plików źródłowych na POSIX.
 - Lokalne testy modułu backup po zmianie: **49 passed**. Pełny zestaw i CI dla nowego SHA wymagają ponownego potwierdzenia.
 - Commity kodu/testów: `dbb361a1be4ba925b39ba1a3394f13d026a31570`, `6a8009f7c89c195c8f221bbe50c77a815ed8a8fd`. Brak merge/deploy, master bez zmian.
+
+
+### Weryfikacja lokalna po hardeningu backup ZIP — 2026-12-25
+- Pełny zestaw z najnowszym kodem: **1009 passed, 9 skipped, 0 failed** (10,15 s). Wszystkie pominięcia wymagają lokalnego `DATABASE_URL`; integracja PostgreSQL była wcześniej potwierdzona w CI dla poprzedniego, niezmienionego kodu backendu.
+- Testy backup/restore: **49 passed**; pokrycie `storage/backup.py`: **87%**.
+- `compileall`, `node --check` dla `apps/web/app.js` i `web/panel.js`, `bash -n` dla czterech skryptów instalacji/backup/restore: PASS.
+- Fuzz sanity check 25 000 losowych nazw archiwum: bez wyjątków; przykładowe poprawne ścieżki POSIX/Unicode akceptowane.
+- CI dla aktualnego SHA `2a73a1396cac6f158e5648398ba130a63d8fb291` jest w stanie `pending`; nie przypisujemy mu jeszcze wyniku PASS.
