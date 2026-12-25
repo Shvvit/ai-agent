@@ -223,6 +223,6 @@ Workflow nakładania archiwum patch został usunięty, ponieważ nie jest już p
 - The only permitted URL-bearing navigation remains a validated HTTPS `a href` or a local fragment anchor. Regression tests cover all three rejected attributes.
 
 
-### Static HTML QA — local checkpoint pending CI
+### Static HTML QA — verified checkpoint
 - Local verification for commit `707832c8c8a44a40709f0f9736f87826e3d8f6c4`: 17 quality tests passed and the full suite reported 1,021 passed / 9 skipped / 0 failed; generated demo package reported `verified: true`.
-- GitHub Actions for the exact commit are pending with no jobs assigned yet. Treat this as locally tested, not fully CI-verified, until all required workflows complete.
+- Full Astra tests, macOS compatibility and Windows installer workflows passed for checkpoint `3a5412b57a187b93765b0d4bf6a07ee464fa8b37`, which has the identical code tree.

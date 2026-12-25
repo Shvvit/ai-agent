@@ -194,3 +194,10 @@
 - Dodano blokowanie `background`, `ping` i `attributionsrc` w QA statycznego HTML oraz test regresyjny.
 - Lokalnie: 17 testów jakości i pełny zestaw 1021 PASS, 9 SKIPPED, 0 FAIL; demo ZIP ponownie zbudowane i zweryfikowane.
 - Pełne CI dla commita `707832c8` pozostaje pending; nie deklarować VERIFIED przed jego zakończeniem.
+
+
+## 2026-12-26 — Odbiór hardeningu statycznego HTML
+
+- QA odrzuca `background`, `ping` i `attributionsrc`; dodano regresję dla ukrytych zewnętrznych pobrań i żądań raportujących.
+- Lokalnie: **1021 passed, 9 skipped, 0 failed**; 17 testów jakości PASS; demo ZIP verified.
+- Pełne CI dla końcowego checkpointu `3a5412b5` (identyczne drzewo kodu co `707832c8`): Astra tests, macOS compatibility i Windows installer — wszystkie wymagane workflow PASS, w tym package smoke i pip-audit.

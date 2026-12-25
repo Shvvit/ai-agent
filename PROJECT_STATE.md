@@ -315,3 +315,17 @@
 - Testy lokalne z drzewa źródłowego opartego na zweryfikowanym SHA poprzedzającym tę zmianę: `tests/test_quality.py` **17 passed**; pełny zestaw **1021 passed, 9 skipped, 0 failed**; compileall, JS i Bash syntax — PASS.
 - Fikcyjna paczka Product Factory została zbudowana ponownie; builder zwrócił `verified: true`.
 - GitHub Actions dla dokładnego SHA `707832c` utworzyło workflow push i pull_request, ale wszystkie pozostają `pending` bez utworzonych jobów. Nie oznaczać poprawki jako VERIFIED do pełnego CI.
+
+
+## 2026-12-26 — Odbiór hardeningu statycznego HTML Product Factory
+
+- Commit kodu/testów: `707832c8c8a44a40709f0f9736f87826e3d8f6c4`; końcowy checkpoint CI z identycznym drzewem kodu: `3a5412b57a187b93765b0d4bf6a07ee464fa8b37`.
+- QA statycznego HTML blokuje URL-bearing atrybuty `background`, `ping` i `attributionsrc`. Dopuszczona nawigacja pozostaje ograniczona do walidowanego HTTPS `a href` i lokalnego fragmentu.
+- Pełny lokalny zestaw z artefaktu źródłowego końcowego checkpointu: **1021 passed, 9 skipped, 0 failed**. `tests/test_quality.py`: 17 passed. Pominięte testy wymagają lokalnego PostgreSQL `DATABASE_URL`; integracja PostgreSQL w CI PASS.
+- PASS: `compileall`, składnia JavaScript i Bash, test case-insensitive dla atrybutów HTML oraz budowa demo ZIP (`verified: true`).
+- Pełne CI dla identycznego drzewa kodu:
+  - Astra tests push `51863636933` — PASS; PR `51863643957` — PASS (Linux/Windows, Python 3.12/3.13, PostgreSQL/cloud, demo package).
+  - macOS compatibility push `51863636958` — PASS; PR `51863643966` — PASS (Python 3.12/3.13, package smoke, pip-audit).
+  - Windows installer PR `51863643983` — PASS (verify, build, install/run/uninstall smoke test, kontrola zachowania danych użytkownika).
+- Wcześniejsze runy dla commita `707832c` zostały anulowane przed przydzieleniem jobów po przesunięciu branch. Weryfikację powtórzono na checkpointcie `3a5412b5` z identycznym drzewem; wszystkie wymagane workflow zakończyły się sukcesem.
+- Nie zmieniano `master`, nie wykonywano merge ani deploymentu. Ten odbiór dotyczy tylko hardeningu statycznego HTML i nie oznacza ukończenia całego Astra City.
