@@ -4,6 +4,29 @@ on:
   push:
     branches:
       - work/pc-first-no-model
+      - master
+    paths:
+      - "apps/**"
+      - "agents/**"
+      - "api/**"
+      - "automation/**"
+      - "business/**"
+      - "config/**"
+      - "core/**"
+      - "memory/**"
+      - "models/**"
+      - "sandbox/**"
+      - "security/**"
+      - "storage/**"
+      - "tools/**"
+      - "packaging/windows/**"
+      - "scripts/build-windows-installer.ps1"
+      - "tests/**"
+      - "pyproject.toml"
+      - ".github/workflows/windows-installer.yml"
+  pull_request:
+    branches:
+      - master
     paths:
       - "apps/**"
       - "agents/**"
