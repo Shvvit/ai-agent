@@ -281,6 +281,7 @@ class CloudApp:
         self.store=store; self.origin=allowed_origin.rstrip("/") if allowed_origin else None; self.secure=secure_cookie
         self.registration_enabled=registration_enabled
         self._auth_limiter=SlidingWindowRateLimiter(limit=10,window_seconds=900,max_keys=4096)
+        self._auth_ip_limiter=SlidingWindowRateLimiter(limit=30,window_seconds=900,max_keys=4096)
     def response(self,start,status,data,headers=()):
         body=json.dumps(data,ensure_ascii=False,separators=(",",":"),default=str).encode()
         base=[("Content-Type","application/json; charset=utf-8"),("Content-Length",str(len(body))),("Cache-Control","no-store"),("X-Content-Type-Options","nosniff"),("Referrer-Policy","no-referrer"),("X-Frame-Options","DENY"),("Content-Security-Policy","default-src 'none'; frame-ancestors 'none'"),("Vary","Cookie, Origin")]
@@ -317,9 +318,13 @@ class CloudApp:
         if not isinstance(remote,str):
             remote="unknown"
         remote=remote[:64]
-        identity=(remote+"\\0"+str(email)[:254]).encode("utf-8","replace")
-        key=hashlib.sha256(identity).hexdigest()
-        return self._auth_limiter.allow(key).allowed
+        account_key=hashlib.sha256(str(email).strip().casefold().encode("utf-8","replace")).hexdigest()
+        ip_key=hashlib.sha256(remote.encode("utf-8","replace")).hexdigest()
+        # Apply independent account and source-IP budgets. A composite-only
+        # key lets an attacker bypass throttling by rotating email addresses.
+        account_allowed=self._auth_limiter.allow(account_key).allowed
+        ip_allowed=self._auth_ip_limiter.allow(ip_key).allowed
+        return account_allowed and ip_allowed
     def raw_body(self,env):
         try: size=int(env.get("CONTENT_LENGTH") or "0")
         except ValueError: raise ValueError("bad_length")
