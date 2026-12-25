@@ -12,7 +12,7 @@ on:
         type: string
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: astra-release-${{ github.ref }}
@@ -31,6 +31,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           ref: ${{ github.event.inputs.tag || github.ref }}
+          persist-credentials: false
       - name: Validate version tag
         env:
           RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
@@ -66,6 +67,8 @@ jobs:
     name: Build and publish installable Python packages
     needs: verify
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v5
         with:
