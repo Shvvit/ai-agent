@@ -213,3 +213,11 @@
 - PASS: `compileall`, `node --check apps/web/app.js`, `node --check web/panel.js`, `bash -n` dla instalacji, backupu i restore.
 - Commity kodu i testów: `51546f2b7e0c8124ae830983979df0ac1f890e17`, `c4574316c538e34d81f6df4baf591dbf956f555c`. Pełne CI dla najnowszego commita musi zakończyć się sukcesem przed uznaniem poprawki za odebraną.
 - Nie wykonano merge, nie zmieniono master, nie uruchomiono wdrożenia ani usług płatnych. Projekt pozostaje nieukończony; pozostałe bramki bezpieczeństwa i produktu nadal obowiązują.
+
+
+## 2026-12-25 — Korekta regexu kontroli CSS
+
+- Audyt zmian Product Factory wykrył podwójne escapowanie `\\s` w dwóch regexach kontroli właściwości CSS `behavior`; przez to wzorzec nie wykrywał separatorów whitespace tak, jak zakładano.
+- Poprawiono oba wzorce w `business/quality.py` do pojedynczego escapowania regexu. Test regresyjny istniejący w `tests/test_quality.py` obejmuje odrzucanie `behavior:none` oraz `-moz-binding:none`.
+- Commit poprawki: `3798d23e6912add22f2aa2dc61d021f3df7f9e83`. Pełne CI dla tego SHA jest wymagane; wyników nie przypisuje się wcześniejszemu SHA.
+- Nie podniesiono procentu ukończenia; nie wykonano merge, deploy ani operacji płatnych.
