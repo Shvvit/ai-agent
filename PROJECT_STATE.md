@@ -47,3 +47,11 @@
 - Dodano testy listowania, pustego katalogu, symlinków i nieznanego/niepoprawnego identyfikatora. Testy nie są zaliczone do czasu zielonego CI dla commita z tym kodem.
 - Następne kroki: sprawdzić końcowy CI (w tym uruchomienie instalatora przez workflow_dispatch lub równoważny dowód), następnie kontynuować brakujące elementy Product Factory i pozostałe moduły według katalogu. Nie podnosić procentu ukończenia na podstawie samego kodu.
 - Nie wykonano lokalnego pytest; dostępne środowisko nie ma checkoutu repozytorium. Nie zmieniano master, nie scalano, nie wdrażano i nie wykonywano operacji płatnych.
+
+\n\n## 2026-12-25 — Aktualizacja punktu wznowienia po testach limitów assets
+- Końcowy HEAD roboczego bloku: `2dd75cb977c0fa239c3f72531e7f9b01625f6cbd` na branchu `work/pc-first-no-model`.
+- Blok obejmuje `BusinessPipeline.list_product_assets`, CLI `/product-assets <id>`, katalog modułów, README, architekturę, katalog modułów, roadmapę i changelog.
+- Dodano 6 testów: posortowane metadane SHA-256, pusty katalog, symlink, nieznany produkt, nieprawidłowy UUID, limit 128 plików i limit 2 MiB na plik (łącznie 7 testów? Uwaga: zestaw obejmuje 6 funkcji testowych; test limitów plików i rozmiaru są dodatkowymi dwoma testami względem czterech wcześniejszych).
+- CI dla SHA `cf49bb56b75a5fc6b3f2d20c09840a67c972d6f8` i `2dd75cb977c0fa239c3f72531e7f9b01625f6cbd` nie zwróciło żadnych runów; nie ma potwierdzenia wykonania nowych testów. Dostępne narzędzia nie oferują workflow_dispatch ani lokalnego checkoutu/test runnera. Nie oznaczać bloku jako zaliczonego.
+- Wcześniejszy CI PASS dla SHA `7e45fadb4edb0cec365b706bc94d8e9eb5952d41` pozostaje ważny wyłącznie dla tego SHA i nie jest dowodem dla nowego kodu.
+- Rzeczywista blokada: uruchomienie Actions dla aktualnego HEAD. Należy wznowić od uruchomienia `Astra tests`, `Astra macOS compatibility tests` i `Astra Windows installer` na aktualnej gałęzi, sprawdzić logi/artefakty, poprawić błędy i dopiero wtedy kontynuować implementację zmian wymagających testów.
