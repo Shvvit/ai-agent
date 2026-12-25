@@ -66,7 +66,7 @@ def _print_modules() -> None:
 def main() -> None:
     print("=" * 48)
     print("ASTRA AI — lokalny agent")
-    print("Komendy: /help, /status, /health, /modules, /agents, /agent-enable, /agent-disable, /orchestrate, /execution-stop, /execution-resume, /tasks, /budget, /audit, /backup, /jobs, /job-show, /job-pause, /job-resume, /job-reschedule, /job-cancel, /dead-letters, /job-retry, /leads, /lead-history, /lead-tasks, /lead-task-add, /lead-task-update, /products, /product-advance, /product-package, /product-package-verify, /product-package-v2, /product-package-v2-verify, /product-assets, /lead-update, /sales, /analytics, /analytics-history, /analytics-trend, /schedule, /schedule-csv-report, /processes, /process-stop, /exit")
+    print("Komendy: /help, /status, /health, /modules, /agents, /agent-enable, /agent-disable, /orchestrate, /orchestrate-parallel, /execution-stop, /execution-resume, /tasks, /budget, /audit, /backup, /jobs, /job-show, /job-pause, /job-resume, /job-reschedule, /job-cancel, /dead-letters, /job-retry, /leads, /lead-history, /lead-tasks, /lead-task-add, /lead-task-update, /products, /product-advance, /product-package, /product-package-verify, /product-package-v2, /product-package-v2-verify, /product-assets, /lead-update, /sales, /analytics, /analytics-history, /analytics-trend, /schedule, /schedule-csv-report, /processes, /process-stop, /exit")
     print("=" * 48)
     logger = configure_logging()
     data_dir = get_data_dir()
@@ -106,6 +106,7 @@ def main() -> None:
         elif command == "/help":
             print("/status /health /modules /agents /agent-enable <key> /agent-disable <key>")
             print("/orchestrate <rola1,rola2> | <zadanie> — sekwencyjna praca do 3 aktywnych ról")
+            print("/orchestrate-parallel <rola1,rola2> | <zadanie> — równoległa analiza do 3 niezależnych, beznarzędziowych specjalistów")
             print("/execution-stop /execution-resume /tasks /budget /audit /backup /jobs /job-show <id> /job-pause <id> /job-resume <id> /job-reschedule <id> <minuty> /job-cancel <id> /leads /products /processes /process-stop <pid>")
             print("/product-advance <id> | <notatki_QA> — zmiana stanu; dostarczenie wymaga potwierdzenia DELIVER")
             print("/product-package <id> — przygotuj ZIP v1; /product-package-verify <id> — sprawdź v1")
@@ -144,6 +145,16 @@ def main() -> None:
                 print(f"Wyłączono rolę {info.key}.")
             except Exception as exc:
                 print(f"Nie można wyłączyć roli: {type(exc).__name__}: {exc}")
+        elif command.startswith("/orchestrate-parallel "):
+            try:
+                parts = task[len("/orchestrate-parallel "):].split("|", 1)
+                if len(parts) != 2:
+                    raise ValueError("Użycie: /orchestrate-parallel analityk,recenzent | zadanie")
+                roles = tuple(item.strip() for item in parts[0].split(",") if item.strip())
+                result = AgentOrchestrator(agent_manager).run_parallel(parts[1].strip(), roles)
+                print(result.output)
+            except (AgentOrchestrationError, ValueError, KeyError, TypeError) as exc:
+                print(f"Równoległa orkiestracja nie została wykonana: {type(exc).__name__}: {exc}")
         elif command.startswith("/orchestrate "):
             try:
                 parts = task[len("/orchestrate "):].split("|", 1)

@@ -30,8 +30,8 @@ class ToolRegistry:
     """Validated, immutable-by-interface inventory of model-callable tools."""
 
     def __init__(self, specs: tuple[ToolSpec, ...] = _DEFAULT_SPECS) -> None:
-        if not isinstance(specs, tuple) or not specs:
-            raise ValueError("Rejestr narzędzi musi być niepustą krotką.")
+        if not isinstance(specs, tuple):
+            raise ValueError("Rejestr narzędzi musi być krotką.")
         by_name: dict[str, ToolSpec] = {}
         for spec in specs:
             if not isinstance(spec, ToolSpec):

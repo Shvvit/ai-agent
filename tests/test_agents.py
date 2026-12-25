@@ -308,3 +308,77 @@ def test_agent_manager_run_sequence_rejects_unready_role_before_side_effects():
     with pytest.raises(AgentUnavailableError):
         manager.run_sequence(("ready", "disabled"), "task")
     assert calls == []
+
+
+def test_agent_manager_runs_independent_tool_free_specialists_in_parallel():
+    import threading
+
+    barrier = threading.Barrier(3)
+
+    class BarrierModel:
+        def generate(self, messages):
+            barrier.wait(timeout=3)
+            return messages[-1]["content"] + ":done"
+
+    manager = AgentManager(BaseAgent(model=BarrierModel()))
+    roles = ("analyst", "reviewer", "tester")
+    for role in roles:
+        manager.enable(role)
+
+    outputs = manager.run_parallel(roles, "Sprawdź wymagania")
+    assert outputs == ("Sprawdź wymagania:done",) * 3
+    assert all(
+        manager._records[role].runner._tool_definitions() == []
+        for role in roles
+    )
+
+
+def test_agent_manager_parallel_preflights_all_roles_before_model_calls():
+    class CountingModel:
+        calls = 0
+
+        def generate(self, messages):
+            self.calls += 1
+            return "ok"
+
+    model = CountingModel()
+    manager = AgentManager(BaseAgent(model=model))
+    manager.enable("analyst")
+    with pytest.raises(AgentUnavailableError):
+        manager.run_parallel(("analyst", "reviewer"), "Sprawdź wymagania")
+    assert model.calls == 0
+
+
+def test_agent_manager_parallel_rejects_shared_general_agent_and_duplicate_roles():
+    class Model:
+        def generate(self, messages):
+            return "ok"
+
+    manager = AgentManager(BaseAgent(model=Model()))
+    manager.enable("analyst")
+    with pytest.raises(AgentUnavailableError, match="nie jest niezależnym"):
+        manager.run_parallel(("general", "analyst"), "Sprawdź")
+    with pytest.raises(ValueError, match="powtórzonych"):
+        manager.run_parallel(("analyst", "analyst"), "Sprawdź")
+
+
+def test_agent_manager_parallel_releases_lock_after_runner_failure():
+    class FailOnceModel:
+        def __init__(self):
+            self.calls = 0
+            self.lock = __import__("threading").Lock()
+
+        def generate(self, messages):
+            with self.lock:
+                self.calls += 1
+                current = self.calls
+            if current == 1:
+                raise RuntimeError("model failure")
+            return "ok"
+
+    manager = AgentManager(BaseAgent(model=FailOnceModel()))
+    manager.enable("analyst")
+    manager.enable("reviewer")
+    with pytest.raises(RuntimeError):
+        manager.run_parallel(("analyst", "reviewer"), "Sprawdź")
+    assert manager.run_parallel(("analyst", "reviewer"), "Sprawdź") == ("ok", "ok")

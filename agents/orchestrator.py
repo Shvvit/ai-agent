@@ -40,7 +40,9 @@ class AgentOrchestrator:
             raise TypeError("manager musi być instancją AgentManager.")
         self.manager = manager
 
-    def run(self, task: str, roles: tuple[str, ...]) -> AgentOrchestrationResult:
+    def _run(
+        self, task: str, roles: tuple[str, ...], *, parallel: bool
+    ) -> AgentOrchestrationResult:
         if not isinstance(task, str) or not task.strip():
             raise ValueError("Zadanie orkiestracji nie może być puste.")
         if not isinstance(roles, tuple) or not 1 <= len(roles) <= self.MAX_ROLES:
@@ -52,9 +54,13 @@ class AgentOrchestrator:
 
         infos = tuple(self.manager.get(role) for role in roles)
         try:
-            outputs = self.manager.run_sequence(roles, task)
-        except AgentError:
-            raise AgentOrchestrationError("agent_sequence_failed") from None
+            outputs = (
+                self.manager.run_parallel(roles, task)
+                if parallel else self.manager.run_sequence(roles, task)
+            )
+        except Exception:
+            code = "agent_parallel_failed" if parallel else "agent_sequence_failed"
+            raise AgentOrchestrationError(code) from None
 
         steps = []
         total_bytes = 0
@@ -75,3 +81,11 @@ class AgentOrchestrator:
         if len(rendered.encode("utf-8")) > self.MAX_TOTAL_OUTPUT_BYTES:
             raise AgentOrchestrationError("aggregate_output_limit")
         return AgentOrchestrationResult(tuple(steps), rendered)
+
+    def run(self, task: str, roles: tuple[str, ...]) -> AgentOrchestrationResult:
+        """Run specialist roles one after another, passing the same task."""
+        return self._run(task, roles, parallel=False)
+
+    def run_parallel(self, task: str, roles: tuple[str, ...]) -> AgentOrchestrationResult:
+        """Run independent, tool-free specialist roles concurrently."""
+        return self._run(task, roles, parallel=True)

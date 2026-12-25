@@ -80,3 +80,9 @@ def test_numeric_tool_arguments_reject_non_finite_values():
     registry = ToolRegistry((ToolSpec("number_check", "Number", {"type": "object", "properties": {"value": {"type": "number"}}, "required": ["value"]}),))
     with pytest.raises(ValueError, match="typ argumentu"):
         registry.validate_arguments("number_check", {"value": float("nan")})
+
+
+def test_registry_supports_an_explicit_tool_free_agent():
+    registry = ToolRegistry(())
+    assert registry.list_tools() == ()
+    assert registry.definitions() == []

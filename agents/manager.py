@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 import re
 import threading
 from dataclasses import dataclass
@@ -8,6 +9,8 @@ from typing import Callable, Literal
 from agents.base import BaseAgent, UnconfiguredModel
 from agents.errors import AgentBusyError, AgentError, AgentUnavailableError
 from agents.planner import Planner
+from tools.registry import ToolRegistry
+from tools.tool_executor import ToolExecutor
 
 AgentStatus = Literal["ready", "disabled", "planned"]
 
@@ -204,6 +207,57 @@ class AgentManager:
         finally:
             self._sequence_lock.release()
 
+    def run_parallel(self, roles: tuple[str, ...], task: str) -> tuple[str, ...]:
+        """Run up to three independent, tool-free specialist agents concurrently."""
+        if not isinstance(roles, tuple) or not 1 <= len(roles) <= self._MAX_SEQUENCE_LENGTH:
+            raise ValueError("Równoległa orkiestracja wymaga od 1 do 3 ról.")
+        if any(not isinstance(key, str) or not re.fullmatch(r"[a-z][a-z0-9_-]{1,63}", key) for key in roles):
+            raise ValueError("Każda rola musi mieć poprawny klucz o długości 2–64 znaków.")
+        if len(set(roles)) != len(roles):
+            raise ValueError("Równoległa orkiestracja nie może zawierać powtórzonych ról.")
+        task = self._normalize_task(task)
+        if not self._sequence_lock.acquire(blocking=False):
+            raise AgentBusyError("Inne zadanie agenta jest już wykonywane.")
+        try:
+            with self._lock:
+                if self._sequence_active or self._active_run_key is not None:
+                    raise AgentBusyError("Inne zadanie agenta jest już wykonywane.")
+                selected: list[tuple[str, BaseAgent]] = []
+                for key in roles:
+                    record = self._records.get(key)
+                    if record is None:
+                        raise KeyError(f"Nieznany agent Astra: {key}")
+                    if record.info.status != "ready" or record.runner is None:
+                        raise AgentUnavailableError(
+                            f"Agent {key} jest niedostępny (status: {record.info.status})."
+                        )
+                    if key in {"general", "planner"} or not isinstance(record.runner, BaseAgent):
+                        raise AgentUnavailableError(
+                            f"Agent {key} nie jest niezależnym agentem specjalistycznym."
+                        )
+                    if record.runner is self._base_agent or record.runner.tools.registry.definitions():
+                        raise AgentUnavailableError(
+                            f"Agent {key} ma współdzielone lub aktywne narzędzia i nie może działać równolegle."
+                        )
+                    selected.append((key, record.runner))
+                if len({id(runner) for _, runner in selected}) != len(selected):
+                    raise AgentUnavailableError("Równoległe role muszą mieć niezależne instancje agentów.")
+                self._sequence_active = True
+            try:
+                with ThreadPoolExecutor(
+                    max_workers=len(selected), thread_name_prefix="astra-specialist"
+                ) as pool:
+                    futures = [
+                        pool.submit(self._invoke_runner, runner, task)
+                        for _, runner in selected
+                    ]
+                    return tuple(future.result() for future in futures)
+            finally:
+                with self._lock:
+                    self._sequence_active = False
+        finally:
+            self._sequence_lock.release()
+
     def disable(self, key: str) -> AgentInfo:
         if not isinstance(key, str):
             raise TypeError("Klucz agenta musi być tekstem.")
@@ -237,7 +291,8 @@ class AgentManager:
                 runner = BaseAgent(
                     model=self._base_agent.model,
                     system_prompt=prompt,
-                    tools=self._base_agent.tools,
+                    # Specialists analyze and review; they never receive workspace tools.
+                    tools=ToolExecutor(registry=ToolRegistry(())),
                     max_tool_calls=self._base_agent.max_tool_calls,
                     max_history_messages=self._base_agent.max_history_messages,
                 )
