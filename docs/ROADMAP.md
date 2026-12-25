@@ -22,3 +22,9 @@ Logi CI wykazały błędne założenie testu: zasób `assets/MANIFEST.JSON` nie 
 - [x] Potwierdzić testy pustego i zagnieżdżonego assets w pełnym CI dla kodu commita `3a518b6`.
 - [ ] Dodać stabilny test integralności przy zmianie zasobu w trakcie przygotowywania paczki, jeśli da się wymusić deterministycznie.
 - [ ] Kontynuować odbiór kolejnych modułów Product Factory.
+
+
+### Stabilność snapshotu assets — 2026-12-25
+- [x] Zdefiniować kontrakt: paczka wykorzystuje spójne bajty assets przechwycone podczas odczytu.
+- [ ] Potwierdzić test regresji snapshotu w pełnym CI.
+- [ ] Kontynuować pełny odbiór Product Factory i pozostałych modułów; nie podnosić oceny ukończenia bez kompletnych kryteriów.

@@ -296,6 +296,36 @@ def test_delivery_package_v2_accepts_empty_assets_directory(tmp_path):
     assert result["file_count"] == 1
 
 
+def test_delivery_package_v2_uses_a_stable_asset_snapshot(tmp_path, monkeypatch):
+    import business.delivery_zip as delivery_zip
+
+    business, workspace, product_id, _ = _ready_product(tmp_path)
+    assets = workspace / "products" / product_id / "assets"
+    assets.mkdir()
+    asset = assets / "site.css"
+    original_payload = b"body { color: navy; }"
+    changed_payload = b"body { color: red; }"
+    asset.write_bytes(original_payload)
+
+    original_builder = delivery_zip.build_delivery_zip
+
+    def mutate_asset_after_snapshot(files):
+        # The pipeline has already read the asset into its in-memory package snapshot.
+        asset.write_bytes(changed_payload)
+        return original_builder(files)
+
+    monkeypatch.setattr(delivery_zip, "build_delivery_zip", mutate_asset_after_snapshot)
+    package_relative = business.create_delivery_package_v2(product_id)
+    package_path = workspace / package_relative
+
+    with zipfile.ZipFile(package_path) as archive:
+        assert archive.read("assets/site.css") == original_payload
+    assert asset.read_bytes() == changed_payload
+    result = business.verify_delivery_package_v2(product_id)
+    assert result["passed"] is True
+    assert "assets/site.css" in result["entries"]
+
+
 def test_delivery_package_v2_preserves_nested_asset_paths_and_bytes(tmp_path):
     business, workspace, product_id, _ = _ready_product(tmp_path)
     assets = workspace / "products" / product_id / "assets"

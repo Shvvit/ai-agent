@@ -14,5 +14,10 @@ Główny wpis `manifest.json` jest zarezerwowany bez względu na wielkość lite
 ### ZIP v2 — semantyka pustych i zagnieżdżonych assets
 Pusty katalog `products/<id>/assets/` nie dodaje wpisów do archiwum; paczka nadal zawiera zatwierdzony `index.html` i manifest. Zagnieżdżone pliki są pakowane pod ścieżką względną względem katalogu produktu (np. `assets/css/site.css`) bez spłaszczania nazw.
 
-\n### Bezpieczny podgląd assets produktu
+
+### Bezpieczny podgląd assets produktu
 `BusinessPipeline.list_product_assets` udostępnia posortowane metadane plików w `products/<id>/assets/` (ścieżka względna, rozmiar i SHA-256), bez wykonywania ani ujawniania treści. Operacja sprawdza UUID i istnienie produktu, odrzuca symlinki oraz pliki specjalne i stosuje limity 128 plików, 2 MiB na plik i 8 MiB łącznie. CLI udostępnia `/product-assets <id>`.
+
+
+### Snapshot zasobów podczas budowania ZIP v2
+Builder pipeline odczytuje ograniczone pliki assets do pamięci, a następnie tworzy archiwum z przechwyconych bajtów. Zmiana pliku źródłowego po tym odczycie nie modyfikuje zawartości bieżącej paczki; test regresji sprawdza ten kontrakt i końcową weryfikację manifestu.

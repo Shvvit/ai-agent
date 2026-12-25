@@ -1,4 +1,10 @@
-\n\n## 2026-12-21 — Potwierdzenie CI integracji Product Factory v2\n- Dla końcowego commita `8146330d6430b998246c8cb2dc6ad9da79db3ce1` zakończyły się sukcesem trzy wymagane workflow: Astra tests (run 50838336254), Astra macOS compatibility tests (50838336062) i Astra Windows installer (50838336075).\n- Weryfikacja objęła commit z przywróconą integracją BusinessPipeline/CLI; poprzednie nieudane i anulowane runy nie są zaliczane.\n- Skorygowano dokumentację, która nadal opisywała ZIP v2 jako niezintegrowany.\n
+
+
+## 2026-12-21 — Potwierdzenie CI integracji Product Factory v2
+- Dla końcowego commita `8146330d6430b998246c8cb2dc6ad9da79db3ce1` zakończyły się sukcesem trzy wymagane workflow: Astra tests (run 50838336254), Astra macOS compatibility tests (50838336062) i Astra Windows installer (50838336075).
+- Weryfikacja objęła commit z przywróconą integracją BusinessPipeline/CLI; poprzednie nieudane i anulowane runy nie są zaliczane.
+- Skorygowano dokumentację, która nadal opisywała ZIP v2 jako niezintegrowany.
+
 
 ## 2026-12-21 — Testy graniczne Product Factory v2 assets
 - Dodano test odrzucenia zastrzeżonej nazwy manifestu w assets oraz test integralności zatwierdzonego index.html dla jawnie przekazanych plików.
@@ -14,16 +20,29 @@
 - Dodano testy integracyjne pustego katalogu assets oraz zachowania zagnieżdżonych zasobów w ZIP v2.
 - Weryfikacja nowego bloku oczekuje na CI dla końcowego commita; milestone bez zmian do czasu PASS.
 
-\n\n## 2026-12-25 — Product Factory: bezpieczna lista assets
+
+
+## 2026-12-25 — Product Factory: bezpieczna lista assets
 - Dodano `BusinessPipeline.list_product_assets` i CLI `/product-assets <id>` do przeglądu metadanych (ścieżka, rozmiar, SHA-256) bez wykonywania plików.
 - Dodano walidację UUID/produktu, ochronę przed symlinkami i plikami specjalnymi oraz limity liczby i rozmiaru zasobów.
 - Dodano testy jednostkowe/integracyjne; oczekują na pełne CI dla nowego SHA. Brak deklaracji ukończenia przed potwierdzeniem.
 
-\n\n## 2026-12-25 — Testy graniczne listy assets
+
+
+## 2026-12-25 — Testy graniczne listy assets
 - Dodano testy limitu 128 plików i 2 MiB na plik dla bezpiecznego podglądu assets.
 - Brak workflow Actions dla commita testowego; testy pozostają niezweryfikowane do czasu uruchomienia CI na aktualnym HEAD.
 
-\n\n## 2026-12-25 — Odbiór bezpiecznej listy assets
-- Poprawiono dwa błędne dosłowne separatory `\\n` w CLI i teście; poprawki potwierdzono kompilacją i pełnymi testami.
+
+
+## 2026-12-25 — Odbiór bezpiecznej listy assets
+- Poprawiono dwa błędne dosłowne separatory `\
+` w CLI i teście; poprawki potwierdzono kompilacją i pełnymi testami.
 - Dla commita `3a518b66a0978f03ab129e7e64cef95c64030a43` wszystkie wymagane workflow zakończyły się sukcesem: Astra tests `51843741319`, macOS compatibility `51843741351`, Windows installer `51843741283`.
 - Windows installer został zbudowany, zainstalowany, uruchomiony, odinstalowany i przeszedł kontrolę zachowania danych użytkownika; artefakt został opublikowany w GitHub Actions.
+
+
+## 2026-12-25 — Stabilność snapshotu assets
+- Dodano test potwierdzający spójny snapshot assets ZIP v2 przy zmianie źródłowego pliku już po odczytaniu jego bajtów.
+- Naprawiono formatowanie sekwencji `\\n` w historii stanu i dokumentacji architektury.
+- Test nowego commita wymaga potwierdzenia przez GitHub Actions.
