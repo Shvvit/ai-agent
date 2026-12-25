@@ -25,3 +25,7 @@ Builder pipeline odczytuje ograniczone pliki assets do pamięci, a następnie tw
 
 ### Granice automatycznego zbierania assets
 Pipeline przechwytuje zawartość zwykłych plików do ograniczonego snapshotu przed budową ZIP v2. Testy graniczne obejmują 2 MiB na plik, 8 MiB łącznie (razem z zatwierdzonym HTML), 128 plików, zagnieżdżone symlinki, kolizje ścieżek ignorujące wielkość liter i pliki specjalne. Weryfikacja archiwum pozostaje in-memory i nie rozpakowuje danych do workspace.
+
+
+### Kolizje nazw automatycznie zbieranych assets
+Pipeline ZIP v2 oraz podgląd assets odrzucają ścieżki względne, których postać po `casefold()` jest identyczna. Zapobiega to niejednoznacznym paczkom na systemach plików i platformach o różnej semantyce wielkości liter. Gdy system plików sam nie pozwala utworzyć dwóch takich nazw, test platformowy pomija wyłącznie ten niemożliwy scenariusz.

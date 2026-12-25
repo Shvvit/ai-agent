@@ -455,8 +455,12 @@ def test_delivery_package_v2_rejects_case_insensitive_asset_collisions(tmp_path)
     business, workspace, product_id, _ = _ready_product(tmp_path)
     assets = workspace / "products" / product_id / "assets"
     assets.mkdir()
-    (assets / "Theme.css").write_bytes(b"body{}")
-    (assets / "theme.CSS").write_bytes(b"body{color:red}")
+    first = assets / "Theme.css"
+    second = assets / "theme.CSS"
+    first.write_bytes(b"body{}")
+    second.write_bytes(b"body{color:red}")
+    if first.samefile(second):
+        pytest.skip("System plików nie pozwala utworzyć dwóch nazw różniących się wielkością liter.")
 
     with pytest.raises(ValueError, match="wielkością liter"):
         business.create_delivery_package_v2(product_id)

@@ -27,3 +27,7 @@ Paczka ZIP v2 jest budowana z bajtów odczytanych do pamięci. Modyfikacja pliku
 
 ### Odbiór snapshotu i granic assets
 Test stabilności snapshotu przeszedł trzy wymagane workflow dla commita `57b9a51` (Astra tests, macOS compatibility, Windows installer). Dodatkowe testy limitów i złośliwych obiektów systemu plików są w trakcie odbioru na kolejnym SHA.
+
+
+### Kolizje nazw assets
+Automatyczny collector ZIP v2 i podgląd assets sprawdzają unikalność ścieżek po `casefold()`; status odbioru tej poprawki zależy od pełnego CI nowego SHA.

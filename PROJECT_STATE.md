@@ -105,3 +105,11 @@
 - Następny blok testowy: granice zbierania assets przez pipeline — przekroczenie 2 MiB na plik, przekroczenie 8 MiB łącznie, symlink w zagnieżdżonym katalogu, kolizja ścieżek case-insensitive oraz plik specjalny FIFO (z pominięciem na platformach bez FIFO).
 - Testy nowego bloku wymagają osobnego pełnego CI na nowym SHA. Nie zwiększać milestone przed PASS.
 - Nie wykonano lokalnego pytest; weryfikacja odbywa się przez GitHub Actions. Nie zmieniano master, nie scalano, nie wdrażano, nie aktywowano płatnych usług, nie wykonywano płatności i nie kontaktowano klientów.
+
+
+## 2026-12-25 — Naprawa kolizji ścieżek assets i odbiór CI
+- Audyt branchy: `master` = `ec2cf7d`; `work/pc-first-no-model` = `4f3fcc0`; pozostałe branche zawierają odrębne, rozbieżne prace i nie zostały scalone.
+- CI dla `4f3fcc0` ujawniło jeden wspólny błąd testu na Windows/macOS: automatyczne zbieranie assets nie odrzucało dwóch ścieżek różniących się wyłącznie wielkością liter. Test pomija przypadek, gdy sam system plików traktuje obie nazwy jako ten sam plik.
+- Dodano jawne wykrywanie kolizji case-insensitive w automatycznym pakowaniu ZIP v2 oraz w bezpiecznym listowaniu assets. Weryfikacja nowego commita oczekuje na CI; nie oznaczać jako zaliczone przed PASS.
+- Równoległe AI-agenty nie są dostępne w bieżącym środowisku; wykonano równoległe odczyty/porównania GitHub, bez udawania uruchomienia niezależnych agentów.
+- Następny krok: pełne CI dla nowego SHA, następnie dalszy audyt Product Factory i pozostałych workstreamów. Nie scalano do master ani innych branchy.

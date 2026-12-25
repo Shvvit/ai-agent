@@ -528,6 +528,7 @@ footer{{padding:32px 0 48px;opacity:.8}}
                     raise ValueError("Ścieżka katalogu produktu/assets nie jest katalogiem.")
             if asset_root.exists():
                 total_asset_bytes = 0
+                seen_asset_paths: set[str] = set()
                 for candidate in sorted(asset_root.rglob("*")):
                     if candidate.is_symlink():
                         raise PermissionError("Zasoby paczki nie mogą zawierać dowiązań symbolicznych.")
@@ -538,6 +539,10 @@ footer{{padding:32px 0 48px;opacity:.8}}
                     if len(files) >= 128:
                         raise ValueError("Katalog assets przekracza limit 128 plików.")
                     relative_asset = candidate.relative_to(product_root).as_posix()
+                    folded_asset_path = relative_asset.casefold()
+                    if folded_asset_path in seen_asset_paths:
+                        raise ValueError("Zasoby paczki zawierają ścieżki różniące się wyłącznie wielkością liter.")
+                    seen_asset_paths.add(folded_asset_path)
                     asset_bytes = _read_bounded_regular_file(candidate, 2 * 1024 * 1024, "zasób produktu")
                     total_asset_bytes += len(asset_bytes)
                     if total_asset_bytes > 8 * 1024 * 1024 - len(source):
@@ -636,6 +641,7 @@ footer{{padding:32px 0 48px;opacity:.8}}
             return []
 
         assets: list[dict[str, Any]] = []
+        seen_asset_paths: set[str] = set()
         total_bytes = 0
         pending = [asset_root]
         while pending:
@@ -651,6 +657,11 @@ footer{{padding:32px 0 48px;opacity:.8}}
                     continue
                 if not stat.S_ISREG(mode):
                     raise ValueError("Katalog assets zawiera obiekt niebędący zwykłym plikiem.")
+                relative_asset = candidate.relative_to(product_root).as_posix()
+                folded_asset_path = relative_asset.casefold()
+                if folded_asset_path in seen_asset_paths:
+                    raise ValueError("Zasoby produktu zawierają ścieżki różniące się wyłącznie wielkością liter.")
+                seen_asset_paths.add(folded_asset_path)
                 if len(assets) >= 128:
                     raise ValueError("Katalog assets przekracza limit 128 plików.")
                 content = _read_bounded_regular_file(candidate, 2 * 1024 * 1024, "zasób produktu")
@@ -658,7 +669,7 @@ footer{{padding:32px 0 48px;opacity:.8}}
                 if total_bytes > 8 * 1024 * 1024:
                     raise ValueError("Łączny rozmiar zasobów przekracza limit 8 MiB.")
                 assets.append({
-                    "path": candidate.relative_to(product_root).as_posix(),
+                    "path": relative_asset,
                     "bytes": len(content),
                     "sha256": hashlib.sha256(content).hexdigest(),
                 })

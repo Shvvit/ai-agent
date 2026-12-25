@@ -52,3 +52,8 @@
 - Stabilność snapshotu potwierdzona przez Astra tests, macOS compatibility i Windows installer dla commita `57b9a51`.
 - Artefakt instalatora Windows został zbudowany i przeszedł smoke test instalacji/deinstalacji z ochroną danych użytkownika.
 - Rozpoczęto kolejny zestaw testów granicznych pipeline assets: limity per-file/total, zagnieżdżony symlink, kolizje case-insensitive i pliki specjalne.
+
+
+## 2026-12-25 — Walidacja kolizji nazw assets
+- Automatyczne pakowanie i listowanie assets odrzuca teraz ścieżki różniące się wyłącznie wielkością liter.
+- Test uwzględnia ograniczenia systemów plików niewspierających równoległych nazw różniących się wielkością liter.
