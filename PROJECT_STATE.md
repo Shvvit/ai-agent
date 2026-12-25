@@ -184,3 +184,6 @@
 - Testy nowego commita nie są jeszcze zaliczone; wymagane są trzy workflow dla końcowego SHA. Nie wykonano lokalnego pytest w tym środowisku.
 - Następny krok: sprawdzić pełne CI dla nowego SHA. Po PASS rozpocząć kolejny blok security: adversarialne przypadki linków i ścieżek generatora oraz bezpieczne granice lokalnego intake.
 - Nie wykonano merge, deploy, płatności, aktywacji modeli/usług zewnętrznych ani kontaktu z klientami.
+
+
+- Uwaga operacyjna: commit `177d50129ab4e54d4064fe66d293ced7b7889a24` został utworzony przez Git Data API; bezpośrednio po aktualizacji ref GitHub nie zwrócił runów Actions dla tego SHA. Utworzono dodatkowy commit przez Contents API, aby wygenerować standardowe zdarzenie push i uruchomić wymagane workflow. SHA testowy pozostaje osobnym, audytowalnym rodzicem tego checkpointu.
