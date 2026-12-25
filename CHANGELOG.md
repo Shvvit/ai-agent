@@ -140,3 +140,9 @@
 - Python compileall, two primary JavaScript syntax checks, and four Bash script syntax checks: PASS.
 - 25,000 random archive-path sanity inputs produced no exceptions; valid POSIX and Unicode paths remained accepted.
 - GitHub Actions for branch SHA `2a73a1396cac6f158e5648398ba130a63d8fb291` remained pending at the time of this record.
+
+
+## 2026-12-25 — Backup ZIP: błędne sekwencje Unicode
+- Walidator nazw archiwum odrzuca teraz nieprawidłowe sekwencje Unicode (lone surrogates) bez propagowania wyjątku kodowania.
+- Dodano regresje dla nieparzystego surogatu i kolizji nazw po normalizacji NFC/NFD.
+- Weryfikacja poprawki wymaga pełnego CI na końcowym SHA; nie przypisuje się jej wcześniejszym wynikom.
