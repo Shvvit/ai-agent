@@ -132,3 +132,11 @@
 ## 2026-12-25 — Backup archive path hardening
 - Hardened ZIP backup creation and restoration against Windows device names (including COM/LPT superscript variants and CONIN$/CONOUT$), NTFS alternate data streams, control characters, trailing dots/spaces, raw empty/dot segments, oversized path components, and case/Unicode-normalized collisions.
 - Added adversarial restore and backup-source tests. Local backup module result: 49 passed; full suite and CI must verify the final branch head.
+
+
+### Local verification after backup ZIP hardening — 2026-12-25
+- Full suite: **1009 passed, 9 skipped, 0 failed** (10.15 s); skipped cases require a local PostgreSQL `DATABASE_URL`.
+- Backup/restore module: **49 passed**, 87% statement coverage.
+- Python compileall, two primary JavaScript syntax checks, and four Bash script syntax checks: PASS.
+- 25,000 random archive-path sanity inputs produced no exceptions; valid POSIX and Unicode paths remained accepted.
+- GitHub Actions for branch SHA `2a73a1396cac6f158e5648398ba130a63d8fb291` remained pending at the time of this record.
