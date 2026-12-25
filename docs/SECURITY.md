@@ -170,3 +170,7 @@ Samo sprawdzenie pustego rejestru nie wystarcza, ponieważ podklasa executora mo
 ## Uprawnienia GitHub Actions
 
 Workflow nakładania archiwum patch został usunięty, ponieważ nie jest już potrzebny i posiadał token z uprawnieniami zapisu do repozytorium. W workflow release globalne uprawnienia są tylko do odczytu; wyłącznie job publikujący ma `contents: write`. Joby weryfikujące nie zachowują poświadczeń checkout. Workflow testowe i instalatora obejmują branch roboczy, master i PR-y do master, aby kontrola nie kończyła się na gałęzi deweloperskiej.
+
+
+## CSS token obfuscation in static product QA
+- The static HTML release inspector removes CSS comments before scanning both inline `style` attributes and `<style>` blocks for URL fetches, imports, expressions and legacy `behavior`/`-moz-binding` properties. Incomplete comments and backslash escapes fail closed. Regression tests cover comment-split tokens such as `u/**/rl(`, `@/**/import` and `behav/**/ior`.
