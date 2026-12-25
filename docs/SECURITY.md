@@ -155,3 +155,8 @@ The local order-intake API uses the shared bounded sliding-window limiter. It re
 - Asset collection reads regular files into a bounded in-memory snapshot before ZIP construction; the snapshot is stable if the source file changes after the read.
 - The pipeline enforces 2 MiB per asset, 8 MiB total archive payload (including the approved HTML), and 128 files. ZIP manifest validation additionally rejects case-insensitive path collisions and unsafe relative paths.
 - Symbolic links and special filesystem objects must be rejected; the regression suite covers nested links and FIFO where supported. The package is never extracted during verification.
+
+
+## Równoległe role specjalistyczne
+
+Równoległa orkiestracja jest ograniczona do trzech odrębnych ról. Specjaliści nie otrzymują żadnych definicji narzędzi workspace i nie mogą delegować rekurencyjnie; role ogólna i planista nie mogą być uruchamiane równolegle. Manager preflightuje wszystkie role przed rozpoczęciem pracy, blokuje zmianę stanu agentów podczas wykonywania i zwalnia blokadę także po błędzie. Równoległe żądania korzystają ze wspólnego skonfigurowanego modelu i lokalnego rejestru budżetu; każde żądanie przechodzi przez istniejącą rezerwację kosztu. AI Gateway pozostaje domyślnie wyłączony.

@@ -57,3 +57,9 @@
 ## 2026-12-25 — Walidacja kolizji nazw assets
 - Automatyczne pakowanie i listowanie assets odrzuca teraz ścieżki różniące się wyłącznie wielkością liter.
 - Test uwzględnia ograniczenia systemów plików niewspierających równoległych nazw różniących się wielkością liter.
+
+
+## 2026-12-25 — Równoległa orkiestracja agentów
+- Dodano ograniczone wykonywanie do trzech niezależnych specjalistów w osobnych wątkach oraz komendę `/orchestrate-parallel`.
+- Specjaliści działają bez narzędzi workspace i bez rekurencyjnej delegacji; dotychczasowy tryb sekwencyjny pozostaje dostępny.
+- Weryfikacja nowego kodu oczekuje na pełne CI dla zintegrowanego brancha.

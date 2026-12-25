@@ -113,3 +113,12 @@
 - Dodano jawne wykrywanie kolizji case-insensitive w automatycznym pakowaniu ZIP v2 oraz w bezpiecznym listowaniu assets. Weryfikacja nowego commita oczekuje na CI; nie oznaczać jako zaliczone przed PASS.
 - Równoległe AI-agenty nie są dostępne w bieżącym środowisku; wykonano równoległe odczyty/porównania GitHub, bez udawania uruchomienia niezależnych agentów.
 - Następny krok: pełne CI dla nowego SHA, następnie dalszy audyt Product Factory i pozostałych workstreamów. Nie scalano do master ani innych branchy.
+
+
+## 2026-12-25 — Odbiór kolizji assets i równoległa orkiestracja
+
+- Poprawka assets: commit `45e50280800bd2f3546a4620983031c87f37f500`; Astra tests run `51846319422` PASS (Linux/Windows, Python 3.12/3.13, cloud integration i package smoke tests), macOS run `51846319396` PASS (Python 3.12/3.13), Windows installer run `51846319388` PASS (verify/build/smoke test). Artefakt instalatora: `AstraAI-Windows-Setup-45e50280800bd2f3546a4620983031c87f37f500`, 20,321,141 bajtów, SHA-256 `75f509c786c80d6c0381707bc78473a298295871146ec4e192d6797e94cb68f8`.
+- Utworzono izolowany branch `feature/parallel-agent-orchestration` od zweryfikowanego SHA `45e5028`.
+- Dodano `AgentManager.run_parallel`, `AgentOrchestrator.run_parallel` i CLI `/orchestrate-parallel`. Równolegle działają maksymalnie trzy niezależne role specjalistyczne; nie dostają narzędzi workspace. `general` i `planner` są odrzucani w trybie równoległym. AI Gateway pozostaje wyłączony domyślnie.
+- Dodano testy bariery współbieżności, preflight wszystkich ról, odrzucania współdzielonych agentów, odzyskiwania blokady po błędzie, sanitizacji błędów i zachowania trybu sekwencyjnego.
+- Kod znajduje się na `feature/parallel-agent-orchestration` (commit `af4779256291c8d0443b92904382194ab0b92c14`). Ten branch nie uruchamia obecnych workflow, ponieważ filtry GitHub Actions obejmują wyłącznie `work/pc-first-no-model`; integracja do tego brancha i pełne CI są wymagane przed uznaniem funkcji za zweryfikowaną.

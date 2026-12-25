@@ -31,3 +31,8 @@ Test stabilności snapshotu przeszedł trzy wymagane workflow dla commita `57b9a
 
 ### Kolizje nazw assets
 Automatyczny collector ZIP v2 i podgląd assets sprawdzają unikalność ścieżek po `casefold()`; status odbioru tej poprawki zależy od pełnego CI nowego SHA.
+
+
+## Agenci i narzędzia — równoległa orkiestracja
+
+Siedem ról specjalistycznych może być aktywowanych po konfiguracji AI Gateway. Sekwencyjna komenda `/orchestrate` pozostaje bez zmian; `/orchestrate-parallel` uruchamia maksymalnie trzy niezależne instancje specjalistów bez narzędzi workspace. Wyniki są ograniczone i zwracane w kolejności ról. Trwały rejestr delegacji i niezależne konfiguracje modeli per rola pozostają poza zakresem tej poprawki.

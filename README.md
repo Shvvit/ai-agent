@@ -107,3 +107,8 @@ Rejestr ról agentów i stany ich dostępności opisuje [`docs/AGENTS.md`](docs/
 - [Event bus contract](docs/EVENT_BUS.md)
 - [Error handling contract](docs/ERROR_HANDLING.md)
 - [Agent registry](docs/AGENTS.md)
+
+
+### Parallel specialist orchestration
+
+Astra can run up to three independent specialist roles concurrently with `/orchestrate-parallel analyst,reviewer,tester | task`. Enable each specialist first with `/agent-enable <role>`. Parallel specialists receive no workspace tools, cannot recursively delegate, and return bounded results in the requested role order. The existing `/orchestrate` command remains sequential. Remote model use remains disabled unless the AI Gateway is explicitly configured.

@@ -29,3 +29,12 @@ Pipeline przechwytuje zawartość zwykłych plików do ograniczonego snapshotu p
 
 ### Kolizje nazw automatycznie zbieranych assets
 Pipeline ZIP v2 oraz podgląd assets odrzucają ścieżki względne, których postać po `casefold()` jest identyczna. Zapobiega to niejednoznacznym paczkom na systemach plików i platformach o różnej semantyce wielkości liter. Gdy system plików sam nie pozwala utworzyć dwóch takich nazw, test platformowy pomija wyłącznie ten niemożliwy scenariusz.
+
+
+## Ograniczona równoległa orkiestracja agentów
+
+- `AgentManager.run_parallel` wykonuje maksymalnie trzy różne role specjalistyczne w osobnych wątkach i zwraca wyniki w kolejności wejściowej.
+- Równolegle mogą działać wyłącznie niezależne instancje `BaseAgent` z pustym rejestrem narzędzi. Role `general` i `planner`, współdzielone instancje i agenci z narzędziami są odrzucani przed uruchomieniem.
+- Każda rola zachowuje własną historię rozmowy; model i budżet dostawcy są współdzielone. Wymagany jest aktywny AI Gateway, który pozostaje wyłączony domyślnie.
+- `AgentOrchestrator.run` zachowuje tryb sekwencyjny. `run_parallel` udostępnia tryb równoległy, a CLI ma osobną komendę `/orchestrate-parallel`.
+- Zadanie ma limit 256 KiB, każda odpowiedź 1 MiB, liczba ról wynosi 1–3, a łączny wynik jest ograniczony. Błędy dostawcy są zamieniane na stabilny kod błędu bez ujawniania treści odpowiedzi.

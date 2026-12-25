@@ -40,3 +40,12 @@ Logi CI wykazały błędne założenie testu: zasób `assets/MANIFEST.JSON` nie 
 ### Kolizje ścieżek assets — 2026-12-25
 - [x] Dodać wykrywanie kolizji case-insensitive w collectorze ZIP v2 i podglądzie assets.
 - [ ] Potwierdzić poprawkę pełnym CI na Windows, Linux i macOS dla nowego SHA.
+
+
+## Orkiestracja specjalistów — 2026-12-25
+
+- [x] Dodać równoległe wykonywanie maksymalnie trzech niezależnych specjalistów.
+- [x] Ograniczyć równoległość do agentów bez narzędzi i bez rekurencyjnej delegacji.
+- [x] Zachować kolejność wyników, limity wejścia/wyjścia i bezpieczne błędy.
+- [ ] Potwierdzić nową ścieżkę pełnym CI na Windows, Linux i macOS.
+- [ ] Dodać trwały stan orkiestracji i niezależne limity/model routing per rola.
