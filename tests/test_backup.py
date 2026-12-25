@@ -415,3 +415,25 @@ def test_archive_path_validator_rejects_unpaired_unicode_surrogate():
 
     assert _safe_archive_name("valid/é.txt")
     assert not _safe_archive_name("invalid/\ud800.txt")
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Windows nie pozwala na równoległe nazwy różniące się wielkością liter.")
+@pytest.mark.parametrize("names", [
+    ("Logo.svg", "logo.SVG"),
+    ("café.txt", "cafe\u0301.txt"),
+])
+def test_private_directory_backup_rejects_normalized_name_collisions(tmp_path, names):
+    from storage.backup import create_directory_backup
+
+    source = tmp_path / "uploads"
+    source.mkdir()
+    first, second = (source / name for name in names)
+    first.write_text("first", encoding="utf-8")
+    second.write_text("second", encoding="utf-8")
+    if len(list(source.iterdir())) != 2:
+        pytest.skip("System plików scala równoważne nazwy.")
+
+    archive = tmp_path / "collision.zip"
+    with pytest.raises(BackupError, match="kolizję nazw"):
+        create_directory_backup(source, archive)
+    assert not archive.exists()

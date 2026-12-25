@@ -5,9 +5,9 @@ Roadmapa odzwierciedla rzeczywisty stan kodu i wymagań, a nie samą obecność 
 ## Bieżący stan
 
 - Aktywny branch integracyjny: `work/pc-first-no-model`.
-- Ostatni commit z pełnym zielonym CI przed poprawką backupów: `9d6c1dbd710a4ad98777ac2f16408fe956784988` (Astra tests, macOS compatibility i Windows installer — PASS).
-- Aktualny lokalny baseline po hardeningu backupów: **1009 testów PASS, 9 SKIPPED, 0 FAIL**; testy backup/restore 49/49, pokrycie modułu 87%. Dziewięć pominięć wymaga lokalnego `DATABASE_URL`.
-- CI dla najnowszej gałęzi było w stanie pending przy ostatniej kontroli; nie oznaczono go jako PASS.
+- Ostatni zweryfikowany SHA przed bieżącą poprawką: `31585e68720097cfaf47a73cd3617baf081e2c49`; Astra tests, macOS compatibility i Windows installer — PASS dla dokładnego SHA (runy 51858689114, 51858689075, 51858689070).
+- Historyczny lokalny baseline po hardeningu backupów: **1009 testów PASS, 9 SKIPPED, 0 FAIL**; testy backup/restore 49/49, pokrycie modułu 87%. To nie jest wynik bieżącej sesji.
+- Nowa poprawka spójności nazw źródłowych backup ZIP oczekuje na CI dla własnego SHA; nie przypisuje się jej wcześniejszym wynikom.
 - Katalog modułów: 14 obszarów; 1 `ready_local`, 12 `partial`, 1 `disabled`.
 - Produkcyjne wdrożenie i publiczne przyjmowanie danych klientów: NOT READY.
 
@@ -199,3 +199,8 @@ PR #3 został scalony po PASS wszystkich trzech workflow dla dokładnego head PR
 ### Backup ZIP — nieprawidłowe Unicode i kolizje kanoniczne
 - [ ] Potwierdzić w pełnym CI odrzucanie lone surrogates i kolizji nazw NFC/NFD dla dokładnego SHA poprawki.
 - [ ] Po odbiorze kontynuować testy adversarialne archiwów (ZIP bombs, symlink/race, duplikaty i limity rozpakowywania).
+
+
+### Backup ZIP — spójność tworzenia i odtwarzania
+- [x] Współdzielić regułę NFC + casefold dla nazw wpisów podczas tworzenia i odtwarzania kopii.
+- [ ] Potwierdzić regresje case-only i NFC/NFD pełnym CI na końcowym SHA.

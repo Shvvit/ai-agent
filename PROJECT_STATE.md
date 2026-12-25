@@ -253,3 +253,11 @@
 - Commity: 7bcaddc2bc4558b4bd9de11f0cf561bb4598da2d (kod), 58aaec0344d9005d9a39f3b15cdd11cd66b78874 (testy).
 - Testy lokalne nie zostały uruchomione w tej sesji; nowe testy i poprawka oczekują na pełne CI dla końcowego SHA. Nie oznaczać poprawki jako VERIFIED przed PASS.
 - Nie zmieniano master, nie wykonywano merge/deploy ani operacji płatnych. Następny krok: odebrać CI na końcowym SHA, a następnie kontynuować adversarialny audyt Product Factory i backup/restore.
+
+
+## 2026-12-25 — Spójność nazw źródłowych w backup ZIP
+- Audyt wykazał niespójność: restore odrzucał kolizje ścieżek po NFC + casefold, ale create_directory_backup mógł wcześniej utworzyć archiwum zawierające takie kolizje na systemie plików rozróżniającym nazwy.
+- Dodano identyczną walidację unikalności znormalizowanych ścieżek podczas tworzenia kopii. Konflikt jest wykrywany przed publikacją ZIP, a plik tymczasowy nie zostaje opublikowany.
+- Dodano regresje dla nazw różniących się wielkością liter oraz równoważnych nazw NFC/NFD; testy pomijają systemy plików, które same scalają te nazwy.
+- Zmiana oczekuje na pełne CI dla nowego SHA. Nie zwiększać postępu kryteriów przed PASS.
+- Ostatni zweryfikowany baseline przed zmianą: 31585e68720097cfaf47a73cd3617baf081e2c49; Astra tests, macOS compatibility i Windows installer — PASS dla dokładnego SHA.

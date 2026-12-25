@@ -146,3 +146,9 @@
 - Walidator nazw archiwum odrzuca teraz nieprawidłowe sekwencje Unicode (lone surrogates) bez propagowania wyjątku kodowania.
 - Dodano regresje dla nieparzystego surogatu i kolizji nazw po normalizacji NFC/NFD.
 - Weryfikacja poprawki wymaga pełnego CI na końcowym SHA; nie przypisuje się jej wcześniejszym wynikom.
+
+
+## 2026-12-25 — Backup ZIP: spójność walidacji nazw źródłowych
+- Tworzenie kopii katalogu odrzuca teraz znormalizowane kolizje ścieżek NFC/casefold, tak samo jak odtwarzanie.
+- Dodano regresje dla kolizji case-only i NFC/NFD; archiwum nie jest publikowane po odrzuceniu.
+- Pełne CI dla nowego SHA jest wymagane przed uznaniem poprawki za zweryfikowaną.

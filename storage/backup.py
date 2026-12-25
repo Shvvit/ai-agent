@@ -150,6 +150,7 @@ def create_directory_backup(directory: str | Path, destination: str | Path) -> P
     import stat
 
     files = []
+    seen_names = set()
     total = 0
     for item in source.rglob("*"):
         metadata = item.lstat()
@@ -166,6 +167,12 @@ def create_directory_backup(directory: str | Path, destination: str | Path) -> P
         relative = item.relative_to(source).as_posix()
         if not _safe_archive_name(relative):
             raise BackupError("Kopia katalogu zawiera niebezpieczną ścieżkę.")
+        normalized_name = unicodedata.normalize("NFC", relative).casefold()
+        if normalized_name in seen_names:
+            raise BackupError(
+                "Kopia katalogu zawiera kolizję nazw po normalizacji Unicode i wielkości liter."
+            )
+        seen_names.add(normalized_name)
         files.append((item, relative, size, metadata.st_dev, metadata.st_ino))
     target.parent.mkdir(parents=True, exist_ok=True)
     fd, temporary_name = tempfile.mkstemp(prefix="." + target.name + ".", suffix=".tmp", dir=target.parent)

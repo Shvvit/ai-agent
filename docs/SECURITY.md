@@ -185,3 +185,8 @@ Workflow nakładania archiwum patch został usunięty, ponieważ nie jest już p
 - Nazwy wpisów ZIP muszą dać się zakodować jako UTF-8; nieparzyste surogaty Unicode są odrzucane fail-closed.
 - Odtwarzanie wykrywa kolizje nazw po normalizacji Unicode NFC i casefold, aby dwie różne reprezentacje tej samej nazwy nie nadpisały się na systemie docelowym.
 - Regresje obejmują kolizje NFC/NFD i nieprawidłowy surogat. Poprawka wymaga zielonego CI dla dokładnego SHA.
+
+
+## Backup creation — normalized source-name collisions
+- Directory backup creation validates the same NFC-normalized, case-folded relative-path uniqueness rule as restore. This prevents creating an archive that the restore path would later reject or that would overwrite entries on case-insensitive/normalizing filesystems.
+- Regression coverage includes case-only and NFC/NFD collisions where the host filesystem can represent both names distinctly.
