@@ -110,6 +110,8 @@ def test_desktop_control_plane_rejects_mutation_and_preserves_storefront(tmp_pat
         payload = json.loads(error.value.read())
         assert payload["error"]["code"] == "method_not_allowed"
 
+        # The rejected body must be consumed so the connection can be reused
+        # reliably across Windows and POSIX WSGI servers.
         with urlopen(url + "api/health", timeout=5) as response:
             assert response.status == 200
             assert json.loads(response.read()) == {"status": "ok"}

@@ -67,6 +67,16 @@ class LocalControlPlaneApp:
         raw_method = environ.get("REQUEST_METHOD", "GET")
         method = raw_method.upper() if isinstance(raw_method, str) else ""
         if method not in {"GET", "HEAD"}:
+            # Drain the already-bounded request body before responding. Some
+            # platforms (notably Windows) reset the connection when the WSGI
+            # server closes a socket with unread request bytes.
+            request_stream = environ.get("wsgi.input")
+            remaining = length
+            while remaining > 0 and request_stream is not None:
+                chunk = request_stream.read(min(remaining, 8192))
+                if not chunk:
+                    break
+                remaining -= len(chunk)
             return self._reply(start_response, "405 Method Not Allowed", {"ok": False, "error": {"code": "method_not_allowed", "message": "Dozwolone są wyłącznie GET i HEAD."}})
         if path == "/api/v1/modules":
             data = DEFAULT_MODULE_CATALOG.to_dict()
