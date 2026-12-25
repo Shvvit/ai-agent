@@ -152,3 +152,9 @@
 - Tworzenie kopii katalogu odrzuca teraz znormalizowane kolizje ścieżek NFC/casefold, tak samo jak odtwarzanie.
 - Dodano regresje dla kolizji case-only i NFC/NFD; archiwum nie jest publikowane po odrzuceniu.
 - Pełne CI dla nowego SHA jest wymagane przed uznaniem poprawki za zweryfikowaną.
+
+
+## 2026-12-25 — Product Factory ZIP: normalizacja Unicode
+- Generator manifestu i verifier ZIP v2 odrzucają teraz pełne ścieżki kolidujące po NFC + casefold.
+- Nieprawidłowe Unicode jest odrzucane jako błąd walidacji.
+- Dodano regresje manifestu i archiwum; wymagane pełne CI dla nowego SHA.

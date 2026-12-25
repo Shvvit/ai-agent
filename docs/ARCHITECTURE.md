@@ -139,3 +139,7 @@ Pipeline ZIP v2 oraz podgląd assets odrzucają ścieżki względne, których po
 ### Granica bezpieczeństwa równoległych specjalistów
 
 Równoległy manager dopuszcza wyłącznie dokładne instancje `BaseAgent` z dokładnym typem `ToolExecutor`, dokładnym typem `ToolRegistry` i pustym zestawem definicji. To celowo odrzuca podklasy mogące nadpisać dispatch narzędzi. Specjaliści nadal współdzielą skonfigurowany obiekt modelu/budżetu, ale mają osobne historie i nie otrzymują żadnych definicji narzędzi.
+
+
+## Normalizacja nazw artefaktów
+Manifesty Product Factory i verifier ZIP v2 odrzucają kolizje pełnych ścieżek po normalizacji Unicode NFC oraz casefold. Ta sama reguła obowiązuje przy tworzeniu i odtwarzaniu archiwów kopii zapasowych, aby wynik był przenośny pomiędzy systemami plików.

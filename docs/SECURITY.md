@@ -190,3 +190,8 @@ Workflow nakładania archiwum patch został usunięty, ponieważ nie jest już p
 ## Backup creation — normalized source-name collisions
 - Directory backup creation validates the same NFC-normalized, case-folded relative-path uniqueness rule as restore. This prevents creating an archive that the restore path would later reject or that would overwrite entries on case-insensitive/normalizing filesystems.
 - Regression coverage includes case-only and NFC/NFD collisions where the host filesystem can represent both names distinctly.
+
+
+## Product Factory archive-name normalization
+- Product Factory manifests and ZIP verification normalize every full relative path to Unicode NFC before case folding and duplicate detection. This aligns ZIP creation and verification with backup restoration on filesystems that normalize Unicode or ignore case.
+- Invalid UTF-8-encoding path strings (including lone surrogates) fail with a bounded validation error instead of leaking an encoding exception.

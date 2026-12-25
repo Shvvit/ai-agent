@@ -204,3 +204,8 @@ PR #3 został scalony po PASS wszystkich trzech workflow dla dokładnego head PR
 ### Backup ZIP — spójność tworzenia i odtwarzania
 - [x] Współdzielić regułę NFC + casefold dla nazw wpisów podczas tworzenia i odtwarzania kopii.
 - [ ] Potwierdzić regresje case-only i NFC/NFD pełnym CI na końcowym SHA.
+
+
+### Product Factory ZIP — normalizacja Unicode
+- [x] Wyrównać walidację nazw manifestu i ZIP v2 z regułą NFC + casefold.
+- [ ] Potwierdzić regresje NFC/NFD i lone surrogate pełnym CI na końcowym SHA.

@@ -261,3 +261,10 @@
 - Dodano regresje dla nazw różniących się wielkością liter oraz równoważnych nazw NFC/NFD; testy pomijają systemy plików, które same scalają te nazwy.
 - Zmiana oczekuje na pełne CI dla nowego SHA. Nie zwiększać postępu kryteriów przed PASS.
 - Ostatni zweryfikowany baseline przed zmianą: 31585e68720097cfaf47a73cd3617baf081e2c49; Astra tests, macOS compatibility i Windows installer — PASS dla dokładnego SHA.
+
+
+## 2026-12-25 — Product Factory: kolizje ścieżek Unicode
+- Audyt ZIP v2 wykazał, że manifest i verifier wykrywały kolizje case-insensitive, ale nie kolizje równoważnych nazw Unicode NFC/NFD. Takie wpisy mogą nadpisywać się na systemach plików normalizujących Unicode.
+- Dodano normalizację pełnych ścieżek do NFC + casefold zarówno przy budowie manifestu, jak i weryfikacji ZIP. Nieprawidłowe sekwencje Unicode są odrzucane jako błąd walidacji.
+- Dodano testy regresyjne dla kolizji NFC/NFD i lone surrogate.
+- Zmiana oczekuje na CI dla własnego SHA; nie przypisuje się jej wyników wcześniejszych workflow.
