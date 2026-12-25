@@ -20,8 +20,9 @@ def build_demo_product(output_path: str | Path) -> dict[str, Any]:
     if output.is_symlink() or output.exists():
         raise FileExistsError("Plik wyjściowy już istnieje lub jest dowiązaniem symbolicznym.")
     output.parent.mkdir(parents=True, exist_ok=True)
-    if output.parent.is_symlink():
-        raise PermissionError("Katalog wyjściowy nie może być dowiązaniem symbolicznym.")
+    # Resolve parent aliases once, then create the final entry without replacing
+    # a file that another process may have created during package generation.
+    output = output.parent.resolve(strict=True) / output.name
 
     with tempfile.TemporaryDirectory(prefix="astra-demo-product-") as temporary:
         root = Path(temporary)
@@ -66,7 +67,10 @@ def build_demo_product(output_path: str | Path) -> dict[str, Any]:
                 shutil.copyfileobj(input_stream, output_stream, length=1024 * 1024)
                 output_stream.flush()
                 os.fsync(output_stream.fileno())
-            os.replace(temporary_output, output)
+            # Hard-link creation is atomic and fails if output already exists;
+            # unlike os.replace(), it cannot overwrite a concurrent user's file.
+            os.link(temporary_output, output)
+            temporary_output.unlink()
         except Exception:
             if temporary_output is not None:
                 temporary_output.unlink(missing_ok=True)

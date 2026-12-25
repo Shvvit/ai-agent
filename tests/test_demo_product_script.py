@@ -49,3 +49,22 @@ def test_demo_product_script_does_not_touch_predictable_neighbor_file(tmp_path):
 
     assert neighbor.read_bytes() == b"unrelated user data"
     assert output.is_file()
+
+
+def test_demo_product_script_does_not_overwrite_file_created_during_generation(tmp_path, monkeypatch):
+    import os
+    import pytest
+
+    output = tmp_path / "dist" / "demo.zip"
+    output.parent.mkdir()
+    original_link = os.link
+
+    def racing_link(source, destination, *args, **kwargs):
+        Path(destination).write_bytes(b"concurrent user file")
+        return original_link(source, destination, *args, **kwargs)
+
+    from pathlib import Path
+    monkeypatch.setattr(os, "link", racing_link)
+    with pytest.raises(FileExistsError):
+        build_demo_product(output)
+    assert output.read_bytes() == b"concurrent user file"
