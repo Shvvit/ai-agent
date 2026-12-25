@@ -122,3 +122,8 @@
 ## 2026-12-25 — CSS security inspection correction
 - Fixed over-escaped whitespace regexes in static HTML QA so legacy CSS `behavior` declarations are actually detected. Existing regression tests cover `behavior:none` and `-moz-binding:none`.
 - Full CI is required for the exact correction commit; no completion percentage increase is claimed.
+
+
+## 2026-12-25 — CSS comment-obfuscation hardening
+- Static HTML QA strips CSS comments before checking active URL/import/expression/legacy behavior tokens, rejects incomplete comments and backslash escapes, and includes regression cases for comment-split tokens in style attributes and style elements.
+- CI for the final branch head is required before accepting the change.
