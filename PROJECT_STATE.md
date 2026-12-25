@@ -339,3 +339,17 @@
 - Odrzucane jest także archiwum znajdujące się wewnątrz katalogu, który restore ma zastąpić, aby nie usunąć własnego pliku wejściowego podczas wymiany katalogów.
 - Testy lokalne: moduł backup **56 passed**; pełny zestaw **1024 passed, 9 skipped, 0 failed**; compileall, JS i Bash syntax — PASS. Test FIFO działa w subprocess z timeoutem, więc regresja nie może zawiesić całego zestawu.
 - Pełne CI dla nowego SHA wymagane przed uznaniem poprawki za VERIFIED.
+
+
+## 2026-12-26 — Odbiór hardeningu backup/restore ZIP
+
+- Commit kodu/testów: `f0493c08d2a06cc2718592a8270bc996ed414123`.
+- Potwierdzony błąd przed poprawką: restore z FIFO blokował proces (odtworzone w subprocess z timeoutem 1 s).
+- Poprawka: sprawdzenie typu pliku przed otwarciem; deskryptor `O_NONBLOCK` i `O_NOFOLLOW` tam, gdzie dostępne; kontrola dev/inode i metadanych po odczycie; limit skompresowanego ZIP niezależny od limitów rozpakowania; odrzucenie archiwum położonego wewnątrz katalogu zastępowanego przez restore.
+- Limity: domyślny limit archiwum = `min(2 GiB, max_total_bytes + 64 MiB)`; parametr `max_archive_bytes` może być jawnie ustawiony w zakresie 1 B–2 GiB.
+- Testy lokalne z dokładnego źródła artefaktu SHA: `tests/test_backup.py` **56 passed**; pełny zestaw **1024 passed, 9 skipped, 0 failed**; compileall, JS i Bash syntax — PASS; demo ZIP `verified: true`.
+- GitHub Actions dla dokładnego SHA:
+  - Astra tests push `51864754229` i PR `51864758795` — PASS (Linux/Windows, Python 3.12/3.13, cloud integration, demo package).
+  - macOS push `51864754283` i PR `51864758784` — PASS (Python 3.12/3.13, package smoke, dependency audit).
+  - Windows installer push `51864754157` i PR `51864758740` — PASS (verify, build, install/run/uninstall smoke, dane użytkownika).
+- Gałąź `master` pozostaje bez zmian: `a166e1b5130a9b9b3ab26b212f270d657daab659`. Nie wykonano merge ani deploymentu.

@@ -232,3 +232,9 @@ Workflow nakładania archiwum patch został usunięty, ponieważ nie jest już p
 - Directory restore rejects FIFOs, sockets, directories and other non-regular archive sources before opening them. The archive is opened through a checked file descriptor with non-blocking/no-follow flags where supported, and device/inode/size/mtime are rechecked.
 - The compressed archive itself is size-bounded independently of the uncompressed per-file and total extraction limits. A backup archive located inside the directory being replaced is rejected to avoid deleting the input during restore.
 - Regression tests cover FIFO non-blocking behavior, archive-size enforcement and self-contained restore-source rejection.
+
+
+### Backup/restore ZIP — verified checkpoint
+- Directory restore rejects non-regular archive sources before opening, uses a checked non-blocking/no-follow descriptor where supported, compares inode/device and post-read metadata, and enforces a separate compressed-archive size cap.
+- It rejects a backup archive stored inside the directory being replaced.
+- Local full suite: 1,024 passed / 9 skipped / 0 failed; backup suite: 56 passed. Full push and PR CI for commit `f0493c08d2a06cc2718592a8270bc996ed414123` passed on Linux, Windows and macOS, including installer smoke tests.

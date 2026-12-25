@@ -5,7 +5,7 @@ Roadmapa odzwierciedla rzeczywisty stan kodu i wymagań, a nie samą obecność 
 ## Bieżący stan
 
 - Aktywny branch integracyjny: `work/pc-first-no-model`.
-- Ostatni zweryfikowany kodowy HEAD: `707832c8c8a44a40709f0f9736f87826e3d8f6c4`; pełne CI dla identycznego drzewa na checkpointcie `3a5412b57a187b93765b0d4bf6a07ee464fa8b37` — Astra tests, macOS compatibility i Windows installer: PASS.
+- Ostatni zweryfikowany kodowy HEAD: `f0493c08d2a06cc2718592a8270bc996ed414123`; pełne workflow push i PR dla Astra tests, macOS compatibility i Windows installer — PASS (szczegóły w `PROJECT_STATE.md`).
 - Historyczny lokalny baseline po hardeningu backupów: **1009 testów PASS, 9 SKIPPED, 0 FAIL**; testy backup/restore 49/49, pokrycie modułu 87%. To nie jest wynik bieżącej sesji.
 - Nowa poprawka spójności nazw źródłowych backup ZIP oczekuje na CI dla własnego SHA; nie przypisuje się jej wcześniejszym wynikom.
 - Katalog modułów: 14 obszarów; 1 `ready_local`, 12 `partial`, 1 `disabled`.

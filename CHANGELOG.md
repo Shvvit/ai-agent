@@ -207,3 +207,11 @@
 - Restore odrzuca teraz FIFO i inne pliki niebędące zwykłym plikiem bez blokowania; otwiera wejście z ochroną przed symlink/race i porównuje inode/metadane.
 - Dodano limit rozmiaru wejściowego ZIP oraz ochronę przed usunięciem archiwum wejściowego, gdy znajduje się wewnątrz zastępowanego katalogu.
 - Dodano trzy testy regresyjne. Lokalnie: backup 56 PASS; pełny zestaw 1024 PASS, 9 SKIPPED, 0 FAIL. CI dla nowego SHA oczekuje.
+
+
+## 2026-12-26 — Backup/restore: bezpieczne wejście ZIP
+
+- Restore odrzuca FIFO, katalogi i pliki specjalne bez blokowania; używa sprawdzonego deskryptora i weryfikuje tożsamość/metadane pliku.
+- Dodano niezależny limit skompresowanego archiwum, ochronę przed samousunięciem źródła archiwum przy wymianie katalogu i trzy testy regresyjne.
+- Lokalnie: backup 56 PASS; pełny zestaw 1024 PASS, 9 SKIPPED, 0 FAIL; demo package verified.
+- Pełne workflow push/PR Astra tests, macOS compatibility i Windows installer dla `f0493c08` — PASS.

@@ -163,3 +163,7 @@ Static release QA rejects URL-bearing `background`, `ping`, and `attributionsrc`
 
 ### Backup restore input handling
 Directory restore accepts only regular archive files, uses a checked non-blocking file descriptor, compares source identity metadata and enforces a separate compressed-archive size cap before extraction. It rejects a source archive located inside the target directory being replaced.
+
+
+### Backup restore verification
+The regular-file input guard, checked descriptor, compressed ZIP size cap and target-contained archive rejection passed 56 backup tests and the full 1,024-test suite (9 PostgreSQL tests skipped locally). Required Linux/Windows/macOS and installer CI passed for commit `f0493c08d2a06cc2718592a8270bc996ed414123`.
