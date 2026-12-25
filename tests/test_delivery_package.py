@@ -480,3 +480,24 @@ def test_delivery_package_v2_rejects_special_asset_files(tmp_path):
 
     with pytest.raises(ValueError, match="obiekt niebędący zwykłym plikiem"):
         business.create_delivery_package_v2(product_id)
+
+
+def test_product_factory_end_to_end_create_qa_package_verify_and_approve_delivery(tmp_path):
+    business, workspace, product_id, artifact = _ready_product(tmp_path)
+
+    assert business.list_products()[0]["status"] == "ready"
+    assert (workspace / artifact).is_file()
+    assert inspect_static_html(workspace / artifact)["passed"]
+
+    package_path = business.create_delivery_package_v2(product_id)
+    verification = business.verify_delivery_package_v2(product_id)
+    assert verification["passed"] is True
+    assert verification["product_id"] == product_id
+    assert (workspace / package_path).is_file()
+    assert "index.html" in verification["entries"]
+    assert "manifest.json" in verification["entries"]
+
+    with pytest.raises(PermissionError):
+        business.advance_product(product_id)
+    assert business.advance_product(product_id, approved_delivery=True) == "delivered"
+    assert business.verify_delivery_package_v2(product_id)["passed"] is True
