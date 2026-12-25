@@ -203,3 +203,13 @@
 - Nadal otwarte bramki produktu: pełny generator aplikacji/sklepów, przeglądarkowe i desktopowe E2E/manualny odbiór, test na docelowym PC, adversarial security, pełna próba odtworzenia backupu, trwałe workflow/zgody, cloud/monitoring i prawna gotowość do danych klientów. Publiczne dane klientów pozostają NOT READY; płatności, outreach i live AI pozostają wyłączone.
 - Blokada w tej sesji: nie mam dostępu do fizycznego komputera użytkownika ani danych prawnych/organizacyjnych, a nieautoryzowane wdrożenie, uruchomienie płatności, kontakt z klientami lub wysłanie danych poza uzgodnioną infrastrukturę jest zabronione. Pozostałe prace lokalne mogą być kontynuowane bez tych działań.
 - Nie podniesiono procentu ukończenia projektu i nie zadeklarowano 100%. Następny techniczny priorytet: adversarialne testy generatora/intake i pełny przegląd bezpieczeństwa, następnie E2E/restore i dalsze domykanie Product Factory.
+
+
+## 2026-12-25 — Utwardzenie przenośności paczek Product Factory
+
+- W `business/delivery_manifest.py` odrzucono nazwy urządzeń zastrzeżone przez Windows (CON, PRN, AUX, NUL, COM1–COM9, LPT1–LPT9 oraz warianty z cyframi superskryptowymi), również gdy nazwa ma rozszerzenie lub występuje w katalogu zagnieżdżonym. Zapobiega to tworzeniu ZIP-ów, których zawartości nie da się bezpiecznie rozpakować na Windows.
+- Dodano 16 przypadków regresyjnych: 12 nazw niedozwolonych oraz 4 poprawne nazwy zawierające podobne fragmenty.
+- Lokalna weryfikacja po zmianie: `python -m pytest -q -rs` — **979 passed, 9 skipped, 0 failed** (12,92 s). Pominięte testy wymagają lokalnego PostgreSQL; osobny job CI dla PostgreSQL pozostaje źródłem weryfikacji integracyjnej.
+- PASS: `compileall`, `node --check apps/web/app.js`, `node --check web/panel.js`, `bash -n` dla instalacji, backupu i restore.
+- Commity kodu i testów: `51546f2b7e0c8124ae830983979df0ac1f890e17`, `c4574316c538e34d81f6df4baf591dbf956f555c`. Pełne CI dla najnowszego commita musi zakończyć się sukcesem przed uznaniem poprawki za odebraną.
+- Nie wykonano merge, nie zmieniono master, nie uruchomiono wdrożenia ani usług płatnych. Projekt pozostaje nieukończony; pozostałe bramki bezpieczeństwa i produktu nadal obowiązują.
