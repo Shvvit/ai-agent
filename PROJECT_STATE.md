@@ -228,3 +228,12 @@
 - Kontrola statycznego HTML normalizuje teraz komentarze CSS przed wyszukiwaniem aktywnych konstrukcji, aby odrzucać tokeny rozdzielone komentarzem (np. `u/**/rl(`, `@/**/import`, `behav/**/ior`). Niekompletne komentarze i backslash powodują odmowę.
 - Dodano testy regresyjne dla atrybutu `style` i elementu `style`, w tym zaciemnionych tokenów URL, importu i właściwości legacy.
 - Zmiany kodu/testów: `d100e7c1fff8d5b4e516c7f725d84a32cb8a1351`, `025c9742153bd53adc29e2c01d9f9e8bf1fd405d`. Pełne CI dla końcowego SHA pozostaje wymagane.
+
+
+## 2026-12-25 — Wzmocnienie walidacji archiwów kopii zapasowych
+
+- Audyt wykazał, że walidacja ZIP odtwarzanego backupu opierała się częściowo na znormalizowanych segmentach `pathlib`, przez co nie odrzucała jawnie wszystkich nieprzenośnych nazw Windows (nazwy urządzeń, ADS/strumienie NTFS, segmenty z końcową kropką/spacją, surowe puste i kropkowe segmenty).
+- `storage/backup.py`: wspólna walidacja nazw archiwum sprawdza teraz surowe segmenty, znaki sterujące, limity długości, nazwy urządzeń Windows (w tym COM/LPT z superskryptami oraz CONIN$/CONOUT$), ADS i końcowe kropki/spacje. Odtwarzanie wykrywa kolizje ścieżek bez względu na wielkość liter i kanoniczną postać Unicode.
+- `tests/test_backup.py`: dodano przypadki złośliwych nazw archiwum, zachowanie istniejącego katalogu przy odrzuceniu oraz kolizje wielkości liter; dodano też kontrolę nazw plików źródłowych na POSIX.
+- Lokalne testy modułu backup po zmianie: **49 passed**. Pełny zestaw i CI dla nowego SHA wymagają ponownego potwierdzenia.
+- Commity kodu/testów: `dbb361a1be4ba925b39ba1a3394f13d026a31570`, `6a8009f7c89c195c8f221bbe50c77a815ed8a8fd`. Brak merge/deploy, master bez zmian.
