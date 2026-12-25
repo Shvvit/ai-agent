@@ -57,15 +57,19 @@ def build_demo_product(output_path: str | Path) -> dict[str, Any]:
         if not source.is_file() or source.is_symlink():
             raise RuntimeError("Pipeline nie utworzył bezpiecznej paczki demo.")
 
-        temporary_output = output.with_name(output.name + ".tmp")
+        temporary_output: Path | None = None
         try:
-            with source.open("rb") as input_stream, temporary_output.open("xb") as output_stream:
+            with source.open("rb") as input_stream, tempfile.NamedTemporaryFile(
+                dir=output.parent, prefix="." + output.name + ".", suffix=".tmp", delete=False
+            ) as output_stream:
+                temporary_output = Path(output_stream.name)
                 shutil.copyfileobj(input_stream, output_stream, length=1024 * 1024)
                 output_stream.flush()
                 os.fsync(output_stream.fileno())
             os.replace(temporary_output, output)
         except Exception:
-            temporary_output.unlink(missing_ok=True)
+            if temporary_output is not None:
+                temporary_output.unlink(missing_ok=True)
             raise
 
     package_bytes = output.read_bytes()

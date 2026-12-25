@@ -33,3 +33,15 @@ def test_demo_product_script_refuses_to_overwrite_existing_file_or_symlink(tmp_p
     with pytest.raises(FileExistsError):
         build_demo_product(output)
     assert output.read_bytes() == b"keep"
+
+
+def test_demo_product_script_does_not_touch_predictable_neighbor_file(tmp_path):
+    output = tmp_path / "dist" / "demo.zip"
+    output.parent.mkdir()
+    neighbor = output.with_name(output.name + ".tmp")
+    neighbor.write_bytes(b"unrelated user data")
+
+    build_demo_product(output)
+
+    assert neighbor.read_bytes() == b"unrelated user data"
+    assert output.is_file()
