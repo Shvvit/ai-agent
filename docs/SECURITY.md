@@ -195,3 +195,8 @@ Workflow nakładania archiwum patch został usunięty, ponieważ nie jest już p
 ## Product Factory archive-name normalization
 - Product Factory manifests and ZIP verification normalize every full relative path to Unicode NFC before case folding and duplicate detection. This aligns ZIP creation and verification with backup restoration on filesystems that normalize Unicode or ignore case.
 - Invalid UTF-8-encoding path strings (including lone surrogates) fail with a bounded validation error instead of leaking an encoding exception.
+
+
+## Cloud authentication rate-limit capacity
+- Cloud login/registration throttling uses the shared bounded sliding-window limiter with a hard 4,096-key cap. When capacity is exhausted, new identities are rejected; active account/IP buckets are never evicted to make room, preventing an attacker from resetting another identity's active counter by cycling arbitrary account names.
+- The limiter is process-local and resets on restart. Multi-instance/public deployments still require a trusted shared edge limiter; do not treat this as distributed abuse protection.

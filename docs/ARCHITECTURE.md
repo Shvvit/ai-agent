@@ -143,3 +143,7 @@ Równoległy manager dopuszcza wyłącznie dokładne instancje `BaseAgent` z dok
 
 ## Normalizacja nazw artefaktów
 Manifesty Product Factory i verifier ZIP v2 odrzucają kolizje pełnych ścieżek po normalizacji Unicode NFC oraz casefold. Ta sama reguła obowiązuje przy tworzeniu i odtwarzaniu archiwów kopii zapasowych, aby wynik był przenośny pomiędzy systemami plików.
+
+
+## Cloud authentication throttling
+Cloud login/registration uses a bounded process-local sliding-window limiter (10 attempts per identity/IP key over 15 minutes, maximum 4,096 active keys). Capacity exhaustion fails closed for new keys instead of evicting active counters. This is not a distributed limiter; public multi-instance hosting requires a trusted shared edge control.

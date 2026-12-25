@@ -268,3 +268,10 @@
 - Dodano normalizację pełnych ścieżek do NFC + casefold zarówno przy budowie manifestu, jak i weryfikacji ZIP. Nieprawidłowe sekwencje Unicode są odrzucane jako błąd walidacji.
 - Dodano testy regresyjne dla kolizji NFC/NFD i lone surrogate.
 - Zmiana oczekuje na CI dla własnego SHA; nie przypisuje się jej wyników wcześniejszych workflow.
+
+
+## 2026-12-25 — Cloud auth rate-limit hardening
+- Audyt wykazał, że limiter logowania usuwał najstarszy aktywny bucket po osiągnięciu 4096 kluczy. Atakujący mógł generować nowe identyfikatory kont i wypierać istniejące liczniki.
+- Zastąpiono własną mapę wspólnym `SlidingWindowRateLimiter` z twardym limitem kluczy; po wyczerpaniu pojemności nowe tożsamości są odrzucane, a aktywne liczniki nie są usuwane.
+- Dodano test regresyjny wyczerpania pojemności. Limiter nadal jest lokalny dla procesu i nie zastępuje limitowania na zaufanej krawędzi dla wdrożenia wieloinstancyjnego.
+- Poprawka oczekuje na pełne CI dla nowego SHA.

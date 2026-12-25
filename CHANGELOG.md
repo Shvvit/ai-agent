@@ -158,3 +158,9 @@
 - Generator manifestu i verifier ZIP v2 odrzucają teraz pełne ścieżki kolidujące po NFC + casefold.
 - Nieprawidłowe Unicode jest odrzucane jako błąd walidacji.
 - Dodano regresje manifestu i archiwum; wymagane pełne CI dla nowego SHA.
+
+
+## 2026-12-25 — Cloud authentication rate limiting
+- Zastąpiono limiter, który wypierał aktywne wpisy po osiągnięciu pojemności, wspólnym bounded sliding-window limiterem odrzucającym nowe klucze przy pełnym limicie.
+- Dodano regresję potwierdzającą, że aktywny licznik nie może zostać wyzerowany przez rotację tożsamości.
+- Weryfikacja nowego SHA wymaga pełnego CI.

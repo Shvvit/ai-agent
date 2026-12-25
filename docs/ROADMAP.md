@@ -209,3 +209,9 @@ PR #3 został scalony po PASS wszystkich trzech workflow dla dokładnego head PR
 ### Product Factory ZIP — normalizacja Unicode
 - [x] Wyrównać walidację nazw manifestu i ZIP v2 z regułą NFC + casefold.
 - [ ] Potwierdzić regresje NFC/NFD i lone surrogate pełnym CI na końcowym SHA.
+
+
+### Cloud authentication throttling
+- [x] Zablokować wypieranie aktywnych liczników przy osiągnięciu limitu kluczy.
+- [ ] Potwierdzić test regresyjny i pełne CI na końcowym SHA.
+- [ ] Przed publicznym wdrożeniem skonfigurować współdzielony limiter na zaufanej krawędzi; obecny limiter jest procesowy.
