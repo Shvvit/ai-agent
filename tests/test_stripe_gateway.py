@@ -165,7 +165,7 @@ def test_cloud_stripe_webhook_rejects_invalid_signature(monkeypatch):
 
 def test_cloud_checkout_endpoint_requires_admin_csrf_and_https(monkeypatch):
     from api.cloud import CloudApp, token_hash
-    import api.stripe_gateway as gateway
+    import api.paypal_gateway as gateway
     order_id = ORDER_ID
     payment_request_id = REQUEST_ID
     class FakeStore:
@@ -177,12 +177,13 @@ def test_cloud_checkout_endpoint_requires_admin_csrf_and_https(monkeypatch):
             assert oid == order_id and amount == 12500
             return {"id": payment_request_id, "order_id": order_id, "amount_minor": amount,
                     "email": "client@example.test", "service": "website"}
-        def attach_checkout_session(self, pid, sid, url):
-            self.attached = (pid, sid, url)
+        def attach_paypal_order(self, pid, order_ref, url):
+            self.attached = (pid, order_ref, url)
     store = FakeStore()
     monkeypatch.setenv("ASTRA_PUBLIC_BASE_URL", "https://astra.example")
-    monkeypatch.setattr(gateway, "create_checkout_session", lambda **kwargs: {
-        "id": "cs_test_123", "url": "https://checkout.stripe.com/c/pay/cs_test_123"
+    monkeypatch.setattr(gateway, "create_order", lambda **kwargs: {
+        "id": "5O190127TN364715T",
+        "url": "https://www.sandbox.paypal.com/checkoutnow?token=5O190127TN364715T"
     })
     app = CloudApp(store, allowed_origin=None, secure_cookie=True)
     raw = json.dumps({"amount_minor": 12500}).encode()
@@ -198,5 +199,6 @@ def test_cloud_checkout_endpoint_requires_admin_csrf_and_https(monkeypatch):
     body = app(env, start)[0]
     result = json.loads(body)
     assert status["value"].startswith("201")
-    assert result["checkout_url"].startswith("https://checkout.stripe.com/")
+    assert result["checkout_url"].startswith("https://www.sandbox.paypal.com/")
+    assert result["provider"] == "paypal"
     assert store.attached[0] == payment_request_id
