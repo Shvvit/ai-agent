@@ -468,3 +468,12 @@ Uwaga: ostatni blok dodaje testy i dokumentację; nie jest dowodem ukończenia c
 - [x] Add regression coverage for read-only listing and the invalid-configuration no-orphan-request path.
 - [ ] Verify the complete Linux/Windows/macOS and installer CI matrix on the exact code head.
 - [ ] Continue remaining browser/desktop E2E, manual restore/rollback, external PayPal Sandbox, independent security/privacy review and Cloud/legal acceptance gates.
+
+
+## Static application CTA destination hardening — 2026-12-27
+
+- [x] Restrict external CTA URLs to HTTPS with valid public DNS/IP destinations and default port only.
+- [x] Reject localhost/local/internal/LAN names and literal non-global IP destinations.
+- [x] Add adversarial tests for local/private destinations and non-standard ports.
+- [x] Document the DNS-resolution limitation.
+- [ ] Verify the complete Linux/Windows/macOS and installer CI matrix on the exact combined code head.
