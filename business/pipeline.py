@@ -165,6 +165,10 @@ def _read_bounded_regular_file_windows(path: Path, maximum: int, label: str,
             after = query(pinned)
             if len(content) != size or len(content) > maximum or identity(opened) != identity(after):
                 raise ValueError(f"{label.capitalize()} zmienił się podczas odczytu.")
+            if final_path(trusted_handle) != trusted_path or final_path(product_handle) != product_path:
+                raise ValueError(f"Katalog bazowy {label} zmienił się podczas odczytu.")
+            if not contained(product_path, final_path(pinned)):
+                raise PermissionError(f"{label.capitalize()} zmienił położenie poza katalog produktu.")
             return content
     except FileNotFoundError as exc:
         raise ValueError(f"{label.capitalize()} nie istnieje.") from exc
