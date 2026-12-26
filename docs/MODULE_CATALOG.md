@@ -54,8 +54,8 @@ Lokalny CRM obejmuje leady, aktywności, zadania i szkice ofert.
 ### 7. Centrum finansowe — `finance` — PARTIAL
 Lokalny rejestr i plan podziału zysku; nie jest rachunkiem bankowym ani portfelem płatniczym.
 
-- Działa: ręcznie potwierdzana księga przychodów/kosztów, podgląd podziału środków, kod Stripe Checkout i weryfikacja webhooków.
-- Braki: brak aktywnego konta i płatności live; brak pełnego uzgadniania opłat/zwrotów/sporów/wypłat; brak automatycznych transferów.
+- Działa: ręcznie potwierdzana księga przychodów/kosztów, podgląd podziału środków, PayPal Sandbox OAuth i idempotentne tworzenie zamówień, oficjalna weryfikacja webhooków i idempotentne rozliczenie capture w PostgreSQL.
+- Braki: brak skonfigurowanego konta i zewnętrznego testu PayPal Sandbox; brak aktywnych płatności live; brak pełnego uzgadniania opłat/zwrotów/sporów/wypłat; brak automatycznych transferów.
 
 ### 8. Infrastruktura — `infrastructure` — PARTIAL
 Istnieją narzędzia lokalne i konfiguracje usług, ale brak potwierdzonego kompletnego środowiska produkcyjnego.
