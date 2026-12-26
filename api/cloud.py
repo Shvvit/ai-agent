@@ -232,7 +232,8 @@ class CloudStore:
         parsed=urlsplit(approval_url) if isinstance(approval_url,str) else None
         if (not isinstance(order_id,str) or not re.fullmatch(r"[A-Z0-9]{10,32}",order_id)
                 or parsed is None or parsed.scheme!="https" or parsed.hostname not in {"www.sandbox.paypal.com","www.paypal.com"}
-                or parsed.username or parsed.password or parsed.port not in (None,443)):
+                or parsed.path not in {"/checkoutnow","/checkoutnow/"} or parsed.username or parsed.password
+                or parsed.port not in (None,443) or parsed.fragment):
             raise ValueError("invalid_paypal_order")
         with self.connect() as db:
             row=db.execute("UPDATE cloud_payment_requests SET paypal_order_id=%s,checkout_url=%s,updated_at=now() WHERE id=%s AND provider='paypal' AND status='pending' AND (paypal_order_id IS NULL OR paypal_order_id=%s) RETURNING id",(order_id,approval_url,uuid.UUID(str(payment_request_id)),order_id)).fetchone()
