@@ -73,3 +73,8 @@ The desktop-owned local storefront supports IPv4 loopback and IPv6 loopback (`::
 
 ### Reference image constraints
 Reference uploads accept PNG, JPEG and WebP only. The intake layer inspects image headers and rejects dimensions above 10,000 pixels on either side or 20 million total pixels. JPEG SOF and WebP VP8X/VP8/VP8L headers are checked; this is a dimension guard, not a full decoder/CRC integrity check.
+
+
+## Cloud order status
+
+The authenticated admin status endpoint enforces guarded transitions: new → reviewed → proposal → won, with lost available from each open state. Repeating the current status is idempotent. Terminal states cannot be reopened through the status endpoint. Payment capture updates won only through the verified provider settlement path.
