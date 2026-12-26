@@ -753,3 +753,5 @@
 - Same-state retries are idempotent; terminal statuses cannot be reopened through the status endpoint.
 - Added PostgreSQL integration tests for skipped transitions, valid progression, same-state retries and terminal-state protection.
 - This is code and integration-test coverage; exact-head CI remains pending.
+
+- Updated the Cloud admin panel to present only valid next statuses from the server-side state machine and hide the control for terminal orders.
