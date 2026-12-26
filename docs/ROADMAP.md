@@ -500,3 +500,5 @@ Uwaga: ostatni blok dodaje testy i dokumentację; nie jest dowodem ukończenia c
 - [x] Make same-state status retries idempotent.
 - [x] Add PostgreSQL integration coverage for valid and invalid transitions.
 - [ ] Verify the complete Linux/Windows/macOS and PostgreSQL CI matrix on the exact combined head.
+
+- [x] Align the Cloud admin panel status selector with the server-side transition graph; hide edits for terminal states.
