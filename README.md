@@ -74,17 +74,17 @@ The cloud control plane is an optional deployment profile. Install with `pip ins
 
 The desktop app checks the local order database every 10 seconds and shows a deduplicated alert for newly received orders. The first run records existing requests without generating a flood of historical alerts. This works only while Astra Desktop and the loopback-only local intake server are running on the same PC. It does not make the storefront reachable from the Internet.
 
-The desktop moneybox remains a local income/expense ledger and profit-allocation planner; it does not hold or transfer funds. Separately, the cloud backend contains a Stripe Checkout adapter for one-time PLN payments in test mode. The Stripe account has not been connected, and the cloud backend is not deployed. See [Stripe Sandbox setup and readiness](docs/STRIPE_SANDBOX_SETUP.md) and [project treasury payment readiness](docs/PROJECT_TREASURY_PAYMENTS.md).
+The desktop moneybox remains a local income/expense ledger and profit-allocation planner; it does not hold or transfer funds. The cloud backend now contains a PayPal Sandbox checkout adapter with OAuth, idempotent order creation, official webhook verification and PostgreSQL settlement. It has not been connected to a PayPal account or tested against a live Sandbox account, and the backend is not deployed. Live payments remain disabled.
 
 
 ## Project treasury payment controls
 
-The local payment-control core supports manual treasury planning; the cloud PostgreSQL payment ledger separately records Stripe Checkout receipts only after a valid signed paid webhook. Stripe integration code is present, but no account credentials are configured and no real or Sandbox checkout has been connected end-to-end. Astra does not hold customer funds or initiate payouts. See [project treasury and payment readiness](docs/PROJECT_TREASURY_PAYMENTS.md).
+The local payment-control core supports manual treasury planning; the cloud PostgreSQL payment ledger records PayPal receipts only after PayPal's authoritative webhook-verification endpoint confirms the event and the capture matches the stored request, provider order, amount and PLN currency. The PayPal Sandbox adapter is implemented and covered by mocked tests, but no account credentials are configured and no external Sandbox checkout has been exercised. Astra does not hold customer funds or initiate payouts. See [project treasury and payment readiness](docs/PROJECT_TREASURY_PAYMENTS.md).
 
 
-## Stripe payment integration
+## PayPal payment integration
 
-The cloud backend includes a test-mode-ready Stripe Checkout adapter, admin quote-to-checkout flow, signed webhook verification and PostgreSQL gross-revenue ledger. The existing Render resource is only a Static Site; the separate cloud backend is not deployed, so the Sandbox account is not yet connected. Live payments remain disabled. A parent/legal guardian must handle the account representative and legal/provider setup. See [Stripe Sandbox setup](docs/STRIPE_SANDBOX_SETUP.md) and [Project treasury payment readiness](docs/PROJECT_TREASURY_PAYMENTS.md).
+The cloud backend includes a PayPal Sandbox adapter, admin quote-to-checkout flow, OAuth token handling, idempotent order creation, PayPal-authoritative webhook verification and PostgreSQL gross-revenue settlement. Automated tests use mocked provider responses; no external PayPal account has been connected. The separate cloud backend is not deployed and live payments remain disabled. A parent/legal guardian must handle account eligibility and legal/provider setup. See [project treasury and payment readiness](docs/PROJECT_TREASURY_PAYMENTS.md).
 
 
 ## Astra „Miasto” — katalog modułów
