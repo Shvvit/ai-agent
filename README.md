@@ -129,3 +129,6 @@ The command creates a local ZIP only; it does not publish a site, send a proposa
 ## Static application generation
 
 `BusinessPipeline.build_static_application(product_id, specification)` generates a deterministic offline static application with 1–8 navigable views, bounded sections and bullet lists. The schema-v1 manifest and limits are implemented in `business/static_application.py`. The generated `index.html` is checked by the existing static HTML QA; `assets/application-manifest.json` records generator version and SHA-256 digests and is included in ZIP v2 handover packages. The generator does not execute user HTML/JavaScript, load remote assets, create forms, persist customer data, or deploy/publish the result. It is not a dynamic backend or a payment-enabled store.
+
+
+Generate a static application from a local JSON manifest stored inside the workspace with `/product-application <product_id> | <manifest.json>`. The manifest is read with a 64 KiB bounded workspace file reader; it is never uploaded or executed. See [the schema and example](docs/STATIC_APPLICATION_MANIFEST.md) for all fields, limits and safety constraints.

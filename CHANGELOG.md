@@ -401,3 +401,10 @@
 - Added a bounded, versioned JSON manifest contract and deterministic offline renderer for static multi-view applications.
 - Integrated `build_static_application` into the product lifecycle; generated HTML and its SHA-256-linked application manifest are included in ZIP v2 handover.
 - Added deterministic, adversarial, accessibility-QA and end-to-end local pipeline tests. CI is required before acceptance.
+
+
+## 2026-12-26 — Static application CLI and demo integration
+
+- Added a workspace-only `/product-application` CLI command with bounded JSON input and audit logging.
+- Updated the fictional Northline Home CI demo to use the multi-view static application generator and include the SHA-256-linked application manifest in ZIP v2.
+- Added CLI path/size tests and demo package manifest verification; documented schema v1 and its non-goals.

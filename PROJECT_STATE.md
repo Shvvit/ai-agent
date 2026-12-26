@@ -612,3 +612,13 @@
 - Dodano testy deterministyczności, adversarial manifestów, limitów, QA HTML, integracji pipeline i weryfikacji ZIP v2.
 - Status testów: oczekuje na CI dla nowego SHA; nie deklarować PASS przed wynikami.
 - Ograniczenia: to statyczna aplikacja bez backendu, kont, zapisu danych, dynamicznych integracji i płatności. Browser E2E, fizyczny odbiór PC, Cloud/legal readiness, zewnętrzny PayPal Sandbox E2E i produkcyjny restore/rollback wymagają osobnych warunków/zgód.
+
+
+## 2026-12-26 — CLI i demo Product Factory dla statycznych aplikacji
+
+- Bazowy, zweryfikowany generator: `18254f52d4fe9eebf7d5a58879cfb423b062078e`.
+- Dodano planowaną integrację CLI `/product-application <id> | <manifest.json>` z lokalnym odczytem FileManager, limitem 64 KiB, ochroną traversal/symlink i wpisem do audit log.
+- Demo Northline Home zostało przeniesione na 2-widokowy generator statycznej aplikacji; paczka v2 musi zawierać `assets/application-manifest.json`, a test weryfikuje manifest i SHA-256.
+- Dodano `docs/STATIC_APPLICATION_MANIFEST.md` z kontraktem schema v1, limitami, przykładem i granicami funkcjonalnymi.
+- Status testów nowych zmian CLI/demo: oczekuje na CI dla nowego SHA. Nie deklarować PASS przed wynikami.
+- Brak wdrożenia, publikacji, danych klientów i płatności Live.

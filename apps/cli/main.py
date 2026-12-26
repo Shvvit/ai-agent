@@ -64,10 +64,22 @@ def _print_modules() -> None:
         print(f"{labels[module.status]:16} | {module.name} — {module.summary}")
 
 
+def _build_product_application(business, workspace: Path, product_id: str, manifest_path: str, audit) -> str:
+    """Load a bounded local manifest and build a static application without network access."""
+    manager = FileManager(workspace, max_file_bytes=64 * 1024)
+    specification = json.loads(manager.read_file(manifest_path))
+    artifact = business.build_static_application(product_id, specification)
+    audit.append("business.static_application_generated", details={
+        "product_id": product_id,
+        "artifact": artifact,
+    })
+    return artifact
+
+
 def main() -> None:
     print("=" * 48)
     print("ASTRA AI — lokalny agent")
-    print("Komendy: /help, /status, /health, /modules, /agents, /agent-enable, /agent-disable, /orchestrate, /orchestrate-parallel, /orchestrations, /orchestration-resume, /execution-stop, /execution-resume, /tasks, /budget, /audit, /backup, /jobs, /job-show, /job-pause, /job-resume, /job-reschedule, /job-cancel, /dead-letters, /job-retry, /leads, /lead-history, /lead-tasks, /lead-task-add, /lead-task-update, /products, /product-advance, /product-package, /product-package-verify, /product-package-v2, /product-package-v2-verify, /product-assets, /lead-update, /sales, /analytics, /analytics-history, /analytics-trend, /schedule, /schedule-csv-report, /processes, /process-stop, /exit")
+    print("Komendy: /help, /status, /health, /modules, /agents, /agent-enable, /agent-disable, /orchestrate, /orchestrate-parallel, /orchestrations, /orchestration-resume, /execution-stop, /execution-resume, /tasks, /budget, /audit, /backup, /jobs, /job-show, /job-pause, /job-resume, /job-reschedule, /job-cancel, /dead-letters, /job-retry, /leads, /lead-history, /lead-tasks, /lead-task-add, /lead-task-update, /products, /product-advance, /product-package, /product-package-verify, /product-package-v2, /product-package-v2-verify, /product-assets, /product-application, /lead-update, /sales, /analytics, /analytics-history, /analytics-trend, /schedule, /schedule-csv-report, /processes, /process-stop, /exit")
     print("=" * 48)
     logger = configure_logging()
     data_dir = get_data_dir()
@@ -116,6 +128,7 @@ def main() -> None:
             print("/product-package <id> — przygotuj ZIP v1; /product-package-verify <id> — sprawdź v1")
             print("/product-package-v2 <id> — przygotuj ZIP v2; /product-package-v2-verify <id> — sprawdź v2")
             print("/product-assets <id> — pokaż bezpieczną listę zasobów produktu i ich sumy SHA-256")
+            print("/product-application <id> | <manifest.json> — wygeneruj lokalną aplikację statyczną z manifestu w workspace")
             print("/lead-update <id> | <status> | <notatki>")
             print("/lead-tasks <lead_id> | /lead-task-add <lead_id> | <tytuł> | <termin ISO 8601 lub pusty> | <opis>")
             print("/lead-task-update <task_id> | <open, done lub cancelled>")
@@ -625,6 +638,16 @@ def main() -> None:
                 print(f"Utworzono produkt: {business.create_product(title, description)}")
             except ValueError as exc:
                 print(f"Błędne dane: {exc}")
+        elif command.startswith("/product-application "):
+            try:
+                product_id, manifest_path = (
+                    part.strip() for part in task[len("/product-application "):].split("|", 1)
+                )
+                artifact = _build_product_application(business, workspace, product_id, manifest_path, audit)
+                print(f"Utworzono statyczną aplikację: {artifact}")
+                print("Aplikacja jest lokalna; nie została opublikowana ani wdrożona.")
+            except (ValueError, KeyError, TypeError, PermissionError, OSError, RuntimeError) as exc:
+                print(f"Nie można wygenerować aplikacji: {type(exc).__name__}: {exc}")
         elif command.startswith("/product-build "):
             try:
                 product_id, headline, body = (part.strip() for part in task[len("/product-build "):].split("|", 2))

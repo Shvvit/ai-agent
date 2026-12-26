@@ -402,3 +402,13 @@ PR #3 został scalony po PASS wszystkich trzech workflow dla dokładnego head PR
 - [ ] Potwierdzić pełne CI Linux/Windows/macOS i PostgreSQL na końcowym SHA.
 - [ ] Browser E2E i ręczny odbiór responsywności na docelowym PC pozostają wymagane.
 - [ ] Backend aplikacji, konta, baza danych runtime, integracje i pełny sklep z płatnościami pozostają poza tym statycznym generatorem.
+
+
+## Product Factory — CLI i demo statycznej aplikacji (2026-12-26)
+
+- [x] Udostępnić `/product-application` w CLI z odczytem manifestu przez workspace FileManager, limitem 64 KiB i ochroną ścieżek.
+- [x] Rozszerzyć demo klienta, aby korzystało z nowego generatora 2-widokowej aplikacji i zawierało manifest SHA-256 w ZIP v2.
+- [x] Dodać testy CLI: poprawny przebieg, traversal i limit rozmiaru; dodać test artefaktu demo z manifestem aplikacji.
+- [x] Udokumentować kontrakt manifestu i ograniczenia generatora.
+- [ ] Potwierdzić pełne CI na końcowym SHA po integracji CLI/demo.
+- [ ] Ręczny przegląd wizualny i responsywności nadal wymaga przeglądarki/urządzenia użytkownika.

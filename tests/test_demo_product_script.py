@@ -15,18 +15,31 @@ def test_demo_product_script_builds_a_verified_portable_package(tmp_path):
     assert len(result["sha256"]) == 64
     assert output.is_file()
     with zipfile.ZipFile(output) as archive:
-        assert set(archive.namelist()) == {"index.html", "manifest.json"}
+        assert set(archive.namelist()) == {"index.html", "assets/application-manifest.json", "manifest.json"}
         manifest = json.loads(archive.read("manifest.json"))
+        app_manifest_bytes = archive.read("assets/application-manifest.json")
+        app_manifest = json.loads(app_manifest_bytes)
         html = archive.read("index.html").decode("utf-8")
     assert manifest["schema_version"] == 2
-    assert manifest["total_bytes"] == len(html.encode("utf-8"))
-    assert manifest["files"] == [{
-        "path": "index.html",
-        "size": len(html.encode("utf-8")),
-        "sha256": __import__("hashlib").sha256(html.encode("utf-8")).hexdigest(),
-    }]
+    assert manifest["total_bytes"] == len(html.encode("utf-8")) + len(app_manifest_bytes)
+    assert manifest["files"] == [
+        {
+            "path": "assets/application-manifest.json",
+            "size": len(app_manifest_bytes),
+            "sha256": __import__("hashlib").sha256(app_manifest_bytes).hexdigest(),
+        },
+        {
+            "path": "index.html",
+            "size": len(html.encode("utf-8")),
+            "sha256": __import__("hashlib").sha256(html.encode("utf-8")).hexdigest(),
+        },
+    ]
+    assert app_manifest["html_sha256"] == __import__("hashlib").sha256(html.encode("utf-8")).hexdigest()
+    assert len(app_manifest["pages"]) == 2
     assert 'lang="pl"' in html
     assert "Northline Home" in html
+    assert "O Northline Home" in html
+    assert "Naprawy i konserwacja" in html
     assert "fikcyjna" in html.lower()
 
 
