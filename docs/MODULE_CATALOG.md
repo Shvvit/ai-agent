@@ -153,5 +153,12 @@ Uruchom `python scripts/check_module_catalog.py`, aby porównać klucze modułó
 ## Stan potwierdzony — 2026-12-26
 
 - Automatyczny audyt driftu dokumentacji katalogu modułów jest zaimplementowany w `scripts/check_module_catalog.py`; lokalny test na źródle SHA `57f9832` zakończył się komunikatem `Module catalog OK: 14 modules and summary match code.`
-- POSIX Product Factory asset traversal ma descriptor-relative hardening i testy wyścigów potwierdzone dla kodowego SHA `7574ddf`. Windows nadal używa ścieżki kompatybilności; reparse-point/TOCTOU pozostaje otwarte.
+- POSIX Product Factory asset traversal ma descriptor-relative hardening i testy wyścigów. Windows używa teraz natywnych uchwytów CreateFileW dla workspace, katalogu produktu i plików; odrzuca final/parent reparse points oraz sprawdza final path i identity przed/po odczycie. Pełne handle-relative directory enumeration pozostaje otwarte.
 - Obecny adapter Stripe jest legacy. Docelowy provider to PayPal; adapter PayPal nie jest jeszcze zaimplementowany, nie ma skonfigurowanych danych dostępowych ani płatności live.
+
+
+## Product Factory — Windows handle hardening, SHA 342f279
+
+- Windows file reads pin the trusted workspace and product directory handles, reject reparse points, verify the final path remains inside the product root, and compare file identity/size/mtime before and after the read.
+- Windows tests cover final file symlinks, parent directory symlinks, product-root reparse points, directory reparse points and regular file reads.
+- Residual limitation: bounded directory enumeration still uses path-based scandir on Windows; it is not yet a full handle-relative directory walk. Do not claim complete Windows TOCTOU equivalence.
