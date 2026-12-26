@@ -530,11 +530,11 @@ class CloudApp:
                 if not self.allow_auth(env,"paypal-checkout:"+str(user["id"])):
                     return self.response(start,"429 Too Many Requests",{"error":"rate_limited"})
                 order_id=path.split("/")[-2]
-                payment_request=self.store.create_payment_request(user,order_id,data.get("amount_minor"))
                 base=os.environ.get("ASTRA_PUBLIC_BASE_URL","").rstrip("/")
                 parsed_base=urlsplit(base)
                 if parsed_base.scheme!="https" or not parsed_base.hostname or parsed_base.username or parsed_base.password or parsed_base.path not in ("","/") or parsed_base.query or parsed_base.fragment:
                     return self.response(start,"503 Service Unavailable",{"error":"checkout_not_configured"})
+                payment_request=self.store.create_payment_request(user,order_id,data.get("amount_minor"))
                 from api.paypal_gateway import create_order
                 session=create_order(payment_request_id=str(payment_request["id"]),order_id=str(payment_request["order_id"]),amount_minor=int(payment_request["amount_minor"]),currency="PLN",customer_email=payment_request["email"],product_name="Astra — "+str(payment_request["service"]),return_url=base+"/panel/?payment=success&order_id="+str(payment_request["order_id"]),cancel_url=base+"/panel/?payment=cancelled")
                 self.store.attach_paypal_order(payment_request["id"],session["id"],session["url"])
