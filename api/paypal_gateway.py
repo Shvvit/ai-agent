@@ -307,8 +307,10 @@ def settled_capture(event: dict) -> dict | None:
             or not isinstance(capture_id, str) or not capture_id
             or not isinstance(paypal_order_id, str) or not paypal_order_id):
         raise PayPalEventError("PayPal capture is missing required identifiers.")
-    if custom_id is not None and (not isinstance(custom_id, str) or not re.fullmatch(r"[0-9a-f-]{36}", custom_id)):
+    if custom_id is not None and (not isinstance(custom_id, str) or not re.fullmatch(r"[0-9a-f-]{36}", custom_id.lower())):
         raise PayPalEventError("PayPal capture payment reference is invalid.")
+    if isinstance(custom_id, str):
+        custom_id = custom_id.lower()
     if not re.fullmatch(r"[A-Z0-9]{10,32}", paypal_order_id):
         raise PayPalEventError("PayPal capture order identifier is invalid.")
     if not re.fullmatch(r"[A-Z0-9]{8,32}", capture_id):
