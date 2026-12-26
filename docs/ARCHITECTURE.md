@@ -203,3 +203,8 @@ The Windows asset collector enumerates directories from pinned handles opened wi
 ## Persistent specialist orchestration — active-run admission
 
 The local SQLite run store serializes new-run admission with BEGIN IMMEDIATE and rejects creation once 16 orchestration runs are already active. This global database-level bound applies across local processes, not just one AgentManager instance. Failed and completed runs release their active slot; terminal-run retention remains separately capped. This prevents multiple local processes from growing the active run queue without limit. Expired or missing leases are marked failed during new-run admission, preserving resumability while releasing stale capacity. Resume admission uses the same serialized active-run bound, so retries cannot bypass the limit.
+
+
+## Cloud order status transitions
+
+Administrative order status changes are serialized with a row lock and follow the same guarded progression as the local CRM: new → reviewed → proposal → won, with lost available from each open state. Repeating the current status is idempotent; terminal won/lost states cannot be reopened through the ordinary status endpoint. Payment settlement remains a separate verified webhook path.
