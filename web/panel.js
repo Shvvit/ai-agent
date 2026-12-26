@@ -105,7 +105,7 @@
     if (order.payment && order.payment.status === "pending" && typeof order.payment.checkout_url === "string") {
       try {
         const checkout = new URL(order.payment.checkout_url);
-        if (checkout.protocol === "https:") {
+        if (checkout.protocol === "https:" && ["www.sandbox.paypal.com", "www.paypal.com"].includes(checkout.hostname)) {
           const link = document.createElement("a");
           link.href = checkout.href;
           link.rel = "noopener noreferrer";
@@ -121,6 +121,48 @@
     return details;
   }
 
+
+  async function handlePaypalReturn(user) {
+    const current = new URL(window.location.href);
+    const paymentState = current.searchParams.get("payment");
+    if (!paymentState) return;
+    const ordersError = $("orders-error");
+    if (paymentState === "cancelled") {
+      ordersError.textContent = "Płatność została anulowana. Możesz wrócić do zamówienia i ponowić próbę.";
+      current.searchParams.delete("payment");
+      current.searchParams.delete("order_id");
+      current.searchParams.delete("token");
+      window.history.replaceState(null, "", current.pathname + current.search + current.hash);
+      return;
+    }
+    if (paymentState !== "success") return;
+    const orderId = current.searchParams.get("order_id") || "";
+    const paypalOrderId = current.searchParams.get("token") || "";
+    if (!/^[0-9a-f-]{36}$/i.test(orderId) || !/^[A-Z0-9]{10,32}$/.test(paypalOrderId)) {
+      ordersError.textContent = "Nie udało się zweryfikować powrotu z PayPal. Nie oznaczono zamówienia jako opłaconego.";
+      return;
+    }
+    try {
+      const result = await api("/api/cloud/orders/" + encodeURIComponent(orderId) + "/capture", {
+        method: "POST",
+        headers: headers(),
+        body: JSON.stringify({ paypal_order_id: paypalOrderId })
+      });
+      ordersError.textContent = result.already_settled
+        ? "Ta płatność została już potwierdzona."
+        : "PayPal zakończył przechwycenie płatności. Czekamy na zweryfikowany webhook, który zaktualizuje księgę.";
+      current.searchParams.delete("payment");
+      current.searchParams.delete("order_id");
+      current.searchParams.delete("token");
+      window.history.replaceState(null, "", current.pathname + current.search + current.hash);
+      await loadOrders(user.role);
+    } catch (failure) {
+      ordersError.textContent = failure instanceof Error
+        ? failure.message
+        : "Nie udało się zakończyć płatności. Nie oznaczono jej jako opłaconej.";
+    }
+  }
+
   function showAccount(user) {
     $("auth").classList.add("hidden");
     $("account").classList.remove("hidden");
@@ -129,6 +171,7 @@
       ? "Widok administratora — możesz przeglądać zgłoszenia i aktualizować ich status."
       : "Tutaj zobaczysz swoje zapytania i status realizacji.";
     loadOrders(user.role);
+    handlePaypalReturn(user);
     if (user.role === "admin") { $("leads-card").classList.remove("hidden"); loadLeads(); }
   }
 
@@ -247,7 +290,7 @@
                   method: "POST", headers: headers(), body: JSON.stringify({ amount_minor: minor })
                 });
                 const checkout = new URL(payment.checkout_url);
-                if (checkout.protocol !== "https:" || checkout.hostname !== "checkout.stripe.com") {
+                if (checkout.protocol !== "https:" || !["www.sandbox.paypal.com", "www.paypal.com"].includes(checkout.hostname)) {
                   throw new Error("Serwer zwrócił nieprawidłowy adres płatności.");
                 }
                 const link = document.createElement("a");
