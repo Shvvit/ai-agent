@@ -271,28 +271,6 @@
               select.value = order.status;
               select.disabled = false;
             }
-          });              order.status = requestedStatus;
-              status.textContent = statusLabels[requestedStatus];
-              const nextStatuses = [order.status, ...(statusTransitions[order.status] || [])];
-              select.replaceChildren();
-              for (const value of nextStatuses) {
-                const option = document.createElement("option");
-                option.value = value;
-                option.textContent = statusLabels[value] || String(value);
-                option.selected = value === order.status;
-                select.append(option);
-              }
-              if (nextStatuses.length > 1) {
-                select.value = order.status;
-                select.disabled = false;
-              } else {
-                select.remove();
-              }
-            } catch (failure) {
-              error.textContent = failure instanceof Error ? failure.message : "Nie udało się zmienić statusu.";
-              select.value = order.status;
-              select.disabled = false;
-            }
           });
           if (availableStatuses.length > 1) item.append(select);
           if (order.status === "proposal" && (!order.payment || order.payment.status !== "succeeded")) {
