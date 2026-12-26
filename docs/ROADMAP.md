@@ -128,7 +128,7 @@ Logi CI wykazały błędne założenie testu: zasób `assets/MANIFEST.JSON` nie 
 ### Odbiór assets ZIP v2 — kolejny przyrost
 - [x] Udokumentować semantykę pustego katalogu i ścieżek zagnieżdżonych.
 - [x] Potwierdzić testy pustego i zagnieżdżonego assets w pełnym CI dla kodu commita `3a518b6`.
-- [ ] Dodać stabilny test integralności przy zmianie zasobu w trakcie przygotowywania paczki, jeśli da się wymusić deterministycznie.
+- [x] Dodać stabilny test integralności przy zmianie zasobu w trakcie przygotowywania paczki; potwierdzony pełnym CI dla SHA `4d023b1`.
 - [ ] Kontynuować odbiór kolejnych modułów Product Factory.
 
 
@@ -155,7 +155,7 @@ Logi CI wykazały błędne założenie testu: zasób `assets/MANIFEST.JSON` nie 
 - [x] Dodać równoległe wykonywanie maksymalnie trzech niezależnych specjalistów.
 - [x] Ograniczyć równoległość do agentów bez narzędzi i bez rekurencyjnej delegacji.
 - [x] Zachować kolejność wyników, limity wejścia/wyjścia i bezpieczne błędy.
-- [ ] Potwierdzić nową ścieżkę pełnym CI na Windows, Linux i macOS.
+- [x] Potwierdzić nową ścieżkę pełnym CI na Windows, Linux i macOS dla kodowego SHA `4d023b1` (push i PR).
 - [ ] Dodać trwały stan orkiestracji i niezależne limity/model routing per rola.
 
 
@@ -204,12 +204,12 @@ PR #3 został scalony po PASS wszystkich trzech workflow dla dokładnego head PR
 
 ### Backup ZIP — spójność tworzenia i odtwarzania
 - [x] Współdzielić regułę NFC + casefold dla nazw wpisów podczas tworzenia i odtwarzania kopii.
-- [ ] Potwierdzić regresje case-only i NFC/NFD pełnym CI na końcowym SHA.
+- [x] Potwierdzić regresje case-only i NFC/NFD pełnym CI dla kodowego SHA `4d023b1` (pełne workflow push/PR).
 
 
 ### Product Factory ZIP — normalizacja Unicode
 - [x] Wyrównać walidację nazw manifestu i ZIP v2 z regułą NFC + casefold.
-- [ ] Potwierdzić regresje NFC/NFD i lone surrogate pełnym CI na końcowym SHA.
+- [x] Potwierdzić regresje NFC/NFD i lone surrogate pełnym CI dla kodowego SHA `4d023b1` (pełne workflow push/PR).
 
 
 ### Cloud authentication throttling
@@ -249,3 +249,9 @@ PR #3 został scalony po PASS wszystkich trzech workflow dla dokładnego head PR
 - [x] Dodać regresje ZIP v2 dla payloadu o wysokim współczynniku kompresji, nieobsługiwanej kompresji i symlink entry.
 - [x] Potwierdzić lokalnie pełny zestaw **1040 PASS, 9 SKIPPED, 0 FAIL** na kopii roboczej z limitami drzewa assets i nowymi testami ZIP.
 - [ ] Potwierdzić pełne CI dla nowego SHA.
+
+
+### Automatyczny audyt driftu katalogu modułów
+- [x] Dodać `scripts/check_module_catalog.py`, który porównuje klucze, statusy i podsumowanie dokumentacji z `core/module_catalog.py`.
+- [x] Dodać testy zgodności i wykrywania rozbieżności; lokalny pełny zestaw **1042 PASS, 9 SKIPPED**.
+- [ ] Potwierdzić CI dla nowego SHA.

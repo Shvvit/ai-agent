@@ -418,3 +418,11 @@
 - Pierwsze uruchomienie ujawniło błędne oczekiwania regex w dwóch testach (komunikaty implementacji były poprawne); poprawiono asercje i ponowiono testy.
 - Testy `test_delivery_zip.py` + `test_delivery_package.py`: **53 passed**. Pełny zestaw: **1040 passed, 9 skipped, 0 failed**; compileall, Bash i JavaScript syntax — PASS.
 - CI dla commitów z ograniczeniami drzewa assets nadal w toku; testy ZIP będą uruchomione ponownie po commicie.
+
+
+## 2026-12-26 — Automatyczny audyt driftu katalogu modułów
+
+- Dodano `scripts/check_module_catalog.py`: waliduje obecność wszystkich kluczy modułów, zgodność statusów i liczebności w podsumowaniu `docs/MODULE_CATALOG.md` względem `core/module_catalog.py`.
+- Dodano testy pozytywne i negatywne (zmiana statusu oraz liczby modułów). Zaktualizowano opis Product Factory o limity katalogów assets.
+- Lokalny pełny zestaw na dokładnym źródle kodowym `9862fa5`: **1042 passed, 9 skipped, 0 failed**; kontrola skryptu `Module catalog OK`, compileall — PASS.
+- Pełne CI dla najnowszego commita dokumentacyjno-testowego oczekuje.

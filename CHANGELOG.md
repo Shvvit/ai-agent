@@ -251,3 +251,8 @@
 
 ## 2026-12-26 — ZIP v2 adversarial tests
 - Dodano regresje dla wysokiego współczynnika kompresji, nieobsługiwanej metody kompresji i wpisów symlink.
+
+
+## 2026-12-26 — Module catalog drift guard
+- Dodano skrypt i testy sprawdzające zgodność dokumentacji katalogu modułów z definicjami w kodzie.
+- Uzupełniono opis limitów Product Factory assets.

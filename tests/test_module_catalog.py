@@ -72,3 +72,25 @@ def test_analytics_catalog_reports_local_kpi_history_and_remaining_dashboard_gap
     assert any("historia zagregowanych KPI" in item for item in analytics.current_capabilities)
     assert any("miesięczne trendy" in item for item in analytics.current_capabilities)
     assert any("wykresów trendów KPI" in item for item in analytics.known_gaps)
+
+
+def test_module_catalog_document_matches_code_and_summary():
+    from pathlib import Path
+
+    from scripts.check_module_catalog import validate_document
+
+    document = Path("docs/MODULE_CATALOG.md").read_text(encoding="utf-8")
+    assert validate_document(document) == []
+
+
+def test_module_catalog_document_validator_detects_status_and_count_drift():
+    from pathlib import Path
+
+    from scripts.check_module_catalog import validate_document
+
+    document = Path("docs/MODULE_CATALOG.md").read_text(encoding="utf-8")
+    changed = document.replace("`core` — READY_LOCAL", "`core` — PARTIAL", 1)
+    changed = changed.replace("- Moduły: 14", "- Moduły: 15", 1)
+    errors = validate_document(changed)
+    assert any("status drift for core" in error for error in errors)
+    assert any("summary drift for total" in error for error in errors)
