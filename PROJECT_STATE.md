@@ -723,3 +723,12 @@
 - Added regression tests proving GET does not invoke the worker and invalid checkout configuration creates no payment request.
 - Source and tests were committed to work/pc-first-no-model. GitHub Actions for the resulting code have not yet been observed; do not mark the change accepted until exact-head CI passes.
 - No local pytest execution is available in this session. No live PayPal calls, payment capture, deploy or customer-data handling were performed.
+
+
+## 2026-12-27 — Static application CTA destination hardening
+
+- Static application manifests now accept external CTA URLs only when they use HTTPS on port 443 (or the default port), contain a syntactically valid DNS name or globally routable IP literal, and have no embedded credentials.
+- Literal non-global IP destinations and localhost/local/internal/LAN hostnames are rejected; in-app anchors remain supported.
+- Regression tests cover localhost, loopback/private IPv4, loopback IPv6, internal DNS suffixes, non-standard ports and a valid public HTTPS host.
+- The validator does not resolve DNS; public hostnames may later change routing. This limitation is documented.
+- CI for the exact combined branch head remains pending. No local pytest execution is claimed.
