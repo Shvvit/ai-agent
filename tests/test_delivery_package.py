@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import hashlib
 import json
 import stat
@@ -581,3 +582,98 @@ def test_product_assets_rejects_excessive_directory_entries(tmp_path, operation)
             business.list_product_assets(product_id)
         else:
             business.create_delivery_package_v2(product_id)
+
+
+@pytest.mark.skipif(os.name != "posix", reason="Descriptor-relative traversal is POSIX-only")
+def test_product_assets_rejects_directory_replaced_by_symlink_after_stat(tmp_path, monkeypatch):
+    import business.pipeline as pipeline_module
+
+    business, workspace, product_id, _ = _ready_product(tmp_path)
+    assets = workspace / "products" / product_id / "assets"
+    nested = assets / "nested"
+    nested.mkdir(parents=True)
+    (nested / "site.css").write_text("body{}", encoding="utf-8")
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "secret.css").write_text("private", encoding="utf-8")
+    original_stat = os.stat
+    swapped = False
+
+    def racing_stat(path, *args, **kwargs):
+        nonlocal swapped
+        result = original_stat(path, *args, **kwargs)
+        if path == "nested" and kwargs.get("dir_fd") is not None and not swapped:
+            swapped = True
+            os.rename(nested, assets / "nested-original")
+            os.symlink(outside, nested, target_is_directory=True)
+        return result
+
+    monkeypatch.setattr(pipeline_module.os, "stat", racing_stat)
+    monkeypatch.setattr(pipeline_module.os, "supports_dir_fd", set(os.supports_dir_fd) | {racing_stat})
+    with pytest.raises(PermissionError, match="symbolicznym"):
+        business.list_product_assets(product_id)
+    assert swapped is True
+
+
+@pytest.mark.skipif(os.name != "posix", reason="Descriptor-relative traversal is POSIX-only")
+def test_product_assets_rejects_file_replaced_by_symlink_after_stat(tmp_path, monkeypatch):
+    import business.pipeline as pipeline_module
+
+    business, workspace, product_id, _ = _ready_product(tmp_path)
+    assets = workspace / "products" / product_id / "assets"
+    assets.mkdir(parents=True)
+    asset = assets / "site.css"
+    asset.write_text("body{}", encoding="utf-8")
+    outside = tmp_path / "secret.css"
+    outside.write_text("private", encoding="utf-8")
+    original_stat = os.stat
+    swapped = False
+
+    def racing_stat(path, *args, **kwargs):
+        nonlocal swapped
+        result = original_stat(path, *args, **kwargs)
+        if path == "site.css" and kwargs.get("dir_fd") is not None and not swapped:
+            swapped = True
+            os.rename(asset, assets / "site-original.css")
+            os.symlink(outside, asset)
+        return result
+
+    monkeypatch.setattr(pipeline_module.os, "stat", racing_stat)
+    monkeypatch.setattr(pipeline_module.os, "supports_dir_fd", set(os.supports_dir_fd) | {racing_stat})
+    with pytest.raises(PermissionError, match="symbolicznym"):
+        business.list_product_assets(product_id)
+    assert swapped is True
+
+
+@pytest.mark.skipif(os.name != "posix", reason="Descriptor-relative traversal is POSIX-only")
+def test_product_assets_rejects_directory_replaced_by_another_directory_after_stat(tmp_path, monkeypatch):
+    import business.pipeline as pipeline_module
+
+    business, workspace, product_id, _ = _ready_product(tmp_path)
+    assets = workspace / "products" / product_id / "assets"
+    nested = assets / "nested"
+    nested.mkdir(parents=True)
+    (nested / "site.css").write_text("body{}", encoding="utf-8")
+    replacement = tmp_path / "replacement"
+    replacement.mkdir()
+    (replacement / "secret.css").write_text("private", encoding="utf-8")
+    original_stat = os.stat
+    swapped = False
+    nested_stat_calls = 0
+
+    def racing_stat(path, *args, **kwargs):
+        nonlocal swapped, nested_stat_calls
+        result = original_stat(path, *args, **kwargs)
+        if path == "nested" and kwargs.get("dir_fd") is not None:
+            nested_stat_calls += 1
+            if nested_stat_calls == 2 and not swapped:
+                swapped = True
+                os.rename(nested, assets / "nested-original")
+                os.rename(replacement, nested)
+        return result
+
+    monkeypatch.setattr(pipeline_module.os, "stat", racing_stat)
+    monkeypatch.setattr(pipeline_module.os, "supports_dir_fd", set(os.supports_dir_fd) | {racing_stat})
+    with pytest.raises(ValueError, match="zmienił się podczas otwierania"):
+        business.list_product_assets(product_id)
+    assert swapped is True
