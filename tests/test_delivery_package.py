@@ -677,3 +677,37 @@ def test_product_assets_rejects_directory_replaced_by_another_directory_after_st
     with pytest.raises(ValueError, match="zmienił się podczas otwierania"):
         business.list_product_assets(product_id)
     assert swapped is True
+
+
+@pytest.mark.skipif(os.name != "posix", reason="Descriptor-relative traversal is POSIX-only")
+def test_open_child_directory_closes_fd_when_identity_check_fails(tmp_path, monkeypatch):
+    import business.pipeline as pipeline_module
+
+    child = tmp_path / "child"
+    child.mkdir()
+    parent_fd = os.open(tmp_path, os.O_RDONLY | os.O_DIRECTORY)
+    original_open = os.open
+    original_fstat = os.fstat
+    opened_fds = []
+
+    def recording_open(path, flags, *args, **kwargs):
+        descriptor = original_open(path, flags, *args, **kwargs)
+        if path == "child" and kwargs.get("dir_fd") == parent_fd:
+            opened_fds.append(descriptor)
+        return descriptor
+
+    def failing_fstat(descriptor):
+        if descriptor in opened_fds:
+            raise OSError("simulated fstat failure")
+        return original_fstat(descriptor)
+
+    monkeypatch.setattr(pipeline_module.os, "open", recording_open)
+    monkeypatch.setattr(pipeline_module.os, "fstat", failing_fstat)
+    try:
+        with pytest.raises(ValueError, match="Nie można bezpiecznie otworzyć"):
+            pipeline_module._open_child_directory(parent_fd, "child", "katalog testowy")
+        assert len(opened_fds) == 1
+        with pytest.raises(OSError):
+            original_fstat(opened_fds[0])
+    finally:
+        os.close(parent_fd)
