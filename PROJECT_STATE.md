@@ -452,3 +452,9 @@
 - Próba automatycznego odbioru UI w Chromium sandbox zakończyła się blokadą środowiska (`ERR_BLOCKED_BY_ADMINISTRATOR`) zarówno dla `127.0.0.1`, jak i `file://`. W bieżącym kanale nie jest udostępnione narzędzie zdalnego sterowania pulpitem użytkownika; fizyczny PC acceptance nie został wykonany mimo deklarowanego połączenia PC.
 - Lokalny `pip check` wykazał konflikt globalnego środowiska sandbox (`moviepy` wymaga `pillow<12`, zainstalowano `pillow 12.3.0`); nie wynika on z deklarowanych zależności projektu w `pyproject.toml` i nie zastępuje zielonego CI dependency audit.
 - Otwarte bramki: ręczny odbiór przeglądarkowy/PC, czyste środowisko restore, dalsze adversarial testy backup ZIP/path race, trwała orkiestracja, public cloud hardening i legal/customer acceptance. Nie oznaczać ich jako wykonanych.
+
+
+## 2026-12-26 — Doprecyzowanie granicy bezpieczeństwa Product Factory
+
+- Dokumentacja bezpieczeństwa doprecyzowuje teraz limit 640 wpisów katalogowych oraz rozróżnia odrzucanie obserwowanych symlinków od pełnej ochrony przed TOCTOU.
+- Znane ryzyko: ścieżkowe przejście po katalogach nie eliminuje we wszystkich systemach wyścigu podmiany katalogu nadrzędnego pomiędzy skanowaniem a otwarciem. Końcowy plik ma no-follow i kontrolę inode/metadanych, ale descriptor-relative traversal dla POSIX i równoważny mechanizm Windows wymagają osobnego hardeningu i deterministycznych testów. Nie oznaczać tej ochrony jako zakończonej.

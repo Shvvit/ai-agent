@@ -271,3 +271,8 @@ PR #3 został scalony po PASS wszystkich trzech workflow dla dokładnego head PR
 - [x] PostgreSQL 16 integration, demo ZIP generation/verification, Windows installer smoke test i macOS Python 3.12/3.13 — PASS.
 - [x] Pobrać wygenerowany artefakt demo i niezależnie zweryfikować wewnętrzny ZIP v2 przez `verify_delivery_zip`: `passed: true`, 1 plik HTML + manifest.
 - [ ] Ręczny odbiór przeglądarkowy i na fizycznym PC pozostają otwarte; narzędzie zdalnego pulpitu nie jest dostępne w bieżącym kanale, a Chromium w sandboxie blokuje nawigację.
+
+
+### Product Factory — pozostałe ryzyko TOCTOU
+- [ ] Zastąpić ścieżkowe przechodzenie po katalogach bezpiecznym descriptor-relative traversal na POSIX i równoważnym mechanizmem reparse-point na Windows; dodać deterministyczne testy podmiany katalogu między stat i open.
+- [ ] Nie oznaczać ochrony symlinków jako pełnej ochrony przed race dopóki powyższe testy nie przejdą.

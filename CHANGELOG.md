@@ -270,3 +270,5 @@
 - Dodano adversarial testy ZIP v2 oraz automatyczny audyt driftu katalogu modułów.
 - Dokładny kodowy SHA `457013f` przeszedł lokalnie 1045 testów (9 pominiętych lokalnie z powodu braku `DATABASE_URL`) oraz wszystkie sześć workflowów GitHub Actions push/PR.
 - PostgreSQL 16 integration, macOS/Windows compatibility, Windows installer smoke test i demo ZIP — PASS.
+
+- Doprecyzowano znaną granicę TOCTOU w skanowaniu assets i pozostawiono pełne zabezpieczenie wyścigów jako otwarte zadanie.
