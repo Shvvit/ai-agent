@@ -301,11 +301,12 @@ PR #3 został scalony po PASS wszystkich trzech workflow dla dokładnego head PR
 ## PayPal Sandbox adapter — implementacja kodowa
 
 - [x] Dodać standard-library OAuth client-credentials i PayPal Orders v2 z idempotency key.
+- [x] Dodać idempotentne capture po powrocie z PayPal, autoryzację właściciela zamówienia i weryfikację kwoty/odniesienia do zamówienia.
 - [x] Wymusić Sandbox jako domyślne środowisko i blokować Live bez jawnej flagi.
 - [x] Zweryfikować webhook przez oficjalny PayPal verify-webhook-signature endpoint; nie ufać lokalnie pobieranym certyfikatom.
 - [x] Rozliczać wyłącznie capture COMPLETED w PLN z dokładną kwotą, UUID payment request i powiązanym PayPal order ID.
 - [x] Dodać migrację PostgreSQL, unikalne identyfikatory PayPal i atomowy zapis eventu/ledger/order.
-- [x] Dodać testy mocked OAuth, idempotencji, walidacji URL/kwoty/waluty, webhooków, awarii i redirectów.
+- [x] Dodać testy mocked OAuth, idempotencji, capture, tenant isolation, walidacji URL/kwoty/waluty, webhooków, awarii i redirectów.
 - [ ] Uruchomić testy CI na finalnym SHA i naprawić ewentualne regresje.
 - [ ] Wykonać zewnętrzny Sandbox E2E po uzyskaniu prywatnych danych Sandbox i zatwierdzeniu konfiguracji środowiska.
 - [ ] Nie aktywować Live, nie wykonywać transakcji i nie wdrażać Cloud bez osobnej zgody.
