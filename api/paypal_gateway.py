@@ -215,6 +215,59 @@ def verify_webhook_event(event: dict, headers: dict[str, str], *, webhook_id=Non
     return True
 
 
+
+def capture_order(*, paypal_order_id: str, payment_request_id: str,
+                 amount_minor: int, currency: str, client_id=None,
+                 client_secret=None, environment=None, opener=None) -> dict[str, str | int]:
+    if not isinstance(paypal_order_id, str) or not re.fullmatch(r"[A-Z0-9]{10,32}", paypal_order_id):
+        raise PayPalGatewayError("Invalid PayPal order identifier.")
+    if not isinstance(payment_request_id, str) or not re.fullmatch(r"[0-9a-f-]{36}", payment_request_id):
+        raise PayPalGatewayError("Invalid payment request identifier.")
+    formatted_amount = _minor_to_major(amount_minor)
+    if currency != "PLN":
+        raise PayPalGatewayError("Invalid payment currency.")
+    config = _configuration(client_id=client_id, client_secret=client_secret, environment=environment)
+    token = _access_token(config, opener=opener)
+    _, _, _, api_base, _ = config
+    result = _api_request(
+        api_base + "/v2/checkout/orders/" + paypal_order_id + "/capture",
+        method="POST",
+        headers={
+            "Authorization": "Bearer " + token,
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            "Prefer": "return=representation",
+            "PayPal-Request-Id": "astra-capture-" + payment_request_id,
+        },
+        body=b"{}",
+        opener=opener,
+    )
+    if result.get("id") != paypal_order_id or result.get("status") != "COMPLETED":
+        raise PayPalGatewayError("PayPal did not complete the order capture.")
+    units = result.get("purchase_units")
+    captures = None
+    if isinstance(units, list):
+        for unit in units:
+            payments = unit.get("payments") if isinstance(unit, dict) else None
+            candidate = payments.get("captures") if isinstance(payments, dict) else None
+            if isinstance(candidate, list):
+                captures = candidate
+                break
+    if not captures:
+        raise PayPalGatewayError("PayPal capture details are missing.")
+    capture = next((item for item in captures if isinstance(item, dict) and item.get("status") == "COMPLETED"), None)
+    if capture is None:
+        raise PayPalGatewayError("PayPal capture is not completed.")
+    amount = capture.get("amount")
+    if not isinstance(amount, dict) or amount.get("currency_code") != "PLN" or amount.get("value") != formatted_amount:
+        raise PayPalGatewayError("PayPal capture amount does not match the payment request.")
+    capture_id = capture.get("id")
+    if not isinstance(capture_id, str) or not re.fullmatch(r"[A-Z0-9]{8,32}", capture_id):
+        raise PayPalGatewayError("PayPal returned an invalid capture identifier.")
+    return {"id": capture_id, "order_id": paypal_order_id, "status": "COMPLETED",
+            "amount_minor": amount_minor, "currency": "PLN"}
+
+
 def settled_capture(event: dict) -> dict | None:
     if event.get("event_type") != "PAYMENT.CAPTURE.COMPLETED":
         return None
