@@ -497,3 +497,11 @@
 
 - Extended orchestration admission hardening to retries: expired leases are converted to failed/resumable runs when new work is admitted, and resume operations also enforce the same active-run cap.
 - Added regression coverage for stale-lease reclamation and resume-cap enforcement.
+
+
+## 2026-12-27 — Cloud order status integrity
+
+- Enforced a row-locked state machine for admin status changes: new → reviewed → proposal → won, with lost from any open state.
+- Same-state updates are idempotent; terminal states cannot be reopened through the ordinary status endpoint.
+- Added PostgreSQL integration coverage for invalid skips, valid progression, idempotency and terminal-state protection.
+- Payment settlement remains separate and is recorded only through the verified webhook handler.
