@@ -257,17 +257,35 @@
             select.append(option);
           }
           select.addEventListener("change", async () => {
+            const requestedStatus = select.value;
+            select.disabled = true;
             try {
               await api("/api/cloud/orders/" + encodeURIComponent(order.id) + "/status", {
                 method: "PATCH",
                 headers: headers(),
-                body: JSON.stringify({ status: select.value })
+                body: JSON.stringify({ status: requestedStatus })
               });
-              order.status = select.value;
-              status.textContent = statusLabels[select.value];
+              order.status = requestedStatus;
+              status.textContent = statusLabels[requestedStatus];
+              const nextStatuses = [order.status, ...(statusTransitions[order.status] || [])];
+              select.replaceChildren();
+              for (const value of nextStatuses) {
+                const option = document.createElement("option");
+                option.value = value;
+                option.textContent = statusLabels[value] || String(value);
+                option.selected = value === order.status;
+                select.append(option);
+              }
+              if (nextStatuses.length > 1) {
+                select.value = order.status;
+                select.disabled = false;
+              } else {
+                select.remove();
+              }
             } catch (failure) {
               error.textContent = failure instanceof Error ? failure.message : "Nie udało się zmienić statusu.";
               select.value = order.status;
+              select.disabled = false;
             }
           });
           if (availableStatuses.length > 1) item.append(select);
