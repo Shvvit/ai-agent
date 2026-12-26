@@ -14,14 +14,16 @@ All amounts are integer minor units (grosz for PLN). Payment request, provider e
 Implemented in code:
 
 - OAuth client-credentials token flow over HTTPS with bounded response size and 10-second timeout.
-- PayPal Checkout Orders v2 creation with CAPTURE intent, PLN amount, stable request idempotency key and server-controlled return/cancel URLs.
+- PayPal Checkout Orders v2 creation with CAPTURE intent, PLN amount, stable UUID idempotency key and server-controlled return/cancel URLs.
+- Authenticated capture endpoint on PayPal return. It binds the request to the customer/admin session, tenant/order, stored payment request, PayPal order ID, request UUID, exact amount and PLN currency before calling the PayPal capture API. The UI never supplies an amount for capture.
 - Strict validation of provider order ID and approval URL host.
 - PayPal's official verify-webhook-signature API, using the configured webhook ID and transmission headers. Astra does not download or trust a certificate URL itself.
+- Capture responses are checked for COMPLETED status, exact amount/currency, payment-request custom_id and Astra order reference_id. The API response alone does not credit the ledger.
 - Settlement only for PAYMENT.CAPTURE.COMPLETED, with COMPLETED capture status, PLN currency, exact two-decimal amount, payment-request UUID and related PayPal order ID.
 - PostgreSQL migration for PayPal order/capture IDs while retaining legacy Stripe identifiers for historical records.
 - Live environment blocked unless ASTRA_PAYPAL_LIVE_ENABLED=true; default environment is Sandbox.
 
-Automated tests use mocked HTTP responses. **No PayPal credentials have been configured, no external Sandbox API has been called and the end-to-end provider flow is not yet verified.** The Cloud service is not deployed. The legacy Stripe adapter and webhook route remain only for old Stripe payment records; new checkout requests use PayPal.
+Automated tests use mocked HTTP responses and cover OAuth, order creation, capture, authenticated return, tenant binding, authoritative webhook verification and idempotent PostgreSQL settlement. **No PayPal credentials have been configured, no external Sandbox API has been called and the end-to-end provider flow is not yet verified.** The Cloud service is not deployed. The legacy Stripe adapter and webhook route remain only for old Stripe payment records; new checkout requests use PayPal.
 
 ## Important limits — no live money movement is enabled
 
