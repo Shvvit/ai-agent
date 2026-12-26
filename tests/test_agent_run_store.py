@@ -113,3 +113,18 @@ def test_run_store_heartbeat_only_renews_active_runs(tmp_path):
     store.fail_run(run_id, "done")
     with pytest.raises(ValueError, match="not active"):
         store.heartbeat_run(run_id)
+
+def test_run_store_enforces_global_active_run_bound_and_releases_slots(tmp_path):
+    store = AgentRunStore(tmp_path / "astra.db")
+    run_ids = [
+        store.start_run(f"task-{index}", ("analyst",), "sequential", ("Analityk",))
+        for index in range(store.MAX_ACTIVE_RUNS)
+    ]
+    with pytest.raises(ValueError, match="Active orchestration run limit"):
+        store.start_run("overflow", ("analyst",), "sequential", ("Analityk",))
+
+    store.fail_run(run_ids[0], "completed_for_test")
+    replacement = store.start_run("replacement", ("analyst",), "sequential", ("Analityk",))
+    assert store.get_run(replacement)["status"] == "running"
+    assert len(store.list_runs(100)) == store.MAX_ACTIVE_RUNS + 1
+
