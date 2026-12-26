@@ -107,8 +107,26 @@ class AgentRunStore:
             # Serialize admission checks across processes so concurrent callers
             # cannot exceed the active-run bound.
             db.execute("BEGIN IMMEDIATE")
+            expired_runs = db.execute(
+                """SELECT id FROM agent_orchestration_runs
+                   WHERE status='running' AND (lease_until IS NULL OR lease_until<=datetime('now'))"""
+            ).fetchall()
+            if expired_runs:
+                db.execute(
+                    """UPDATE agent_orchestration_steps SET status='failed'
+                       WHERE status='running' AND run_id IN (
+                           SELECT id FROM agent_orchestration_runs
+                           WHERE status='running' AND (lease_until IS NULL OR lease_until<=datetime('now'))
+                       )"""
+                )
+                db.execute(
+                    """UPDATE agent_orchestration_runs
+                       SET status='failed',error_code='lease_expired',lease_until=NULL,updated_at=CURRENT_TIMESTAMP
+                       WHERE status='running' AND (lease_until IS NULL OR lease_until<=datetime('now'))"""
+                )
             active_runs = db.execute(
-                "SELECT COUNT(*) FROM agent_orchestration_runs WHERE status='running'"
+                """SELECT COUNT(*) FROM agent_orchestration_runs
+                   WHERE status='running' AND lease_until>datetime('now')"""
             ).fetchone()[0]
             if active_runs >= self.MAX_ACTIVE_RUNS:
                 raise ValueError("Active orchestration run limit reached.")
@@ -246,6 +264,7 @@ class AgentRunStore:
 
     def prepare_resume(self, run_id: str) -> dict:
         with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
             row = db.execute(
                 "SELECT * FROM agent_orchestration_runs WHERE id=?",
                 (run_id,),
@@ -261,6 +280,13 @@ class AgentRunStore:
                 ).fetchone()
                 if not lease or not lease["expired"]:
                     raise ValueError("Orchestration run is still active; retry after its one-hour lease expires.")
+            active_runs = db.execute(
+                """SELECT COUNT(*) FROM agent_orchestration_runs
+                   WHERE id!=? AND status='running' AND lease_until>datetime('now')""",
+                (run_id,),
+            ).fetchone()[0]
+            if active_runs >= self.MAX_ACTIVE_RUNS:
+                raise ValueError("Active orchestration run limit reached.")
             steps = db.execute(
                 "SELECT * FROM agent_orchestration_steps WHERE run_id=? ORDER BY ordinal",
                 (run_id,),
