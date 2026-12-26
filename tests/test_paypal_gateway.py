@@ -48,7 +48,8 @@ def test_create_order_uses_sandbox_oauth_and_idempotency():
         assert body["intent"] == "CAPTURE"
         assert body["purchase_units"][0]["amount"] == {"currency_code": "PLN", "value": "125.00"}
         assert body["purchase_units"][0]["custom_id"] == REQUEST_ID
-        assert request.get_header("Paypal-request-id") == "astra-payment-" + REQUEST_ID
+        from api.paypal_gateway import _idempotency_key
+        assert request.get_header("Paypal-request-id") == _idempotency_key("create", REQUEST_ID)
         return Response({"id": "5O190127TN364715T", "links": [
             {"rel": "payer-action", "href": "https://www.sandbox.paypal.com/checkoutnow?token=5O190127TN364715T"}
         ]})
@@ -295,11 +296,14 @@ def test_capture_order_uses_stable_idempotency_and_validates_provider_amount():
             return Response({"access_token": "a" * 32})
         body = json.loads(request.data)
         assert body == {}
-        assert request.get_header("Paypal-request-id") == "astra-capture-" + REQUEST_ID
+        from api.paypal_gateway import _idempotency_key
+        assert request.get_header("Paypal-request-id") == _idempotency_key("capture", REQUEST_ID)
         return Response({
             "id": "5O190127TN364715T",
             "status": "COMPLETED",
             "purchase_units": [{
+                "custom_id": REQUEST_ID,
+                "reference_id": ORDER_ID,
                 "payments": {"captures": [{
                     "id": "3C679366HH908993F",
                     "status": "COMPLETED",
