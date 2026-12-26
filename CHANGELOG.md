@@ -296,3 +296,10 @@
 - Potwierdzono push Astra tests (Linux/Windows, Python 3.12/3.13, PostgreSQL integration i demo package) oraz Windows installer verify/build/install/run/uninstall — PASS; macOS push run pozostawał pending w chwili zapisu. PR checks dla trzech workflow — PASS.
 - Zaktualizowano roadmapę i katalog modułów: audyt driftu jest już zaimplementowany; POSIX descriptor-relative traversal ma potwierdzone testy; Windows TOCTOU pozostaje otwarte.
 - Udokumentowano decyzję o PayPal jako docelowym providerze. Obecny adapter Stripe jest legacy i nie jest skonfigurowany; migracja PayPal pozostaje do implementacji.
+
+
+## 2026-12-26 — Korekta stanu dokumentacji projektu
+
+- Zsynchronizowano roadmapę, katalog modułów i dokumentację płatności z potwierdzonym kodem: audyt driftu katalogu jest wdrożony, POSIX descriptor-relative traversal jest zweryfikowany, a Windows TOCTOU pozostaje otwarte.
+- Odnotowano decyzję o PayPal jako providerze docelowym i oznaczono Stripe jako adapter legacy, bez aktywacji płatności.
+- Commity synchronizacji dokumentacji: `4bebc50`, `a663642`, `f39c3eb`, `a4d58a0`, `5e306da`.
