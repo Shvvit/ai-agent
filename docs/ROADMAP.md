@@ -459,3 +459,12 @@ Uwaga: ostatni blok dodaje testy i dokumentację; nie jest dowodem ukończenia c
 - [x] Normalize task whitespace and preserve the BaseAgent 256 KiB request bound.
 - [ ] Run and verify all required GitHub Actions workflows on the exact branch head after this change.
 - [ ] Continue the remaining product acceptance gates; this hardening is a narrow input-boundary fix, not completion of the full Astra project.
+
+
+## Cloud request lifecycle hardening — 2026-12-27
+
+- [x] Make authenticated order listing read-only; worker execution no longer occurs as a side effect of GET /api/cloud/orders.
+- [x] Validate the public HTTPS checkout base URL before creating a PayPal payment-request record.
+- [x] Add regression coverage for read-only listing and the invalid-configuration no-orphan-request path.
+- [ ] Verify the complete Linux/Windows/macOS and installer CI matrix on the exact code head.
+- [ ] Continue remaining browser/desktop E2E, manual restore/rollback, external PayPal Sandbox, independent security/privacy review and Cloud/legal acceptance gates.
