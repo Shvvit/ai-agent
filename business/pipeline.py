@@ -167,6 +167,8 @@ def _iter_bounded_asset_files_path(asset_root: Path, product_root: Path):
                 relative = candidate.relative_to(product_root).as_posix()
                 if len(relative) > 240:
                     raise ValueError("Ścieżka zasobu przekracza limit 240 znaków.")
+                content = _read_bounded_regular_file(candidate, 2 * 1024 * 1024, "zasób produktu")
+                yield relative, content
                     yield relative, content
             else:
                 raise ValueError("Katalog assets zawiera obiekt niebędący zwykłym plikiem.")
