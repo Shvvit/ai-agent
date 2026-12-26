@@ -127,7 +127,10 @@ def validate_application_spec(value: object) -> dict[str, object]:
         ip_address = ipaddress.ip_address(ascii_hostname)
     except ValueError:
         ip_address = None
-    public_host = valid_dns_name and not local_name and (ip_address is None or ip_address.is_global)
+    public_host = (
+        (valid_dns_name and ip_address is None and not local_name)
+        or (ip_address is not None and ip_address.is_global)
+    )
     https = (
         parsed.scheme.lower() == "https"
         and public_host
