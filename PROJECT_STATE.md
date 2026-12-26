@@ -745,3 +745,11 @@
 
 
 - Resume admission is covered by the same transactional active-run cap. New-run admission marks expired/missing-lease runs failed but resumable, releasing stale capacity. Regression tests cover stale-lease recovery and rejecting a resume while the active limit is full.
+
+
+## 2026-12-27 — Cloud order status integrity
+
+- CloudStore.update_status now locks the order row and enforces guarded transitions from new to reviewed to proposal to won, with lost available from open states.
+- Same-state retries are idempotent; terminal statuses cannot be reopened through the status endpoint.
+- Added PostgreSQL integration tests for skipped transitions, valid progression, same-state retries and terminal-state protection.
+- This is code and integration-test coverage; exact-head CI remains pending.
