@@ -279,3 +279,11 @@
 - Added deterministic race regressions for directory-to-symlink replacement, file-to-symlink replacement, and directory replacement by a different directory, plus descriptor cleanup on an `fstat` failure and a forced compatibility-fallback test for listing/package creation.
 - Windows retains the compatibility path-based implementation; equivalent Windows reparse-point/handle-relative hardening remains open and is explicitly documented.
 - Local verification of the modified source: 1050 passed, 9 skipped, 0 failed; module catalog, compileall, Bash/JavaScript syntax and demo ZIP verification passed. Full CI for the new Git commit is required before accepting the change.
+
+
+## 2026-12-26 — Odbiór descriptor-relative asset traversal i CI cross-platform
+- Dokładny kodowy SHA `7574ddfb4ff2faf33d3b7bf56030fa1b224d5ce9`: Astra tests push/PR, macOS compatibility push/PR, PostgreSQL/cloud integration, Windows installer build/smoke test/uninstall data safety, package smoke, dependency audit i demo product ZIP — PASS.
+- Lokalny test artefaktu źródłowego pobranego z tego SHA: compileall PASS; **1050 passed, 9 skipped, 0 failed**.
+- Demo ZIP v2 niezależnie zweryfikowany; `verified: true`, `index.html` 2815 bajtów.
+- PR #4 pozostaje otwarty; master bez zmian. Render autoDeploy jest wyłączony dla obu usług; nie wykonano wdrożenia.
+- Pozostaje otwarte: Windows reparse-point TOCTOU, ręczny odbiór PC, restore/rollback, review prawny/prywatności, aktywacja płatności i live cloud verification.
