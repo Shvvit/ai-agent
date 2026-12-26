@@ -332,3 +332,16 @@
 - CLI udostępnia /orchestrations oraz /orchestration-resume; ponowienie całego zadania jest dozwolone wyłącznie dla ról bez narzędzi workspace.
 - Dodano testy magazynu, odtwarzania po awarii, lease, odmowy wznowienia niebezpiecznych ról i integracji z AgentOrchestrator.
 - CI dla końcowego SHA oczekuje; nie oznaczać zmian jako zweryfikowane przed PASS.
+
+
+## 2026-12-26 — Weryfikacja końcowego checkpointu PayPal + agent orchestration
+
+- Końcowy SHA kodowo-dokumentacyjny: ca82a82744a1aad021a4edc00f871f79687ee9dc na work/pc-first-no-model.
+- GitHub Actions push i pull_request: Astra tests — PASS; Astra Windows installer — PASS; Astra macOS compatibility — PASS.
+- Linux Python 3.12: 1090 passed, 11 skipped. Linux Python 3.13: 1090 passed, 11 skipped.
+- Windows Python 3.12: 1060 passed, 41 skipped. Windows Python 3.13: 1060 passed, 41 skipped.
+- macOS Python 3.12: 1085 passed, 16 skipped. macOS Python 3.13: 1085 passed, 16 skipped.
+- PostgreSQL 16 cloud integration: 11 passed. Wheel install, CLI startup, worker entry point, uninstall, Windows installer build and uninstall data-safety smoke tests — PASS.
+- Demo Product Factory artifact downloaded and independently checked: nested ZIP valid; inner package contains index.html (2815 bytes) and manifest.json (159 bytes); CRCs readable.
+- Lokalnie w odizolowanym runtime: compileall PASS; 56 nowych/zmienionych testów PayPal + orchestrator/store PASS. Pełny lokalny pytest miał 1 timeout w istniejącym named-pipe/FIFO subprocess teście backupu (3 s limit w tym runtime); pełne macierze CI dla Linux/Windows/macOS przeszły.
+- PR #4 pozostaje otwarty i niescalony do master. Nie wykonano deployu, realnego PayPal Sandbox, Live payment ani operacji finansowych.
