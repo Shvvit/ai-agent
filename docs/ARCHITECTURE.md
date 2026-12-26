@@ -198,3 +198,8 @@ This is a local owner-review/audit record, not a customer signature, proof of ex
 ## Windows asset traversal race boundary
 
 The Windows asset collector enumerates directories from pinned handles opened without `FILE_SHARE_DELETE`. A Windows-only deterministic test attempts to rename a nested directory while its handle is live; the rename is rejected and the original file remains readable. This verifies the specific directory-rename race boundary on Windows Python 3.12/3.13. It does not replace the remaining ZIP extraction, authentication/session adversarial tests or manual PC acceptance.
+
+
+## Persistent specialist orchestration — active-run admission
+
+The local SQLite run store serializes new-run admission with BEGIN IMMEDIATE and rejects creation once 16 orchestration runs are already active. This global database-level bound applies across local processes, not just one AgentManager instance. Failed and completed runs release their active slot; terminal-run retention remains separately capped. This prevents multiple local processes from growing the active run queue without limit.
