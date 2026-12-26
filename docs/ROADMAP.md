@@ -294,4 +294,17 @@ PR #3 został scalony po PASS wszystkich trzech workflow dla dokładnego head PR
 - Demo Product Factory zbudowane lokalnie i zweryfikowane: ZIP 1646 B, `verified: true`, CRC PASS.
 - Push CI dla SHA `57f9832`: Astra tests (Linux/Windows Python 3.12/3.13), PostgreSQL integration, source bundle, demo package i Windows installer verify/build/install/run/uninstall — PASS. PR checks dla Astra tests, macOS compatibility i Windows installer — PASS. MacOS push workflow pozostawał pending w chwili audytu.
 - POSIX asset traversal używa przypiętych deskryptorów katalogów i `O_NOFOLLOW`; Windows nadal ma ścieżkę kompatybilności i nie ma równoważnego zabezpieczenia przed podmianą katalogu nadrzędnego.
-- Otwarta kolejka: PayPal zamiast legacy Stripe, trwałe delegacje agentów, pełny generator aplikacji/sklepów, przeglądarkowe/desktop E2E, restore/rollback rehearsal, ręczny odbiór PC i Cloud/legal readiness. Brak zgody na live payments, produkcyjne wdrożenie i merge.
+- Otwarta kolejka: zewnętrzny PayPal Sandbox E2E, trwałe delegacje agentów, pełny generator aplikacji/sklepów, równoważne Windows reparse-point/TOCTOU, przeglądarkowe/desktop E2E, produkcyjny restore/rollback, ręczny odbiór PC i Cloud/legal readiness. Brak zgody na Live payments, produkcyjne wdrożenie i merge.
+
+
+## PayPal Sandbox adapter — implementacja kodowa
+
+- [x] Dodać standard-library OAuth client-credentials i PayPal Orders v2 z idempotency key.
+- [x] Wymusić Sandbox jako domyślne środowisko i blokować Live bez jawnej flagi.
+- [x] Zweryfikować webhook przez oficjalny PayPal verify-webhook-signature endpoint; nie ufać lokalnie pobieranym certyfikatom.
+- [x] Rozliczać wyłącznie capture COMPLETED w PLN z dokładną kwotą, UUID payment request i powiązanym PayPal order ID.
+- [x] Dodać migrację PostgreSQL, unikalne identyfikatory PayPal i atomowy zapis eventu/ledger/order.
+- [x] Dodać testy mocked OAuth, idempotencji, walidacji URL/kwoty/waluty, webhooków, awarii i redirectów.
+- [ ] Uruchomić testy CI na finalnym SHA i naprawić ewentualne regresje.
+- [ ] Wykonać zewnętrzny Sandbox E2E po uzyskaniu prywatnych danych Sandbox i zatwierdzeniu konfiguracji środowiska.
+- [ ] Nie aktywować Live, nie wykonywać transakcji i nie wdrażać Cloud bez osobnej zgody.
