@@ -732,3 +732,11 @@
 - Regression tests cover localhost, loopback/private IPv4, loopback IPv6, internal DNS suffixes, non-standard ports and a valid public HTTPS host.
 - The validator does not resolve DNS; public hostnames may later change routing. This limitation is documented.
 - CI for the exact combined branch head remains pending. No local pytest execution is claimed.
+
+
+## 2026-12-27 — Durable orchestration resource bound
+
+- AgentRunStore now limits the database to 16 simultaneously active orchestration runs, counting across local processes.
+- Admission uses BEGIN IMMEDIATE so the active-count check and insert are serialized.
+- Added regression coverage for limit rejection and capacity reuse after a run becomes terminal.
+- Exact-head CI is pending; no local pytest run is claimed.
