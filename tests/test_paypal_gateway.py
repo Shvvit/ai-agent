@@ -442,3 +442,12 @@ def test_settled_capture_requires_exact_two_decimal_amount(value):
     from api.paypal_gateway import PayPalEventError
     with pytest.raises(PayPalEventError):
         settled_capture(event)
+
+
+
+def test_settled_capture_can_be_correlated_without_optional_custom_id():
+    event = _event()
+    event["resource"].pop("custom_id")
+    payment = settled_capture(event)
+    assert payment["payment_request_id"] is None
+    assert payment["paypal_order_id"] == "5O190127TN364715T"
