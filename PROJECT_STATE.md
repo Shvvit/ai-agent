@@ -541,7 +541,8 @@
 
 ## 2026-12-26 — Windows Product Factory hardening and final CI checkpoint
 
-- Aktualny HEAD: 342f2797962313263fee069b315efc371db86150; repo Shvvit/ai-agent; branch work/pc-first-no-model; PR #4 OPEN do master, niescalony.
+- Ostatni w pełni zweryfikowany kodowy SHA: 342f2797962313263fee069b315efc371db86150; repo Shvvit/ai-agent; branch work/pc-first-no-model; PR #4 OPEN do master, niescalony.
+- Po kodowym SHA 342f279 wykonano wyłącznie dokumentacyjne commity: 5f70afc (roadmap), 4266f53 (module catalog), c6ddf38 (security), 6642cc9 (changelog), 665db37 (project state). Nie zmieniały one kodu aplikacji; CI dla dokumentacyjnego HEAD jest kolejkowane, a pełne CI dla kodowego SHA 342f279 zakończyło się PASS.
 - Windows Product Factory: dodano native handle-based read path. Pinned trusted workspace/product directory handles, FILE_FLAG_OPEN_REPARSE_POINT, final path containment, file identity/size/mtime check before/after read; rejects final file reparse, parent symlink escape and product-root reparse. Zachowano legacy compatibility dla artefaktów w katalogu workspace.
 - Windows test failures w pierwszej próbie (5) zostały naprawione: message expectations, trusted root in direct test, legacy artifact path handling. Kolejne pełne testy Windows 3.12/3.13 — PASS.
 - GitHub Actions push i pull_request: Astra tests — PASS; Astra Windows installer — PASS; Astra macOS compatibility — PASS.
