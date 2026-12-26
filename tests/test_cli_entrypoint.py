@@ -116,7 +116,7 @@ def test_cli_application_manifest_reader_rejects_duplicate_keys_and_deep_json(tm
     with pytest.raises(ValueError, match="nieprawidłowy"):
         _build_product_application(business, workspace, product_id, "malformed.json", Audit())
 
-    deeply_nested = "[" * 1200 + "0" + "]" * 1200
+    deeply_nested = "[" * 10_000 + "0" + "]" * 10_000
     (workspace / "nested.json").write_text(deeply_nested, encoding="utf-8")
     with pytest.raises(ValueError, match="zagnieżdżony"):
         _build_product_application(business, workspace, product_id, "nested.json", Audit())
