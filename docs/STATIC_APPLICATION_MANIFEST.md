@@ -30,7 +30,7 @@ Each page has exactly `id`, `title`, `intro`, and `sections`. IDs match `[a-z][a
 
 Limits: title 120 chars, description 500, page title 100, page intro 1,200, section heading 120, section body 2,000, bullet 180, CTA label 80, CTA URL 2,048, canonical manifest 64 KiB and generated HTML 2 MiB. Text is escaped as text; user-provided HTML, CSS and JavaScript are not accepted.
 
-CTA links may point only to an existing in-app anchor or an HTTPS URL without embedded credentials. All styling is local and selected from a fixed theme allowlist. The output contains no JavaScript, forms, remote assets, trackers or payment integration.
+CTA links may point only to an existing in-app anchor or a public HTTPS destination without embedded credentials. External links must use a syntactically valid DNS name or a globally routable IP literal, and only the default HTTPS port (443) is accepted. Loopback/private/link-local/reserved IP literals and localhost/local/internal/LAN hostnames are rejected. This is a static URL validation check; it does not resolve DNS or guarantee where a public hostname will route later. All styling is local and selected from a fixed theme allowlist. The output contains no JavaScript, forms, remote assets, trackers or payment integration.
 
 ## Example
 
