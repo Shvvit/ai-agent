@@ -122,7 +122,10 @@ class AgentOrchestrator:
             record = self.store.prepare_resume(run_id)
             roles = record["roles"]
             infos = tuple(self.manager.get(role) for role in roles)
-        except (KeyError, ValueError):
+        except KeyError:
+            self.store.fail_run(run_id, "agent_unavailable")
+            raise AgentOrchestrationError("agent_unavailable") from None
+        except ValueError:
             raise
         except Exception:
             self.store.fail_run(run_id, "persistence_or_registry_error")
