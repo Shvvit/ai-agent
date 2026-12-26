@@ -285,3 +285,143 @@ def test_cloud_paypal_webhook_returns_retryable_status_for_provider_outage(monke
         "CONTENT_LENGTH": str(len(raw)), "wsgi.input": io.BytesIO(raw),
     }, start)
     assert status["value"].startswith("503")
+
+
+def test_capture_order_uses_stable_idempotency_and_validates_provider_amount():
+    captured = []
+    def opener(request, timeout):
+        captured.append(request)
+        if request.full_url.endswith("/v1/oauth2/token"):
+            return Response({"access_token": "a" * 32})
+        body = json.loads(request.data)
+        assert body == {}
+        assert request.get_header("Paypal-request-id") == "astra-capture-" + REQUEST_ID
+        return Response({
+            "id": "5O190127TN364715T",
+            "status": "COMPLETED",
+            "purchase_units": [{
+                "payments": {"captures": [{
+                    "id": "3C679366HH908993F",
+                    "status": "COMPLETED",
+                    "amount": {"currency_code": "PLN", "value": "125.00"},
+                }]}
+            }],
+        })
+    from api.paypal_gateway import capture_order
+    result = capture_order(
+        paypal_order_id="5O190127TN364715T",
+        payment_request_id=REQUEST_ID,
+        amount_minor=12500,
+        currency="PLN",
+        client_id=CLIENT_ID,
+        client_secret=CLIENT_SECRET,
+        opener=opener,
+    )
+    assert result == {
+        "id": "3C679366HH908993F",
+        "order_id": "5O190127TN364715T",
+        "status": "COMPLETED",
+        "amount_minor": 12500,
+        "currency": "PLN",
+    }
+    assert len(captured) == 2
+
+
+def test_capture_order_rejects_mismatched_amount():
+    def opener(request, timeout):
+        if request.full_url.endswith("/v1/oauth2/token"):
+            return Response({"access_token": "a" * 32})
+        return Response({
+            "id": "5O190127TN364715T",
+            "status": "COMPLETED",
+            "purchase_units": [{
+                "payments": {"captures": [{
+                    "id": "3C679366HH908993F",
+                    "status": "COMPLETED",
+                    "amount": {"currency_code": "PLN", "value": "124.99"},
+                }]}
+            }],
+        })
+    from api.paypal_gateway import capture_order
+    with pytest.raises(PayPalGatewayError):
+        capture_order(
+            paypal_order_id="5O190127TN364715T",
+            payment_request_id=REQUEST_ID,
+            amount_minor=12500,
+            currency="PLN",
+            client_id=CLIENT_ID,
+            client_secret=CLIENT_SECRET,
+            opener=opener,
+        )
+
+
+def test_cloud_paypal_capture_is_bound_to_authenticated_order(monkeypatch):
+    import io
+    from api.cloud import CloudApp, token_hash
+    import api.paypal_gateway as gateway
+
+    captured = {}
+    class FakeStore:
+        def session_get(self, token):
+            return {"id": "customer-id", "tenant_id": "tenant-id",
+                    "email": "customer@example.test", "role": "customer",
+                    "csrf_hash": token_hash("b" * 43)}
+        def get_paypal_capture_request(self, user, order_id, paypal_order_id):
+            captured["lookup"] = (user["role"], order_id, paypal_order_id)
+            return {"id": REQUEST_ID, "order_id": ORDER_ID, "amount_minor": 12500,
+                    "currency": "PLN", "paypal_order_id": paypal_order_id, "status": "pending"}
+    def fake_capture(**kwargs):
+        captured["capture"] = kwargs
+        return {"id": "3C679366HH908993F", "order_id": "5O190127TN364715T",
+                "status": "COMPLETED", "amount_minor": 12500, "currency": "PLN"}
+    monkeypatch.setattr(gateway, "capture_order", fake_capture)
+    app = CloudApp(FakeStore(), allowed_origin=None, secure_cookie=True)
+    raw = json.dumps({"paypal_order_id": "5O190127TN364715T"}).encode()
+    status = {}
+    def start(value, headers):
+        status["value"] = value
+    body = app({
+        "PATH_INFO": f"/api/cloud/orders/{ORDER_ID}/capture",
+        "REQUEST_METHOD": "POST",
+        "CONTENT_LENGTH": str(len(raw)),
+        "CONTENT_TYPE": "application/json",
+        "HTTP_COOKIE": "astra_session=" + "a" * 43,
+        "HTTP_X_CSRF_TOKEN": "b" * 43,
+        "wsgi.input": io.BytesIO(raw),
+    }, start)[0]
+    assert status["value"].startswith("200")
+    assert json.loads(body)["status"] == "COMPLETED"
+    assert captured["lookup"] == ("customer", ORDER_ID, "5O190127TN364715T")
+    assert captured["capture"]["amount_minor"] == 12500
+    assert captured["capture"]["payment_request_id"] == REQUEST_ID
+
+
+def test_cloud_paypal_capture_does_not_allow_unowned_order(monkeypatch):
+    import io
+    from api.cloud import CloudApp, token_hash
+    import api.paypal_gateway as gateway
+
+    class FakeStore:
+        def session_get(self, token):
+            return {"id": "customer-id", "tenant_id": "tenant-id",
+                    "email": "customer@example.test", "role": "customer",
+                    "csrf_hash": token_hash("b" * 43)}
+        def get_paypal_capture_request(self, user, order_id, paypal_order_id):
+            return None
+    monkeypatch.setattr(gateway, "capture_order", lambda **kwargs: pytest.fail("capture must not run"))
+    app = CloudApp(FakeStore(), allowed_origin=None, secure_cookie=True)
+    raw = json.dumps({"paypal_order_id": "5O190127TN364715T"}).encode()
+    status = {}
+    def start(value, headers):
+        status["value"] = value
+    body = app({
+        "PATH_INFO": f"/api/cloud/orders/{ORDER_ID}/capture",
+        "REQUEST_METHOD": "POST",
+        "CONTENT_LENGTH": str(len(raw)),
+        "CONTENT_TYPE": "application/json",
+        "HTTP_COOKIE": "astra_session=" + "a" * 43,
+        "HTTP_X_CSRF_TOKEN": "b" * 43,
+        "wsgi.input": io.BytesIO(raw),
+    }, start)[0]
+    assert status["value"].startswith("404")
+    assert json.loads(body)["error"] == "payment_not_found"
