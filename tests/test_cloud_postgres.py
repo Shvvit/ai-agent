@@ -292,6 +292,8 @@ def test_postgres_order_status_transitions_are_guarded_and_idempotent(store):
     admin_row = store.find_user(admin_email)
     admin = {key: admin_row[key] for key in ("id", "tenant_id", "email", "role")}
 
+    with pytest.raises(ValueError, match="invalid_status"):
+        store.update_status(admin, order_id, ["won"])
     with pytest.raises(ValueError, match="invalid_status_transition"):
         store.update_status(admin, order_id, "won")
     assert store.list_orders(customer)[0]["status"] == "new"
