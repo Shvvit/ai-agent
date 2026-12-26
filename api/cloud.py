@@ -231,7 +231,7 @@ class CloudStore:
         with self.connect() as db:
             request=db.execute("SELECT id,order_id,amount_minor,currency,paypal_order_id,provider,status FROM cloud_payment_requests WHERE id=%s FOR UPDATE",(uuid.UUID(str(payment["payment_request_id"])),)).fetchone()
             if not request: raise ValueError("payment_request_not_found")
-            if (request["provider"]!="paypal" or str(request["order_id"]) != payment["order_id"]
+            if (request["provider"]!="paypal"
                     or int(request["amount_minor"]) != payment["amount_minor"]
                     or request["currency"] != payment["currency"]
                     or request["paypal_order_id"] != payment["paypal_order_id"]):
