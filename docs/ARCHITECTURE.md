@@ -181,3 +181,15 @@ PNG/JPEG/WebP dimension bounds (10,000 px per side, 20 million total pixels) pas
 
 ## Product Factory asset traversal — POSIX descriptor boundary
 On POSIX systems supporting descriptor-relative operations, the asset collector opens the workspace/product/assets directory chain without following symlinks, pins each directory descriptor during traversal, verifies directory identity after open, and opens/reads files relative to the pinned parent descriptor. Asset content is captured from the verified descriptor and passed to the ZIP builder or metadata hasher without a second path lookup. Windows retains the compatibility path traversal for now; equivalent Windows handle-relative reparse-point protection remains an explicit security task. Newly opened directory descriptors are closed on every failed identity check or metadata error. The path-based compatibility branch is covered by a forced-fallback regression test.
+
+
+## Proposal decisions and scope revisions
+
+`ProposalManager` stores local proposal decisions in `proposal_decisions` and scope revision links in `proposal_revisions`.
+
+- `update_status` accepts only `approved` or `rejected` from `draft` and requires the exact confirmation token (`APPROVE` or `REJECT`). It writes the status, actor, proposal snapshot SHA-256, scope/deliverables SHA-256 and CRM lead event in one SQLite transaction.
+- SQLite triggers make decision and revision rows append-only (UPDATE/DELETE are rejected). `verify_decision` recomputes hashes and checks the proposal status/lead binding.
+- `create_revision` accepts only a verified approved parent and creates a new draft linked to the prior proposal with a bounded change summary and prior snapshot hash. The approved proposal is not overwritten.
+- CLI: `/proposal-decide`, `/proposal-revise`, `/proposal-history`.
+
+This is a local owner-review/audit record, not a customer signature, proof of external customer acceptance, contract, or legal e-signature. Sending offers remains a separate manual action.

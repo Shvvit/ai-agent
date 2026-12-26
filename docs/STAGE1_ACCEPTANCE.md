@@ -8,10 +8,10 @@ Ten dokument oddziela potwierdzone wyniki od brakujących elementów. Status `re
 
 - Repozytorium: `Shvvit/ai-agent`.
 - Wspólna gałąź: `work/pc-first-no-model`.
-- Zweryfikowany kodowy HEAD: `0dc6a0f7f82de9305fa5783efa41c9c08081bf37`.
-- GitHub Actions push i PR: Astra tests `52018847799` / `52018851767`, macOS compatibility `52018847826` / `52018851751`, Windows installer `52018847820` / `52018851763` — wszystkie success.
+- Zweryfikowany kodowy HEAD: `c521c5ad25db2a0fa6bf0f3cc76b18631c56c5bd`.
+- GitHub Actions push i PR: Astra tests `52020633863` / `52020639333`, macOS compatibility `52020633881` / `52020639346`, Windows installer `52020633906` / `52020639313` — wszystkie success.
 - CI: Ubuntu i Windows, Python 3.12/3.13; macOS, Python 3.12/3.13; PostgreSQL integration; compile; test suite; package build/smoke; dependency audit; skrypty instalacyjne.
-- Test matrix: Linux Python 3.12/3.13 — 1117 passed, 18 skipped; Windows Python 3.12/3.13 — 1094 passed, 41 skipped; macOS Python 3.12/3.13 — 1112 passed, 23 skipped.
+- Test matrix: Linux Python 3.12/3.13 — 1124 passed, 18 skipped; Windows Python 3.12/3.13 — 1101 passed, 41 skipped; macOS Python 3.12/3.13 — 1119 passed, 23 skipped.
 - Compile, package smoke (wheel, CLI startup, worker, uninstall), PostgreSQL/cloud integration, dependency audit i Windows installer smoke — PASS.
 - Demo Northline Home: ZIP 2331 B, SHA-256 `ff1f73d90387241125a9af7bd2b55f312203f34c31cf1ef4883b3ffd6ea7f52f`, `verified: true`.
 - `master` pozostaje nietknięty.
@@ -91,4 +91,5 @@ Status Etapu 1 pozostaje NIEUKOŃCZONY. Zielone CI nie zastępuje testów na doc
 ### CRM — lokalny rejestr decyzji i rewizji zakresu
 - Dodano wymagane potwierdzenie `APPROVE`/`REJECT`, migawki SHA-256 oferty/zakresu, weryfikację zmian po decyzji oraz append-only relacje rewizji.
 - Rewizja tworzy nowy szkic powiązany z poprzednią zatwierdzoną ofertą; stary zakres nie jest nadpisywany.
-- Rejestr opisuje lokalną decyzję właściciela, nie podpis klienta ani dowód zewnętrznej akceptacji. Pełne testy CI dla tego kodu oczekują na odbiór.
+- Testy concurrency, append-only, tamper detection, Unicode i pełne CI push/PR dla SHA `c521c5ad25db2a0fa6bf0f3cc76b18631c56c5bd` — PASS.
+- Rejestr opisuje lokalną decyzję właściciela, nie podpis klienta ani dowód zewnętrznej akceptacji.

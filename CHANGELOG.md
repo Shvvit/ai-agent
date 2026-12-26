@@ -430,3 +430,10 @@
 - Proposal approval/rejection now requires exact explicit confirmation and records SHA-256 snapshots for the proposal and scope.
 - Added tamper verification and linked proposal revisions that preserve the previously approved version.
 - Added CLI commands for revision creation and history verification. This records local owner review only; it is not a client signature or proof of external acceptance.
+
+
+## 2026-12-26 — CRM decision ledger acceptance
+
+- Full push and PR CI passed on code SHA `c521c5ad25db2a0fa6bf0f3cc76b18631c56c5bd` across Linux, Windows and macOS, Python 3.12/3.13.
+- Added append-only decision/revision triggers, explicit approval confirmation, SHA-256 snapshot verification, concurrent single-decision protection and linked scope revisions.
+- PostgreSQL integration, demo package verification and Windows installer build/smoke passed. Local owner review records are not customer signatures.

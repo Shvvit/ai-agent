@@ -399,7 +399,7 @@ PR #3 został scalony po PASS wszystkich trzech workflow dla dokładnego head PR
 - [x] Dodać manifest aplikacji z SHA-256 specyfikacji i HTML oraz dołączyć go do ZIP v2 przez katalog assets.
 - [x] Zintegrować generator z cyklem BusinessPipeline i kontrolą QA istniejącego statycznego HTML.
 - [x] Dodać testy deterministyczności, walidacji/adversarial, QA HTML i pełnego procesu ZIP v2.
-- [x] Potwierdzić pełne CI Linux/Windows/macOS i PostgreSQL na końcowym kodowym SHA `0dc6a0f7f82de9305fa5783efa41c9c08081bf37` (push i PR: Astra tests, macOS compatibility, Windows installer — PASS).
+- [x] Potwierdzić pełne CI Linux/Windows/macOS i PostgreSQL na końcowym kodowym SHA `c521c5ad25db2a0fa6bf0f3cc76b18631c56c5bd` (push i PR: Astra tests, macOS compatibility, Windows installer — PASS).
 - [ ] Browser E2E i ręczny odbiór responsywności na docelowym PC pozostają wymagane.
 - [ ] Backend aplikacji, konta, baza danych runtime, integracje i pełny sklep z płatnościami pozostają poza tym statycznym generatorem.
 
@@ -410,5 +410,17 @@ PR #3 został scalony po PASS wszystkich trzech workflow dla dokładnego head PR
 - [x] Rozszerzyć demo klienta, aby korzystało z nowego generatora 2-widokowej aplikacji i zawierało manifest SHA-256 w ZIP v2.
 - [x] Dodać testy CLI: poprawny przebieg, traversal i limit rozmiaru; dodać test artefaktu demo z manifestem aplikacji.
 - [x] Udokumentować kontrakt manifestu i ograniczenia generatora.
-- [x] Potwierdzić pełne CI na końcowym SHA `0dc6a0f7f82de9305fa5783efa41c9c08081bf37` po integracji CLI/demo; testy Linux/Windows/macOS, PostgreSQL, demo ZIP i Windows installer — PASS.
+- [x] Potwierdzić pełne CI na końcowym SHA `c521c5ad25db2a0fa6bf0f3cc76b18631c56c5bd` po integracji CLI/demo; testy Linux/Windows/macOS, PostgreSQL, demo ZIP i Windows installer — PASS.
 - [ ] Ręczny przegląd wizualny i responsywności nadal wymaga przeglądarki/urządzenia użytkownika.
+
+
+## CRM — lokalny rejestr decyzji i rewizji zakresu (2026-12-26)
+
+- [x] Wymagać dokładnego potwierdzenia `APPROVE`/`REJECT` w warstwie domenowej.
+- [x] Zapisywać w jednej transakcji decyzję, aktora, migawkę SHA-256 oferty/zakresu i zdarzenie CRM.
+- [x] Weryfikować migawkę przed użyciem zatwierdzonej oferty; wykrywać zmianę zakresu, deliverables, ceny, waluty i lead_id.
+- [x] Blokować UPDATE/DELETE tabel decyzji i rewizji triggerami SQLite.
+- [x] Tworzyć nowy szkic rewizji wyłącznie na podstawie zweryfikowanej zatwierdzonej oferty; nigdy nie nadpisywać poprzedniego zakresu.
+- [x] Dodać testy concurrency, append-only, tamper detection, błędnego Unicode i pełnego procesu.
+- [x] Potwierdzić pełne CI push/PR na `c521c5ad25db2a0fa6bf0f3cc76b18631c56c5bd` — PASS na Linux/Windows/macOS Python 3.12/3.13.
+- [ ] Zewnętrzna akceptacja klienta i podpis nadal wymagają osobnego procesu; lokalny rejestr nie jest podpisem elektronicznym.

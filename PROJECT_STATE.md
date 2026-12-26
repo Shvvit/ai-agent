@@ -658,3 +658,16 @@
 - CLI: `/proposal-revise` i `/proposal-history`; `/proposal-decide` przekazuje dokładne potwierdzenie do warstwy domenowej.
 - Granica: jest to lokalny rejestr decyzji właściciela, nie podpis klienta ani dowód zewnętrznej akceptacji. Nie wysyła ofert i nie zmienia statusu płatności.
 - Testy nowego zakresu oczekują na pełne CI; nie oznaczać jako PASS przed odbiorem.
+
+
+## 2026-12-26 — Odbiór CRM decision ledger + pełnego CI
+
+- Zweryfikowany kodowy SHA: `c521c5ad25db2a0fa6bf0f3cc76b18631c56c5bd` na `work/pc-first-no-model`.
+- Wszystkie workflow push i PR PASS: Astra tests (`52020633863`, `52020639333`), macOS compatibility (`52020633881`, `52020639346`), Windows installer (`52020633906`, `52020639313`).
+- Testy: Linux Python 3.12/3.13 — 1124 passed, 18 skipped na każdej wersji; Windows Python 3.12/3.13 — 1101 passed, 41 skipped na każdej wersji; macOS Python 3.12/3.13 — 1119 passed, 23 skipped na każdej wersji.
+- PostgreSQL/cloud integration, wheel/package smoke (CLI startup, worker, uninstall), dependency audit oraz Windows installer build/smoke-test — PASS.
+- Demo Northline Home: ZIP 2331 B, SHA-256 `ff1f73d90387241125a9af7bd2b55f312203f34c31cf1ef4883b3ffd6ea7f52f`, `verified: true`.
+- CRM decision ledger: 4 SQLite triggers append-only; jawne potwierdzenie decyzji, snapshot hashes, tamper verification, scope revision links; testy potwierdzają rollback, concurrency, append-only, Unicode i niezmienność starego zakresu.
+- PR #4 pozostaje OPEN i niescalony do `master`; master SHA `a166e1b5130a9b9b3ab26b212f270d657daab659` bez zmian.
+- Rejestr CRM jest lokalnym potwierdzeniem decyzji właściciela, nie podpisem klienta ani dowodem zewnętrznej akceptacji. Wysyłka ofert, płatności i wdrożenia pozostają wyłączone.
+- Nadal otwarte: dynamiczny backend/sklep, browser E2E i ręczny odbiór PC, Cloud/legal readiness, zewnętrzny PayPal Sandbox E2E, produkcyjny backup/restore/rollback, pierwszy klient i przychód.
