@@ -622,3 +622,16 @@
 - Dodano `docs/STATIC_APPLICATION_MANIFEST.md` z kontraktem schema v1, limitami, przykładem i granicami funkcjonalnymi.
 - Status testów nowych zmian CLI/demo: oczekuje na CI dla nowego SHA. Nie deklarować PASS przed wynikami.
 - Brak wdrożenia, publikacji, danych klientów i płatności Live.
+
+
+## 2026-12-26 — Checkpoint Product Factory CLI i końcowego CI
+
+- Repozytorium: `Shvvit/ai-agent`; branch: `work/pc-first-no-model`; kodowy HEAD: `0dc6a0f7f82de9305fa5783efa41c9c08081bf37`. PR #4 pozostaje OPEN do `master`; nie wykonano merge.
+- Product Factory ma deterministyczny generator statycznych aplikacji wielowidokowych, manifest schema v1, SHA-256 specyfikacji/HTML, integrację z BusinessPipeline i ZIP v2 oraz CLI `/product-application` z lokalnym odczytem manifestu ograniczonym do 64 KiB, ochroną ścieżek i audit log.
+- Dla dokładnego HEAD PR workflow zakończyły się PASS: Astra tests run `52018851767` (Linux/Windows Python 3.12/3.13, PostgreSQL/cloud integration, demo package), macOS compatibility run `52018851751` (Python 3.12/3.13), Windows installer run `52018851763` (verify/build/install-start smoke/uninstall data safety).
+- Push workflow Astra tests `52018847799` i macOS `52018847826` zakończyły się PASS. Push Windows installer run `52018847820` miał zakończony verify i build, ale smoke-test/uninstall i końcowy status pozostawały w toku w chwili tego checkpointu. Nie przedstawiać push installer jako zakończonego.
+- Dodano testy CLI dla poprawnego manifestu, traversal, błędnego JSON, duplikatów kluczy i nadmiernego zagnieżdżenia; pełne PR CI dla dokładnego SHA przeszło.
+- Nie wolno utożsamiać statycznego generatora z pełnym generatorem sklepów/aplikacji: brak backendu runtime, kont, trwałego zapisu danych, dynamicznych integracji i płatności sklepowych.
+- Katalog modułów nadal raportuje 1/14 ready_local (7,1%), 12 partial i 1 disabled. To metryka statusów modułów, nie procent funkcji ani procent całego projektu.
+- Nadal wymagane: odbiór na fizycznym PC, browser/desktop E2E, restore/rollback drill, pełny adversarial audit, zewnętrzny PayPal Sandbox E2E (tylko po konfiguracji i zgodzie), dane/polityki/legal review przed danymi klientów. Produkcyjny cloud i płatności Live pozostają wyłączone.
+- Bezpieczeństwo i granice: public registration false; PayPal Live false; AI Gateway disabled; brak wdrożenia, transakcji, kontaktu z klientami i przesyłania prywatnych danych poza uzgodnioną infrastrukturę. `master` nietknięty.
