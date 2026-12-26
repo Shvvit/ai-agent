@@ -379,3 +379,14 @@ PR #3 został scalony po PASS wszystkich trzech workflow dla dokładnego head PR
 - [x] Astra Windows installer push run `52014518299` i PR run `52014522304` — PASS.
 - [x] PostgreSQL/cloud integration i demo package job w Astra tests — PASS.
 - Kodowy SHA odbioru: `491b3ceba0ad5a2d2119b12b2a9ef00f4fc590b9`. Późniejsze zmiany w tej sesji dotyczą wyłącznie dokumentacji.
+
+
+## Kolejka wznowienia — 2026-12-26
+
+- [x] Potwierdzić aktualny HEAD `1e9503d782bc87ee8db52dd50d9b0b91f5a6e8a3` na `work/pc-first-no-model`.
+- [x] Potwierdzić Astra tests, macOS compatibility i Windows installer dla aktualnego HEAD — wszystkie PASS.
+- [x] Odbiór Windows junction guard i natywnej enumeracji katalogów przez przypięte uchwyty w CI.
+- [ ] Przeprowadzić audyt generatora Product Factory i kontraktów istniejących szablonów.
+- [ ] Zaimplementować deterministyczne generowanie statycznej aplikacji z manifestem, bezpiecznym renderowaniem i testami golden/adversarial.
+- [ ] Zweryfikować pełne CI na końcowym SHA przed zaliczeniem bloku.
+- [ ] Pełny generator sklepów/aplikacji pozostaje osobną luką do czasu jawnego pokrycia funkcji i testów.
