@@ -40,10 +40,10 @@ Rejestr AgentManager, BaseAgent i Planner; siedem ról specjalistycznych można 
 - Braki: definicje i aktywacja agentów pozostają procesowe; brak automatycznej idempotencji skutków zewnętrznych; brak niezależnych konfiguracji modeli i budżetów per rola.
 
 ### 5. Fabryka produktów — `product_factory` — PARTIAL
-Lokalny pipeline produktów wspiera głównie statyczne strony i paczki przekazania.
+Lokalny pipeline produktów generuje deterministyczne statyczne aplikacje wielosekcyjne z walidowanego manifestu oraz paczki przekazania.
 
 - Działa: cykl produktu, generowanie statycznego HTML, deterministyczne QA, wersjonowanie artefaktów, ZIP v1/v2, manifest, weryfikacja integralności i ograniczony podgląd assets; POSIX descriptor-relative traversal; Windows handle-pinned file reads i enumeracja katalogów przez GetFileInformationByHandleEx; odrzucanie symlinków, junctions, reparse points, plików specjalnych i wielokrotnych hardlinków.
-- Braki: brak kompletnego generatora aplikacji i sklepów; brak automatycznego testowania pełnych aplikacji; wdrożenie wymaga ręcznego zatwierdzenia.
+- Braki: brak dynamicznego backendu, bazy danych aplikacji i sklepów; brak integracji i płatności sklepowych; brak automatycznego browser E2E i ręcznego odbioru responsywności; wdrożenie wymaga ręcznego zatwierdzenia.
 
 ### 6. CRM — `crm` — PARTIAL
 Lokalny CRM obejmuje leady, aktywności, zadania i szkice ofert.

@@ -27,6 +27,10 @@ def _text(value: object, field: str, limit: int) -> str:
         raise ValueError(f"{field} jest puste lub przekracza limit {limit} znaków.")
     if any((ord(c) < 32 and c not in "\n\t") or ord(c) == 127 for c in value):
         raise ValueError(f"{field} zawiera znaki sterujące.")
+    try:
+        value.encode("utf-8")
+    except UnicodeEncodeError as exc:
+        raise ValueError(f"{field} zawiera nieprawidłowe Unicode.") from exc
     return value
 
 
