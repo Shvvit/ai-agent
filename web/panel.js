@@ -12,6 +12,14 @@
     lost: "Zamknięte"
   };
 
+  const statusTransitions = {
+    new: ["reviewed", "lost"],
+    reviewed: ["proposal", "lost"],
+    proposal: ["won", "lost"],
+    won: [],
+    lost: []
+  };
+
   const headers = () => ({
     "Content-Type": "application/json",
     "X-CSRF-Token": csrf
@@ -239,11 +247,12 @@
         item.append(heading, meta, status, buildOrderDetails(order, role));
 
         if (role === "admin") {
+          const availableStatuses = [order.status, ...(statusTransitions[order.status] || [])];
           const select = document.createElement("select");
-          for (const value of ["new", "reviewed", "proposal", "won", "lost"]) {
+          for (const value of availableStatuses) {
             const option = document.createElement("option");
             option.value = value;
-            option.textContent = statusLabels[value];
+            option.textContent = statusLabels[value] || String(value);
             option.selected = value === order.status;
             select.append(option);
           }
@@ -261,7 +270,7 @@
               select.value = order.status;
             }
           });
-          item.append(select);
+          if (availableStatuses.length > 1) item.append(select);
           if (order.status === "proposal" && (!order.payment || order.payment.status !== "succeeded")) {
             const paymentControls = document.createElement("div");
             const amount = document.createElement("input");
