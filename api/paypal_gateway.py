@@ -1,0 +1,245 @@
+from __future__ import annotations
+
+import base64
+import json
+import os
+import re
+from decimal import Decimal, InvalidOperation
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlsplit
+from urllib.request import Request, urlopen
+
+
+class PayPalGatewayError(RuntimeError):
+    """Safe, non-sensitive failure from the PayPal API."""
+
+
+class PayPalWebhookVerificationError(PayPalGatewayError):
+    """PayPal rejected the webhook transmission."""
+
+
+def _configuration(*, client_id=None, client_secret=None, environment=None):
+    client_id = os.environ.get("PAYPAL_CLIENT_ID", "") if client_id is None else client_id
+    client_secret = os.environ.get("PAYPAL_CLIENT_SECRET", "") if client_secret is None else client_secret
+    environment = os.environ.get("PAYPAL_ENVIRONMENT", "sandbox") if environment is None else environment
+    if not isinstance(client_id, str) or not 8 <= len(client_id) <= 256 or any(c.isspace() for c in client_id):
+        raise PayPalGatewayError("PayPal is not configured.")
+    if not isinstance(client_secret, str) or not 8 <= len(client_secret) <= 256 or any(c.isspace() for c in client_secret):
+        raise PayPalGatewayError("PayPal is not configured.")
+    if environment not in {"sandbox", "live"}:
+        raise PayPalGatewayError("Invalid PayPal environment.")
+    if environment == "live" and os.environ.get("ASTRA_PAYPAL_LIVE_ENABLED", "").lower() != "true":
+        raise PayPalGatewayError("PayPal live payments are disabled until separately authorized.")
+    api_host = "api-m.sandbox.paypal.com" if environment == "sandbox" else "api-m.paypal.com"
+    checkout_host = "www.sandbox.paypal.com" if environment == "sandbox" else "www.paypal.com"
+    return client_id, client_secret, environment, "https://" + api_host, checkout_host
+
+
+def _read_json(response):
+    raw = response.read(65537)
+    if not isinstance(raw, bytes) or len(raw) > 65536:
+        raise PayPalGatewayError("PayPal response exceeded the size limit.")
+    try:
+        payload = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise PayPalGatewayError("PayPal returned an invalid response.") from exc
+    if not isinstance(payload, dict):
+        raise PayPalGatewayError("PayPal returned an invalid response.")
+    return payload
+
+
+def _api_request(url, *, method, headers, body=None, opener=None):
+    parsed = urlsplit(url)
+    if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
+        raise PayPalGatewayError("Invalid PayPal API destination.")
+    request = Request(url, data=body, headers=headers, method=method)
+    try:
+        response = (opener or urlopen)(request, timeout=10)
+        final_url = getattr(response, "geturl", lambda: url)()
+        final = urlsplit(final_url)
+        if final.scheme != "https" or final.hostname != parsed.hostname or final.username or final.password:
+            raise PayPalGatewayError("PayPal API redirected to an unexpected destination.")
+        return _read_json(response)
+    except HTTPError as exc:
+        raise PayPalGatewayError("PayPal rejected the API request.") from exc
+    except (URLError, TimeoutError, OSError, UnicodeDecodeError) as exc:
+        raise PayPalGatewayError("PayPal is temporarily unavailable.") from exc
+
+
+def _access_token(config, *, opener=None):
+    client_id, client_secret, _, api_base, _ = config
+    credentials = base64.b64encode((client_id + ":" + client_secret).encode("utf-8")).decode("ascii")
+    payload = _api_request(
+        api_base + "/v1/oauth2/token",
+        method="POST",
+        headers={
+            "Authorization": "Basic " + credentials,
+            "Content-Type": "application/x-www-form-urlencoded",
+            "Accept": "application/json",
+            "Accept-Language": "en_US",
+        },
+        body=b"grant_type=client_credentials",
+        opener=opener,
+    )
+    token = payload.get("access_token")
+    if not isinstance(token, str) or not 16 <= len(token) <= 8192 or any(c.isspace() for c in token):
+        raise PayPalGatewayError("PayPal did not issue an access token.")
+    return token
+
+
+def _minor_to_major(amount_minor):
+    if isinstance(amount_minor, bool) or not isinstance(amount_minor, int) or not 100 <= amount_minor <= 100_000_000:
+        raise PayPalGatewayError("Invalid payment amount.")
+    return "%d.%02d" % (amount_minor // 100, amount_minor % 100)
+
+
+def create_order(*, payment_request_id: str, order_id: str, amount_minor: int,
+                 currency: str, customer_email: str, product_name: str,
+                 return_url: str, cancel_url: str, client_id=None,
+                 client_secret=None, environment=None, opener=None) -> dict[str, str]:
+    if not re.fullmatch(r"[0-9a-f-]{36}", str(payment_request_id)) or not re.fullmatch(r"[0-9a-f-]{36}", str(order_id)):
+        raise PayPalGatewayError("Invalid payment identifier.")
+    if currency != "PLN" or not isinstance(customer_email, str) or len(customer_email) > 254:
+        raise PayPalGatewayError("Invalid payment details.")
+    if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", customer_email):
+        raise PayPalGatewayError("Invalid customer email.")
+    if not isinstance(product_name, str) or not 1 <= len(product_name) <= 120:
+        raise PayPalGatewayError("Invalid product name.")
+    for value in (return_url, cancel_url):
+        parsed = urlsplit(value) if isinstance(value, str) else None
+        if parsed is None or parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password or len(value) > 500:
+            raise PayPalGatewayError("Checkout return URLs must use HTTPS.")
+    config = _configuration(client_id=client_id, client_secret=client_secret, environment=environment)
+    token = _access_token(config, opener=opener)
+    _, _, _, api_base, checkout_host = config
+    payload = {
+        "intent": "CAPTURE",
+        "purchase_units": [{
+            "reference_id": payment_request_id,
+            "custom_id": payment_request_id,
+            "invoice_id": payment_request_id,
+            "description": product_name,
+            "amount": {"currency_code": "PLN", "value": _minor_to_major(amount_minor)},
+        }],
+        "payment_source": {
+            "paypal": {
+                "experience_context": {
+                    "payment_method_preference": "IMMEDIATE_PAYMENT_REQUIRED",
+                    "landing_page": "LOGIN",
+                    "shipping_preference": "NO_SHIPPING",
+                    "user_action": "PAY_NOW",
+                    "return_url": return_url,
+                    "cancel_url": cancel_url,
+                }
+            }
+        },
+    }
+    result = _api_request(
+        api_base + "/v2/checkout/orders",
+        method="POST",
+        headers={
+            "Authorization": "Bearer " + token,
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            "Prefer": "return=representation",
+            "PayPal-Request-Id": "astra-payment-" + payment_request_id,
+        },
+        body=json.dumps(payload, separators=(",", ":"), allow_nan=False).encode("utf-8"),
+        opener=opener,
+    )
+    order_ref = result.get("id")
+    links = result.get("links")
+    approval = next((item.get("href") for item in links if isinstance(item, dict) and item.get("rel") == "payer-action" and isinstance(item.get("href"), str)), None) if isinstance(links, list) else None
+    if approval is None and isinstance(links, list):
+        approval = next((item.get("href") for item in links if isinstance(item, dict) and item.get("rel") == "approve" and isinstance(item.get("href"), str)), None)
+    parsed = urlsplit(approval) if isinstance(approval, str) else None
+    if (not isinstance(order_ref, str) or not re.fullmatch(r"[A-Z0-9]{10,32}", order_ref)
+            or parsed is None or parsed.scheme != "https" or parsed.hostname != checkout_host
+            or parsed.username or parsed.password or parsed.port not in (None, 443)):
+        raise PayPalGatewayError("PayPal returned an invalid approval link.")
+    return {"id": order_ref, "url": approval}
+
+
+def verify_webhook_event(event: dict, headers: dict[str, str], *, webhook_id=None,
+                         client_id=None, client_secret=None, environment=None,
+                         opener=None) -> bool:
+    if not isinstance(event, dict) or not isinstance(event.get("id"), str) or not isinstance(event.get("event_type"), str):
+        raise PayPalWebhookVerificationError("Invalid PayPal webhook event.")
+    webhook_id = os.environ.get("PAYPAL_WEBHOOK_ID", "") if webhook_id is None else webhook_id
+    if not isinstance(webhook_id, str) or not 8 <= len(webhook_id) <= 256 or any(c.isspace() for c in webhook_id):
+        raise PayPalWebhookVerificationError("PayPal webhook verification is not configured.")
+    if not isinstance(headers, dict):
+        raise PayPalWebhookVerificationError("Invalid PayPal transmission headers.")
+    names = {
+        "transmission_id": "PAYPAL-TRANSMISSION-ID",
+        "transmission_time": "PAYPAL-TRANSMISSION-TIME",
+        "transmission_sig": "PAYPAL-TRANSMISSION-SIG",
+        "cert_url": "PAYPAL-CERT-URL",
+        "auth_algo": "PAYPAL-AUTH-ALGO",
+    }
+    normalized = {key: headers.get(value) for key, value in names.items()}
+    for value in normalized.values():
+        if not isinstance(value, str) or not value or len(value) > 2048:
+            raise PayPalWebhookVerificationError("Invalid PayPal transmission headers.")
+    cert = urlsplit(normalized["cert_url"])
+    if cert.scheme != "https" or cert.hostname not in {"api.paypal.com", "api.sandbox.paypal.com", "paypal.com", "www.paypal.com"} or cert.username or cert.password:
+        raise PayPalWebhookVerificationError("Invalid PayPal certificate URL.")
+    config = _configuration(client_id=client_id, client_secret=client_secret, environment=environment)
+    token = _access_token(config, opener=opener)
+    _, _, _, api_base, _ = config
+    request_body = {
+        "auth_algo": normalized["auth_algo"],
+        "cert_url": normalized["cert_url"],
+        "transmission_id": normalized["transmission_id"],
+        "transmission_sig": normalized["transmission_sig"],
+        "transmission_time": normalized["transmission_time"],
+        "webhook_id": webhook_id,
+        "webhook_event": event,
+    }
+    result = _api_request(
+        api_base + "/v1/notifications/verify-webhook-signature",
+        method="POST",
+        headers={"Authorization": "Bearer " + token, "Content-Type": "application/json", "Accept": "application/json"},
+        body=json.dumps(request_body, separators=(",", ":"), allow_nan=False).encode("utf-8"),
+        opener=opener,
+    )
+    if result.get("verification_status") != "SUCCESS":
+        raise PayPalWebhookVerificationError("PayPal webhook signature verification failed.")
+    return True
+
+
+def settled_capture(event: dict) -> dict | None:
+    if event.get("event_type") != "PAYMENT.CAPTURE.COMPLETED":
+        return None
+    resource = event.get("resource")
+    if not isinstance(resource, dict):
+        raise PayPalGatewayError("Invalid PayPal capture event.")
+    capture_id = resource.get("id")
+    custom_id = resource.get("custom_id") or resource.get("invoice_id")
+    amount = resource.get("amount")
+    related = resource.get("supplementary_data")
+    related_ids = related.get("related_ids") if isinstance(related, dict) else None
+    paypal_order_id = related_ids.get("order_id") if isinstance(related_ids, dict) else None
+    if not all(isinstance(value, str) and value for value in (event.get("id"), capture_id, custom_id, paypal_order_id)):
+        raise PayPalGatewayError("PayPal capture is missing required identifiers.")
+    if not re.fullmatch(r"[0-9a-f-]{36}", custom_id) or not re.fullmatch(r"[A-Z0-9]{10,32}", paypal_order_id):
+        raise PayPalGatewayError("PayPal capture identifiers are invalid.")
+    if not re.fullmatch(r"[A-Z0-9]{8,32}", capture_id):
+        raise PayPalGatewayError("PayPal capture identifier is invalid.")
+    if not isinstance(amount, dict) or amount.get("currency_code") != "PLN":
+        raise PayPalGatewayError("PayPal capture currency is invalid.")
+    try:
+        major = Decimal(amount.get("value"))
+        minor = major * 100
+    except (InvalidOperation, TypeError, ValueError) as exc:
+        raise PayPalGatewayError("PayPal capture amount is invalid.") from exc
+    if not major.is_finite() or minor != minor.to_integral_value() or not 100 <= int(minor) <= 100_000_000:
+        raise PayPalGatewayError("PayPal capture amount is invalid.")
+    return {
+        "event_id": event["id"],
+        "capture_id": capture_id,
+        "paypal_order_id": paypal_order_id,
+        "payment_request_id": custom_id,
+        "amount_minor": int(minor),
+        "currency": "PLN",
+    }
