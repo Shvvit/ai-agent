@@ -196,3 +196,86 @@ def test_postgres_public_lead_is_saved_and_visible_only_to_admin(store):
     assert any(str(lead["id"])==lead_id and lead["email"]==payload["email"] for lead in leads)
     with pytest.raises(PermissionError):
         store.list_public_leads(_customer(store))
+
+
+
+def test_postgres_paypal_capture_is_tenant_bound_and_ledgered_once(store):
+    customer = _customer(store)
+    payload = {
+        "name": "PayPal Customer", "service": "website", "detail": "landing",
+        "style": "modern", "description": "PayPal Sandbox settlement test",
+        "requirements": {"pages": "Start", "features": "Contact"}, "complexity": "simple",
+    }
+    order_id = store.create_order(customer, payload, (10000, 20000))
+    admin_email = f"paypal-admin-{uuid.uuid4().hex}@example.test"
+    store.bootstrap_admin(admin_email, "a-very-strong-admin-password")
+    admin_row = store.find_user(admin_email)
+    admin = {k: admin_row[k] for k in ("id", "tenant_id", "email", "role")}
+    assert store.update_status(admin, order_id, "proposal") is True
+    payment = store.create_payment_request(admin, order_id, 12500)
+    assert payment["provider"] == "paypal"
+    paypal_order_id = "5O190127TN364715T"
+    store.attach_paypal_order(payment["id"], paypal_order_id,
+                              "https://www.sandbox.paypal.com/checkoutnow?token=" + paypal_order_id)
+
+    owned = store.get_paypal_capture_request(customer, order_id, paypal_order_id)
+    assert owned is not None
+    assert owned["id"] == uuid.UUID(payment["id"])
+    assert int(owned["amount_minor"]) == 12500
+    assert owned["status"] == "pending"
+    other_customer = _customer(store)
+    assert store.get_paypal_capture_request(other_customer, order_id, paypal_order_id) is None
+
+    event = {
+        "event_id": "WH-" + uuid.uuid4().hex,
+        "capture_id": "3C679366HH908993F",
+        "paypal_order_id": paypal_order_id,
+        "payment_request_id": payment["id"],
+        "amount_minor": 12500,
+        "currency": "PLN",
+    }
+    first = store.complete_paypal_capture(event)
+    second = store.complete_paypal_capture(event)
+    assert first["recorded"] is True
+    assert second["duplicate"] is True
+    assert store.list_orders(customer)[0]["status"] == "won"
+    assert store.list_orders(customer)[0]["payment"]["provider"] == "paypal"
+    with store.connect() as db:
+        ledger = db.execute(
+            "SELECT COUNT(*) AS count FROM cloud_finance_ledger WHERE payment_request_id=%s",
+            (uuid.UUID(payment["id"]),),
+        ).fetchone()
+        events = db.execute(
+            "SELECT COUNT(*) AS count FROM cloud_payment_events WHERE payment_request_id=%s",
+            (uuid.UUID(payment["id"]),),
+        ).fetchone()
+    assert ledger["count"] == 1
+    assert events["count"] == 1
+
+
+def test_postgres_paypal_capture_rejects_mismatched_amount(store):
+    customer = _customer(store)
+    payload = {
+        "name": "Mismatch", "service": "website", "detail": "landing",
+        "style": "modern", "description": "", "requirements": {"pages": "Start", "features": "Form"},
+        "complexity": "simple",
+    }
+    order_id = store.create_order(customer, payload, (10000, 20000))
+    admin_email = f"paypal-mismatch-{uuid.uuid4().hex}@example.test"
+    store.bootstrap_admin(admin_email, "a-very-strong-admin-password")
+    row = store.find_user(admin_email)
+    admin = {k: row[k] for k in ("id", "tenant_id", "email", "role")}
+    store.update_status(admin, order_id, "proposal")
+    payment = store.create_payment_request(admin, order_id, 12500)
+    paypal_order_id = "5O190127TN364715T"
+    store.attach_paypal_order(payment["id"], paypal_order_id,
+                              "https://www.sandbox.paypal.com/checkoutnow?token=" + paypal_order_id)
+    with pytest.raises(ValueError, match="payment_details_mismatch"):
+        store.complete_paypal_capture({
+            "event_id": "WH-" + uuid.uuid4().hex,
+            "capture_id": "3C679366HH908993F",
+            "paypal_order_id": paypal_order_id,
+            "payment_request_id": payment["id"],
+            "amount_minor": 12499,
+            "currency": "PLN",
+        })
