@@ -474,3 +474,15 @@
 - CI wygenerowało artefakt `astra-demo-product`; archiwum v2 zostało dodatkowo niezależnie zweryfikowane (`verified: true`, 1 plik `index.html`, 2815 bajtów).
 - PR #4 pozostaje otwarty i niescalony. `master` nie był modyfikowany. Usługi Render `Astra` i `astra-cloud-1f34` mają `autoDeploy=no`; nie wykonano wdrożenia produkcyjnego.
 - Nadal otwarte: równoważna ochrona Windows przed TOCTOU/reparse-point, ręczny odbiór na Twoim PC, restore/rollback drill, prawny i prywatnościowy przegląd oraz rzeczywista konfiguracja płatności. Cloud nie jest live-verified; nie ma potwierdzonego klienta ani przychodu.
+
+
+## 2026-12-26 — Wznowienie, lokalny audyt źródła i status CI
+
+- Repozytorium: `Shvvit/ai-agent`; branch: `work/pc-first-no-model`; aktualny HEAD wejściowy: `57f9832371f21bbc8ab9c3c7562297ef428c63dc`; PR #4 otwarty, niescalony. `master` pozostaje bez zmian.
+- Pobrano artefakt `astra-source-audit` z workflow `52004599411`, zawierający dokładne źródło SHA `57f9832`. Lokalnie: `python -m compileall` PASS; **1050 passed, 9 skipped, 0 failed** (16,41 s). Pominięte testy wymagają lokalnego PostgreSQL; osobny cloud integration job PostgreSQL 16 w CI PASS.
+- Dodatkowe kontrole lokalne: `scripts/check_module_catalog.py` PASS (14 modułów); wszystkie skrypty Bash `bash -n` PASS; `node --check` dla `apps/web/app.js` i `web/panel.js` PASS; `scripts/build_demo_product.py` wygenerował ZIP 1646 B, `verified: true`, SHA-256 `38860f02d82373930427f639ade7f7ac2db26fa0da74940f7b1ecf0be30bc32c`; CRC ZIP PASS.
+- GitHub Actions dla push SHA `57f9832`: Astra tests wszystkie macierze Linux/Windows Python 3.12/3.13, PostgreSQL integration, source bundle i demo package — PASS; Windows installer verify/build/install/run/uninstall smoke — PASS. MacOS push workflow pozostawał pending w chwili zapisu. PR checks dla Astra tests, macOS compatibility i Windows installer — PASS.
+- Dla kodowego SHA `7574ddf` pełne CI i lokalny zestaw 1050/9/0 zostały wcześniej potwierdzone. Zmiany po nim obejmowały dokumentację; nie przypisuje się wyników do innych SHA.
+- Weryfikacja źródła nie obejmuje fizycznego PC użytkownika ani ręcznego odbioru UI. Nie wykonano restore/rollback drill, wdrożenia produkcyjnego ani testów live z dostawcą płatności.
+- Znane blokady techniczne: Windows reparse-point/TOCTOU dla Product Factory; pełny generator aplikacji/sklepów; trwały rejestr delegacji agentów; pełne przeglądarkowe/desktop E2E; restore/rollback rehearsal; brak docelowego PayPal adaptera (kod zawiera legacy Stripe); brak live-verified Cloud.
+- Nie wykonano zmian `master`, merge, deploy, operacji finansowych ani kontaktu z klientami.
