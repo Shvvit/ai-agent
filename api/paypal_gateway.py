@@ -7,7 +7,12 @@ import re
 from decimal import Decimal, InvalidOperation
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+
+class _NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
 
 
 class PayPalGatewayError(RuntimeError):
@@ -54,7 +59,8 @@ def _api_request(url, *, method, headers, body=None, opener=None):
         raise PayPalGatewayError("Invalid PayPal API destination.")
     request = Request(url, data=body, headers=headers, method=method)
     try:
-        response = (opener or urlopen)(request, timeout=10)
+        response = (opener(request, timeout=10) if opener is not None
+                    else build_opener(_NoRedirect()).open(request, timeout=10))
         final_url = getattr(response, "geturl", lambda: url)()
         final = urlsplit(final_url)
         if final.scheme != "https" or final.hostname != parsed.hostname or final.username or final.password:
