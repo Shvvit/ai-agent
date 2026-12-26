@@ -566,3 +566,18 @@ def test_product_assets_rejects_excessive_directory_depth(tmp_path, operation):
             business.list_product_assets(product_id)
         else:
             business.create_delivery_package_v2(product_id)
+
+
+@pytest.mark.parametrize("operation", ["list", "package"])
+def test_product_assets_rejects_excessive_directory_entries(tmp_path, operation):
+    business, workspace, product_id, _ = _ready_product(tmp_path)
+    assets = workspace / "products" / product_id / "assets"
+    assets.mkdir()
+    for index in range(641):
+        (assets / f"entry-{index:03d}.txt").write_bytes(b"x")
+
+    with pytest.raises(ValueError, match="640 wpisów"):
+        if operation == "list":
+            business.list_product_assets(product_id)
+        else:
+            business.create_delivery_package_v2(product_id)

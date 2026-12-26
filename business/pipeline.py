@@ -25,6 +25,7 @@ _PRODUCT_STATES = {"idea": "scoped", "scoped": "building", "building": "qa", "qa
 _LEAD_STATES = {"new", "qualified", "proposal", "won", "lost"}
 _MAX_ASSET_DIRECTORIES = 512
 _MAX_ASSET_DEPTH = 16
+_MAX_ASSET_ENTRIES = 640
 
 
 def _has_forbidden_controls(value: str) -> bool:
@@ -69,6 +70,7 @@ def _iter_bounded_asset_files(asset_root: Path, product_root: Path):
     """Yield regular assets in deterministic order with bounded tree traversal."""
     pending: list[tuple[Path, int]] = [(asset_root, 0)]
     visited_directories = 1
+    visited_entries = 0
     while pending:
         directory, depth = pending.pop()
         if depth > _MAX_ASSET_DEPTH:
@@ -77,7 +79,13 @@ def _iter_bounded_asset_files(asset_root: Path, product_root: Path):
             raise PermissionError("Katalog assets nie może zawierać dowiązań symbolicznych.")
         try:
             with os.scandir(directory) as iterator:
-                entries = sorted(iterator, key=lambda entry: (entry.name.casefold(), entry.name), reverse=True)
+                entries = []
+                for entry in iterator:
+                    visited_entries += 1
+                    if visited_entries > _MAX_ASSET_ENTRIES:
+                        raise ValueError(f"Drzewo assets przekracza limit {_MAX_ASSET_ENTRIES} wpisów.")
+                    entries.append(entry)
+                entries.sort(key=lambda entry: (entry.name.casefold(), entry.name), reverse=True)
         except OSError as exc:
             raise ValueError("Nie można bezpiecznie odczytać katalogu assets.") from exc
         for entry in entries:

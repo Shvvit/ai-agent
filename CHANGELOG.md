@@ -258,3 +258,8 @@
 - Uzupełniono opis limitów Product Factory assets.
 
 - Test CLI audytu katalogu potwierdza niezerowy kod wyjścia przy wykrytym driftcie.
+
+
+## 2026-12-26 — Product Factory bounded directory enumeration
+- Dodano limit 640 wpisów katalogowych egzekwowany podczas skanowania, przed sortowaniem, dla listowania assets i tworzenia paczek.
+- Dodano regresje dla przekroczenia limitu.

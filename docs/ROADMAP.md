@@ -257,3 +257,9 @@ PR #3 został scalony po PASS wszystkich trzech workflow dla dokładnego head PR
 - [ ] Potwierdzić CI dla nowego SHA.
 
 - [x] Zweryfikować kod wyjścia CLI audytu driftu: poprawny katalog kończy się sukcesem, a celowo zmieniony status zwraca kod 1 i diagnostykę.
+
+
+### Product Factory — twardy limit wpisów katalogowych
+- [x] Ograniczyć łączną liczbę wpisów katalogowych assets do 640 przed sortowaniem i alokacją pełnej listy; limit obejmuje pliki i katalogi.
+- [x] Dodać regresje dla listowania assets i tworzenia ZIP; pełny zestaw lokalny **1045 PASS, 9 SKIPPED**.
+- [ ] Potwierdzić pełne CI dla nowego SHA.

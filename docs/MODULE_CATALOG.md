@@ -110,7 +110,7 @@ Status modułu należy oceniać razem z całym cyklem produktu, a nie samą obec
 - QA: tworzenie wymaga zatwierdzonego stanu produktu i ponownej kontroli artefaktu;
 - kompatybilność: v1 pozostaje osobną ścieżką i nie jest automatycznie migrowane.
 
-Ograniczenia: brak automatycznego wysyłania, hostingu, publikacji i wdrożenia. Skanowanie drzewa assets odrzuca symlinki i pliki specjalne oraz ogranicza liczbę katalogów do 512 i głębokość do 16. Testy listowania i ZIP v2 przeszły pełne CI dla commita `3a518b6`; ręczna akceptacja procesu dostarczenia pozostaje wymagana.
+Ograniczenia: brak automatycznego wysyłania, hostingu, publikacji i wdrożenia. Skanowanie drzewa assets odrzuca symlinki i pliki specjalne oraz ogranicza liczbę katalogów do 512, wpisów katalogowych do 640 i głębokość do 16. Testy listowania i ZIP v2 przeszły pełne CI dla commita `3a518b6`; ręczna akceptacja procesu dostarczenia pozostaje wymagana.
 
 
 ### Reguła nazwy manifestu ZIP v2

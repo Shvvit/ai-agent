@@ -428,3 +428,11 @@
 - Pełne CI dla najnowszego commita dokumentacyjno-testowego oczekuje.
 
 - Dodatkowy test CLI potwierdza, że celowo rozjechany status modułu kończy się kodem 1 i wskazuje konkretny moduł; `tests/test_module_catalog.py` 12 passed.
+
+
+## 2026-12-26 — Product Factory: limit wpisów katalogowych
+
+- Dalszy przegląd ujawnił, że sortowanie `os.scandir` materializowało wszystkie wpisy w pojedynczym katalogu przed zastosowaniem limitów liczby plików/katalogów. Dodano twardy limit 640 wpisów łącznie, egzekwowany w trakcie iteracji przed sortowaniem.
+- Limit współdziała z 512 katalogami, 128 plikami, 2 MiB na plik, 8 MiB łącznie i głębokością 16 poziomów.
+- Dodano testy regresyjne dla listowania i tworzenia paczki przy 641 wpisach. Pełny zestaw lokalny: **1045 passed, 9 skipped, 0 failed**; skrypt katalogu modułów, compileall — PASS.
+- CI dla nowego SHA oczekuje.
