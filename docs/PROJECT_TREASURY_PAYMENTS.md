@@ -57,19 +57,15 @@ The cloud API contains a provider adapter and admin/customer flow for one-time P
 
 The adapter uses the Python standard library only. Checkout creation uses Stripe's idempotency key and a 10-second network timeout. Webhook bodies are capped at 64 KiB and signatures older than five minutes are rejected.
 
-### Test configuration — not activated
+### Current provider decision — PayPal, not configured
 
-The backend would need these environment secrets/configuration values, set privately in the backend host's secret manager:
+PayPal is the intended provider. The repository does **not** yet contain a PayPal checkout/capture/webhook adapter. The existing Stripe adapter is legacy code and must not be configured as the active provider. The Stripe-specific setup instructions in older project notes are superseded.
 
-- `STRIPE_SECRET_KEY`: a Stripe **test-mode** secret key (`sk_test_...`).
-- `STRIPE_WEBHOOK_SECRET`: the signing secret for the test webhook endpoint (`whsec_...`).
-- `ASTRA_PUBLIC_BASE_URL`: the public HTTPS origin of the cloud backend/site.
-
-The live-mode key is rejected unless `ASTRA_STRIPE_LIVE_ENABLED=true`. That switch must remain unset until the adult account representative, legal/tax arrangement, provider verification, production deployment and a separate production authorization are complete. No keys or account details have been configured in this repository or sent through chat.
+Before even a PayPal sandbox test, implement and review the PayPal OAuth client, order creation/capture, official webhook verification, idempotent PostgreSQL event persistence, bounded network handling, and migration/integration tests. Keep live mode disabled by default and require an independent explicit authorization before any live credentials or production payment flow are configured. No PayPal credentials or account details have been provided or stored.
 
 ### Payouts and hosting bills
 
-Stripe Checkout collects customer payments into the verified Stripe merchant account's Stripe balance. It is not a personal card charge and it is not a bank account or unrestricted project wallet. The account holder can request a payout from the Stripe Dashboard to the verified project bank account when funds are available; processing time, eligibility and fees are controlled by Stripe and the receiving bank. Astra does not currently initiate live payouts.
+No provider currently collects project payments through Astra. When a PayPal integration is implemented and approved, funds will be held by the verified PayPal account under PayPal's terms; Astra must not treat that balance as a bank account or unrestricted project wallet. Withdrawals, eligibility, timing and fees will be controlled by the provider and receiving bank. Astra does not initiate payouts.
 
 For automatic hosting settlement, the practical arrangement is: Stripe pays out to the dedicated project bank account on an agreed schedule, and the hosting provider charges a payment method attached to that same project account. This is not a direct transfer from Stripe to Render. Do not use a personal card or mix funds until the adult account holder has established the lawful arrangement and verified the provider's billing methods.
 
@@ -98,7 +94,7 @@ The Stripe adapter, API routes, PostgreSQL ledger and panel were verified on com
 
 The Stripe Services Agreement states that users aged 13 or older but below the age of majority must have a parent/legal guardian act as the account representative; users under 13 cannot use Stripe. The guardian is legally bound as representative. Account acceptance and the exact Polish contracting/tax structure still require confirmation by the guardian and provider.
 
-**Current activation status:** code and automated CI are complete; the Stripe Sandbox account is not connected and live payments are not active. The existing Render project URL serves a Static Site rooted at `web`, not this cloud API. A separate backend Web Service has not been provisioned; a backend deployment and private test credentials are still required even to exercise a public test checkout. Production credentials, live payments, payouts and supplier billing remain disabled. See [Stripe Sandbox setup](STRIPE_SANDBOX_SETUP.md) for the exact setup and test checklist.
+**Current activation status:** code and automated CI are complete; the Stripe Sandbox account is not connected and live payments are not active. The existing Render project URL serves a Static Site rooted at `web`, not this cloud API. A separate backend Web Service has not been provisioned; a backend deployment and private test credentials are still required even to exercise a public test checkout. Production credentials, live payments, payouts and supplier billing remain disabled. Do not follow legacy Stripe setup notes; the PayPal sandbox implementation and checklist are not yet available.
 
 
 ## Provider decision update — 2026-12-26
