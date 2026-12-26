@@ -20,7 +20,7 @@ class AgentRunStore:
         self.database = Path(database).expanduser()
         if not self.database.is_absolute():
             raise ValueError("Agent run database path must be absolute.")
-        if self.database.exists() and self.database.is_symlink():
+        if self.database.is_symlink():
             raise ValueError("Agent run database must not be a symlink.")
         self.database.parent.mkdir(parents=True, exist_ok=True)
         self._initialize()
