@@ -221,13 +221,15 @@ def verify_webhook_event(event: dict, headers: dict[str, str], *, webhook_id=Non
 
 
 
-def capture_order(*, paypal_order_id: str, payment_request_id: str,
+def capture_order(*, paypal_order_id: str, payment_request_id: str, order_id: str,
                  amount_minor: int, currency: str, client_id=None,
                  client_secret=None, environment=None, opener=None) -> dict[str, str | int]:
     if not isinstance(paypal_order_id, str) or not re.fullmatch(r"[A-Z0-9]{10,32}", paypal_order_id):
         raise PayPalGatewayError("Invalid PayPal order identifier.")
     if not isinstance(payment_request_id, str) or not re.fullmatch(r"[0-9a-f-]{36}", payment_request_id):
         raise PayPalGatewayError("Invalid payment request identifier.")
+    if not isinstance(order_id, str) or not re.fullmatch(r"[0-9a-f-]{36}", order_id):
+        raise PayPalGatewayError("Invalid order identifier.")
     formatted_amount = _minor_to_major(amount_minor)
     if currency != "PLN":
         raise PayPalGatewayError("Invalid payment currency.")
@@ -255,7 +257,7 @@ def capture_order(*, paypal_order_id: str, payment_request_id: str,
         for unit in units:
             if not isinstance(unit, dict):
                 continue
-            if unit.get("custom_id") != payment_request_id or unit.get("reference_id") is None:
+            if unit.get("custom_id") != payment_request_id or unit.get("reference_id") != order_id:
                 continue
             payments = unit.get("payments")
             candidate = payments.get("captures") if isinstance(payments, dict) else None
