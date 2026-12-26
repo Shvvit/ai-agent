@@ -253,3 +253,5 @@ The exact source artifact for commit `fcb4508c474c188ef50ee5a96cf4298bfe3ab515` 
 - Skanowanie `products/<id>/assets` ma twardy limit 512 katalogów łącznie (wliczając katalog główny) i maksymalną głębokość 16 poziomów. Ogranicza to koszt skanowania drzew z ogromną liczbą pustych katalogów lub skrajnie głębokimi ścieżkami.
 - Każdy element jest klasyfikowany przez `lstat`/ `DirEntry.stat(follow_symlinks=False)`; symlinki i pliki specjalne są odrzucane. Odczyt plików nadal używa ograniczonego, no-follow readera.
 - Limity 128 plików, 2 MiB na plik i 8 MiB łącznie pozostają aktywne.
+
+- Testy regresyjne ZIP v2 obejmują payload z wysokim współczynnikiem kompresji, nieobsługiwaną metodę kompresji i wpis typu symlink; weryfikator odrzuca je przed użyciem zawartości.

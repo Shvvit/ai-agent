@@ -410,3 +410,11 @@
 - Dodano cztery regresje parametryzowane dla obu API: zbyt wiele katalogów i zbyt duża głębokość.
 - Testy dokładnego źródła po zmianie: `tests/test_delivery_package.py` 44 passed; pełny zestaw **1037 passed, 9 skipped, 0 failed**; compileall, Bash i JavaScript syntax — PASS.
 - Weryfikacja CI dla nowego SHA oczekuje. Nie wykonano testów na komputerze użytkownika; w tym środowisku nie jest dostępny bezpośredni kanał zdalnego pulpitu.
+
+
+## 2026-12-26 — Product Factory ZIP adversarial regressions
+
+- Dodano testy weryfikatora ZIP v2: wysoki współczynnik kompresji (2 MiB powtarzalnego payloadu), nieobsługiwana metoda BZIP2 oraz wpis symlink.
+- Pierwsze uruchomienie ujawniło błędne oczekiwania regex w dwóch testach (komunikaty implementacji były poprawne); poprawiono asercje i ponowiono testy.
+- Testy `test_delivery_zip.py` + `test_delivery_package.py`: **53 passed**. Pełny zestaw: **1040 passed, 9 skipped, 0 failed**; compileall, Bash i JavaScript syntax — PASS.
+- CI dla commitów z ograniczeniami drzewa assets nadal w toku; testy ZIP będą uruchomione ponownie po commicie.

@@ -243,3 +243,9 @@ PR #3 został scalony po PASS wszystkich trzech workflow dla dokładnego head PR
 - [x] Ograniczyć liczbę katalogów assets do 512 (wraz z katalogiem głównym) i głębokość do 16 poziomów w generatorze paczek oraz podglądzie assets.
 - [x] Dodać regresje dla nadmiernej liczby pustych katalogów i zbyt głębokich drzew; testy lokalne 4/4 PASS, pełny zestaw 1037 PASS, 9 SKIPPED.
 - [ ] Potwierdzić pełne CI dla nowego SHA kodowego.
+
+
+### Product Factory ZIP — adversarial compression and entry types
+- [x] Dodać regresje ZIP v2 dla payloadu o wysokim współczynniku kompresji, nieobsługiwanej kompresji i symlink entry.
+- [x] Potwierdzić lokalnie pełny zestaw **1040 PASS, 9 SKIPPED, 0 FAIL** na kopii roboczej z limitami drzewa assets i nowymi testami ZIP.
+- [ ] Potwierdzić pełne CI dla nowego SHA.

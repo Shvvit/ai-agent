@@ -247,3 +247,7 @@
 ## 2026-12-26 — Product Factory asset traversal limits
 - Dodano limity 512 katalogów i 16 poziomów dla skanowania assets w generatorze paczek i API listującym zasoby.
 - Dodano cztery testy regresyjne i dokumentację bezpieczeństwa/architektury.
+
+
+## 2026-12-26 — ZIP v2 adversarial tests
+- Dodano regresje dla wysokiego współczynnika kompresji, nieobsługiwanej metody kompresji i wpisów symlink.
