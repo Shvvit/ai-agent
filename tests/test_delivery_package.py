@@ -786,3 +786,42 @@ def test_windows_handle_reader_accepts_regular_file_and_checks_size(tmp_path):
         _read_bounded_regular_file(
             regular, 4, "artifact", allowed_root=product_root, trusted_root=tmp_path
         )
+
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows handle/reparse-point checks are Windows-specific.")
+def test_windows_handle_reader_rejects_reparse_product_root(tmp_path):
+    from business.pipeline import _read_bounded_regular_file
+
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "index.html").write_text("<html>outside</html>", encoding="utf-8")
+    product_root = tmp_path / "product-link"
+    try:
+        product_root.symlink_to(outside, target_is_directory=True)
+    except (OSError, NotImplementedError):
+        pytest.skip("Windows directory symlink creation is not available.")
+    with pytest.raises(PermissionError, match="punktem ponownej analizy"):
+        _read_bounded_regular_file(
+            product_root / "index.html", 1024, "artifact",
+            allowed_root=product_root, trusted_root=tmp_path,
+        )
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows junction/reparse-point checks are Windows-specific.")
+def test_windows_asset_traversal_rejects_directory_reparse_point(tmp_path):
+    from business.pipeline import _iter_bounded_asset_files_path
+
+    product_root = tmp_path / "product"
+    assets = product_root / "assets"
+    assets.mkdir(parents=True)
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "secret.txt").write_text("outside secret", encoding="utf-8")
+    junction = assets / "external"
+    try:
+        junction.symlink_to(outside, target_is_directory=True)
+    except (OSError, NotImplementedError):
+        pytest.skip("Windows directory symlink/junction creation is not available.")
+    with pytest.raises(PermissionError, match="dowiązań|punktów ponownej analizy"):
+        list(_iter_bounded_asset_files_path(assets, product_root))
