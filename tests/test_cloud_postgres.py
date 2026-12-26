@@ -129,7 +129,6 @@ def test_postgres_stripe_payment_request_is_idempotent_and_ledgered_once(store):
     admin_row = store.find_user(admin_email)
     admin = {k: admin_row[k] for k in ("id", "tenant_id", "email", "role")}
     assert store.update_status(admin, order_id, "reviewed") is True
-    assert store.update_status(admin, order_id, "reviewed") is True
     assert store.update_status(admin, order_id, "proposal") is True
     payment = store.create_payment_request(admin, order_id, 12500)
     assert payment["amount_minor"] == 12500
@@ -213,6 +212,7 @@ def test_postgres_paypal_capture_is_tenant_bound_and_ledgered_once(store):
     store.bootstrap_admin(admin_email, "a-very-strong-admin-password")
     admin_row = store.find_user(admin_email)
     admin = {k: admin_row[k] for k in ("id", "tenant_id", "email", "role")}
+    assert store.update_status(admin, order_id, "reviewed") is True
     assert store.update_status(admin, order_id, "proposal") is True
     payment = store.create_payment_request(admin, order_id, 12500)
     assert payment["provider"] == "paypal"
