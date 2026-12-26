@@ -5,9 +5,10 @@ Roadmapa odzwierciedla rzeczywisty stan kodu i wymagań, a nie samą obecność 
 ## Bieżący stan
 
 - Aktywny branch integracyjny: `work/pc-first-no-model`.
-- Ostatni zweryfikowany kodowy HEAD: `457013f8a67b5c04a0756e8369b771dec31f055e`.
-- Dokładny artefakt źródłowy dla tego SHA: **1045 passed, 9 skipped, 0 failed**; 9 pominiętych testów PostgreSQL wymaga lokalnego `DATABASE_URL`, a osobny job CI z PostgreSQL 16 zakończył się PASS.
-- Wszystkie sześć workflowów push/PR dla tego SHA zakończyło się sukcesem: Astra tests push `51947677139` / PR `51947682029`; macOS push `51947677172` / PR `51947682017`; Windows installer push `51947677155` / PR `51947682005`.
+- Ostatni w pełni zweryfikowany kodowy SHA: `7574ddfb4ff2faf33d3b7bf56030fa1b224d5ce9`; późniejszy branch HEAD `57f9832371f21bbc8ab9c3c7562297ef428c63dc` zawiera korekty dokumentacyjne.
+- Artefakt źródłowy dokładnego kodowego SHA `7574ddf`: **1050 passed, 9 skipped, 0 failed**; 9 pominiętych testów wymagają lokalnego `DATABASE_URL`, a osobny job CI z PostgreSQL 16 zakończył się PASS.
+- Dla kodowego SHA `7574ddf` wymagane workflow Astra tests (Linux/Windows Python 3.12/3.13), macOS compatibility (Python 3.12/3.13), Windows installer, PostgreSQL/cloud integration, package smoke, dependency audit i demo Product Factory zakończyły się sukcesem.
+- Dla dokumentacyjnego SHA `57f9832` lokalny pełny zestaw również wyniósł **1050 passed, 9 skipped, 0 failed**; PR checks są PASS, a push workflows Astra tests i Windows installer zakończyły się sukcesem. MacOS push workflow pozostaje w kolejce GitHub Actions w chwili tego wpisu.
 - CI potwierdziło Linux/Windows Python 3.12/3.13, macOS Python 3.12/3.13, PostgreSQL integration, dependency audit, demo package generation/verification oraz Windows installer build/smoke test.
 - Dependency audit: brak znanych podatności; własny pakiet `astra-ai` został pominięty przez pip-audit, ponieważ nie istnieje w PyPI.
 - Katalog modułów: 14 obszarów; 1 `ready_local`, 12 `partial`, 1 `disabled`. Produkcyjne wdrożenie i publiczne przyjmowanie danych klientów: NOT READY.
@@ -16,6 +17,8 @@ Roadmapa odzwierciedla rzeczywisty stan kodu i wymagań, a nie samą obecność 
 
 - [x] Zachować branch historyczny i odseparować prace w feature branch.
 - [x] Dodać ochronę case-insensitive dla automatycznie zbieranych assets i podglądu assets.
+- [x] Dodać POSIX descriptor-relative traversal z `O_NOFOLLOW`, kontrolą tożsamości katalogów/plików i testami wyścigów.
+- [ ] Dodać równoważną ochronę Windows przed reparse-point/TOCTOU; do czasu odbioru zachować jawne ograniczenie platformowe.
 - [x] Potwierdzić pełnym CI commit `45e5028`: Astra tests, macOS compatibility i Windows installer — PASS.
 - [x] Potwierdzić pełnym CI nową równoległą orkiestrację na HEAD `33b29f1a` (Astra tests, macOS, Windows installer; push i PR).
 - [x] Przeprowadzić przegląd zmian i zintegrować zweryfikowaną linię Astra City do `master` (PR #3, merge commit `dbb30c79`).
@@ -283,3 +286,12 @@ PR #3 został scalony po PASS wszystkich trzech workflow dla dokładnego head PR
 - [x] Dodać deterministyczne testy podmiany katalogu na symlink, pliku na symlink i katalogu na inny katalog pomiędzy stat i open.
 - [ ] Wdrożyć równoważną ochronę opartą o uchwyty/reparse-point na Windows i dodać deterministyczne testy wyścigów na Windows.
 - [ ] Nie oznaczać ochrony symlinków jako pełnej ochrony cross-platform przed race, dopóki implementacja Windows nie przejdzie testów.
+
+
+## Audyt wznowienia — 2026-12-26
+
+- Dokładny artefakt źródłowy branch HEAD `57f9832371f21bbc8ab9c3c7562297ef428c63dc`: lokalnie **1050 passed, 9 skipped, 0 failed**; compileall, skrypty Bash, JavaScript i `scripts/check_module_catalog.py` — PASS.
+- Demo Product Factory zbudowane lokalnie i zweryfikowane: ZIP 1646 B, `verified: true`, CRC PASS.
+- Push CI dla SHA `57f9832`: Astra tests (Linux/Windows Python 3.12/3.13), PostgreSQL integration, source bundle, demo package i Windows installer verify/build/install/run/uninstall — PASS. PR checks dla Astra tests, macOS compatibility i Windows installer — PASS. MacOS push workflow pozostawał pending w chwili audytu.
+- POSIX asset traversal używa przypiętych deskryptorów katalogów i `O_NOFOLLOW`; Windows nadal ma ścieżkę kompatybilności i nie ma równoważnego zabezpieczenia przed podmianą katalogu nadrzędnego.
+- Otwarta kolejka: PayPal zamiast legacy Stripe, trwałe delegacje agentów, pełny generator aplikacji/sklepów, przeglądarkowe/desktop E2E, restore/rollback rehearsal, ręczny odbiór PC i Cloud/legal readiness. Brak zgody na live payments, produkcyjne wdrożenie i merge.
