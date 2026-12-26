@@ -23,11 +23,26 @@ def test_manifest_is_deterministic_and_sorts_paths():
 @pytest.mark.parametrize("path", [
     "../escape.txt", "/absolute.txt", "C:/drive.txt", "assets\\site.css",
     "assets//site.css", "assets/./site.css", "assets/../site.css",
-    "assets/trailing. ", "assets/bad\x00name.css", "manifest.json", "MANIFEST.JSON",
+    "assets/trailing. ", "assets/bad\\x00name.css", "manifest.json", "MANIFEST.JSON",
 ])
 def test_manifest_rejects_unsafe_paths(path):
     with pytest.raises(ValueError):
         build_delivery_manifest({path: b"x"})
+
+
+@pytest.mark.parametrize("path", [
+    "CON", "con.txt", "assets/PRN.css", "AUX.data", "nul.log",
+    "COM1", "com9.txt", "LPT1.csv", "lpt9.bin",
+    "COM¹.txt", "com²", "LPT³.log",
+])
+def test_manifest_rejects_windows_reserved_device_names(path):
+    with pytest.raises(ValueError, match="zastrzeżoną nazwę urządzenia"):
+        build_delivery_manifest({path: b"x"})
+
+
+@pytest.mark.parametrize("path", ["console.txt", "com0.txt", "lpt10.txt", "assets/auxiliary.css"])
+def test_manifest_allows_names_that_only_contain_reserved_name_fragments(path):
+    assert build_delivery_manifest({path: b"x"})["files"][0]["path"] == path
 
 
 def test_manifest_rejects_case_insensitive_duplicates():
@@ -69,3 +84,18 @@ def test_manifest_rejects_non_mapping_and_empty_input():
         build_delivery_manifest({})
     with pytest.raises(ValueError):
         build_delivery_manifest(None)
+
+
+def test_manifest_rejects_unicode_normalization_collisions():
+    import unicodedata
+
+    composed = "café.txt"
+    decomposed = unicodedata.normalize("NFD", composed)
+    assert composed != decomposed
+    with pytest.raises(ValueError, match="normalizacji Unicode"):
+        build_delivery_manifest({composed: b"first", decomposed: b"second"})
+
+
+def test_manifest_rejects_unpaired_unicode_surrogate_as_validation_error():
+    with pytest.raises(ValueError, match="nieprawidłowe Unicode"):
+        build_delivery_manifest({"invalid/\ud800.txt": b"payload"})

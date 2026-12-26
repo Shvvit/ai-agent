@@ -170,3 +170,90 @@ Samo sprawdzenie pustego rejestru nie wystarcza, ponieważ podklasa executora mo
 ## Uprawnienia GitHub Actions
 
 Workflow nakładania archiwum patch został usunięty, ponieważ nie jest już potrzebny i posiadał token z uprawnieniami zapisu do repozytorium. W workflow release globalne uprawnienia są tylko do odczytu; wyłącznie job publikujący ma `contents: write`. Joby weryfikujące nie zachowują poświadczeń checkout. Workflow testowe i instalatora obejmują branch roboczy, master i PR-y do master, aby kontrola nie kończyła się na gałęzi deweloperskiej.
+
+
+## CSS token obfuscation in static product QA
+- The static HTML release inspector removes CSS comments before scanning both inline `style` attributes and `<style>` blocks for URL fetches, imports, expressions and legacy `behavior`/`-moz-binding` properties. Incomplete comments and backslash escapes fail closed. Regression tests cover comment-split tokens such as `u/**/rl(`, `@/**/import` and `behav/**/ior`.
+
+
+## Backup ZIP path validation
+- ZIP backup entries are validated using their raw POSIX path segments before any extraction. Paths with empty/dot/traversal segments, control characters, backslashes, colons/NTFS alternate streams, trailing dots/spaces, overlong segments, or Windows device basenames (including superscript COM/LPT and CONIN$/CONOUT$) are rejected.
+- Restore rejects path collisions after Unicode NFC normalization and case folding, preventing archives that would overwrite the same target on case-insensitive filesystems. Validation occurs before swapping the destination directory; regression tests assert existing data remains intact after rejection.
+
+
+## Walidacja nazw Unicode w archiwach kopii zapasowych
+- Nazwy wpisów ZIP muszą dać się zakodować jako UTF-8; nieparzyste surogaty Unicode są odrzucane fail-closed.
+- Odtwarzanie wykrywa kolizje nazw po normalizacji Unicode NFC i casefold, aby dwie różne reprezentacje tej samej nazwy nie nadpisały się na systemie docelowym.
+- Regresje obejmują kolizje NFC/NFD i nieprawidłowy surogat. Poprawka wymaga zielonego CI dla dokładnego SHA.
+
+
+## Backup creation — normalized source-name collisions
+- Directory backup creation validates the same NFC-normalized, case-folded relative-path uniqueness rule as restore. This prevents creating an archive that the restore path would later reject or that would overwrite entries on case-insensitive/normalizing filesystems.
+- Regression coverage includes case-only and NFC/NFD collisions where the host filesystem can represent both names distinctly.
+
+
+## Product Factory archive-name normalization
+- Product Factory manifests and ZIP verification normalize every full relative path to Unicode NFC before case folding and duplicate detection. This aligns ZIP creation and verification with backup restoration on filesystems that normalize Unicode or ignore case.
+- Invalid UTF-8-encoding path strings (including lone surrogates) fail with a bounded validation error instead of leaking an encoding exception.
+
+
+## Cloud authentication rate-limit capacity
+- Cloud login/registration throttling uses the shared bounded sliding-window limiter with a hard 4,096-key cap. When capacity is exhausted, new identities are rejected; active account/IP buckets are never evicted to make room, preventing an attacker from resetting another identity's active counter by cycling arbitrary account names.
+- The limiter is process-local and resets on restart. Multi-instance/public deployments still require a trusted shared edge limiter; do not treat this as distributed abuse protection.
+
+
+## Cloud authentication: independent account and source-IP limits
+- Login and registration use two independent process-local sliding windows: 10 attempts per normalized account per 15 minutes and 30 attempts per source IP per 15 minutes. Each limiter is capped at 4,096 keys and fails closed for new keys at capacity; active counters are not evicted.
+- This prevents rotating email addresses from bypassing the IP budget and rotating source IPs from bypassing the account budget. `REMOTE_ADDR` must be supplied by the trusted WSGI server; do not trust arbitrary forwarded headers.
+- The limiters are process-local and reset on restart. Multi-instance/public deployments require a trusted shared edge limiter with atomic counters and appropriate proxy configuration.
+
+
+## Cloud authentication: kolejność limitów i ochrona pojemności
+- Source-IP throttling is evaluated before account-key allocation. Once an IP exceeds its budget, further requests from it do not create or consume account buckets for attacker-controlled identities.
+- Regression coverage verifies that a blocked source cannot exhaust the remaining account-key capacity and deny a new identity from another source.
+
+
+### Cloud authentication limiter — verified checkpoint
+- The source-IP-first allocation guard and regression for blocked-IP account-bucket exhaustion passed the full test suite and all required Linux/Windows/macOS CI workflows for commit `adbced3447624526512aa5526d3e0b59b3dd090c`.
+- This verification does not remove the documented requirement for a trusted shared edge limiter in multi-instance deployments.
+
+
+## Static HTML external-request attributes
+- The static release inspector rejects legacy `background` resource attributes and link reporting attributes `ping` and `attributionsrc`. These can cause remote fetches or reporting requests without an explicit application runtime.
+- The only permitted URL-bearing navigation remains a validated HTTPS `a href` or a local fragment anchor. Regression tests cover all three rejected attributes.
+
+
+### Static HTML QA — verified checkpoint
+- Local verification for commit `707832c8c8a44a40709f0f9736f87826e3d8f6c4`: 17 quality tests passed and the full suite reported 1,021 passed / 9 skipped / 0 failed; generated demo package reported `verified: true`.
+- Full Astra tests, macOS compatibility and Windows installer workflows passed for checkpoint `3a5412b57a187b93765b0d4bf6a07ee464fa8b37`, which has the identical code tree.
+
+
+## Backup restore: archive input boundary
+- Directory restore rejects FIFOs, sockets, directories and other non-regular archive sources before opening them. The archive is opened through a checked file descriptor with non-blocking/no-follow flags where supported, and device/inode/size/mtime are rechecked.
+- The compressed archive itself is size-bounded independently of the uncompressed per-file and total extraction limits. A backup archive located inside the directory being replaced is rejected to avoid deleting the input during restore.
+- Regression tests cover FIFO non-blocking behavior, archive-size enforcement and self-contained restore-source rejection.
+
+
+### Backup/restore ZIP — verified checkpoint
+- Directory restore rejects non-regular archive sources before opening, uses a checked non-blocking/no-follow descriptor where supported, compares inode/device and post-read metadata, and enforces a separate compressed-archive size cap.
+- It rejects a backup archive stored inside the directory being replaced.
+- Local full suite: 1,024 passed / 9 skipped / 0 failed; backup suite: 56 passed. Full push and PR CI for commit `f0493c08d2a06cc2718592a8270bc996ed414123` passed on Linux, Windows and macOS, including installer smoke tests.
+
+
+### Order intake image dimensions
+PNG, JPEG and WebP reference uploads are bounded to 10,000 pixels per side and 20 million total pixels. JPEG SOF and WebP VP8X/VP8/VP8L headers are inspected before storage, reducing image decompression-bomb risk. This is header-level dimension validation, not full image decoding or CRC validation.
+
+
+### Order intake image dimensions — verified
+The exact source artifact for commit `fcb4508c474c188ef50ee5a96cf4298bfe3ab515` passed 1,033 tests (9 PostgreSQL tests skipped locally). All six required push/PR workflows passed, including cloud integration, package smoke and installer verification. JPEG/WebP header dimension checks are regression-tested; this remains a dimension guard rather than full image decoding.
+
+
+### Product Factory — ograniczenia drzewa assets
+
+- Skanowanie `products/<id>/assets` ma twardy limit 512 katalogów łącznie (wliczając katalog główny), 640 wpisów katalogowych łącznie i maksymalną głębokość 16 poziomów. Ogranicza to koszt skanowania drzew z ogromną liczbą pustych katalogów lub skrajnie głębokimi ścieżkami.
+- Każdy element jest klasyfikowany przez `lstat`/ `DirEntry.stat(follow_symlinks=False)`; symlinki i pliki specjalne są odrzucane. Odczyt plików nadal używa ograniczonego, no-follow readera.
+- Limity 128 plików, 2 MiB na plik i 8 MiB łącznie pozostają aktywne.
+
+- Testy regresyjne ZIP v2 obejmują payload z wysokim współczynnikiem kompresji, nieobsługiwaną metodę kompresji i wpis typu symlink; weryfikator odrzuca je przed użyciem zawartości.
+
+- Ograniczenia liczby wpisów i klasyfikacja `follow_symlinks=False` nie oznaczają pełnej odporności na wyścigi wymiany katalogu nadrzędnego pomiędzy skanowaniem a otwarciem. Odczyt końcowego pliku używa no-follow i porównania metadanych, ale pełne descriptor-relative traversal cross-platform pozostaje otwartym zadaniem red-team.

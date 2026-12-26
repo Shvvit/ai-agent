@@ -5,19 +5,21 @@ Roadmapa odzwierciedla rzeczywisty stan kodu i wymagań, a nie samą obecność 
 ## Bieżący stan
 
 - Aktywny branch integracyjny: `work/pc-first-no-model`.
-- Ostatni commit z pełnym zielonym CI: `45e50280800bd2f3546a4620983031c87f37f500`.
-- Head `6f9691564fa279e62128797d29fb5e58133e87a8` zawiera nową równoległą orkiestrację specjalistów; pełne CI dla tego SHA jest w toku/oczekuje na ponowienie po korekcie testu.
-- Katalog modułów: 14 obszarów; 1 `ready_local`, 12 `partial`, 1 `disabled`.
-- Produkcyjne wdrożenie i publiczne przyjmowanie danych klientów: NOT READY.
+- Ostatni zweryfikowany kodowy HEAD: `457013f8a67b5c04a0756e8369b771dec31f055e`.
+- Dokładny artefakt źródłowy dla tego SHA: **1045 passed, 9 skipped, 0 failed**; 9 pominiętych testów PostgreSQL wymaga lokalnego `DATABASE_URL`, a osobny job CI z PostgreSQL 16 zakończył się PASS.
+- Wszystkie sześć workflowów push/PR dla tego SHA zakończyło się sukcesem: Astra tests push `51947677139` / PR `51947682029`; macOS push `51947677172` / PR `51947682017`; Windows installer push `51947677155` / PR `51947682005`.
+- CI potwierdziło Linux/Windows Python 3.12/3.13, macOS Python 3.12/3.13, PostgreSQL integration, dependency audit, demo package generation/verification oraz Windows installer build/smoke test.
+- Dependency audit: brak znanych podatności; własny pakiet `astra-ai` został pominięty przez pip-audit, ponieważ nie istnieje w PyPI.
+- Katalog modułów: 14 obszarów; 1 `ready_local`, 12 `partial`, 1 `disabled`. Produkcyjne wdrożenie i publiczne przyjmowanie danych klientów: NOT READY.
 
 ## Priorytet 0 — stabilny zintegrowany baseline
 
 - [x] Zachować branch historyczny i odseparować prace w feature branch.
 - [x] Dodać ochronę case-insensitive dla automatycznie zbieranych assets i podglądu assets.
 - [x] Potwierdzić pełnym CI commit `45e5028`: Astra tests, macOS compatibility i Windows installer — PASS.
-- [ ] Potwierdzić pełnym CI nową równoległą orkiestrację na finalnym SHA.
+- [x] Potwierdzić pełnym CI nową równoległą orkiestrację na HEAD `33b29f1a` (Astra tests, macOS, Windows installer; push i PR).
 - [x] Przeprowadzić przegląd zmian i zintegrować zweryfikowaną linię Astra City do `master` (PR #3, merge commit `dbb30c79`).
-- [ ] Zautomatyzować audyt driftu dokumentacji względem katalogu modułów.
+- [x] Zautomatyzować audyt driftu dokumentacji względem katalogu modułów (`scripts/check_module_catalog.py` + test CLI).
 
 ## Priorytet 1 — Product Factory i pierwsza dostawa
 
@@ -27,7 +29,8 @@ Roadmapa odzwierciedla rzeczywisty stan kodu i wymagań, a nie samą obecność 
 - [x] Zbierać assets z limitami liczby/rozmiaru, ochroną symlinków i kontrolą kolizji nazw.
 - [x] Dodać kompletny fikcyjny przykład produktu generowany przez rzeczywisty pipeline; ZIP jest publikowany jako artefakt CI.
 - [ ] Wykonać ręczny przegląd przeglądarkowy/responsywny przykładowego produktu na komputerze.
-- [ ] Uzupełnić testy linków, kontrastu, klawiatury i czytelności dla demo.
+- [x] Dodać automatyczną walidację lokalnych celów plików i kotwic w demo PL/EN oraz portfolio; test odrzuca ścieżki wychodzące poza katalog `web/`.
+- [ ] Przeprowadzić ręczny audyt czytelności, responsywności i dostępności w rzeczywistej przeglądarce.
 - [ ] Zweryfikować odtworzenie paczki na czystym środowisku bez danych roboczych.
 
 ## Priorytet 2 — Desktop i instalacja
@@ -63,7 +66,7 @@ Roadmapa odzwierciedla rzeczywisty stan kodu i wymagań, a nie samą obecność 
 
 - [x] Prowadzić lokalne leady, historię, zadania, szkice ofert i raporty.
 - [x] Utrzymywać lokalną ewidencję finansową bez transferu środków.
-- [ ] Przetestować pełny przebieg: lead → brief → zakres → szkic oferty → akceptacja → produkt → QA → ZIP → odbiór.
+- [x] Przetestować lokalny, symulowany przebieg: lead → brief → zakres → szkic oferty → zatwierdzenie → produkt → QA → ZIP → przekazanie (test integracyjny; bez kontaktu i płatności).
 - [ ] Dodać jawny rejestr akceptacji zakresu i zmian klienta.
 - [ ] Nie automatyzować outreachu, umów ani płatności bez osobnej autoryzacji.
 - [ ] Zapewnić udział rodzica/opiekuna prawnego w umowie, podatkach i płatności, jeżeli wymagają tego przepisy i sytuacja właściciela projektu.
@@ -83,6 +86,7 @@ Roadmapa odzwierciedla rzeczywisty stan kodu i wymagań, a nie samą obecność 
 - [x] Prowadzić hash-chained audit log i sprawdzać integralność backupów.
 - [x] Odmawiać wykonania kodu bez Linux sandboxa zamiast używać niezabezpieczonego fallbacku.
 - [ ] Dodać adversarial testy path traversal, symlink/race, ZIP bombs, archive extraction i auth/session abuse.
+- [x] Odrzucać zastrzeżone nazwy urządzeń Windows (CON/PRN/AUX/NUL/COM/LPT) także z rozszerzeniem; 16 testów granicznych PASS lokalnie.
 - [ ] Zaprojektować równoważną izolację OS dla Windows/macOS lub trwale wyłączyć te możliwości na tych platformach.
 - [ ] Przećwiczyć backup/restore po awarii i potwierdzić RPO/RTO dla docelowego hostingu.
 - [ ] Wykonać niezależny przegląd bezpieczeństwa przed publicznym uruchomieniem.
@@ -124,26 +128,26 @@ Logi CI wykazały błędne założenie testu: zasób `assets/MANIFEST.JSON` nie 
 ### Odbiór assets ZIP v2 — kolejny przyrost
 - [x] Udokumentować semantykę pustego katalogu i ścieżek zagnieżdżonych.
 - [x] Potwierdzić testy pustego i zagnieżdżonego assets w pełnym CI dla kodu commita `3a518b6`.
-- [ ] Dodać stabilny test integralności przy zmianie zasobu w trakcie przygotowywania paczki, jeśli da się wymusić deterministycznie.
+- [x] Dodać stabilny test integralności przy zmianie zasobu w trakcie przygotowywania paczki; potwierdzony pełnym CI dla SHA `4d023b1`.
 - [ ] Kontynuować odbiór kolejnych modułów Product Factory.
 
 
 ### Stabilność snapshotu assets — 2026-12-25
 - [x] Zdefiniować kontrakt: paczka wykorzystuje spójne bajty assets przechwycone podczas odczytu.
-- [ ] Potwierdzić test regresji snapshotu w pełnym CI.
+- [x] Potwierdzić test regresji snapshotu w pełnym CI dla SHA `4d023b1` (pełne workflow push/PR).
 - [ ] Kontynuować pełny odbiór Product Factory i pozostałych modułów; nie podnosić oceny ukończenia bez kompletnych kryteriów.
 
 
 ### Granice automatycznego zbierania assets — 2026-12-25
 - [x] Potwierdzić stabilny snapshot bajtów assets podczas budowania ZIP v2 w pełnym CI (commit `57b9a51`).
-- [ ] Potwierdzić odrzucanie assets przekraczających 2 MiB na plik i 8 MiB łącznie.
-- [ ] Potwierdzić odrzucanie zagnieżdżonych symlinków, kolizji case-insensitive i plików specjalnych.
+- [x] Potwierdzić odrzucanie assets przekraczających 2 MiB na plik i 8 MiB łącznie (testy w `test_delivery_package.py`; pełne CI na HEAD `33b29f1a`).
+- [x] Potwierdzić odrzucanie zagnieżdżonych symlinków, kolizji case-insensitive i plików specjalnych (testy w `test_delivery_package.py`; pełne CI na HEAD `33b29f1a`).
 - [ ] Po pełnym CI kontynuować odbiór całego Product Factory: scenariusz od utworzenia produktu do zweryfikowanego pakietu i dokumentacji przekazania.
 
 
 ### Kolizje ścieżek assets — 2026-12-25
 - [x] Dodać wykrywanie kolizji case-insensitive w collectorze ZIP v2 i podglądzie assets.
-- [ ] Potwierdzić poprawkę pełnym CI na Windows, Linux i macOS dla nowego SHA.
+- [x] Potwierdzić poprawkę pełnym CI na Windows, Linux i macOS dla HEAD `33b29f1a` (push i PR).
 
 
 ## Orkiestracja specjalistów — 2026-12-25
@@ -151,7 +155,7 @@ Logi CI wykazały błędne założenie testu: zasób `assets/MANIFEST.JSON` nie 
 - [x] Dodać równoległe wykonywanie maksymalnie trzech niezależnych specjalistów.
 - [x] Ograniczyć równoległość do agentów bez narzędzi i bez rekurencyjnej delegacji.
 - [x] Zachować kolejność wyników, limity wejścia/wyjścia i bezpieczne błędy.
-- [ ] Potwierdzić nową ścieżkę pełnym CI na Windows, Linux i macOS.
+- [x] Potwierdzić nową ścieżkę pełnym CI na Windows, Linux i macOS dla kodowego SHA `4d023b1` (push i PR).
 - [ ] Dodać trwały stan orkiestracji i niezależne limity/model routing per rola.
 
 
@@ -173,3 +177,102 @@ Logi CI wykazały błędne założenie testu: zasób `assets/MANIFEST.JSON` nie 
 
 ## Integracja master — 2026-12-25
 PR #3 został scalony po PASS wszystkich trzech workflow dla dokładnego head PR. Pozostaje osobny odbiór CI na merge commicie master; zielone wyniki head PR nie są automatycznie przypisywane do merge SHA.
+
+
+### Lokalny test procesu klienta — 2026-12-25
+- [x] Dodać integracyjny test CRM → szkic oferty → zatwierdzenie → produkt → QA → ZIP v2 → przekazanie.
+- [x] Sprawdzić historię zdarzeń CRM, status zadania i stan produktu po dostawie.
+- [x] Utrzymać test bez sieci, wysyłania wiadomości, aktywacji płatności i danych prawdziwego klienta.
+
+
+### Dostępność generatora — 2026-12-25
+- [x] Skorygować kontrast CTA w motywach bold i friendly do minimum 4.5:1 względem białego tekstu.
+- [x] Dodać wyraźny wskaźnik `:focus-visible` dla nawigacji klawiaturą.
+- [x] Dodać parametryzowane testy wszystkich czterech motywów; ręczny audyt pozostaje otwarty.
+
+
+### Integralność lokalnych odnośników demo — 2026-12-25
+- [x] Sprawdzać lokalne cele plików i kotwic dla wersji PL, EN oraz portfolio.
+- [x] Odrzucać lokalne odnośniki, których znormalizowana ścieżka wychodzi poza katalog `web/`.
+- [ ] Nadal wymagany ręczny przegląd wizualny i klawiaturowy w przeglądarce na urządzeniu docelowym.
+
+
+### Backup ZIP — nieprawidłowe Unicode i kolizje kanoniczne
+- [x] Potwierdzić w pełnym CI odrzucanie lone surrogates i kolizji nazw NFC/NFD dla SHA `4d023b1` (pełne workflow push/PR).
+- [ ] Po odbiorze kontynuować testy adversarialne archiwów (ZIP bombs, symlink/race, duplikaty i limity rozpakowywania).
+
+
+### Backup ZIP — spójność tworzenia i odtwarzania
+- [x] Współdzielić regułę NFC + casefold dla nazw wpisów podczas tworzenia i odtwarzania kopii.
+- [x] Potwierdzić regresje case-only i NFC/NFD pełnym CI dla kodowego SHA `4d023b1` (pełne workflow push/PR).
+
+
+### Product Factory ZIP — normalizacja Unicode
+- [x] Wyrównać walidację nazw manifestu i ZIP v2 z regułą NFC + casefold.
+- [x] Potwierdzić regresje NFC/NFD i lone surrogate pełnym CI dla kodowego SHA `4d023b1` (pełne workflow push/PR).
+
+
+### Cloud authentication throttling
+- [x] Zablokować wypieranie aktywnych liczników przy osiągnięciu limitu kluczy.
+- [x] Potwierdzić testy regresyjne i pełne CI na HEAD `33b29f1a` (Astra tests, macOS, Windows installer; push i PR).
+- [ ] Przed publicznym wdrożeniem skonfigurować współdzielony limiter na zaufanej krawędzi; obecny limiter jest procesowy.
+
+
+### Cloud authentication hardening — 2026-12-26
+- [x] Prevent active rate-limit bucket eviction at key-capacity exhaustion.
+- [x] Enforce independent account and source-IP budgets to prevent single-dimension rotation bypass.
+- [x] Add regression tests for account rotation and IP rotation.
+- [x] Verify code SHA `457013f` across Linux/Windows/macOS, PostgreSQL integration, package smoke and dependency audit (all six push/PR workflows PASS).
+- [ ] Before public multi-instance hosting, configure and test a trusted shared edge limiter and proxy trust boundary.
+
+
+## Weryfikacja dokumentacyjna — 2026-12-26
+
+- [x] Skorygować bieżący SHA i wyniki CI w sekcji stanu; wcześniejszy wpis `fcb4508c` nie jest już opisywany jako HEAD.
+- [x] Potwierdzić pełnym CI testy Product Factory assets, równoległej orkiestracji i cloud authentication na dokładnym kodowym HEAD `33b29f1a` (kod bez zmian względem `fcb4508c`).
+- [ ] Ręczny odbiór przeglądarkowy, czyste środowisko i odbiór na fizycznym PC nadal wymagają urządzenia użytkownika.
+
+
+### Lokalna weryfikacja dokładnego źródła CI — 2026-12-26
+- [x] Pobrać artefakt `astra-source-audit` z workflow `51867089746`, rozpakować źródło z dokładnego workflow SHA `33b29f1a` i uruchomić pełny zestaw lokalnie: **1033 passed, 9 skipped, 0 failed**.
+- [x] `python -m compileall -q .`, składnia wszystkich skryptów Bash i dwóch plików JavaScript (`node --check`) — PASS.
+- [ ] Ręczny odbiór przeglądarkowy, test na czystym środowisku i odbiór na fizycznym PC pozostają otwarte.
+
+
+### Product Factory — ograniczenia kosztu skanowania assets
+- [x] Ograniczyć liczbę katalogów assets do 512 (wraz z katalogiem głównym) i głębokość do 16 poziomów w generatorze paczek oraz podglądzie assets.
+- [x] Dodać regresje dla nadmiernej liczby pustych katalogów i zbyt głębokich drzew; testy lokalne 4/4 PASS, pełny zestaw 1037 PASS, 9 SKIPPED.
+- [x] Potwierdzić pełne CI dla kodowego SHA `457013f` (sześć workflowów push/PR PASS).
+
+
+### Product Factory ZIP — adversarial compression and entry types
+- [x] Dodać regresje ZIP v2 dla payloadu o wysokim współczynniku kompresji, nieobsługiwanej kompresji i symlink entry.
+- [x] Potwierdzić lokalnie pełny zestaw **1040 PASS, 9 SKIPPED, 0 FAIL** na kopii roboczej z limitami drzewa assets i nowymi testami ZIP.
+- [x] Potwierdzić pełne CI dla kodowego SHA `457013f` (sześć workflowów push/PR PASS).
+
+
+### Automatyczny audyt driftu katalogu modułów
+- [x] Dodać `scripts/check_module_catalog.py`, który porównuje klucze, statusy i podsumowanie dokumentacji z `core/module_catalog.py`.
+- [x] Dodać testy zgodności i wykrywania rozbieżności; lokalny pełny zestaw **1042 PASS, 9 SKIPPED**.
+- [x] Potwierdzić CI dla kodowego SHA `457013f` (sześć workflowów push/PR PASS).
+
+- [x] Zweryfikować kod wyjścia CLI audytu driftu: poprawny katalog kończy się sukcesem, a celowo zmieniony status zwraca kod 1 i diagnostykę.
+
+
+### Product Factory — twardy limit wpisów katalogowych
+- [x] Ograniczyć łączną liczbę wpisów katalogowych assets do 640 przed sortowaniem i alokacją pełnej listy; limit obejmuje pliki i katalogi.
+- [x] Dodać regresje dla listowania assets i tworzenia ZIP; pełny zestaw lokalny **1045 PASS, 9 SKIPPED**.
+- [x] Potwierdzić pełne CI dla kodowego SHA `457013f` (sześć workflowów push/PR PASS).
+
+
+### Odbiór dokładnego kodowego SHA `457013f` — 2026-12-26
+- [x] Pełny zestaw z artefaktu `astra-source-audit`: **1045 PASS, 9 SKIPPED, 0 FAIL**.
+- [x] CI push i PR: Astra tests, macOS compatibility i Windows installer — wszystkie sześć runów PASS.
+- [x] PostgreSQL 16 integration, demo ZIP generation/verification, Windows installer smoke test i macOS Python 3.12/3.13 — PASS.
+- [x] Pobrać wygenerowany artefakt demo i niezależnie zweryfikować wewnętrzny ZIP v2 przez `verify_delivery_zip`: `passed: true`, 1 plik HTML + manifest.
+- [ ] Ręczny odbiór przeglądarkowy i na fizycznym PC pozostają otwarte; narzędzie zdalnego pulpitu nie jest dostępne w bieżącym kanale, a Chromium w sandboxie blokuje nawigację.
+
+
+### Product Factory — pozostałe ryzyko TOCTOU
+- [ ] Zastąpić ścieżkowe przechodzenie po katalogach bezpiecznym descriptor-relative traversal na POSIX i równoważnym mechanizmem reparse-point na Windows; dodać deterministyczne testy podmiany katalogu między stat i open.
+- [ ] Nie oznaczać ochrony symlinków jako pełnej ochrony przed race dopóki powyższe testy nie przejdą.

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import io
+import os
 import json
 
 import pytest
@@ -228,6 +229,38 @@ def _valid_png():
     )
 
 
+
+def _valid_jpeg(width=1, height=1):
+    sof = (
+        b"\xff\xc0" + (11).to_bytes(2, "big") + b"\x08"
+        + height.to_bytes(2, "big") + width.to_bytes(2, "big")
+        + b"\x01\x01\x11\x00"
+    )
+    return b"\xff\xd8" + sof + b"\xff\xd9"
+
+
+def _webp_container(chunk_type, data):
+    chunk = chunk_type + len(data).to_bytes(4, "little") + data
+    if len(data) & 1:
+        chunk += b"\x00"
+    body = b"WEBP" + chunk
+    return b"RIFF" + len(body).to_bytes(4, "little") + body
+
+
+def _valid_webp(width=1, height=1):
+    data = bytes(4) + (width - 1).to_bytes(3, "little") + (height - 1).to_bytes(3, "little")
+    return _webp_container(b"VP8X", data)
+
+
+def _valid_webp_vp8(width=1, height=1):
+    data = bytes(3) + bytes.fromhex("9d012a") + width.to_bytes(2, "little") + height.to_bytes(2, "little")
+    return _webp_container(b"VP8 ", data)
+
+
+def _valid_webp_vp8l(width=1, height=1):
+    bits = (width - 1) | ((height - 1) << 14)
+    return _webp_container(b"VP8L", b"\x2f" + bits.to_bytes(4, "little"))
+
 def test_reference_image_is_stored_privately_and_linked_to_order(app, tmp_path):
     response, body = request(app, valid_payload())
     assert response["status"] == "201 Created"
@@ -392,3 +425,62 @@ def test_order_rate_limiter_fails_closed_when_clock_is_invalid(app):
         limit=5, window_seconds=900, clock=lambda: float("nan"),
     )
     assert app._check_rate_limit({"REMOTE_ADDR": "198.51.100.1"}) is False
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX permission bits are not portable.")
+def test_order_store_rejects_symlink_upload_directory_without_changing_external_permissions(tmp_path):
+    import stat
+
+    data_dir = tmp_path / "data"
+    data_dir.mkdir()
+    external_dir = tmp_path / "external-uploads"
+    external_dir.mkdir()
+    external_dir.chmod(0o755)
+    upload_link = data_dir / "order_uploads"
+    try:
+        upload_link.symlink_to(external_dir, target_is_directory=True)
+    except (OSError, NotImplementedError):
+        pytest.skip("Directory symlinks are unavailable for this account/platform.")
+
+    before_mode = stat.S_IMODE(external_dir.stat().st_mode)
+    with pytest.raises(ValueError, match="nie może być dowiązaniem symbolicznym"):
+        OrderStore(data_dir / "orders.db")
+
+    assert stat.S_IMODE(external_dir.stat().st_mode) == before_mode
+    assert not (external_dir / "reference.png").exists()
+    assert not (data_dir / "orders.db").exists()
+
+
+@pytest.mark.parametrize(("mime", "raw"), [
+    ("image/jpeg", _valid_jpeg()),
+    ("image/webp", _valid_webp()),
+    ("image/webp", _valid_webp_vp8()),
+    ("image/webp", _valid_webp_vp8l()),
+])
+def test_reference_upload_accepts_jpeg_and_webp_headers_with_bounded_dimensions(app, mime, raw):
+    response, body = request(app, valid_payload())
+    assert response["status"] == "201 Created"
+    uploaded, metadata = request(
+        app, method="POST", path=f"/api/orders/{body['id']}/reference",
+        content_type=mime, raw=raw,
+    )
+    assert uploaded["status"] == "201 Created"
+    assert metadata["attachment"]["mime"] == mime
+
+
+@pytest.mark.parametrize(("mime", "raw"), [
+    ("image/jpeg", _valid_jpeg(5000, 5000)),
+    ("image/webp", _valid_webp(5000, 5000)),
+    ("image/webp", _valid_webp_vp8(5000, 5000)),
+    ("image/webp", _valid_webp_vp8l(5000, 5000)),
+])
+def test_reference_upload_rejects_jpeg_and_webp_excessive_dimensions(app, mime, raw):
+    response, body = request(app, valid_payload())
+    assert response["status"] == "201 Created"
+    uploaded, _ = request(
+        app, method="POST", path=f"/api/orders/{body['id']}/reference",
+        content_type=mime, raw=raw,
+    )
+    assert uploaded["status"] == "400 Bad Request"
+    assert list(app.store.upload_dir.glob("*.jpg")) == []
+    assert list(app.store.upload_dir.glob("*.webp")) == []

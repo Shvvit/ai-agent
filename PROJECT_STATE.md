@@ -174,3 +174,287 @@
 - Pozostałe branche: `feature/agent-zero-integration`, `feature/autonomous-work-engine`, `feature/opencode-native-ui`, `work/full-agent-rebuild` i `main` zawierają niezależne projekty/prace i zostały pozostawione bez zmian. Nie zostały włączone do Astra City.
 - Aktualne ograniczenia: generator tworzy statyczny landing page, nie dowolne aplikacje full-stack/sklepy; cloud nie jest wdrożony; publiczna gotowość danych klientów pozostaje NOT READY; płatności i kontakt z klientami nie są aktywowane; nie ma potwierdzonego klienta ani przychodu.
 - Następny krok: odbiór CI na master, następnie dalszy rozwój generatora pełnych stron, E2E przeglądarki/desktopu, adversarial security, backup/restore rehearsal oraz klientowego procesu od briefu do dostawy.
+
+
+## 2026-12-25 — Automatyczny odbiór lokalnych odnośników demo
+- Zweryfikowany branch: `work/pc-first-no-model`; wejściowy HEAD: `122d292fbdfa88d6214a572efd62899aeeabcf58`.
+- Dla wejściowego HEAD trzy wymagane workflow zakończyły się sukcesem: Astra tests `51852452169`, macOS compatibility `51852452166`, Windows installer `51852452178`.
+- Dodano test integracyjny sprawdzający lokalne cele plików i kotwic w demo PL/EN oraz portfolio; test wymaga, aby rozstrzygnięte ścieżki pozostały wewnątrz katalogu `web/`.
+- Zaktualizowano opis architektury, katalog modułów, roadmapę i changelog. Nie zmieniono statusów modułów ani licznika milestone.
+- Testy nowego commita nie są jeszcze zaliczone; wymagane są trzy workflow dla końcowego SHA. Nie wykonano lokalnego pytest w tym środowisku.
+- Następny krok: sprawdzić pełne CI dla nowego SHA. Po PASS rozpocząć kolejny blok security: adversarialne przypadki linków i ścieżek generatora oraz bezpieczne granice lokalnego intake.
+- Nie wykonano merge, deploy, płatności, aktywacji modeli/usług zewnętrznych ani kontaktu z klientami.
+
+
+- Uwaga operacyjna: commit `177d50129ab4e54d4064fe66d293ced7b7889a24` został utworzony przez Git Data API; bezpośrednio po aktualizacji ref GitHub nie zwrócił runów Actions dla tego SHA. Utworzono dodatkowy commit przez Contents API, aby wygenerować standardowe zdarzenie push i uruchomić wymagane workflow. SHA testowy pozostaje osobnym, audytowalnym rodzicem tego checkpointu.
+
+
+## 2026-12-25 — Audyt wznowienia Astra City i lokalna weryfikacja
+
+- Zweryfikowany HEAD gałęzi `work/pc-first-no-model`: `3ad757037aeb958355b2df41a5f4873eef3fffef`. Pull request #4 pozostaje otwarty i niescalony. Nie wykonano merge, nie zmieniano master, nie wdrażano usług ani nie aktywowano płatności/modeli.
+- Źródła pobrano z artefaktu audytowego GitHub Actions przypisanego do dokładnego SHA `3ad757037aeb958355b2df41a5f4873eef3fffef`; lokalna kopia nie zawierała sekretów ani historii Git.
+- Lokalny pełny zestaw: `python -m pytest -q -rs` — **963 passed, 9 skipped, 0 failed** (10,40 s). Wszystkie 9 pominiętych testów dotyczą PostgreSQL i braku lokalnego `DATABASE_URL`; osobny job `cloud-integration` dla tego samego SHA przeszedł na PostgreSQL 16.
+- Dodatkowo PASS: `compileall` dla wszystkich pakietów Python, `node --check apps/web/app.js`, `node --check web/panel.js`, `bash -n` dla instalacji/deinstalacji i skryptów backup/restore.
+- Reprodukowalny demo Product Factory zbudowano lokalnie przez `scripts/build_demo_product.py`; weryfikator zwrócił `verified=true`, ZIP zawiera `index.html` i `manifest.json`, CRC ZIP PASS. Lokalny artefakt testowy: 1 646 B, SHA-256 `38860f02d82373930427f639ade7f7ac2db26fa0da74940f7b1ecf0be30bc32c` (plik tymczasowy poza repozytorium).
+- GitHub Actions dla dokładnego SHA `3ad757037aeb958355b2df41a5f4873eef3fffef`: Astra tests run `51853652109` PASS (Linux/Windows, Python 3.12/3.13, PostgreSQL integration, demo package, source bundle), macOS compatibility run `51853652119` PASS (Python 3.12/3.13), Windows installer run `51853652104` PASS (verify/build).
+- Lokalny `pip-audit` nie był dostępny, a środowisko nie ma dostępu do PyPI; nie instalowano go. Workflow Astra tests wykonał własny `pip-audit` i zakończył się sukcesem.
+- Inwentaryzacja kodu: 338 plików w tree, 83 pliki testowe, 77 pustych plików łącznie (w tym część `__init__.py` i historycznych/szkieletowych modułów). Puste moduły wymagają osobnego sprawdzenia referencji przed usunięciem lub implementacją; sama pustka nie dowodzi błędu runtime.
+- Katalog `core/module_catalog.py`: 14 obszarów, 1 `ready_local`, 12 `partial`, 1 `disabled`; wskaźnik pełnej gotowości modułów 7,1% nie jest procentem realizacji wszystkich wymagań projektu.
+- Nadal otwarte bramki produktu: pełny generator aplikacji/sklepów, przeglądarkowe i desktopowe E2E/manualny odbiór, test na docelowym PC, adversarial security, pełna próba odtworzenia backupu, trwałe workflow/zgody, cloud/monitoring i prawna gotowość do danych klientów. Publiczne dane klientów pozostają NOT READY; płatności, outreach i live AI pozostają wyłączone.
+- Blokada w tej sesji: nie mam dostępu do fizycznego komputera użytkownika ani danych prawnych/organizacyjnych, a nieautoryzowane wdrożenie, uruchomienie płatności, kontakt z klientami lub wysłanie danych poza uzgodnioną infrastrukturę jest zabronione. Pozostałe prace lokalne mogą być kontynuowane bez tych działań.
+- Nie podniesiono procentu ukończenia projektu i nie zadeklarowano 100%. Następny techniczny priorytet: adversarialne testy generatora/intake i pełny przegląd bezpieczeństwa, następnie E2E/restore i dalsze domykanie Product Factory.
+
+
+## 2026-12-25 — Utwardzenie przenośności paczek Product Factory
+
+- W `business/delivery_manifest.py` odrzucono nazwy urządzeń zastrzeżone przez Windows (CON, PRN, AUX, NUL, COM1–COM9, LPT1–LPT9 oraz warianty z cyframi superskryptowymi), również gdy nazwa ma rozszerzenie lub występuje w katalogu zagnieżdżonym. Zapobiega to tworzeniu ZIP-ów, których zawartości nie da się bezpiecznie rozpakować na Windows.
+- Dodano 16 przypadków regresyjnych: 12 nazw niedozwolonych oraz 4 poprawne nazwy zawierające podobne fragmenty.
+- Lokalna weryfikacja po zmianie: `python -m pytest -q -rs` — **979 passed, 9 skipped, 0 failed** (12,92 s). Pominięte testy wymagają lokalnego PostgreSQL; osobny job CI dla PostgreSQL pozostaje źródłem weryfikacji integracyjnej.
+- PASS: `compileall`, `node --check apps/web/app.js`, `node --check web/panel.js`, `bash -n` dla instalacji, backupu i restore.
+- Commity kodu i testów: `51546f2b7e0c8124ae830983979df0ac1f890e17`, `c4574316c538e34d81f6df4baf591dbf956f555c`. Pełne CI dla najnowszego commita musi zakończyć się sukcesem przed uznaniem poprawki za odebraną.
+- Nie wykonano merge, nie zmieniono master, nie uruchomiono wdrożenia ani usług płatnych. Projekt pozostaje nieukończony; pozostałe bramki bezpieczeństwa i produktu nadal obowiązują.
+
+
+## 2026-12-25 — Korekta regexu kontroli CSS
+
+- Audyt zmian Product Factory wykrył podwójne escapowanie `\\s` w dwóch regexach kontroli właściwości CSS `behavior`; przez to wzorzec nie wykrywał separatorów whitespace tak, jak zakładano.
+- Poprawiono oba wzorce w `business/quality.py` do pojedynczego escapowania regexu. Test regresyjny istniejący w `tests/test_quality.py` obejmuje odrzucanie `behavior:none` oraz `-moz-binding:none`.
+- Commit poprawki: `3798d23e6912add22f2aa2dc61d021f3df7f9e83`. Pełne CI dla tego SHA jest wymagane; wyników nie przypisuje się wcześniejszemu SHA.
+- Nie podniesiono procentu ukończenia; nie wykonano merge, deploy ani operacji płatnych.
+
+
+## 2026-12-25 — Odporność kontroli CSS na komentarze
+
+- Kontrola statycznego HTML normalizuje teraz komentarze CSS przed wyszukiwaniem aktywnych konstrukcji, aby odrzucać tokeny rozdzielone komentarzem (np. `u/**/rl(`, `@/**/import`, `behav/**/ior`). Niekompletne komentarze i backslash powodują odmowę.
+- Dodano testy regresyjne dla atrybutu `style` i elementu `style`, w tym zaciemnionych tokenów URL, importu i właściwości legacy.
+- Zmiany kodu/testów: `d100e7c1fff8d5b4e516c7f725d84a32cb8a1351`, `025c9742153bd53adc29e2c01d9f9e8bf1fd405d`. Pełne CI dla końcowego SHA pozostaje wymagane.
+
+
+## 2026-12-25 — Wzmocnienie walidacji archiwów kopii zapasowych
+
+- Audyt wykazał, że walidacja ZIP odtwarzanego backupu opierała się częściowo na znormalizowanych segmentach `pathlib`, przez co nie odrzucała jawnie wszystkich nieprzenośnych nazw Windows (nazwy urządzeń, ADS/strumienie NTFS, segmenty z końcową kropką/spacją, surowe puste i kropkowe segmenty).
+- `storage/backup.py`: wspólna walidacja nazw archiwum sprawdza teraz surowe segmenty, znaki sterujące, limity długości, nazwy urządzeń Windows (w tym COM/LPT z superskryptami oraz CONIN$/CONOUT$), ADS i końcowe kropki/spacje. Odtwarzanie wykrywa kolizje ścieżek bez względu na wielkość liter i kanoniczną postać Unicode.
+- `tests/test_backup.py`: dodano przypadki złośliwych nazw archiwum, zachowanie istniejącego katalogu przy odrzuceniu oraz kolizje wielkości liter; dodano też kontrolę nazw plików źródłowych na POSIX.
+- Lokalne testy modułu backup po zmianie: **49 passed**. Pełny zestaw i CI dla nowego SHA wymagają ponownego potwierdzenia.
+- Commity kodu/testów: `dbb361a1be4ba925b39ba1a3394f13d026a31570`, `6a8009f7c89c195c8f221bbe50c77a815ed8a8fd`. Brak merge/deploy, master bez zmian.
+
+
+### Weryfikacja lokalna po hardeningu backup ZIP — 2026-12-25
+- Pełny zestaw z najnowszym kodem: **1009 passed, 9 skipped, 0 failed** (10,15 s). Wszystkie pominięcia wymagają lokalnego `DATABASE_URL`; integracja PostgreSQL była wcześniej potwierdzona w CI dla poprzedniego, niezmienionego kodu backendu.
+- Testy backup/restore: **49 passed**; pokrycie `storage/backup.py`: **87%**.
+- `compileall`, `node --check` dla `apps/web/app.js` i `web/panel.js`, `bash -n` dla czterech skryptów instalacji/backup/restore: PASS.
+- Fuzz sanity check 25 000 losowych nazw archiwum: bez wyjątków; przykładowe poprawne ścieżki POSIX/Unicode akceptowane.
+- CI dla aktualnego SHA `2a73a1396cac6f158e5648398ba130a63d8fb291` jest w stanie `pending`; nie przypisujemy mu jeszcze wyniku PASS.
+
+
+## 2026-12-25 — Dodatkowe utwardzenie nazw Unicode w backup ZIP
+- Audyt walidatora _safe_archive_name wykazał, że nazwa zawierająca nieparzysty surogat Unicode mogła wywołać UnicodeEncodeError podczas pomiaru długości UTF-8 zamiast zostać odrzucona jako niebezpieczna.
+- Zmieniono walidację na fail-closed: błąd kodowania zwraca False. Dodano regresje dla nieparzystego surogatu oraz kolizji NFC/NFD (np. złożony i rozłożony zapis tej samej nazwy).
+- Commity: 7bcaddc2bc4558b4bd9de11f0cf561bb4598da2d (kod), 58aaec0344d9005d9a39f3b15cdd11cd66b78874 (testy).
+- Testy lokalne nie zostały uruchomione w tej sesji; nowe testy i poprawka oczekują na pełne CI dla końcowego SHA. Nie oznaczać poprawki jako VERIFIED przed PASS.
+- Nie zmieniano master, nie wykonywano merge/deploy ani operacji płatnych. Następny krok: odebrać CI na końcowym SHA, a następnie kontynuować adversarialny audyt Product Factory i backup/restore.
+
+
+## 2026-12-25 — Spójność nazw źródłowych w backup ZIP
+- Audyt wykazał niespójność: restore odrzucał kolizje ścieżek po NFC + casefold, ale create_directory_backup mógł wcześniej utworzyć archiwum zawierające takie kolizje na systemie plików rozróżniającym nazwy.
+- Dodano identyczną walidację unikalności znormalizowanych ścieżek podczas tworzenia kopii. Konflikt jest wykrywany przed publikacją ZIP, a plik tymczasowy nie zostaje opublikowany.
+- Dodano regresje dla nazw różniących się wielkością liter oraz równoważnych nazw NFC/NFD; testy pomijają systemy plików, które same scalają te nazwy.
+- Zmiana oczekuje na pełne CI dla nowego SHA. Nie zwiększać postępu kryteriów przed PASS.
+- Ostatni zweryfikowany baseline przed zmianą: 31585e68720097cfaf47a73cd3617baf081e2c49; Astra tests, macOS compatibility i Windows installer — PASS dla dokładnego SHA.
+
+
+## 2026-12-25 — Product Factory: kolizje ścieżek Unicode
+- Audyt ZIP v2 wykazał, że manifest i verifier wykrywały kolizje case-insensitive, ale nie kolizje równoważnych nazw Unicode NFC/NFD. Takie wpisy mogą nadpisywać się na systemach plików normalizujących Unicode.
+- Dodano normalizację pełnych ścieżek do NFC + casefold zarówno przy budowie manifestu, jak i weryfikacji ZIP. Nieprawidłowe sekwencje Unicode są odrzucane jako błąd walidacji.
+- Dodano testy regresyjne dla kolizji NFC/NFD i lone surrogate.
+- Zmiana oczekuje na CI dla własnego SHA; nie przypisuje się jej wyników wcześniejszych workflow.
+
+
+## 2026-12-25 — Cloud auth rate-limit hardening
+- Audyt wykazał, że limiter logowania usuwał najstarszy aktywny bucket po osiągnięciu 4096 kluczy. Atakujący mógł generować nowe identyfikatory kont i wypierać istniejące liczniki.
+- Zastąpiono własną mapę wspólnym `SlidingWindowRateLimiter` z twardym limitem kluczy; po wyczerpaniu pojemności nowe tożsamości są odrzucane, a aktywne liczniki nie są usuwane.
+- Dodano test regresyjny wyczerpania pojemności. Limiter nadal jest lokalny dla procesu i nie zastępuje limitowania na zaufanej krawędzi dla wdrożenia wieloinstancyjnego.
+- Poprawka oczekuje na pełne CI dla nowego SHA.
+
+
+## 2026-12-26 — Cloud auth: niezależne limity konta i źródłowego IP
+- Dalszy audyt wykazał, że limiter oparty na kluczu złożonym (IP + e-mail) można było omijać przez rotowanie jednego z wymiarów.
+- `CloudApp` stosuje teraz dwa niezależne sliding-window limity: 10 prób/15 min na znormalizowane konto oraz 30 prób/15 min na źródłowy adres IP. Oba mają twardy limit 4096 kluczy; przy pełnej pojemności nowe klucze są odrzucane zamiast wypierać aktywne liczniki.
+- Dodano regresje dla rotowania e-maili z jednego IP i rotowania IP dla jednego konta. Limity są procesowe; dla wielu instancji nadal wymagany jest zaufany, współdzielony limiter brzegowy.
+- Kod/testy: commit `e673149bb795cc302283fcb3d18892b0b5b9f7b9`. Pełne CI tego SHA jest oczekujące; nie oznaczać jako VERIFIED do zakończenia testów Linux/Windows/macOS, PostgreSQL, smoke pakietów i audytu zależności.
+
+
+## 2026-12-26 — Cloud auth: ochrona pojemności limitera kont przed zablokowanym IP
+- Dodatkowy przegląd wykazał, że po przekroczeniu limitu IP kolejne żądania nadal tworzyły wpisy w limiterze kont. Rotowanie e-maili z jednego zablokowanego adresu mogło wyczerpać globalną pojemność 4096 kluczy kont.
+- Zmieniono kolejność: najpierw sprawdzany jest limit źródłowego IP; po jego przekroczeniu żądanie kończy się bez alokowania/zużywania klucza konta.
+- Dodano regresję: zablokowany adres nie może zająć ostatniego wolnego klucza konta i uniemożliwić logowania z innego IP.
+- Test lokalny i pełne CI dla nowego SHA wymagane; nie oznaczać poprawki jako VERIFIED przed PASS.
+
+
+## 2026-12-26 — Odbiór cloud auth limiter na końcowym SHA
+
+- Końcowy commit kodu: `adbced3447624526512aa5526d3e0b59b3dd090c`, branch `work/pc-first-no-model`.
+- Poprawka kolejności limitów IP/konto i regresja ochrony pojemności kont przeszły pełny lokalny zestaw z dokładnego źródła artefaktu tego SHA: **1020 passed, 9 skipped, 0 failed**. Pominięte testy wymagają lokalnego `DATABASE_URL`.
+- Dodatkowo: cloud/security subset **60 passed**; `compileall`, składnia JS i Bash — PASS; test współbieżności 200 prób potwierdził dokładnie 10 dopuszczonych żądań dla konta; pomiar limitera przy 4096 kluczach utrzymał limit pamięci (około 6,09 MiB dla jednego limitera z 30 zdarzeniami na klucz).
+- Pełne GitHub Actions dla dokładnego SHA: Astra tests run `51862856763` — PASS (Linux/Windows, Python 3.12/3.13, PostgreSQL/cloud integration, demo package); macOS compatibility run `51862856755` — PASS (Python 3.12/3.13); Windows installer run `51862856754` — PASS (verify, build, install/run/uninstall smoke test i kontrola danych użytkownika).
+- Zmiana zabezpiecza przed wyczerpaniem mapy kluczy kont przez żądania z adresu IP, który już przekroczył limit. Limity nadal są procesowe; publiczne multi-instance wymaga zaufanego współdzielonego limitera brzegowego.
+- Weryfikacja obejmuje wyłącznie ten SHA. Nie oznacza gotowości całego Astra City ani gotowości produkcyjnej cloud.
+
+
+## 2026-12-26 — Product Factory: blokada zewnętrznych żądań przez atrybuty HTML
+
+- Audyt statycznego HTML wykrył pominięte atrybuty URL: `background` może pobierać zewnętrzny obraz, a `ping` i `attributionsrc` mogą uruchamiać żądania raportujące po kliknięciu linku.
+- Rozszerzono listę atrybutów URL odrzucanych przez QA; wyjątkiem pozostaje wyłącznie jawna nawigacja przez bezpieczny `a href` (HTTPS lub lokalny anchor).
+- Dodano regresję dla zewnętrznego background image, ping endpoint i attribution endpoint. Testy i CI dla nowego SHA wymagane przed uznaniem poprawki za VERIFIED.
+
+
+## 2026-12-26 — Product Factory: rozszerzenie kontroli atrybutów URL
+
+- Commit kodu/testów: `707832c8c8a44a40709f0f9736f87826e3d8f6c4`.
+- QA statycznego HTML odrzuca teraz także atrybuty `background`, `ping` i `attributionsrc`, ograniczając zewnętrzne pobieranie zasobów i raportowanie po kliknięciu linków.
+- Testy lokalne z drzewa źródłowego opartego na zweryfikowanym SHA poprzedzającym tę zmianę: `tests/test_quality.py` **17 passed**; pełny zestaw **1021 passed, 9 skipped, 0 failed**; compileall, JS i Bash syntax — PASS.
+- Fikcyjna paczka Product Factory została zbudowana ponownie; builder zwrócił `verified: true`.
+- GitHub Actions dla dokładnego SHA `707832c` utworzyło workflow push i pull_request, ale wszystkie pozostają `pending` bez utworzonych jobów. Nie oznaczać poprawki jako VERIFIED do pełnego CI.
+
+
+## 2026-12-26 — Odbiór hardeningu statycznego HTML Product Factory
+
+- Commit kodu/testów: `707832c8c8a44a40709f0f9736f87826e3d8f6c4`; końcowy checkpoint CI z identycznym drzewem kodu: `3a5412b57a187b93765b0d4bf6a07ee464fa8b37`.
+- QA statycznego HTML blokuje URL-bearing atrybuty `background`, `ping` i `attributionsrc`. Dopuszczona nawigacja pozostaje ograniczona do walidowanego HTTPS `a href` i lokalnego fragmentu.
+- Pełny lokalny zestaw z artefaktu źródłowego końcowego checkpointu: **1021 passed, 9 skipped, 0 failed**. `tests/test_quality.py`: 17 passed. Pominięte testy wymagają lokalnego PostgreSQL `DATABASE_URL`; integracja PostgreSQL w CI PASS.
+- PASS: `compileall`, składnia JavaScript i Bash, test case-insensitive dla atrybutów HTML oraz budowa demo ZIP (`verified: true`).
+- Pełne CI dla identycznego drzewa kodu:
+  - Astra tests push `51863636933` — PASS; PR `51863643957` — PASS (Linux/Windows, Python 3.12/3.13, PostgreSQL/cloud, demo package).
+  - macOS compatibility push `51863636958` — PASS; PR `51863643966` — PASS (Python 3.12/3.13, package smoke, pip-audit).
+  - Windows installer PR `51863643983` — PASS (verify, build, install/run/uninstall smoke test, kontrola zachowania danych użytkownika).
+- Wcześniejsze runy dla commita `707832c` zostały anulowane przed przydzieleniem jobów po przesunięciu branch. Weryfikację powtórzono na checkpointcie `3a5412b5` z identycznym drzewem; wszystkie wymagane workflow zakończyły się sukcesem.
+- Nie zmieniano `master`, nie wykonywano merge ani deploymentu. Ten odbiór dotyczy tylko hardeningu statycznego HTML i nie oznacza ukończenia całego Astra City.
+
+
+## 2026-12-26 — Backup/restore: blokada FIFO i limit wejściowego ZIP
+
+- Audyt wykazał, że `restore_directory_backup` przekazywał ścieżkę bezpośrednio do `zipfile.ZipFile`; wskazanie FIFO mogło zablokować proces na otwieraniu pliku.
+- Przywracanie sprawdza teraz zwykły typ pliku przed otwarciem, otwiera deskryptor z `O_NONBLOCK` i `O_NOFOLLOW` (gdy dostępne), porównuje inode/dev z metadanymi przed otwarciem oraz kontroluje metadane po odczycie.
+- Dodano limit rozmiaru wejściowego archiwum (domyślnie limit rozpakowanych danych + 64 MiB, maksymalnie 2 GiB) oraz opcję `max_archive_bytes`.
+- Odrzucane jest także archiwum znajdujące się wewnątrz katalogu, który restore ma zastąpić, aby nie usunąć własnego pliku wejściowego podczas wymiany katalogów.
+- Testy lokalne: moduł backup **56 passed**; pełny zestaw **1024 passed, 9 skipped, 0 failed**; compileall, JS i Bash syntax — PASS. Test FIFO działa w subprocess z timeoutem, więc regresja nie może zawiesić całego zestawu.
+- Pełne CI dla nowego SHA wymagane przed uznaniem poprawki za VERIFIED.
+
+
+## 2026-12-26 — Odbiór hardeningu backup/restore ZIP
+
+- Commit kodu/testów: `f0493c08d2a06cc2718592a8270bc996ed414123`.
+- Potwierdzony błąd przed poprawką: restore z FIFO blokował proces (odtworzone w subprocess z timeoutem 1 s).
+- Poprawka: sprawdzenie typu pliku przed otwarciem; deskryptor `O_NONBLOCK` i `O_NOFOLLOW` tam, gdzie dostępne; kontrola dev/inode i metadanych po odczycie; limit skompresowanego ZIP niezależny od limitów rozpakowania; odrzucenie archiwum położonego wewnątrz katalogu zastępowanego przez restore.
+- Limity: domyślny limit archiwum = `min(2 GiB, max_total_bytes + 64 MiB)`; parametr `max_archive_bytes` może być jawnie ustawiony w zakresie 1 B–2 GiB.
+- Testy lokalne z dokładnego źródła artefaktu SHA: `tests/test_backup.py` **56 passed**; pełny zestaw **1024 passed, 9 skipped, 0 failed**; compileall, JS i Bash syntax — PASS; demo ZIP `verified: true`.
+- GitHub Actions dla dokładnego SHA:
+  - Astra tests push `51864754229` i PR `51864758795` — PASS (Linux/Windows, Python 3.12/3.13, cloud integration, demo package).
+  - macOS push `51864754283` i PR `51864758784` — PASS (Python 3.12/3.13, package smoke, dependency audit).
+  - Windows installer push `51864754157` i PR `51864758740` — PASS (verify, build, install/run/uninstall smoke, dane użytkownika).
+- Gałąź `master` pozostaje bez zmian: `a166e1b5130a9b9b3ab26b212f270d657daab659`. Nie wykonano merge ani deploymentu.
+
+
+## 2026-12-26 — Odbiór Order intake symlink guard i kontrola wymiarów obrazów
+
+- Symlink guard w `OrderStore` — commit `f6c32372eedbd06adcf7480174c199f591d43f70`; lokalny pełny zestaw 1025 PASS, 9 SKIPPED; sześć workflowów push/PR (Astra tests, macOS, Windows installer) — PASS.
+- Dalsze lokalne hardening: JPEG SOF i WebP VP8X/VP8/VP8L nagłówki są parsowane pod kątem wymiarów; wszystkie typy obrazów mają limit 10000 px na bok i 20 mln pikseli. Ogranicza to ryzyko przesłania małego pliku deklarującego ogromną bitmapę.
+- Testy lokalne łącznie po zmianie image headers: Order intake **48 passed**; pełny zestaw **1033 passed, 9 skipped, 0 failed**; compileall, JS/Bash syntax i demo package — PASS.
+- Zmiana parsera JPEG/WebP jest w tym commicie i wymaga pełnego CI przed VERIFIED. Walidacja wymiarów jest nagłówkowa; nie jest pełnym dekodowaniem ani walidacją CRC pliku.
+
+
+## 2026-12-26 — Korekta regresji testów JPEG/WebP
+
+- Artefakt źródłowy commita `ab9b2d4b78367dea8d2c4fdf2ce864c2d06077ff` wykazał 2 niezaliczone testy fixture JPEG/VP8L: sekwencje bajtów w testach zostały podwójnie escapowane podczas zapisu do GitHub.
+- Wcześniejszy lokalny wynik 1033 PASS dotyczył ręcznie poprawionej kopii roboczej, a nie dokładnego artefaktu; nie jest traktowany jako dowód dla commita.
+- Poprawiono fixture testowe do rzeczywistych bajtów binarnych. Nowy commit wymaga ponownego pełnego testu i CI przed VERIFIED.
+
+
+## 2026-12-26 — Odbiór Order intake image dimension guard
+
+- Commit kodu/testów: `fcb4508c474c188ef50ee5a96cf4298bfe3ab515`.
+- Artefakt źródłowy pobrany dla dokładnego SHA: pełny zestaw **1033 passed, 9 skipped, 0 failed**; testy `test_order_intake.py` + `test_backup.py`: **104 passed**.
+- Poprawione fixture testowe zawierają rzeczywiste bajty JPEG/WebP. Weryfikacja dokładnego artefaktu potwierdziła, że poprzedni problem podwójnego escapowania nie występuje.
+- Kontrole dodatkowe: compileall, składnia JS i Bash — PASS; demo ZIP builder — `verified: true`.
+- Limity obrazów: maksymalnie 10000 px na bok i 20 mln pikseli; parsowanie PNG IHDR, JPEG SOF oraz WebP VP8X/VP8/VP8L. Jest to kontrola wymiarów nagłówka, nie pełne dekodowanie obrazu.
+- Pełne GitHub Actions dla dokładnego SHA:
+  - Astra tests push `51866434776` i PR `51866439401` — PASS (Linux/Windows, Python 3.12/3.13, cloud integration, demo package).
+  - macOS push `51866434781` i PR `51866439459` — PASS (Python 3.12/3.13, package smoke, dependency audit).
+  - Windows installer push `51866434805` i PR `51866439508` — PASS (verify, build, install/run/uninstall smoke, dane użytkownika).
+- Poprzedni artefakt `ab9b2d4` ujawnił 2 błędne fixture; poprawka testów została zapisana w `fcb4508c` i ponownie zweryfikowana na dokładnym artefakcie.
+
+
+## 2026-12-26 — Wznowienie i audyt bieżącego HEAD
+
+- Zweryfikowany branch: `work/pc-first-no-model`; HEAD wejściowy: `33b29f1a6ac4586abaf7d82f7e20f44ef7adc947`. `master` pozostaje na `a166e1b5130a9b9b3ab26b212f270d657daab659`; nie wykonano merge ani deploymentu.
+- Audyt wykrył nieaktualny SHA w nagłówkowej sekcji bieżącego stanu `docs/ROADMAP.md` (wskazywała `fcb4508c` mimo nowszego dokumentacyjnego HEAD). Poprawiono wpis i doprecyzowano, że wynik 1033 PASS/9 SKIPPED dotyczy dokładnego artefaktu kodowego `fcb4508c`, nie zmian dokumentacyjnych.
+- Dla dokładnego HEAD `33b29f1a6ac4586abaf7d82f7e20f44ef7adc947` wszystkie sześć workflowów push/PR zakończyło się sukcesem: Astra tests `51867089746` / `51867094889`; macOS `51867089755` / `51867094905`; Windows installer `51867089727` / `51867094884`.
+- Przejrzano `tests/test_delivery_package.py`: obecne testy obejmują limity plików i bajtów, puste/zagnieżdżone assets, snapshot, symlinki, kolizje case-insensitive, pliki specjalne, integralność ZIP i scenariusz end-to-end CRM → produkt → QA → dostawa.
+- Uaktualniono roadmapę: oznaczono jako potwierdzone tylko te pozycje, których testy są obecne i których pełne CI przeszło na dokładnym HEAD. Nie zmieniono statusów ręcznego odbioru, testów czystego środowiska, wdrożenia ani przeglądu prawnego.
+- Ograniczenie: w tej sesji nie ma checkoutu repozytorium ani lokalnego test runnera; nie wykonano ponownie lokalnego pytest. Poprzedni wynik dokładnego artefaktu kodowego `fcb4508c` pozostaje osobno udokumentowany.
+
+
+## 2026-12-26 — Lokalny test dokładnego artefaktu źródłowego
+
+- Pobrano artefakt `astra-source-audit` (ID `17880396063`) z GitHub Actions run `51867089746`, którego `head_sha` to `33b29f1a6ac4586abaf7d82f7e20f44ef7adc947`.
+- Rozpakowano źródłowy `astra-source.tar.gz` do tymczasowego katalogu poza repozytorium i uruchomiono pełny zestaw: **1033 passed, 9 skipped, 0 failed** (12,09 s).
+- `python -m compileall -q .` — PASS; `bash -n` dla wszystkich skryptów `.sh` — PASS; `node --check` dla obu plików `.js` — PASS.
+- To jest bezpośrednia lokalna weryfikacja źródła związanego z dokładnym SHA `33b29f1a`; nie przypisuje się jej nowemu dokumentacyjnemu commitowi. Bieżący branch tip przed tą aktualizacją dokumentacji: `77998bf01ec55e9885009a789e871e2c6eb53bd5`.
+- Nadal wymagane: manualny odbiór UI na komputerze/telefonie, test odtworzenia na czystym środowisku oraz czynności wymagające konta/urządzenia użytkownika. Nie wykonano wdrożenia ani merge.
+
+
+## 2026-12-26 — Product Factory: bounded asset tree traversal
+
+- Zidentyfikowano lukę zasobową: limity plików i bajtów nie ograniczały liczby pustych katalogów ani głębokości drzewa `assets`; skanowanie mogło wykonać nieograniczoną pracę na drzewie złożonym z pustych katalogów.
+- Dodano wspólny iterator dla tworzenia paczki i listowania assets: maksymalnie 512 katalogów (wliczając root), maksymalna głębokość 16, kontrola typów bez podążania za symlinkami, limit ścieżki 240 znaków.
+- Dodano cztery regresje parametryzowane dla obu API: zbyt wiele katalogów i zbyt duża głębokość.
+- Testy dokładnego źródła po zmianie: `tests/test_delivery_package.py` 44 passed; pełny zestaw **1037 passed, 9 skipped, 0 failed**; compileall, Bash i JavaScript syntax — PASS.
+- Weryfikacja CI dla nowego SHA oczekuje. Nie wykonano testów na komputerze użytkownika; w tym środowisku nie jest dostępny bezpośredni kanał zdalnego pulpitu.
+
+
+## 2026-12-26 — Product Factory ZIP adversarial regressions
+
+- Dodano testy weryfikatora ZIP v2: wysoki współczynnik kompresji (2 MiB powtarzalnego payloadu), nieobsługiwana metoda BZIP2 oraz wpis symlink.
+- Pierwsze uruchomienie ujawniło błędne oczekiwania regex w dwóch testach (komunikaty implementacji były poprawne); poprawiono asercje i ponowiono testy.
+- Testy `test_delivery_zip.py` + `test_delivery_package.py`: **53 passed**. Pełny zestaw: **1040 passed, 9 skipped, 0 failed**; compileall, Bash i JavaScript syntax — PASS.
+- CI dla commitów z ograniczeniami drzewa assets nadal w toku; testy ZIP będą uruchomione ponownie po commicie.
+
+
+## 2026-12-26 — Automatyczny audyt driftu katalogu modułów
+
+- Dodano `scripts/check_module_catalog.py`: waliduje obecność wszystkich kluczy modułów, zgodność statusów i liczebności w podsumowaniu `docs/MODULE_CATALOG.md` względem `core/module_catalog.py`.
+- Dodano testy pozytywne i negatywne (zmiana statusu oraz liczby modułów). Zaktualizowano opis Product Factory o limity katalogów assets.
+- Lokalny pełny zestaw na dokładnym źródle kodowym `9862fa5`: **1042 passed, 9 skipped, 0 failed**; kontrola skryptu `Module catalog OK`, compileall — PASS.
+- Pełne CI dla najnowszego commita dokumentacyjno-testowego oczekuje.
+
+- Dodatkowy test CLI potwierdza, że celowo rozjechany status modułu kończy się kodem 1 i wskazuje konkretny moduł; `tests/test_module_catalog.py` 12 passed.
+
+
+## 2026-12-26 — Product Factory: limit wpisów katalogowych
+
+- Dalszy przegląd ujawnił, że sortowanie `os.scandir` materializowało wszystkie wpisy w pojedynczym katalogu przed zastosowaniem limitów liczby plików/katalogów. Dodano twardy limit 640 wpisów łącznie, egzekwowany w trakcie iteracji przed sortowaniem.
+- Limit współdziała z 512 katalogami, 128 plikami, 2 MiB na plik, 8 MiB łącznie i głębokością 16 poziomów.
+- Dodano testy regresyjne dla listowania i tworzenia paczki przy 641 wpisach. Pełny zestaw lokalny: **1045 passed, 9 skipped, 0 failed**; skrypt katalogu modułów, compileall — PASS.
+- CI dla nowego SHA oczekuje.
+
+
+## 2026-12-26 — Weryfikacja kompletnego kodowego SHA 457013f
+
+- Kodowy commit: `457013f8a67b5c04a0756e8369b771dec31f055e`; branch: `work/pc-first-no-model`. Branch `master` pozostał na `a166e1b5130a9b9b3ab26b212f270d657daab659`. PR #4 pozostaje otwarty; nie wykonano merge ani wdrożenia.
+- Pobrano artefakt `astra-source-audit` z workflow `51947677139`, zawierający dokładne źródło tego SHA. Pełny zestaw: **1045 passed, 9 skipped, 0 failed**. Wszystkie pominięcia to testy `tests/test_cloud_postgres.py` wymagające lokalnego `DATABASE_URL`.
+- Dla dokładnego SHA `457013f` wszystkie sześć workflowów push/PR zakończyło się sukcesem:
+  - Astra tests push `51947677139` i PR `51947682029` — PASS (Linux/Windows, Python 3.12/3.13, cloud integration, source bundle, demo package).
+  - macOS compatibility push `51947677172` i PR `51947682017` — PASS (Python 3.12/3.13).
+  - Windows installer push `51947677155` i PR `51947682005` — PASS (verify, build, install/run/uninstall smoke, bezpieczeństwo danych użytkownika).
+- PostgreSQL integration w CI (PostgreSQL 16) — PASS. Dependency audit — brak znanych podatności; `astra-ai` pominięto, ponieważ pakiet nie jest opublikowany w PyPI.
+- Wygenerowany artefakt demo pobrano i sprawdzono: ZIP zewnętrzny bez błędu CRC; wewnętrzny ZIP v2 przechodzi `verify_delivery_zip` (`passed: true`, `file_count: 1`, `total_bytes: 2815`).
+- Dodatkowe kontrole dokładnego źródła: `python scripts/check_module_catalog.py` — PASS; `compileall` — PASS; wszystkie skrypty Bash i pliki JavaScript — składnia PASS.
+- Próba automatycznego odbioru UI w Chromium sandbox zakończyła się blokadą środowiska (`ERR_BLOCKED_BY_ADMINISTRATOR`) zarówno dla `127.0.0.1`, jak i `file://`. W bieżącym kanale nie jest udostępnione narzędzie zdalnego sterowania pulpitem użytkownika; fizyczny PC acceptance nie został wykonany mimo deklarowanego połączenia PC.
+- Lokalny `pip check` wykazał konflikt globalnego środowiska sandbox (`moviepy` wymaga `pillow<12`, zainstalowano `pillow 12.3.0`); nie wynika on z deklarowanych zależności projektu w `pyproject.toml` i nie zastępuje zielonego CI dependency audit.
+- Otwarte bramki: ręczny odbiór przeglądarkowy/PC, czyste środowisko restore, dalsze adversarial testy backup ZIP/path race, trwała orkiestracja, public cloud hardening i legal/customer acceptance. Nie oznaczać ich jako wykonanych.
+
+
+## 2026-12-26 — Doprecyzowanie granicy bezpieczeństwa Product Factory
+
+- Dokumentacja bezpieczeństwa doprecyzowuje teraz limit 640 wpisów katalogowych oraz rozróżnia odrzucanie obserwowanych symlinków od pełnej ochrony przed TOCTOU.
+- Znane ryzyko: ścieżkowe przejście po katalogach nie eliminuje we wszystkich systemach wyścigu podmiany katalogu nadrzędnego pomiędzy skanowaniem a otwarciem. Końcowy plik ma no-follow i kontrolę inode/metadanych, ale descriptor-relative traversal dla POSIX i równoważny mechanizm Windows wymagają osobnego hardeningu i deterministycznych testów. Nie oznaczać tej ochrony jako zakończonej.

@@ -96,7 +96,7 @@ Istnieją CLI, aplikacja desktopowa i instalatory; odbiór na fizycznym komputer
 ### 14. Knowledge i Developer Experience — `devex` — PARTIAL
 Repozytorium ma testy, CI i dokumentację, ale roadmapa i część modułów szkieletowych wymagają uporządkowania.
 
-- Działa: GitHub Actions dla testów/kompatybilności, dokumentacja architektury/instalacji/bezpieczeństwa, rejestr stanu i changelog.
+- Działa: GitHub Actions dla testów/kompatybilności, dokumentacja architektury/instalacji/bezpieczeństwa, rejestr stanu i changelog; testy statyczne demo sprawdzają lokalne cele plików i kotwic bez wychodzenia poza katalog `web/`.
 - Braki: brak automatycznego raportu pokrycia i macierzy gotowości; część historycznych wpisów wymaga porządkowania; brak automatycznego audytu driftu dokumentacji względem kodu.
 
 ---
@@ -110,7 +110,7 @@ Status modułu należy oceniać razem z całym cyklem produktu, a nie samą obec
 - QA: tworzenie wymaga zatwierdzonego stanu produktu i ponownej kontroli artefaktu;
 - kompatybilność: v1 pozostaje osobną ścieżką i nie jest automatycznie migrowane.
 
-Ograniczenia: brak automatycznego wysyłania, hostingu, publikacji i wdrożenia. Testy listowania i ZIP v2 przeszły pełne CI dla commita `3a518b6`; ręczna akceptacja procesu dostarczenia pozostaje wymagana.
+Ograniczenia: brak automatycznego wysyłania, hostingu, publikacji i wdrożenia. Skanowanie drzewa assets odrzuca symlinki i pliki specjalne oraz ogranicza liczbę katalogów do 512, wpisów katalogowych do 640 i głębokość do 16. Testy listowania i ZIP v2 przeszły pełne CI dla commita `3a518b6`; ręczna akceptacja procesu dostarczenia pozostaje wymagana.
 
 
 ### Reguła nazwy manifestu ZIP v2
@@ -139,3 +139,12 @@ Automatyczny collector ZIP v2 i podgląd assets sprawdzają unikalność ścież
 ## Agenci i narzędzia — równoległa orkiestracja
 
 Siedem ról specjalistycznych może być aktywowanych po konfiguracji AI Gateway. Sekwencyjna komenda `/orchestrate` pozostaje bez zmian; `/orchestrate-parallel` uruchamia maksymalnie trzy niezależne instancje specjalistów bez narzędzi workspace. Wyniki są ograniczone i zwracane w kolejności ról. Trwały rejestr delegacji i niezależne konfiguracje modeli per rola pozostają poza zakresem tej poprawki.
+
+
+### Cloud authentication throttling — 2026-12-26
+Cloud login/registration now has independent bounded process-local limits per normalized account (10/15 min) and source IP (30/15 min). Each has a 4,096-key cap and fails closed for new keys at capacity. Regression tests cover rotating account names and source IPs. This strengthens the module but does not change `cloud` from PARTIAL: distributed rate limiting, full browser E2E and deployment/legal acceptance remain outstanding.
+
+
+## Automatyczna kontrola spójności
+
+Uruchom `python scripts/check_module_catalog.py`, aby porównać klucze modułów, statusy i podsumowanie z `core/module_catalog.py`. Test regresyjny sprawdza zarówno poprawny katalog, jak i wykrywanie rozbieżności.

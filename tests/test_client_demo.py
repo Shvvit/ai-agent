@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import unquote, urlparse
 
 ROOT = Path(__file__).resolve().parents[1] / "web"
 DEMO = ROOT / "demo-firma.html"
@@ -18,6 +18,7 @@ class Audit(HTMLParser):
         self.images_without_alt = 0
         self.unsafe = []
         self.external_assets = []
+        self.links = []
         self.title = ""
         self.in_title = False
 
@@ -33,6 +34,8 @@ class Audit(HTMLParser):
                 self.duplicates.add(value)
             self.ids.append(value)
         for key, value in attrs:
+            if key.lower() == "href" and value:
+                self.links.append(value.strip())
             if key.lower().startswith("on"):
                 self.unsafe.append(key)
             if key.lower() in {"href", "src"} and value:
@@ -104,3 +107,34 @@ def test_portfolio_links_to_polish_demo():
 def test_english_demo_links_to_polish_version():
     html = DEMO.read_text(encoding="utf-8")
     assert 'href="demo-firma-pl.html"' in html
+
+
+
+def _assert_local_links_resolve(source: Path) -> None:
+    source = source.resolve()
+    root = ROOT.resolve()
+    audit = Audit()
+    audit.feed(source.read_text(encoding="utf-8"))
+    audit.close()
+
+    for href in audit.links:
+        parsed = urlparse(href)
+        if parsed.scheme or parsed.netloc:
+            continue
+        relative_path = unquote(parsed.path)
+        target = (root / relative_path).resolve() if relative_path else source
+        assert target.is_relative_to(root), f"Link escapes web root: {href}"
+        assert target.is_file(), f"Local link target does not exist: {href}"
+
+        if parsed.fragment:
+            target_audit = Audit()
+            target_audit.feed(target.read_text(encoding="utf-8"))
+            target_audit.close()
+            assert parsed.fragment in target_audit.ids, (
+                f"Local fragment does not exist in {target.name}: {href}"
+            )
+
+
+def test_demo_and_portfolio_local_links_resolve():
+    for page in (DEMO, DEMO_PL, PORTFOLIO):
+        _assert_local_links_resolve(page)

@@ -67,3 +67,7 @@ The CLI `/backup` command creates a separate `order-uploads-<timestamp>.zip` bes
 
 
 The desktop-owned local storefront supports IPv4 loopback and IPv6 loopback (`::1`). It selects the matching socket family and continues to reject public/wildcard addresses.
+
+
+### Reference image constraints
+Reference uploads accept PNG, JPEG and WebP only. The intake layer inspects image headers and rejects dimensions above 10,000 pixels on either side or 20 million total pixels. JPEG SOF and WebP VP8X/VP8/VP8L headers are checked; this is a dimension guard, not a full decoder/CRC integrity check.

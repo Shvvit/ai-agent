@@ -99,7 +99,7 @@ Pamięć sesji w RAM i jawna pamięć projektowa SQLite są opisane w [`docs/MEM
 
 ## Agenci i narzędzia
 
-Rejestr ról agentów i stany ich dostępności opisuje [`docs/AGENTS.md`](docs/AGENTS.md), a wspólny rejestr i kontrakty narzędzi — [`docs/TOOLS.md`](docs/TOOLS.md). Role planowane pozostają niedostępne, a `run_python` nie jest wystawione modelowi.
+Rejestr ról agentów i stany ich dostępności opisuje [`docs/AGENTS.md`](docs/AGENTS.md), a wspólny rejestr i kontrakty narzędzi — [`docs/TOOLS.md`](docs/TOOLS.md). Role specjalistyczne są domyślnie planowane przy niekonfigurowanym modelu; po skonfigurowaniu istniejącego modelu można je jawnie włączyć. `run_python` nie jest wystawione modelowi.
 
 
 ## Core internals
@@ -112,3 +112,14 @@ Rejestr ról agentów i stany ich dostępności opisuje [`docs/AGENTS.md`](docs/
 ### Parallel specialist orchestration
 
 Astra can run up to three independent specialist roles concurrently with `/orchestrate-parallel analyst,reviewer,tester | task`. Enable each specialist first with `/agent-enable <role>`. Parallel specialists receive no workspace tools, cannot recursively delegate, and return bounded results in the requested role order. The existing `/orchestrate` command remains sequential. Remote model use remains disabled unless the AI Gateway is explicitly configured.
+
+
+## Reproducible Product Factory demo
+
+Build a fictional customer demo through the actual Product Factory pipeline (static HTML QA, ZIP v2 and manifest verification):
+
+```bash
+python scripts/build_demo_product.py --output dist/astra-demo-product.zip
+```
+
+The command creates a local ZIP only; it does not publish a site, send a proposal or contact a customer. Internal service scopes and estimate caveats are documented in [docs/COMMERCIAL_PACKAGES.md](docs/COMMERCIAL_PACKAGES.md).

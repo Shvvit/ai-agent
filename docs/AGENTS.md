@@ -1,49 +1,39 @@
 # Astra AI — rejestr agentów
 
-`AgentManager` jest lokalnym rejestrem instancji agentów. Rejestr nie uruchamia nowych modeli ani nie aktywuje dostawcy AI.
+`AgentManager` jest lokalnym rejestrem runnerów. Nie uruchamia nowych dostawców, nie tworzy dodatkowych kluczy API i nie aktywuje płatnych modeli.
 
 ## Stany
 
 - `ready` — runner jest zarejestrowany i jawnie dostępny do wywołania.
 - `disabled` — runner istnieje, ale `run()` odmawia wykonania.
-- `planned` — rola jest widoczna w katalogu, ale nie ma implementacji i nie może zostać uruchomiona.
+- `planned` — rola jest widoczna w katalogu, lecz nie została jeszcze materializowana.
 
-Domyślnie `general` i `planner` są `disabled`, gdy `BaseAgent` używa `UnconfiguredModel`. Role `analyst`, `coordinator`, `debugger`, `programmer`, `researcher`, `reviewer` i `tester` są `planned`.
+Przy `UnconfiguredModel` agent `general` i `planner` są domyślnie wyłączeni, a role specjalistyczne (`analyst`, `coordinator`, `debugger`, `programmer`, `researcher`, `reviewer`, `tester`) pozostają `planned`. Po skonfigurowaniu modelu istniejącego AI Gateway można jawnie materializować role specjalistyczne z tym samym obiektem modelu. Nie powstaje drugi model, nowy klucz ani nowy provider.
 
-## Zasady
+## Wykonywanie
 
-- Rejestracja wymaga unikalnego klucza, nazwy, opisu i jawnego statusu.
-- Rola `planned` nie może mieć runnera; status `ready` lub `disabled` wymaga runnera.
-- `enable()` nie włączy BaseAgent ani Planisty, gdy AI Gateway jest niez skonfigurowany.
-- `run()` wykonuje tylko rekord w stanie `ready` i wymaga tekstowego zadania oraz tekstowego wyniku.
-- Rejestr jest chroniony blokadą wątkową; stan jest procesowy i nie jest jeszcze trwale zapisywany.
-- `AgentOrchestrator` uruchamia od 1 do 3 gotowych ról sekwencyjnie; `AgentManager.run_sequence()` blokuje przeplatanie przez inne uruchomienia tego samego rejestru. Role specjalistyczne pozostają `planned` do jawnego włączenia po konfiguracji istniejącego modelu. Nie ma równoległego uruchamiania ani dodatkowych dostawców.
+- `AgentManager.run()` wykonuje pojedynczego gotowego runnera.
+- `AgentManager.run_sequence()` uruchamia od 1 do 3 unikalnych gotowych ról sekwencyjnie, po wcześniejszym sprawdzeniu wszystkich ról.
+- `AgentManager.run_parallel()` uruchamia od 1 do 3 niezależnych specjalistów równolegle. Wyniki zachowują kolejność wejściową.
+- `AgentOrchestrator.run()` buduje ograniczony raport z sekwencyjnego przeglądu, a `AgentOrchestrator.run_parallel()` robi to samo dla niezależnych specjalistów.
+
+## Granice bezpieczeństwa trybu równoległego
+
+- Do trybu równoległego kwalifikują się wyłącznie role specjalistyczne; `general` i `planner` są odrzucane.
+- Każda rola otrzymuje osobną instancję agenta z tym samym skonfigurowanym modelem, ale bez narzędzi workspace. Specjaliści nie mogą czytać ani modyfikować plików, wykonywać poleceń ani delegować rekurencyjnie.
+- Manager wykonuje preflight wszystkich ról przed pierwszym wywołaniem modelu. Odrzuca duplikaty, współdzielone instancje i niestandardowe executory/registries, które mogłyby podmienić dispatch.
+- Równoległość jest ograniczona do trzech workerów. Błędy są sanitizowane, a kolejność odpowiedzi pozostaje deterministyczna względem listy ról.
+- Zadanie ma limit 256 KiB UTF-8, wynik pojedynczego runnera 1 MiB UTF-8, a raport orchestratora łącznie około 3 MiB. Nieprawidłowy Unicode i nadmierne payloady są odrzucane.
+- Rejestr i blokady są procesowe; trwały stan delegacji i automatyczne wznowienie nie są jeszcze zaimplementowane.
+- `run_python` nie jest narzędziem model-callable. Walidacja składni nie wykonuje kodu.
 
 ## Przykład
 
 ```python
-from agents import AgentManager, BaseAgent, UnconfiguredModel
-
-manager = AgentManager(BaseAgent(model=UnconfiguredModel()))
-for agent in manager.list_agents():
-    print(agent.key, agent.status)
+manager = AgentManager(BaseAgent(model=configured_model))
+manager.enable("analyst")
+manager.enable("reviewer")
+results = manager.run_parallel(("analyst", "reviewer"), "Przejrzyj wymagania")
 ```
 
-W aktualnej konfiguracji powyższy przykład pokaże agentów ogólnego przeznaczenia i planistę jako wyłączonych, a role specjalistyczne jako planowane.
-
-
-## Współbieżność i limity zasobów
-
-- `AgentManager` wykonuje maksymalnie jedno zadanie naraz w obrębie rejestru. Zapobiega to równoległemu modyfikowaniu wspólnej historii `BaseAgent` używanej przez role general/planner.
-- Próba uruchomienia kolejnego zadania podczas aktywnego wykonania kończy się `AgentBusyError`; nie jest kolejkowana ani automatycznie ponawiana.
-- `disable()` odmawia zmiany stanu agenta, którego zadanie nadal działa. Po zakończeniu zadania wyłączenie jest możliwe.
-- Slot wykonania jest zwalniany w `finally`, także po wyjątku runnera.
-- Zadanie ma limit 256 KiB UTF-8, a wynik limit 1 MiB UTF-8. Nieprawidłowy Unicode i nadmierne payloady są odrzucane.
-- Limit jest procesowy i nie zastępuje limitów OS, sandboxa ani limitów czasu modelu. Runner, który zawiesi się bezterminowo, nadal blokuje pojedynczy slot; timeout musi być egzekwowany przez konkretny executor.
-
-
-## Specjalistyczne role i orkiestracja
-- Role `analyst`, `coordinator`, `debugger`, `programmer`, `researcher`, `reviewer` i `tester` można jawnie materializować z tym samym obiektem modelu i tym samym ToolExecutor co agent bazowy. Nie powstaje drugi model, nowy klucz API ani nowy dostawca.
-- Materializacja wymaga skonfigurowanego modelu; przy `UnconfiguredModel` rola pozostaje `planned` i nie może zostać uruchomiona.
-- `AgentManager.run_sequence()` przyjmuje od 1 do 3 unikalnych, gotowych ról, wykonuje je sekwencyjnie i blokuje przeplatanie przez inne wywołania tego rejestru. Wstępnie sprawdza wszystkie role przed pierwszym uruchomieniem.
-- `AgentOrchestrator` zwraca lokalny raport z maksymalnie trzema opiniami. Nie zapisuje go automatycznie do pamięci ani nie deklaruje, że role pracują równolegle.
+Przykład zakłada, że `configured_model` jest już skonfigurowanym runnerem. Samo `enable()` nie aktywuje AI Gateway ani nie ustawia poświadczeń.

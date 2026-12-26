@@ -23,6 +23,9 @@ from tools.path_security import resolve_workspace_path
 
 _PRODUCT_STATES = {"idea": "scoped", "scoped": "building", "building": "qa", "qa": "ready", "ready": "delivered"}
 _LEAD_STATES = {"new", "qualified", "proposal", "won", "lost"}
+_MAX_ASSET_DIRECTORIES = 512
+_MAX_ASSET_DEPTH = 16
+_MAX_ASSET_ENTRIES = 640
 
 
 def _has_forbidden_controls(value: str) -> bool:
@@ -61,6 +64,53 @@ def _read_bounded_regular_file(path: Path, maximum: int, label: str) -> bytes:
         raise ValueError(f"{label.capitalize()} nie istnieje.") from exc
     except OSError as exc:
         raise ValueError(f"Nie można bezpiecznie odczytać pliku: {label}.") from exc
+
+
+def _iter_bounded_asset_files(asset_root: Path, product_root: Path):
+    """Yield regular assets in deterministic order with bounded tree traversal."""
+    pending: list[tuple[Path, int]] = [(asset_root, 0)]
+    visited_directories = 1
+    visited_entries = 0
+    while pending:
+        directory, depth = pending.pop()
+        if depth > _MAX_ASSET_DEPTH:
+            raise ValueError(f"Katalog assets przekracza maksymalną głębokość {_MAX_ASSET_DEPTH}.")
+        if directory.is_symlink():
+            raise PermissionError("Katalog assets nie może zawierać dowiązań symbolicznych.")
+        try:
+            with os.scandir(directory) as iterator:
+                entries = []
+                for entry in iterator:
+                    visited_entries += 1
+                    if visited_entries > _MAX_ASSET_ENTRIES:
+                        raise ValueError(f"Drzewo assets przekracza limit {_MAX_ASSET_ENTRIES} wpisów.")
+                    entries.append(entry)
+                entries.sort(key=lambda entry: (entry.name.casefold(), entry.name), reverse=True)
+        except OSError as exc:
+            raise ValueError("Nie można bezpiecznie odczytać katalogu assets.") from exc
+        for entry in entries:
+            try:
+                mode = entry.stat(follow_symlinks=False).st_mode
+            except OSError as exc:
+                raise ValueError("Nie można sprawdzić zasobu produktu.") from exc
+            candidate = Path(entry.path)
+            if stat.S_ISLNK(mode):
+                raise PermissionError("Zasoby produktu nie mogą zawierać dowiązań symbolicznych.")
+            if stat.S_ISDIR(mode):
+                next_depth = depth + 1
+                if next_depth > _MAX_ASSET_DEPTH:
+                    raise ValueError(f"Katalog assets przekracza maksymalną głębokość {_MAX_ASSET_DEPTH}.")
+                visited_directories += 1
+                if visited_directories > _MAX_ASSET_DIRECTORIES:
+                    raise ValueError(f"Katalog assets przekracza limit {_MAX_ASSET_DIRECTORIES} katalogów.")
+                pending.append((candidate, next_depth))
+            elif stat.S_ISREG(mode):
+                relative = candidate.relative_to(product_root).as_posix()
+                if len(relative) > 240:
+                    raise ValueError("Ścieżka zasobu przekracza limit 240 znaków.")
+                yield candidate, relative
+            else:
+                raise ValueError("Katalog assets zawiera obiekt niebędący zwykłym plikiem.")
 
 
 def _validate_lead_reference(lead_id: str) -> None:
@@ -174,8 +224,8 @@ class BusinessPipeline:
         themes = {
             "modern": ("#f4f6fb", "#ffffff", "#5145cd", "#172033"),
             "elegant": ("#f3eee7", "#fffaf3", "#8a6741", "#30261f"),
-            "bold": ("#111827", "#1f2937", "#f59e0b", "#f9fafb"),
-            "friendly": ("#effaf6", "#ffffff", "#138a72", "#15332d"),
+            "bold": ("#111827", "#1f2937", "#8a5a00", "#f9fafb"),
+            "friendly": ("#effaf6", "#ffffff", "#0f6b58", "#15332d"),
         }
         if not isinstance(style, str) or style not in themes:
             raise ValueError("Nieznany styl strony.")
@@ -224,6 +274,7 @@ h1{{font-size:clamp(2.4rem,7vw,5.2rem);line-height:1.04;letter-spacing:-.045em;m
 h2{{font-size:clamp(1.7rem,4vw,2.5rem);line-height:1.15}}
 p{{max-width:68ch}}
 .cta{{display:inline-block;margin-top:22px;padding:13px 22px;border-radius:999px;background:var(--accent);color:#fff;text-decoration:none;font-weight:700}}
+a:focus-visible{{outline:3px solid var(--text);outline-offset:4px}}
 .service-grid{{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px}}
 .service-card{{padding:22px;background:var(--surface);border-radius:16px}}
 .service-card h3{{margin:0;font-size:1.1rem}}
@@ -529,16 +580,9 @@ footer{{padding:32px 0 48px;opacity:.8}}
             if asset_root.exists():
                 total_asset_bytes = 0
                 seen_asset_paths: set[str] = set()
-                for candidate in sorted(asset_root.rglob("*")):
-                    if candidate.is_symlink():
-                        raise PermissionError("Zasoby paczki nie mogą zawierać dowiązań symbolicznych.")
-                    if candidate.is_dir():
-                        continue
-                    if not candidate.is_file():
-                        raise ValueError("Katalog assets zawiera obiekt niebędący zwykłym plikiem.")
+                for candidate, relative_asset in _iter_bounded_asset_files(asset_root, product_root):
                     if len(files) >= 128:
                         raise ValueError("Katalog assets przekracza limit 128 plików.")
-                    relative_asset = candidate.relative_to(product_root).as_posix()
                     folded_asset_path = relative_asset.casefold()
                     if folded_asset_path in seen_asset_paths:
                         raise ValueError("Zasoby paczki zawierają ścieżki różniące się wyłącznie wielkością liter.")
@@ -643,36 +687,22 @@ footer{{padding:32px 0 48px;opacity:.8}}
         assets: list[dict[str, Any]] = []
         seen_asset_paths: set[str] = set()
         total_bytes = 0
-        pending = [asset_root]
-        while pending:
-            directory = pending.pop()
-            if directory.is_symlink():
-                raise PermissionError("Katalog assets nie może zawierać dowiązań symbolicznych.")
-            for candidate in sorted(directory.iterdir(), key=lambda item: item.name.casefold(), reverse=True):
-                mode = candidate.lstat().st_mode
-                if stat.S_ISLNK(mode):
-                    raise PermissionError("Zasoby produktu nie mogą zawierać dowiązań symbolicznych.")
-                if stat.S_ISDIR(mode):
-                    pending.append(candidate)
-                    continue
-                if not stat.S_ISREG(mode):
-                    raise ValueError("Katalog assets zawiera obiekt niebędący zwykłym plikiem.")
-                relative_asset = candidate.relative_to(product_root).as_posix()
-                folded_asset_path = relative_asset.casefold()
-                if folded_asset_path in seen_asset_paths:
-                    raise ValueError("Zasoby produktu zawierają ścieżki różniące się wyłącznie wielkością liter.")
-                seen_asset_paths.add(folded_asset_path)
-                if len(assets) >= 128:
-                    raise ValueError("Katalog assets przekracza limit 128 plików.")
-                content = _read_bounded_regular_file(candidate, 2 * 1024 * 1024, "zasób produktu")
-                total_bytes += len(content)
-                if total_bytes > 8 * 1024 * 1024:
-                    raise ValueError("Łączny rozmiar zasobów przekracza limit 8 MiB.")
-                assets.append({
-                    "path": relative_asset,
-                    "bytes": len(content),
-                    "sha256": hashlib.sha256(content).hexdigest(),
-                })
+        for candidate, relative_asset in _iter_bounded_asset_files(asset_root, product_root):
+            folded_asset_path = relative_asset.casefold()
+            if folded_asset_path in seen_asset_paths:
+                raise ValueError("Zasoby produktu zawierają ścieżki różniące się wyłącznie wielkością liter.")
+            seen_asset_paths.add(folded_asset_path)
+            if len(assets) >= 128:
+                raise ValueError("Katalog assets przekracza limit 128 plików.")
+            content = _read_bounded_regular_file(candidate, 2 * 1024 * 1024, "zasób produktu")
+            total_bytes += len(content)
+            if total_bytes > 8 * 1024 * 1024:
+                raise ValueError("Łączny rozmiar zasobów przekracza limit 8 MiB.")
+            assets.append({
+                "path": relative_asset,
+                "bytes": len(content),
+                "sha256": hashlib.sha256(content).hexdigest(),
+            })
         return sorted(assets, key=lambda item: item["path"].casefold())
 
     def add_lead(self, company: str, need: str, contact: str | None = None,

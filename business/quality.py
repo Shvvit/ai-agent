@@ -10,8 +10,25 @@ from urllib.parse import urlparse
 
 _MAX_HTML_BYTES = 2 * 1024 * 1024
 _FORBIDDEN_TAGS = {"script", "iframe", "object", "embed", "base", "applet", "foreignobject", "form", "input", "button"}
-_URL_ATTRIBUTES = {"href", "src", "action", "formaction", "xlink:href", "poster"}
+_URL_ATTRIBUTES = {"href", "src", "action", "formaction", "xlink:href", "poster", "background", "ping", "attributionsrc"}
 _VOID_TAGS = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}
+
+def _contains_unsafe_css(value: str) -> bool:
+    """Fail closed on active CSS after removing comments that can split tokens."""
+    if "\\" in value:
+        return True
+    uncommented = re.sub(r"/\*.*?\*/", "", value, flags=re.DOTALL)
+    if "/*" in uncommented or "*/" in uncommented:
+        return True
+    lowered = "".join(uncommented.lower().split())
+    return (
+        "url(" in lowered
+        or "@import" in lowered
+        or "expression(" in lowered
+        or "-moz-binding" in lowered
+        or re.search(r"(?:^|[;{])behavior\s*:", lowered) is not None
+    )
+
 
 
 class _StaticHTMLInspector(HTMLParser):
@@ -67,13 +84,11 @@ class _StaticHTMLInspector(HTMLParser):
             if normalized in _URL_ATTRIBUTES:
                 allow_anchor = tag == "a" and normalized == "href"
                 if not allow_anchor:
-                    self.failures.append(f"unsafe URL attribute: {normalized} (external resource or form action is not allowed)")
+                    self.failures.append(f"unsafe URL attribute: {normalized} (external resource, reporting endpoint, or form action is not allowed)")
                 elif not isinstance(value, str) or not self._safe_url(value, allow_anchor=True):
                     self.failures.append(f"unsafe URL attribute: {normalized}")
-            if normalized == "style" and isinstance(value, str):
-                lowered = "".join(value.lower().split())
-                if "\\" in value or "url(" in lowered or "@import" in lowered or "expression(" in lowered:
-                    self.failures.append("unsafe inline CSS URL or expression")
+            if normalized == "style" and isinstance(value, str) and _contains_unsafe_css(value):
+                self.failures.append("unsafe inline CSS URL or expression")
         if tag == "meta":
             name = (values.get("name") or "").lower()
             equiv = (values.get("http-equiv") or "").lower()
@@ -146,12 +161,8 @@ class _StaticHTMLInspector(HTMLParser):
             self._in_style = False
 
     def handle_data(self, data: str) -> None:
-        if self._in_style:
-            lowered = "".join(data.lower().split())
-            if ("\\" in data
-                    or any(pattern in lowered for pattern in ("url(", "@import", "expression(", "-moz-binding"))
-                    or re.search(r"(?:^|[;{])behavior\s*:", lowered)):
-                self.failures.append("unsafe CSS in style element")
+        if self._in_style and _contains_unsafe_css(data):
+            self.failures.append("unsafe CSS in style element")
         if self._capture == "title":
             self.title_text.append(data)
         elif self._capture == "h1":

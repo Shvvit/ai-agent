@@ -81,7 +81,7 @@ Product Factory obecnie celuje w statyczne strony/landing pages. Nie jest pełny
 
 ## CI, instalacja i weryfikacja
 
-GitHub Actions sprawdza testy na Linux/Windows dla Python 3.12 i 3.13, osobną macOS macierz oraz budowanie i smoke test instalatora Windows. Zielone CI nie zastępuje testu akceptacyjnego na fizycznym komputerze użytkownika, przeglądarkowego E2E, wdrożenia produkcyjnego ani przeglądu prawnego.
+GitHub Actions sprawdza testy na Linux/Windows dla Python 3.12 i 3.13, osobną macOS macierz oraz budowanie i smoke test instalatora Windows. Testy statyczne stron demo weryfikują również, czy lokalne odnośniki do plików i kotwic prowadzą do istniejących zasobów wewnątrz katalogu `web/`. Zielone CI nie zastępuje testu akceptacyjnego na fizycznym komputerze użytkownika, przeglądarkowego E2E, wdrożenia produkcyjnego ani przeglądu prawnego.
 
 ## Znane ograniczenia architektury
 
@@ -112,7 +112,7 @@ Pusty katalog `products/<id>/assets/` nie dodaje wpisów do archiwum; paczka nad
 
 
 ### Bezpieczny podgląd assets produktu
-`BusinessPipeline.list_product_assets` udostępnia posortowane metadane plików w `products/<id>/assets/` (ścieżka względna, rozmiar i SHA-256), bez wykonywania ani ujawniania treści. Operacja sprawdza UUID i istnienie produktu, odrzuca symlinki oraz pliki specjalne i stosuje limity 128 plików, 2 MiB na plik i 8 MiB łącznie. CLI udostępnia `/product-assets <id>`.
+`BusinessPipeline.list_product_assets` udostępnia posortowane metadane plików w `products/<id>/assets/` (ścieżka względna, rozmiar i SHA-256), bez wykonywania ani ujawniania treści. Operacja sprawdza UUID i istnienie produktu, odrzuca symlinki oraz pliki specjalne i stosuje limity 128 plików, 2 MiB na plik, 8 MiB łącznie, 512 katalogów, 640 wpisów katalogowych i głębokość drzewa maksymalnie 16. CLI udostępnia `/product-assets <id>`.
 
 
 ### Snapshot zasobów podczas budowania ZIP v2
@@ -139,3 +139,39 @@ Pipeline ZIP v2 oraz podgląd assets odrzucają ścieżki względne, których po
 ### Granica bezpieczeństwa równoległych specjalistów
 
 Równoległy manager dopuszcza wyłącznie dokładne instancje `BaseAgent` z dokładnym typem `ToolExecutor`, dokładnym typem `ToolRegistry` i pustym zestawem definicji. To celowo odrzuca podklasy mogące nadpisać dispatch narzędzi. Specjaliści nadal współdzielą skonfigurowany obiekt modelu/budżetu, ale mają osobne historie i nie otrzymują żadnych definicji narzędzi.
+
+
+## Normalizacja nazw artefaktów
+Manifesty Product Factory i verifier ZIP v2 odrzucają kolizje pełnych ścieżek po normalizacji Unicode NFC oraz casefold. Ta sama reguła obowiązuje przy tworzeniu i odtwarzaniu archiwów kopii zapasowych, aby wynik był przenośny pomiędzy systemami plików.
+
+
+## Cloud authentication throttling
+Cloud login/registration uses a bounded process-local sliding-window limiter (10 attempts per identity/IP key over 15 minutes, maximum 4,096 active keys). Capacity exhaustion fails closed for new keys instead of evicting active counters. This is not a distributed limiter; public multi-instance hosting requires a trusted shared edge control.
+
+
+## Cloud login throttling
+Cloud authentication enforces independent sliding-window budgets per normalized account (10 attempts/15 minutes) and source IP (30 attempts/15 minutes), each bounded to 4,096 active keys. Capacity exhaustion rejects new keys instead of evicting active counters. The implementation is process-local; multi-instance deployments need a trusted shared edge limiter. Source IP comes from the WSGI server's `REMOTE_ADDR`, not untrusted forwarded headers.
+
+
+### Cloud authentication limiter allocation
+The source-IP sliding window is checked before the per-account limiter. Requests rejected by the IP budget do not allocate account buckets, preventing a blocked source from exhausting the bounded account-key map by rotating identifiers. Both limiters remain process-local and fail closed at capacity.
+
+
+### Static Product Factory HTML request surface
+Static release QA rejects URL-bearing `background`, `ping`, and `attributionsrc` attributes in addition to the existing external-resource and form-action checks. Only validated HTTPS anchor navigation and local fragment anchors are permitted.
+
+
+### Backup restore input handling
+Directory restore accepts only regular archive files, uses a checked non-blocking file descriptor, compares source identity metadata and enforces a separate compressed-archive size cap before extraction. It rejects a source archive located inside the target directory being replaced.
+
+
+### Backup restore verification
+The regular-file input guard, checked descriptor, compressed ZIP size cap and target-contained archive rejection passed 56 backup tests and the full 1,024-test suite (9 PostgreSQL tests skipped locally). Required Linux/Windows/macOS and installer CI passed for commit `f0493c08d2a06cc2718592a8270bc996ed414123`.
+
+
+### Reference image bounds
+Order intake inspects PNG IHDR, JPEG SOF and WebP VP8X/VP8/VP8L dimensions before accepting a reference image. All accepted formats share a 10,000-pixel per-side and 20-million-pixel total bound.
+
+
+### Order intake image dimension verification
+PNG/JPEG/WebP dimension bounds (10,000 px per side, 20 million total pixels) passed the exact-source 1,033-test suite and all required Linux/Windows/macOS push/PR workflows for `fcb4508c474c188ef50ee5a96cf4298bfe3ab515`.

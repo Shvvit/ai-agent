@@ -3,6 +3,8 @@ from __future__ import annotations
 import os
 import sqlite3
 import tempfile
+import re
+import unicodedata
 from contextlib import closing
 from pathlib import Path, PurePosixPath, PureWindowsPath
 
@@ -98,18 +100,37 @@ def restore_backup(backup: str | Path, database: str | Path) -> Path:
 
 
 
+_WINDOWS_DEVICE_NAME = re.compile(
+    r"^(?:con|prn|aux|nul|conin\$|conout\$|com[1-9¹²³]|lpt[1-9¹²³])$",
+    re.IGNORECASE,
+)
+
+
 def _safe_archive_name(name: str) -> bool:
-    """Reject ZIP entry names that may escape on POSIX or Windows extractors."""
-    if not name or "\\" in name:
+    """Reject ZIP paths unsafe or non-portable across POSIX and Windows."""
+    if not isinstance(name, str) or not name or len(name) > 1024 or "\\" in name:
         return False
+    if any(ord(char) < 32 or ord(char) == 127 for char in name):
+        return False
+    # Inspect raw segments: pathlib normalizes repeated separators and dot segments.
+    raw_parts = name.split("/")
+    if any(part in {"", ".", ".."} for part in raw_parts):
+        return False
+    for part in raw_parts:
+        try:
+            encoded_length = len(part.encode("utf-8"))
+        except UnicodeEncodeError:
+            # ZIP metadata may contain lone surrogates from hostile or malformed
+            # archives. Reject them rather than leaking an encoding exception.
+            return False
+        if encoded_length > 255 or part.endswith((".", " ")) or ":" in part:
+            return False
+        device_stem = part.split(".", 1)[0].rstrip(" .")
+        if _WINDOWS_DEVICE_NAME.fullmatch(device_stem):
+            return False
     posix = PurePosixPath(name)
     windows = PureWindowsPath(name)
-    return (
-        not posix.is_absolute()
-        and not windows.is_absolute()
-        and not windows.drive
-        and all(part not in {"", ".", ".."} for part in posix.parts)
-    )
+    return not posix.is_absolute() and not windows.is_absolute() and not windows.drive
 
 
 def create_directory_backup(directory: str | Path, destination: str | Path) -> Path:
@@ -129,6 +150,7 @@ def create_directory_backup(directory: str | Path, destination: str | Path) -> P
     import stat
 
     files = []
+    seen_names = set()
     total = 0
     for item in source.rglob("*"):
         metadata = item.lstat()
@@ -145,6 +167,12 @@ def create_directory_backup(directory: str | Path, destination: str | Path) -> P
         relative = item.relative_to(source).as_posix()
         if not _safe_archive_name(relative):
             raise BackupError("Kopia katalogu zawiera niebezpieczną ścieżkę.")
+        normalized_name = unicodedata.normalize("NFC", relative).casefold()
+        if normalized_name in seen_names:
+            raise BackupError(
+                "Kopia katalogu zawiera kolizję nazw po normalizacji Unicode i wielkości liter."
+            )
+        seen_names.add(normalized_name)
         files.append((item, relative, size, metadata.st_dev, metadata.st_ino))
     target.parent.mkdir(parents=True, exist_ok=True)
     fd, temporary_name = tempfile.mkstemp(prefix="." + target.name + ".", suffix=".tmp", dir=target.parent)
@@ -200,16 +228,46 @@ def restore_directory_backup(
     max_files: int = 1000,
     max_file_bytes: int = 5 * 1024 * 1024,
     max_total_bytes: int = 500 * 1024 * 1024,
+    max_archive_bytes: int | None = None,
 ) -> Path:
     """Safely restore a bounded ZIP into a directory using a same-filesystem swap."""
     import shutil
     import stat
     import zipfile
 
+    if (
+        isinstance(max_files, bool) or not isinstance(max_files, int) or not 1 <= max_files <= 10000
+        or isinstance(max_file_bytes, bool) or not isinstance(max_file_bytes, int)
+        or not 1 <= max_file_bytes <= 50 * 1024 * 1024
+        or isinstance(max_total_bytes, bool) or not isinstance(max_total_bytes, int)
+        or not 1 <= max_total_bytes <= 2 * 1024 * 1024 * 1024
+    ):
+        raise ValueError("Nieprawidłowe limity przywracania katalogu.")
+    if max_archive_bytes is None:
+        max_archive_bytes = min(2 * 1024 * 1024 * 1024, max_total_bytes + 64 * 1024 * 1024)
+    if (
+        isinstance(max_archive_bytes, bool) or not isinstance(max_archive_bytes, int)
+        or not 1 <= max_archive_bytes <= 2 * 1024 * 1024 * 1024
+    ):
+        raise ValueError("Nieprawidłowy limit rozmiaru archiwum.")
+
     requested_source = Path(backup).expanduser()
-    if requested_source.is_symlink():
+    requested_metadata = requested_source.lstat()
+    if stat.S_ISLNK(requested_metadata.st_mode):
         raise BackupError("Archiwum kopii nie może być dowiązaniem symbolicznym.")
+    if not stat.S_ISREG(requested_metadata.st_mode):
+        raise BackupError("Archiwum kopii musi być zwykłym plikiem.")
     source = requested_source.resolve(strict=True)
+    source_metadata = source.lstat()
+    if (
+        not stat.S_ISREG(source_metadata.st_mode)
+        or source_metadata.st_dev != requested_metadata.st_dev
+        or source_metadata.st_ino != requested_metadata.st_ino
+    ):
+        raise BackupError("Archiwum kopii zmieniło się podczas rozwiązywania ścieżki.")
+    if source_metadata.st_size > max_archive_bytes:
+        raise BackupError("Archiwum kopii przekracza limit rozmiaru.")
+
     requested_target = Path(directory).expanduser()
     if requested_target.name in {"", ".", ".."}:
         raise ValueError("Cel przywracania musi wskazywać konkretny katalog.")
@@ -217,54 +275,83 @@ def restore_directory_backup(
     target = requested_target.parent.resolve() / requested_target.name
     if target.is_symlink() or (target.exists() and not target.is_dir()):
         raise BackupError("Cel przywracania musi być zwykłym katalogiem.")
-    if not 1 <= max_files <= 10000 or not 1 <= max_file_bytes <= 50 * 1024 * 1024:
-        raise ValueError("Nieprawidłowe limity przywracania katalogu.")
-    if not 1 <= max_total_bytes <= 2 * 1024 * 1024 * 1024:
-        raise ValueError("Nieprawidłowy limit całkowitego rozmiaru przywracania.")
+    if target == source or target in source.parents:
+        raise BackupError("Archiwum kopii nie może znajdować się wewnątrz przywracanego katalogu.")
+
     target.parent.mkdir(parents=True, exist_ok=True)
     staging = Path(tempfile.mkdtemp(prefix="." + target.name + ".restore-", dir=target.parent))
     previous = Path(tempfile.mkdtemp(prefix="." + target.name + ".previous-", dir=target.parent))
     previous.rmdir()
     moved_previous = False
     try:
-        with zipfile.ZipFile(source, "r") as archive:
-            infos = archive.infolist()
-            if len(infos) > max_files:
-                raise BackupError("Archiwum przekracza limit liczby plików.")
-            seen = set()
-            total = 0
-            actual_total = 0
-            for info in infos:
-                name = info.filename
-                parts = PurePosixPath(name).parts
-                mode = (info.external_attr >> 16) & 0xFFFF
-                if (not _safe_archive_name(name) or info.is_dir()
-                    or stat.S_ISLNK(mode) or stat.S_IFMT(mode) not in (0, stat.S_IFREG)):
-                    raise BackupError("Archiwum zawiera niedozwoloną ścieżkę lub typ pliku.")
-                if name in seen:
-                    raise BackupError("Archiwum zawiera zduplikowane ścieżki.")
-                seen.add(name)
-                if info.flag_bits & 0x1 or info.file_size > max_file_bytes:
-                    raise BackupError("Archiwum zawiera zaszyfrowany lub zbyt duży plik.")
-                total += info.file_size
-                if total > max_total_bytes:
-                    raise BackupError("Archiwum przekracza limit całkowitego rozmiaru.")
-                output = staging.joinpath(*parts)
-                output.parent.mkdir(parents=True, exist_ok=True)
-                written = 0
-                with archive.open(info, "r") as reader, output.open("xb") as writer:
-                    while chunk := reader.read(64 * 1024):
-                        written += len(chunk)
-                        actual_total += len(chunk)
-                        if actual_total > max_total_bytes:
-                            raise BackupError("Rozpakowane archiwum przekracza limit całkowitego rozmiaru.")
-                        if written > max_file_bytes or written > info.file_size:
-                            raise BackupError("Rozpakowany plik przekracza zadeklarowany rozmiar.")
-                        writer.write(chunk)
-                if written != info.file_size:
-                    raise BackupError("Rozmiar pliku w archiwum jest niezgodny.")
-                if os.name == "posix":
-                    output.chmod(0o600)
+        flags = (
+            os.O_RDONLY
+            | getattr(os, "O_BINARY", 0)
+            | getattr(os, "O_NOFOLLOW", 0)
+            | getattr(os, "O_NONBLOCK", 0)
+        )
+        try:
+            descriptor = os.open(source, flags)
+        except OSError as exc:
+            raise BackupError("Nie można bezpiecznie otworzyć archiwum kopii.") from exc
+        with os.fdopen(descriptor, "rb") as archive_stream:
+            opened = os.fstat(archive_stream.fileno())
+            if (
+                not stat.S_ISREG(opened.st_mode)
+                or opened.st_dev != source_metadata.st_dev
+                or opened.st_ino != source_metadata.st_ino
+            ):
+                raise BackupError("Archiwum kopii zmieniło się podczas otwierania.")
+            if opened.st_size > max_archive_bytes:
+                raise BackupError("Archiwum kopii przekracza limit rozmiaru.")
+            with zipfile.ZipFile(archive_stream, "r") as archive:
+                infos = archive.infolist()
+                if len(infos) > max_files:
+                    raise BackupError("Archiwum przekracza limit liczby plików.")
+                seen = set()
+                total = 0
+                actual_total = 0
+                for info in infos:
+                    name = info.filename
+                    parts = PurePosixPath(name).parts
+                    mode = (info.external_attr >> 16) & 0xFFFF
+                    if (not _safe_archive_name(name) or info.is_dir()
+                        or stat.S_ISLNK(mode) or stat.S_IFMT(mode) not in (0, stat.S_IFREG)):
+                        raise BackupError("Archiwum zawiera niedozwoloną ścieżkę lub typ pliku.")
+                    normalized_name = unicodedata.normalize("NFC", name).casefold()
+                    if normalized_name in seen:
+                        raise BackupError("Archiwum zawiera zduplikowane ścieżki.")
+                    seen.add(normalized_name)
+                    if info.flag_bits & 0x1 or info.file_size > max_file_bytes:
+                        raise BackupError("Archiwum zawiera zaszyfrowany lub zbyt duży plik.")
+                    total += info.file_size
+                    if total > max_total_bytes:
+                        raise BackupError("Archiwum przekracza limit całkowitego rozmiaru.")
+                    output = staging.joinpath(*parts)
+                    output.parent.mkdir(parents=True, exist_ok=True)
+                    written = 0
+                    with archive.open(info, "r") as reader, output.open("xb") as writer:
+                        while chunk := reader.read(64 * 1024):
+                            written += len(chunk)
+                            actual_total += len(chunk)
+                            if actual_total > max_total_bytes:
+                                raise BackupError("Rozpakowane archiwum przekracza limit całkowitego rozmiaru.")
+                            if written > max_file_bytes or written > info.file_size:
+                                raise BackupError("Rozpakowany plik przekracza zadeklarowany rozmiar.")
+                            writer.write(chunk)
+                    if written != info.file_size:
+                        raise BackupError("Rozmiar pliku w archiwum jest niezgodny.")
+                    if os.name == "posix":
+                        output.chmod(0o600)
+            after_read = os.fstat(archive_stream.fileno())
+            if (
+                after_read.st_size != opened.st_size
+                or after_read.st_mtime_ns != opened.st_mtime_ns
+                or after_read.st_dev != opened.st_dev
+                or after_read.st_ino != opened.st_ino
+            ):
+                raise BackupError("Archiwum kopii zmieniło się podczas odczytu.")
+
         # Set directory permissions before swapping it into place. A permission
         # failure must leave the previous destination untouched.
         if os.name == "posix":
