@@ -408,3 +408,11 @@
 - Added a workspace-only `/product-application` CLI command with bounded JSON input and audit logging.
 - Updated the fictional Northline Home CI demo to use the multi-view static application generator and include the SHA-256-linked application manifest in ZIP v2.
 - Added CLI path/size tests and demo package manifest verification; documented schema v1 and its non-goals.
+
+
+## 2026-12-26 — Odbiór generatora statycznych aplikacji i CLI
+
+- Dla HEAD `0dc6a0f7f82de9305fa5783efa41c9c08081bf37` wszystkie trzy PR workflow zakończyły się sukcesem: Astra tests `52018851767`, macOS compatibility `52018851751`, Windows installer `52018851763`.
+- Push Astra tests `52018847799` i macOS compatibility `52018847826` również PASS; push Windows installer `52018847820` pozostawał w toku podczas aktualizacji tego wpisu.
+- Zweryfikowany zakres obejmuje CLI manifestu, obsługę błędnego/duplikowanego/nadmiernie zagnieżdżonego JSON, statyczny generator wielowidokowy, demo Northline Home i ZIP v2.
+- Etap 1 nie jest ukończony: ręczny odbiór PC, browser/desktop E2E, restore/rollback, niezależny security/privacy review oraz prawna gotowość do danych klientów pozostają otwarte. Brak merge/deploy/live payments.
