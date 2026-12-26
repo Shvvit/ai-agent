@@ -51,6 +51,8 @@ An optional reference image can be uploaded after order creation using `POST /ap
 - No CORS headers are emitted; browser requests are intended to be same-origin.
 - When an Origin header is present, scheme and authority must match the request host.
 - The API has no public read route for orders or attachments and no administrative route.
+- Authenticated GET /api/cloud/orders is read-only; job processing is performed by the dedicated worker or the order-submission flow, never as a side effect of listing orders.
+- PayPal checkout validates the HTTPS public base URL before creating a payment-request record, so a missing deployment URL cannot leave an orphan pending payment.
 - The development WSGI server is single-process and strictly loopback-only; attempts to bind a public or wildcard address are rejected.
 - SQLite data is stored locally at the configured path; operators must protect the file and backups.
 - The process-local rate limiter uses a bounded sliding window and a hard cap of 4,096 client/scope buckets. At capacity, new client keys are rejected until expired buckets can be reclaimed; active buckets are never evicted to make room. State resets on restart and is not shared across processes, so distributed protection is still required before a public multi-instance launch.
