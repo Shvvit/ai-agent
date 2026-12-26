@@ -703,7 +703,7 @@
 
 ## 2026-12-27 — Checkpoint autonomicznego domykania: walidacja wejścia planisty
 
-- Audyt branchy: work/pc-first-no-model jest dokładnie 3 commity przed punktem 76fa78763d916e875de7b48e80a8034200b10a92 i nie jest za nim; master pozostaje poza zakresem zmian.
+- Audyt branchy: trzy commity kodowe dotyczące walidacji planisty są potomkami punktu 76fa78763d916e875de7b48e80a8034200b10a92. Następnie dodano trzy commity dokumentacyjne tego checkpointu; aktualny branch jest więc łącznie 6 commitów ahead od wskazanego punktu i nie jest za nim. master pozostaje poza zakresem zmian.
 - W tych trzech commitach zmieniono wyłącznie agents/planner.py, tests/test_agents.py i dokumentację (PROJECT_STATE.md, CHANGELOG.md, docs/ROADMAP.md, docs/STAGE1_ACCEPTANCE.md).
 - Zaimplementowana walidacja planisty odrzuca wartości nietekstowe, puste dane, niepoprawne UTF-8 (np. lone surrogate) i zadania większe niż 255 KiB; normalizuje białe znaki przed zbudowaniem promptu. Test regresyjny sprawdza te przypadki i ograniczenie promptu do 256 KiB.
 - Kod i test zostały odczytane z gałęzi GitHub. Nie wykonano ich lokalnie w tej sesji.
@@ -711,3 +711,6 @@
 - Następny wymagany krok: uruchomić/odebrać wszystkie trzy workflow dla aktualnego kodu; po PASS kontynuować kolejkę z pełnym audytem i brakującymi testami. Nie zwiększać procentu gotowości na podstawie samego dodania kodu.
 - Pozostałe bramki niezmienione: manualny odbiór docelowego PC, desktop/browser E2E, rzeczywisty restore/rollback drill, niezależny red-team/privacy review, zewnętrzny PayPal Sandbox E2E po konfiguracji i zgodzie, Cloud/legal readiness oraz potwierdzony klient/przychód.
 - Bez merge do master, deployu, aktywacji Live payments/AI Gateway, zakupów API, transakcji i kontaktu z klientami.
+
+
+- Po zapisaniu checkpointu sprawdzono workflow dla końcowego commita dokumentacyjnego 7caa8190cc936e57e8c3338c3c49da5315603537: narzędzie odczytu nie zwróciło runów push ani pull_request. Nie ma więc dowodu CI dla aktualnego HEAD; nie zaliczać najnowszego kodu jako przetestowanego.
