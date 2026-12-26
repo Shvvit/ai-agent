@@ -47,6 +47,7 @@ class AgentRunStore:
                     error_code TEXT,
                     output TEXT,
                     output_bytes INTEGER NOT NULL DEFAULT 0 CHECK(output_bytes>=0),
+                    lease_until TEXT,
                     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
                     updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
                 );
@@ -98,8 +99,8 @@ class AgentRunStore:
         with self._connect() as db:
             db.execute(
                 """INSERT INTO agent_orchestration_runs
-                   (id,mode,status,task,task_sha256,task_bytes,roles_json)
-                   VALUES(?,?,'running',?,?,?,?)""",
+                   (id,mode,status,task,task_sha256,task_bytes,roles_json,lease_until)
+                   VALUES(?,?,'running',?,?,?,?,datetime('now','+1 hour'))""",
                 (run_id, mode, task, hashlib.sha256(task.encode("utf-8")).hexdigest(), task_bytes, roles_json),
             )
             db.executemany(
@@ -147,7 +148,7 @@ class AgentRunStore:
                 )
             changed = db.execute(
                 """UPDATE agent_orchestration_runs
-                   SET status='succeeded',error_code=NULL,output=?,output_bytes=?,updated_at=CURRENT_TIMESTAMP
+                   SET status='succeeded',error_code=NULL,output=?,output_bytes=?,lease_until=NULL,updated_at=CURRENT_TIMESTAMP
                    WHERE id=? AND status='running'""",
                 (rendered, len(encoded), run_id),
             ).rowcount
@@ -164,7 +165,7 @@ class AgentRunStore:
             )
             db.execute(
                 """UPDATE agent_orchestration_runs
-                   SET status='failed',error_code=?,updated_at=CURRENT_TIMESTAMP
+                   SET status='failed',error_code=?,lease_until=NULL,updated_at=CURRENT_TIMESTAMP
                    WHERE id=? AND status='running'""",
                 (safe_code, run_id),
             )
@@ -179,16 +180,26 @@ class AgentRunStore:
                 raise KeyError("Orchestration run not found.")
             if row["status"] == "succeeded":
                 raise ValueError("Orchestration run has already succeeded.")
+            if row["status"] == "running":
+                lease = db.execute(
+                    "SELECT lease_until<=datetime('now') AS expired FROM agent_orchestration_runs WHERE id=?",
+                    (run_id,),
+                ).fetchone()
+                if not lease or not lease["expired"]:
+                    raise ValueError("Orchestration run is still active; retry after its one-hour lease expires.")
             steps = db.execute(
                 "SELECT * FROM agent_orchestration_steps WHERE run_id=? ORDER BY ordinal",
                 (run_id,),
             ).fetchall()
-            db.execute(
+            changed = db.execute(
                 """UPDATE agent_orchestration_runs
-                   SET status='running',error_code=NULL,output=NULL,output_bytes=0,updated_at=CURRENT_TIMESTAMP
-                   WHERE id=?""",
+                   SET status='running',error_code=NULL,output=NULL,output_bytes=0,
+                       lease_until=datetime('now','+1 hour'),updated_at=CURRENT_TIMESTAMP
+                   WHERE id=? AND (status='failed' OR (status='running' AND lease_until<=datetime('now')))""",
                 (run_id,),
-            )
+            ).rowcount
+            if changed != 1:
+                raise ValueError("Orchestration run is already being resumed.")
             db.execute(
                 """UPDATE agent_orchestration_steps
                    SET status='running',output=NULL,output_bytes=0
