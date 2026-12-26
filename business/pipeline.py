@@ -830,7 +830,6 @@ footer{{padding:32px 0 48px;opacity:.8}}
             seen_asset_paths.add(folded_asset_path)
             if len(assets) >= 128:
                 raise ValueError("Katalog assets przekracza limit 128 plików.")
-            content = _read_bounded_regular_file(candidate, 2 * 1024 * 1024, "zasób produktu")
             total_bytes += len(content)
             if total_bytes > 8 * 1024 * 1024:
                 raise ValueError("Łączny rozmiar zasobów przekracza limit 8 MiB.")
