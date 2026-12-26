@@ -129,7 +129,7 @@ def _read_bounded_regular_file_windows(path: Path, maximum: int, label: str,
     try:
         trusted_handle, trusted_path = open_directory(trusted_root)
         product_handle, product_path = open_directory(allowed_root)
-        if not contained(trusted_path, product_path):
+        if product_path != trusted_path and not contained(trusted_path, product_path):
             raise PermissionError(f"Katalog produktu {label} wskazuje poza workspace.")
         file_handle = create_file(
             str(path), generic_read, share_read, None, open_existing,
