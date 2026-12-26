@@ -287,3 +287,12 @@
 - Demo ZIP v2 niezależnie zweryfikowany; `verified: true`, `index.html` 2815 bajtów.
 - PR #4 pozostaje otwarty; master bez zmian. Render autoDeploy jest wyłączony dla obu usług; nie wykonano wdrożenia.
 - Pozostaje otwarte: Windows reparse-point TOCTOU, ręczny odbiór PC, restore/rollback, review prawny/prywatności, aktywacja płatności i live cloud verification.
+
+
+## 2026-12-26 — Audyt źródła SHA 57f9832 i synchronizacja dokumentacji
+
+- Pobrano dokładny artefakt źródłowy z GitHub Actions i lokalnie uruchomiono pełny zestaw: **1050 passed, 9 skipped, 0 failed**; compileall, Bash/JavaScript syntax i katalog modułów — PASS.
+- Zbudowano lokalne demo Product Factory: ZIP 1646 B, `verified: true`, CRC PASS.
+- Potwierdzono push Astra tests (Linux/Windows, Python 3.12/3.13, PostgreSQL integration i demo package) oraz Windows installer verify/build/install/run/uninstall — PASS; macOS push run pozostawał pending w chwili zapisu. PR checks dla trzech workflow — PASS.
+- Zaktualizowano roadmapę i katalog modułów: audyt driftu jest już zaimplementowany; POSIX descriptor-relative traversal ma potwierdzone testy; Windows TOCTOU pozostaje otwarte.
+- Udokumentowano decyzję o PayPal jako docelowym providerze. Obecny adapter Stripe jest legacy i nie jest skonfigurowany; migracja PayPal pozostaje do implementacji.
