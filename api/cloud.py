@@ -60,17 +60,24 @@ CREATE TABLE IF NOT EXISTS cloud_payment_requests(
  order_id UUID NOT NULL REFERENCES cloud_orders(id) ON DELETE CASCADE,
  amount_minor BIGINT NOT NULL CHECK(amount_minor BETWEEN 100 AND 100000000),
  currency CHAR(3) NOT NULL CHECK(currency='PLN'),
- stripe_session_id TEXT UNIQUE, checkout_url TEXT,
+ stripe_session_id TEXT UNIQUE, paypal_order_id TEXT UNIQUE, provider TEXT NOT NULL DEFAULT 'paypal' CHECK(provider IN ('paypal','stripe_legacy')), checkout_url TEXT,
  status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','succeeded','expired')),
  created_at TIMESTAMPTZ NOT NULL DEFAULT now(), updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS cloud_payment_requests_order_idx ON cloud_payment_requests(order_id,created_at DESC);
 CREATE TABLE IF NOT EXISTS cloud_payment_events(
  event_id TEXT PRIMARY KEY, payment_request_id UUID NOT NULL UNIQUE REFERENCES cloud_payment_requests(id),
- stripe_session_id TEXT NOT NULL UNIQUE, payment_intent_id TEXT NOT NULL UNIQUE,
+ stripe_session_id TEXT UNIQUE, payment_intent_id TEXT UNIQUE, paypal_capture_id TEXT UNIQUE,
  amount_minor BIGINT NOT NULL CHECK(amount_minor>0), currency CHAR(3) NOT NULL CHECK(currency='PLN'),
  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+ALTER TABLE cloud_payment_requests ADD COLUMN IF NOT EXISTS provider TEXT NOT NULL DEFAULT 'paypal';
+ALTER TABLE cloud_payment_requests ADD COLUMN IF NOT EXISTS paypal_order_id TEXT;
+ALTER TABLE cloud_payment_events ALTER COLUMN stripe_session_id DROP NOT NULL;
+ALTER TABLE cloud_payment_events ALTER COLUMN payment_intent_id DROP NOT NULL;
+ALTER TABLE cloud_payment_events ADD COLUMN IF NOT EXISTS paypal_capture_id TEXT;
+UPDATE cloud_payment_requests SET provider='stripe_legacy' WHERE stripe_session_id IS NOT NULL AND paypal_order_id IS NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS cloud_payment_events_paypal_capture_idx ON cloud_payment_events(paypal_capture_id) WHERE paypal_capture_id IS NOT NULL;
 CREATE TABLE IF NOT EXISTS cloud_finance_ledger(
  id UUID PRIMARY KEY, payment_request_id UUID NOT NULL UNIQUE REFERENCES cloud_payment_requests(id),
  kind TEXT NOT NULL CHECK(kind='income'), amount_minor BIGINT NOT NULL CHECK(amount_minor>0),
@@ -175,7 +182,7 @@ class CloudStore:
         review_sql = """(SELECT result FROM cloud_jobs
             WHERE order_id=cloud_orders.id AND status='succeeded'
             ORDER BY updated_at DESC LIMIT 1) AS intake_review,
-            (SELECT jsonb_build_object('amount_minor',amount_minor,'currency',currency,'status',status,'checkout_url',checkout_url)
+            (SELECT jsonb_build_object('amount_minor',amount_minor,'currency',currency,'status',status,'provider',provider,'checkout_url',checkout_url)
              FROM cloud_payment_requests WHERE order_id=cloud_orders.id ORDER BY created_at DESC LIMIT 1) AS payment"""
         with self.connect() as db:
             if user["role"]=="admin":
@@ -192,13 +199,14 @@ class CloudStore:
             order=db.execute("SELECT id,tenant_id,email,service,status FROM cloud_orders WHERE id=%s FOR UPDATE",(oid,)).fetchone()
             if not order: raise LookupError("order_not_found")
             if order["status"] != "proposal": raise ValueError("order_must_be_proposal")
-            existing=db.execute("SELECT id,amount_minor,currency,stripe_session_id,checkout_url,status FROM cloud_payment_requests WHERE order_id=%s AND status='pending' ORDER BY created_at DESC LIMIT 1",(oid,)).fetchone()
+            existing=db.execute("SELECT id,amount_minor,currency,stripe_session_id,paypal_order_id,provider,checkout_url,status FROM cloud_payment_requests WHERE order_id=%s AND status='pending' ORDER BY created_at DESC LIMIT 1",(oid,)).fetchone()
             if existing:
                 if int(existing["amount_minor"]) != amount_minor: raise ValueError("pending_payment_request_exists")
+                if existing.get("provider") != "paypal": raise ValueError("pending_payment_provider_mismatch")
                 return {**dict(existing),"id":str(existing["id"]),"order_id":str(oid),"email":order["email"],"service":order["service"]}
             payment_id=uuid.uuid4()
-            db.execute("INSERT INTO cloud_payment_requests(id,tenant_id,order_id,amount_minor,currency) VALUES(%s,%s,%s,%s,'PLN')",(payment_id,order["tenant_id"],oid,amount_minor))
-        return {"id":str(payment_id),"order_id":str(oid),"amount_minor":amount_minor,"currency":"PLN","stripe_session_id":None,"checkout_url":None,"status":"pending","email":order["email"],"service":order["service"]}
+            db.execute("INSERT INTO cloud_payment_requests(id,tenant_id,order_id,amount_minor,currency,provider) VALUES(%s,%s,%s,%s,'PLN','paypal')",(payment_id,order["tenant_id"],oid,amount_minor))
+        return {"id":str(payment_id),"order_id":str(oid),"amount_minor":amount_minor,"currency":"PLN","provider":"paypal","stripe_session_id":None,"paypal_order_id":None,"checkout_url":None,"status":"pending","email":order["email"],"service":order["service"]}
 
     def attach_checkout_session(self, payment_request_id, session_id, checkout_url):
         if not isinstance(session_id,str) or not session_id.startswith("cs_") or not isinstance(checkout_url,str) or not checkout_url.startswith("https://"):
@@ -208,11 +216,39 @@ class CloudStore:
         if not row: raise ValueError("payment_request_not_attachable")
         return True
 
+    def attach_paypal_order(self, payment_request_id, order_id, approval_url):
+        parsed=urlsplit(approval_url) if isinstance(approval_url,str) else None
+        if (not isinstance(order_id,str) or not re.fullmatch(r"[A-Z0-9]{10,32}",order_id)
+                or parsed is None or parsed.scheme!="https" or parsed.hostname not in {"www.sandbox.paypal.com","www.paypal.com"}
+                or parsed.username or parsed.password or parsed.port not in (None,443)):
+            raise ValueError("invalid_paypal_order")
+        with self.connect() as db:
+            row=db.execute("UPDATE cloud_payment_requests SET paypal_order_id=%s,checkout_url=%s,updated_at=now() WHERE id=%s AND provider='paypal' AND status='pending' AND (paypal_order_id IS NULL OR paypal_order_id=%s) RETURNING id",(order_id,approval_url,uuid.UUID(str(payment_request_id)),order_id)).fetchone()
+        if not row: raise ValueError("payment_request_not_attachable")
+        return True
+
+    def complete_paypal_capture(self, payment):
+        with self.connect() as db:
+            request=db.execute("SELECT id,order_id,amount_minor,currency,paypal_order_id,provider,status FROM cloud_payment_requests WHERE id=%s FOR UPDATE",(uuid.UUID(str(payment["payment_request_id"])),)).fetchone()
+            if not request: raise ValueError("payment_request_not_found")
+            if (request["provider"]!="paypal" or str(request["order_id"]) != payment["order_id"]
+                    or int(request["amount_minor"]) != payment["amount_minor"]
+                    or request["currency"] != payment["currency"]
+                    or request["paypal_order_id"] != payment["paypal_order_id"]):
+                raise ValueError("payment_details_mismatch")
+            if request["status"] == "succeeded": return {"recorded":False,"duplicate":True}
+            if request["status"] != "pending": raise ValueError("payment_request_not_pending")
+            db.execute("INSERT INTO cloud_payment_events(event_id,payment_request_id,paypal_capture_id,amount_minor,currency) VALUES(%s,%s,%s,%s,'PLN')",(payment["event_id"],request["id"],payment["capture_id"],payment["amount_minor"]))
+            db.execute("INSERT INTO cloud_finance_ledger(id,payment_request_id,kind,amount_minor,currency,category) VALUES(%s,%s,'income',%s,'PLN','paypal_capture_settled')",(uuid.uuid4(),request["id"],payment["amount_minor"]))
+            db.execute("UPDATE cloud_payment_requests SET status='succeeded',updated_at=now() WHERE id=%s",(request["id"],))
+            db.execute("UPDATE cloud_orders SET status='won' WHERE id=%s",(request["order_id"],))
+        return {"recorded":True,"duplicate":False,"amount_minor":payment["amount_minor"],"currency":"PLN"}
+
     def complete_stripe_checkout(self, payment):
         with self.connect() as db:
-            request=db.execute("SELECT id,order_id,amount_minor,currency,stripe_session_id,status FROM cloud_payment_requests WHERE id=%s FOR UPDATE",(uuid.UUID(str(payment["payment_request_id"])),)).fetchone()
+            request=db.execute("SELECT id,order_id,amount_minor,currency,stripe_session_id,status,provider FROM cloud_payment_requests WHERE id=%s FOR UPDATE",(uuid.UUID(str(payment["payment_request_id"])),)).fetchone()
             if not request: raise ValueError("payment_request_not_found")
-            if str(request["order_id"]) != payment["order_id"] or int(request["amount_minor"]) != payment["amount_minor"] or request["currency"] != payment["currency"] or request["stripe_session_id"] != payment["session_id"]:
+            if request["provider"] != "stripe_legacy" or str(request["order_id"]) != payment["order_id"] or int(request["amount_minor"]) != payment["amount_minor"] or request["currency"] != payment["currency"] or request["stripe_session_id"] != payment["session_id"]:
                 raise ValueError("payment_details_mismatch")
             if request["status"] == "succeeded": return {"recorded":False,"duplicate":True}
             if request["status"] != "pending": raise ValueError("payment_request_not_pending")
@@ -346,6 +382,32 @@ class CloudApp:
             return self.response(start,"200 OK",{"status":"ok","service":"astra-cloud"})
         if path == "/api/orders": path = "/api/cloud/orders"
         if not path.startswith("/api/cloud/"): return self.response(start,"404 Not Found",{"error":"not_found"})
+        if path == "/api/cloud/paypal/webhook":
+            if method != "POST": return self.response(start,"405 Method Not Allowed",{"error":"method_not_allowed"})
+            required=("PAYPAL_CLIENT_ID","PAYPAL_CLIENT_SECRET","PAYPAL_WEBHOOK_ID")
+            if any(not os.environ.get(key) for key in required):
+                return self.response(start,"503 Service Unavailable",{"error":"payments_not_configured"})
+            try:
+                from api.paypal_gateway import PayPalGatewayError, PayPalWebhookVerificationError, verify_webhook_event, settled_capture
+                raw=self.raw_body(env)
+                event=json.loads(raw.decode("utf-8"))
+                headers={
+                    "PAYPAL-TRANSMISSION-ID":env.get("HTTP_PAYPAL_TRANSMISSION_ID",""),
+                    "PAYPAL-TRANSMISSION-TIME":env.get("HTTP_PAYPAL_TRANSMISSION_TIME",""),
+                    "PAYPAL-TRANSMISSION-SIG":env.get("HTTP_PAYPAL_TRANSMISSION_SIG",""),
+                    "PAYPAL-CERT-URL":env.get("HTTP_PAYPAL_CERT_URL",""),
+                    "PAYPAL-AUTH-ALGO":env.get("HTTP_PAYPAL_AUTH_ALGO",""),
+                }
+                verify_webhook_event(event,headers)
+                payment=settled_capture(event)
+                if payment is not None: self.store.complete_paypal_capture(payment)
+                return self.response(start,"200 OK",{"received":True})
+            except (PayPalWebhookVerificationError, ValueError, UnicodeDecodeError, json.JSONDecodeError):
+                return self.response(start,"400 Bad Request",{"error":"invalid_payment_event"})
+            except PayPalGatewayError:
+                return self.response(start,"503 Service Unavailable",{"error":"payment_event_temporarily_unavailable"})
+            except Exception:
+                return self.response(start,"503 Service Unavailable",{"error":"payment_event_temporarily_unavailable"})
         if path == "/api/cloud/stripe/webhook":
             if method != "POST": return self.response(start,"405 Method Not Allowed",{"error":"method_not_allowed"})
             webhook_secret=os.environ.get("STRIPE_WEBHOOK_SECRET","")
@@ -438,10 +500,10 @@ class CloudApp:
                 parsed_base=urlsplit(base)
                 if parsed_base.scheme!="https" or not parsed_base.hostname or parsed_base.username or parsed_base.password or parsed_base.path not in ("","/") or parsed_base.query or parsed_base.fragment:
                     return self.response(start,"503 Service Unavailable",{"error":"checkout_not_configured"})
-                from api.stripe_gateway import create_checkout_session
-                session=create_checkout_session(payment_request_id=str(payment_request["id"]),order_id=str(payment_request["order_id"]),amount_minor=int(payment_request["amount_minor"]),currency="PLN",customer_email=payment_request["email"],product_name="Astra — "+str(payment_request["service"]),success_url=base+"/panel/?payment=success&session_id={CHECKOUT_SESSION_ID}",cancel_url=base+"/panel/?payment=cancelled")
-                self.store.attach_checkout_session(payment_request["id"],session["id"],session["url"])
-                return self.response(start,"201 Created",{"payment_request_id":payment_request["id"],"checkout_url":session["url"],"amount_minor":payment_request["amount_minor"],"currency":"PLN"})
+                from api.paypal_gateway import create_order
+                session=create_order(payment_request_id=str(payment_request["id"]),order_id=str(payment_request["order_id"]),amount_minor=int(payment_request["amount_minor"]),currency="PLN",customer_email=payment_request["email"],product_name="Astra — "+str(payment_request["service"]),return_url=base+"/panel/?payment=success",cancel_url=base+"/panel/?payment=cancelled")
+                self.store.attach_paypal_order(payment_request["id"],session["id"],session["url"])
+                return self.response(start,"201 Created",{"payment_request_id":payment_request["id"],"checkout_url":session["url"],"amount_minor":payment_request["amount_minor"],"currency":"PLN","provider":"paypal"})
 
             if path.startswith("/api/cloud/orders/") and path.endswith("/status") and method=="PATCH":
                 if user["role"]!="admin": return self.response(start,"403 Forbidden",{"error":"admin_required"})
