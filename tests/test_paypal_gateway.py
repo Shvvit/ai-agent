@@ -139,7 +139,7 @@ def test_webhook_verification_calls_paypal_authoritative_endpoint():
         "PAYPAL-TRANSMISSION-ID": "transmission-123",
         "PAYPAL-TRANSMISSION-TIME": "2026-12-26T20:00:00Z",
         "PAYPAL-TRANSMISSION-SIG": "signature",
-        "PAYPAL-CERT-URL": "https://api-m.sandbox.paypal.com/cert.pem",
+        "PAYPAL-CERT-URL": "https://api-m.sandbox.paypal.com/v1/notifications/certs/CERT-123",
         "PAYPAL-AUTH-ALGO": "SHA256withRSA",
     }
     def opener(request, timeout):
@@ -163,7 +163,7 @@ def test_webhook_verification_rejects_invalid_status():
         "PAYPAL-TRANSMISSION-ID": "transmission-123",
         "PAYPAL-TRANSMISSION-TIME": "2026-12-26T20:00:00Z",
         "PAYPAL-TRANSMISSION-SIG": "signature",
-        "PAYPAL-CERT-URL": "https://api-m.sandbox.paypal.com/cert.pem",
+        "PAYPAL-CERT-URL": "https://api-m.sandbox.paypal.com/v1/notifications/certs/CERT-123",
         "PAYPAL-AUTH-ALGO": "SHA256withRSA",
     }
     def opener(request, timeout):
