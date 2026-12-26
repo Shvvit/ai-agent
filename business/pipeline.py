@@ -33,8 +33,9 @@ def _has_forbidden_controls(value: str) -> bool:
     return any(ord(char) < 32 or ord(char) == 127 for char in value)
 
 
-def _read_bounded_regular_file_windows(path: Path, maximum: int, label: str, allowed_root: Path) -> bytes:
-    """Open a Windows file handle without following the final reparse point and pin its final path."""
+def _read_bounded_regular_file_windows(path: Path, maximum: int, label: str,
+                                       allowed_root: Path, trusted_root: Path) -> bytes:
+    """Pin workspace/product directory handles and a non-reparse file handle on Windows."""
     import ctypes
     import msvcrt
     import ntpath
@@ -70,9 +71,12 @@ def _read_bounded_regular_file_windows(path: Path, maximum: int, label: str, all
     close_handle.restype = wintypes.BOOL
 
     generic_read = 0x80000000
+    file_read_attributes = 0x00000080
+    share_all = 0x00000001 | 0x00000002 | 0x00000004
     share_read = 0x00000001
     open_existing = 3
     open_reparse_point = 0x00200000
+    backup_semantics = 0x02000000
     sequential_scan = 0x08000000
     file_attribute_directory = 0x00000010
     file_attribute_reparse_point = 0x00000400
@@ -84,82 +88,104 @@ def _read_bounded_regular_file_windows(path: Path, maximum: int, label: str, all
             raise OSError(ctypes.get_last_error(), "GetFileInformationByHandle failed")
         return info
 
-    def identity(info):
-        return (
-            info.dwVolumeSerialNumber, info.nFileIndexHigh, info.nFileIndexLow,
-            info.nFileSizeHigh, info.nFileSizeLow,
-            info.ftLastWriteTime.dwHighDateTime, info.ftLastWriteTime.dwLowDateTime,
-            info.dwFileAttributes,
-        )
-
-    def normalized(value):
+    def final_path(handle):
+        buffer = ctypes.create_unicode_buffer(32768)
+        length = get_final_path(handle, buffer, len(buffer), 0)
+        if length == 0 or length >= len(buffer):
+            raise OSError(ctypes.get_last_error(), "GetFinalPathNameByHandleW failed")
+        value = buffer.value
         if value.startswith("\\\\?\\UNC\\"):
             value = "\\\\" + value[8:]
         elif value.startswith("\\\\?\\"):
             value = value[4:]
         return ntpath.normcase(ntpath.normpath(value))
 
-    try:
-        root = Path(allowed_root).resolve(strict=True)
-        if not root.is_dir():
-            raise ValueError(f"{label.capitalize()} nie ma bezpiecznego katalogu bazowego.")
+    def contained(parent, child):
+        try:
+            return ntpath.commonpath((parent, child)) == parent and child != parent
+        except ValueError:
+            return False
+
+    def open_directory(directory):
         handle = create_file(
+            str(directory), file_read_attributes, share_all, None, open_existing,
+            open_reparse_point | backup_semantics, None,
+        )
+        if handle == invalid_handle:
+            raise OSError(ctypes.get_last_error(), "CreateFileW directory failed")
+        try:
+            info = query(handle)
+            if not info.dwFileAttributes & file_attribute_directory:
+                raise ValueError("Katalog bazowy nie jest katalogiem.")
+            if info.dwFileAttributes & file_attribute_reparse_point:
+                raise PermissionError("Katalog bazowy nie może być punktem ponownej analizy.")
+            return handle, final_path(handle)
+        except BaseException:
+            close_handle(handle)
+            raise
+
+    trusted_handle = product_handle = file_handle = None
+    descriptor = None
+    try:
+        trusted_handle, trusted_path = open_directory(trusted_root)
+        product_handle, product_path = open_directory(allowed_root)
+        if not contained(trusted_path, product_path):
+            raise PermissionError(f"Katalog produktu {label} wskazuje poza workspace.")
+        file_handle = create_file(
             str(path), generic_read, share_read, None, open_existing,
             open_reparse_point | sequential_scan, None,
         )
-        if handle == invalid_handle:
-            raise OSError(ctypes.get_last_error(), "CreateFileW failed")
-        try:
-            before = query(handle)
-            if before.dwFileAttributes & file_attribute_reparse_point:
-                raise PermissionError(f"{label.capitalize()} nie może być punktem ponownej analizy.")
-            if before.dwFileAttributes & file_attribute_directory:
-                raise ValueError(f"{label.capitalize()} nie jest zwykłym plikiem.")
-            size = (before.nFileSizeHigh << 32) | before.nFileSizeLow
-            if size <= 0 or size > maximum:
-                raise ValueError(f"{label.capitalize()} przekracza dozwolony rozmiar.")
-            final_buffer = ctypes.create_unicode_buffer(32768)
-            final_length = get_final_path(handle, final_buffer, len(final_buffer), 0)
-            if final_length == 0 or final_length >= len(final_buffer):
-                raise OSError(ctypes.get_last_error(), "GetFinalPathNameByHandleW failed")
-            final_path = normalized(final_buffer.value)
-            root_path = normalized(str(root))
-            try:
-                contained = ntpath.commonpath((root_path, final_path)) == root_path
-            except ValueError:
-                contained = False
-            if not contained:
-                raise PermissionError(f"{label.capitalize()} wskazuje poza katalog produktu.")
-            descriptor = msvcrt.open_osfhandle(handle, os.O_RDONLY | os.O_BINARY)
-            handle = None
-            with os.fdopen(descriptor, "rb") as stream:
-                pinned = msvcrt.get_osfhandle(stream.fileno())
-                opened = query(pinned)
-                if identity(before) != identity(opened):
-                    raise ValueError(f"{label.capitalize()} zmienił się podczas otwierania.")
-                content = stream.read(maximum + 1)
-                after = query(pinned)
-                if (len(content) != size or len(content) > maximum
-                        or identity(opened) != identity(after)):
-                    raise ValueError(f"{label.capitalize()} zmienił się podczas odczytu.")
-                return content
-        finally:
-            if handle not in (None, invalid_handle):
-                close_handle(handle)
+        if file_handle == invalid_handle:
+            raise OSError(ctypes.get_last_error(), "CreateFileW file failed")
+        before = query(file_handle)
+        if before.dwFileAttributes & file_attribute_reparse_point:
+            raise PermissionError(f"{label.capitalize()} nie może być punktem ponownej analizy.")
+        if before.dwFileAttributes & file_attribute_directory:
+            raise ValueError(f"{label.capitalize()} nie jest zwykłym plikiem.")
+        size = (before.nFileSizeHigh << 32) | before.nFileSizeLow
+        if size <= 0 or size > maximum:
+            raise ValueError(f"{label.capitalize()} przekracza dozwolony rozmiar.")
+        if not contained(product_path, final_path(file_handle)):
+            raise PermissionError(f"{label.capitalize()} wskazuje poza katalog produktu.")
+        descriptor = msvcrt.open_osfhandle(file_handle, os.O_RDONLY | os.O_BINARY)
+        file_handle = None
+        with os.fdopen(descriptor, "rb") as stream:
+            descriptor = None
+            pinned = msvcrt.get_osfhandle(stream.fileno())
+            opened = query(pinned)
+            identity = lambda info: (
+                info.dwVolumeSerialNumber, info.nFileIndexHigh, info.nFileIndexLow,
+                info.nFileSizeHigh, info.nFileSizeLow,
+                info.ftLastWriteTime.dwHighDateTime, info.ftLastWriteTime.dwLowDateTime,
+                info.dwFileAttributes,
+            )
+            if identity(before) != identity(opened):
+                raise ValueError(f"{label.capitalize()} zmienił się podczas otwierania.")
+            content = stream.read(maximum + 1)
+            after = query(pinned)
+            if len(content) != size or len(content) > maximum or identity(opened) != identity(after):
+                raise ValueError(f"{label.capitalize()} zmienił się podczas odczytu.")
+            return content
     except FileNotFoundError as exc:
         raise ValueError(f"{label.capitalize()} nie istnieje.") from exc
     except PermissionError:
         raise
     except OSError as exc:
         raise ValueError(f"Nie można bezpiecznie odczytać pliku: {label}.") from exc
+    finally:
+        if descriptor is not None:
+            os.close(descriptor)
+        for handle in (file_handle, product_handle, trusted_handle):
+            if handle not in (None, invalid_handle):
+                close_handle(handle)
 
 
-def _read_bounded_regular_file(path: Path, maximum: int, label: str, *, allowed_root: Path | None = None) -> bytes:
+def _read_bounded_regular_file(path: Path, maximum: int, label: str, *, allowed_root: Path | None = None, trusted_root: Path | None = None) -> bytes:
     """Read one bounded regular file; Windows pins a handle and verifies final-path containment."""
     if os.name == "nt":
-        if allowed_root is None:
-            raise ValueError("Odczyt pliku Windows wymaga jawnego katalogu bazowego.")
-        return _read_bounded_regular_file_windows(path, maximum, label, allowed_root)
+        if allowed_root is None or trusted_root is None:
+            raise ValueError("Odczyt pliku Windows wymaga katalogu produktu i zaufanego workspace.")
+        return _read_bounded_regular_file_windows(path, maximum, label, allowed_root, trusted_root)
     try:
         before = path.lstat()
         if stat.S_ISLNK(before.st_mode):
@@ -294,7 +320,7 @@ def _iter_bounded_asset_files_path(asset_root: Path, product_root: Path):
                 relative = candidate.relative_to(product_root).as_posix()
                 if len(relative) > 240:
                     raise ValueError("Ścieżka zasobu przekracza limit 240 znaków.")
-                content = _read_bounded_regular_file(candidate, 2 * 1024 * 1024, "zasób produktu", allowed_root=product_root)
+                content = _read_bounded_regular_file(candidate, 2 * 1024 * 1024, "zasób produktu", allowed_root=product_root, trusted_root=product_root.parent.parent)
                 yield relative, content
             else:
                 raise ValueError("Katalog assets zawiera obiekt niebędący zwykłym plikiem.")
@@ -616,13 +642,13 @@ footer{{padding:32px 0 48px;opacity:.8}}
                 resolved = resolve_workspace_path(self.workspace, selected_path)
                 if not resolved.is_file():
                     raise FileNotFoundError("Artefakt produktu nie istnieje w workspace.")
-                source = _read_bounded_regular_file(resolved, 2 * 1024 * 1024, "artefakt produktu", allowed_root=self.workspace / "products" / product_id)
+                source = _read_bounded_regular_file(resolved, 2 * 1024 * 1024, "artefakt produktu", allowed_root=self.workspace / "products" / product_id, trusted_root=self.workspace)
                 from business.quality import inspect_static_html
                 report = inspect_static_html(resolved)
                 if not report["passed"]:
                     failures = "; ".join(report["failures"])
                     raise ValueError(f"Automatyczna kontrola jakości nie przeszła: {failures}")
-                if _read_bounded_regular_file(resolved, 2 * 1024 * 1024, "artefakt produktu", allowed_root=self.workspace / "products" / product_id) != source:
+                if _read_bounded_regular_file(resolved, 2 * 1024 * 1024, "artefakt produktu", allowed_root=self.workspace / "products" / product_id, trusted_root=self.workspace) != source:
                     raise RuntimeError("Artefakt zmienił się podczas kontroli jakości.")
                 artifact_digest = hashlib.sha256(source).hexdigest()
                 selected_notes = (selected_notes or "") + "\nAutomated QA: " + ", ".join(report["passed_checks"])
@@ -632,12 +658,12 @@ footer{{padding:32px 0 48px;opacity:.8}}
                 resolved = resolve_workspace_path(self.workspace, selected_path)
                 if not resolved.is_file():
                     raise FileNotFoundError("Artefakt produktu nie istnieje w workspace.")
-                source = _read_bounded_regular_file(resolved, 2 * 1024 * 1024, "artefakt produktu", allowed_root=self.workspace / "products" / product_id)
+                source = _read_bounded_regular_file(resolved, 2 * 1024 * 1024, "artefakt produktu", allowed_root=self.workspace / "products" / product_id, trusted_root=self.workspace)
                 from business.quality import inspect_static_html
                 report = inspect_static_html(resolved)
                 if not report["passed"]:
                     raise ValueError("Produkt nie przechodzi ponownej kontroli przed dostarczeniem.")
-                if _read_bounded_regular_file(resolved, 2 * 1024 * 1024, "artefakt produktu", allowed_root=self.workspace / "products" / product_id) != source:
+                if _read_bounded_regular_file(resolved, 2 * 1024 * 1024, "artefakt produktu", allowed_root=self.workspace / "products" / product_id, trusted_root=self.workspace) != source:
                     raise RuntimeError("Artefakt zmienił się podczas kontroli przed dostarczeniem.")
                 current_digest = hashlib.sha256(source).hexdigest()
                 if artifact_digest and current_digest != artifact_digest:
@@ -669,7 +695,7 @@ footer{{padding:32px 0 48px;opacity:.8}}
         if not relative:
             raise ValueError("Produkt nie ma artefaktu do spakowania.")
         artifact = resolve_workspace_path(self.workspace, relative)
-        source = _read_bounded_regular_file(artifact, 2 * 1024 * 1024, "artefakt produktu", allowed_root=self.workspace / "products" / product_id)
+        source = _read_bounded_regular_file(artifact, 2 * 1024 * 1024, "artefakt produktu", allowed_root=self.workspace / "products" / product_id, trusted_root=self.workspace)
         digest = hashlib.sha256(source).hexdigest()
         if not row["artifact_sha256"] or digest != row["artifact_sha256"]:
             raise ValueError("Artefakt zmienił się po QA; paczka nie zostanie utworzona.")
@@ -677,7 +703,7 @@ footer{{padding:32px 0 48px;opacity:.8}}
         report = inspect_static_html(artifact)
         if not report["passed"]:
             raise ValueError("Artefakt nie przechodzi ponownej kontroli QA.")
-        if hashlib.sha256(_read_bounded_regular_file(artifact, 2 * 1024 * 1024, "artefakt produktu", allowed_root=self.workspace / "products" / product_id)).hexdigest() != digest:
+        if hashlib.sha256(_read_bounded_regular_file(artifact, 2 * 1024 * 1024, "artefakt produktu", allowed_root=self.workspace / "products" / product_id, trusted_root=self.workspace)).hexdigest() != digest:
             raise RuntimeError("Artefakt zmienił się podczas przygotowywania paczki.")
         manifest = {
             "schema_version": 1,
@@ -745,8 +771,8 @@ footer{{padding:32px 0 48px;opacity:.8}}
         artifact = resolve_workspace_path(self.workspace, row["artifact_path"])
         package_relative = f"products/{product_id}/delivery-package.zip"
         package = resolve_workspace_path(self.workspace, package_relative)
-        source = _read_bounded_regular_file(artifact, 2 * 1024 * 1024, "artefakt", allowed_root=self.workspace / "products" / product_id)
-        package_bytes = _read_bounded_regular_file(package, 4 * 1024 * 1024, "paczka", allowed_root=self.workspace / "products" / product_id)
+        source = _read_bounded_regular_file(artifact, 2 * 1024 * 1024, "artefakt", allowed_root=self.workspace / "products" / product_id, trusted_root=self.workspace)
+        package_bytes = _read_bounded_regular_file(package, 4 * 1024 * 1024, "paczka", allowed_root=self.workspace / "products" / product_id, trusted_root=self.workspace)
         artifact_size = len(source)
         digest = hashlib.sha256(source).hexdigest()
         if digest != row["artifact_sha256"]:
@@ -822,7 +848,7 @@ footer{{padding:32px 0 48px;opacity:.8}}
         if not row["artifact_path"] or not row["artifact_sha256"]:
             raise ValueError("Produkt nie ma zatwierdzonego artefaktu i sumy kontrolnej.")
         artifact = resolve_workspace_path(self.workspace, row["artifact_path"])
-        source = _read_bounded_regular_file(artifact, 2 * 1024 * 1024, "artefakt produktu", allowed_root=self.workspace / "products" / product_id)
+        source = _read_bounded_regular_file(artifact, 2 * 1024 * 1024, "artefakt produktu", allowed_root=self.workspace / "products" / product_id, trusted_root=self.workspace)
         digest = hashlib.sha256(source).hexdigest()
         if digest != row["artifact_sha256"]:
             raise ValueError("Artefakt zmienił się po QA; paczka nie zostanie utworzona.")
@@ -830,7 +856,7 @@ footer{{padding:32px 0 48px;opacity:.8}}
         report = inspect_static_html(artifact)
         if not report["passed"]:
             raise ValueError("Artefakt nie przechodzi ponownej kontroli QA.")
-        if hashlib.sha256(_read_bounded_regular_file(artifact, 2 * 1024 * 1024, "artefakt produktu", allowed_root=self.workspace / "products" / product_id)).hexdigest() != digest:
+        if hashlib.sha256(_read_bounded_regular_file(artifact, 2 * 1024 * 1024, "artefakt produktu", allowed_root=self.workspace / "products" / product_id, trusted_root=self.workspace)).hexdigest() != digest:
             raise RuntimeError("Artefakt zmienił się podczas przygotowywania paczki.")
         if files is None:
             files = {"index.html": source}
@@ -895,7 +921,7 @@ footer{{padding:32px 0 48px;opacity:.8}}
         if not row["artifact_path"] or not row["artifact_sha256"]:
             raise ValueError("Produkt nie ma zatwierdzonego artefaktu i sumy kontrolnej.")
         artifact = resolve_workspace_path(self.workspace, row["artifact_path"])
-        source = _read_bounded_regular_file(artifact, 2 * 1024 * 1024, "artefakt", allowed_root=self.workspace / "products" / product_id)
+        source = _read_bounded_regular_file(artifact, 2 * 1024 * 1024, "artefakt", allowed_root=self.workspace / "products" / product_id, trusted_root=self.workspace)
         digest = hashlib.sha256(source).hexdigest()
         if digest != row["artifact_sha256"]:
             raise ValueError("Artefakt źródłowy zmienił się po zatwierdzeniu QA.")
@@ -907,7 +933,7 @@ footer{{padding:32px 0 48px;opacity:.8}}
         package = resolve_workspace_path(self.workspace, package_relative)
         if not package.exists():
             raise ValueError("Paczka v2 nie istnieje.")
-        package_bytes = _read_bounded_regular_file(package, 10 * 1024 * 1024, "paczka v2", allowed_root=self.workspace / "products" / product_id)
+        package_bytes = _read_bounded_regular_file(package, 10 * 1024 * 1024, "paczka v2", allowed_root=self.workspace / "products" / product_id, trusted_root=self.workspace)
         from business.delivery_zip import verify_delivery_zip
         result = verify_delivery_zip(package_bytes)
         try:
