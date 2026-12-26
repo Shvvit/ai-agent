@@ -134,3 +134,9 @@ def test_validator_accepts_public_https_host_on_default_port():
     spec["cta"]["href"] = "https://example.com:443/contact"
     assert validate_application_spec(spec)["cta"]["href"] == "https://example.com:443/contact"
 
+
+def test_validator_accepts_globally_routable_ipv6_cta():
+    spec = _spec()
+    spec["cta"]["href"] = "https://[2606:4700:4700::1111]/contact"
+    assert validate_application_spec(spec)["cta"]["href"] == "https://[2606:4700:4700::1111]/contact"
+
