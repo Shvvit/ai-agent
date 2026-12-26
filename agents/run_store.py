@@ -15,6 +15,7 @@ class AgentRunStore:
     MAX_TASK_BYTES = 256 * 1024
     MAX_STEP_BYTES = 1024 * 1024
     MAX_RUNS = 500
+    MAX_ACTIVE_RUNS = 16
 
     def __init__(self, database: str | Path) -> None:
         self.database = Path(database).expanduser()
@@ -103,6 +104,14 @@ class AgentRunStore:
         run_id = str(uuid.uuid4())
         roles_json = json.dumps(list(roles), separators=(",", ":"), ensure_ascii=True)
         with self._connect() as db:
+            # Serialize admission checks across processes so concurrent callers
+            # cannot exceed the active-run bound.
+            db.execute("BEGIN IMMEDIATE")
+            active_runs = db.execute(
+                "SELECT COUNT(*) FROM agent_orchestration_runs WHERE status='running'"
+            ).fetchone()[0]
+            if active_runs >= self.MAX_ACTIVE_RUNS:
+                raise ValueError("Active orchestration run limit reached.")
             db.execute(
                 """INSERT INTO agent_orchestration_runs
                    (id,mode,status,task,task_sha256,task_bytes,roles_json,lease_until)
