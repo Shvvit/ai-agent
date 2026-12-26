@@ -63,6 +63,8 @@ def test_renderer_escapes_content_and_generated_html_passes_static_qa(tmp_path):
     lambda spec: spec.update({"pages": []}),
     lambda spec: spec["pages"].append(spec["pages"][0]),
     lambda spec: spec["pages"][0].update({"id": "../escape"}),
+    lambda spec: spec["pages"][0].update({"id": "top"}),
+    lambda spec: spec["pages"].append({"id": "start-title", "title": "Kolizja", "intro": "Intro", "sections": []}),
     lambda spec: spec["cta"].update({"href": "javascript:alert(1)"}),
     lambda spec: spec["cta"].update({"href": "#missing"}),
 ])

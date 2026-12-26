@@ -51,7 +51,7 @@ def validate_application_spec(value: object) -> dict[str, object]:
     if not isinstance(raw_pages, list) or not 1 <= len(raw_pages) <= 8:
         raise ValueError("Aplikacja musi mieć od 1 do 8 widoków.")
     pages = []
-    ids = {"contact"}
+    ids = {"contact", "top", "app-title"}
     for index, page in enumerate(raw_pages):
         if not isinstance(page, Mapping) or set(page) != {"id", "title", "intro", "sections"}:
             raise ValueError(f"Nieprawidłowa definicja widoku {index + 1}.")
@@ -80,6 +80,9 @@ def validate_application_spec(value: object) -> dict[str, object]:
             "intro": _text(page["intro"], "page.intro", 1200),
             "sections": sections,
         })
+    generated_heading_ids = {page["id"] + "-title" for page in pages}
+    if ids.intersection(generated_heading_ids):
+        raise ValueError("Identyfikatory widoków kolidują z identyfikatorami nagłówków.")
     cta = value["cta"]
     if not isinstance(cta, Mapping) or set(cta) != {"label", "href"}:
         raise ValueError("CTA musi zawierać pola label i href.")
