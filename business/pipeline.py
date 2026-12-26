@@ -622,7 +622,7 @@ footer{{padding:32px 0 48px;opacity:.8}}
                 if not report["passed"]:
                     failures = "; ".join(report["failures"])
                     raise ValueError(f"Automatyczna kontrola jakości nie przeszła: {failures}")
-                if _read_bounded_regular_file(resolved, 2 * 1024 * 1024, "artefakt produktu") != source:
+                if _read_bounded_regular_file(resolved, 2 * 1024 * 1024, "artefakt produktu", allowed_root=resolved.parent) != source:
                     raise RuntimeError("Artefakt zmienił się podczas kontroli jakości.")
                 artifact_digest = hashlib.sha256(source).hexdigest()
                 selected_notes = (selected_notes or "") + "\nAutomated QA: " + ", ".join(report["passed_checks"])
@@ -632,12 +632,12 @@ footer{{padding:32px 0 48px;opacity:.8}}
                 resolved = resolve_workspace_path(self.workspace, selected_path)
                 if not resolved.is_file():
                     raise FileNotFoundError("Artefakt produktu nie istnieje w workspace.")
-                source = _read_bounded_regular_file(resolved, 2 * 1024 * 1024, "artefakt produktu")
+                source = _read_bounded_regular_file(resolved, 2 * 1024 * 1024, "artefakt produktu", allowed_root=resolved.parent)
                 from business.quality import inspect_static_html
                 report = inspect_static_html(resolved)
                 if not report["passed"]:
                     raise ValueError("Produkt nie przechodzi ponownej kontroli przed dostarczeniem.")
-                if _read_bounded_regular_file(resolved, 2 * 1024 * 1024, "artefakt produktu") != source:
+                if _read_bounded_regular_file(resolved, 2 * 1024 * 1024, "artefakt produktu", allowed_root=resolved.parent) != source:
                     raise RuntimeError("Artefakt zmienił się podczas kontroli przed dostarczeniem.")
                 current_digest = hashlib.sha256(source).hexdigest()
                 if artifact_digest and current_digest != artifact_digest:
@@ -677,7 +677,7 @@ footer{{padding:32px 0 48px;opacity:.8}}
         report = inspect_static_html(artifact)
         if not report["passed"]:
             raise ValueError("Artefakt nie przechodzi ponownej kontroli QA.")
-        if hashlib.sha256(_read_bounded_regular_file(artifact, 2 * 1024 * 1024, "artefakt produktu")).hexdigest() != digest:
+        if hashlib.sha256(_read_bounded_regular_file(artifact, 2 * 1024 * 1024, "artefakt produktu", allowed_root=artifact.parent)).hexdigest() != digest:
             raise RuntimeError("Artefakt zmienił się podczas przygotowywania paczki.")
         manifest = {
             "schema_version": 1,
@@ -822,7 +822,7 @@ footer{{padding:32px 0 48px;opacity:.8}}
         if not row["artifact_path"] or not row["artifact_sha256"]:
             raise ValueError("Produkt nie ma zatwierdzonego artefaktu i sumy kontrolnej.")
         artifact = resolve_workspace_path(self.workspace, row["artifact_path"])
-        source = _read_bounded_regular_file(artifact, 2 * 1024 * 1024, "artefakt produktu")
+        source = _read_bounded_regular_file(artifact, 2 * 1024 * 1024, "artefakt produktu", allowed_root=artifact.parent)
         digest = hashlib.sha256(source).hexdigest()
         if digest != row["artifact_sha256"]:
             raise ValueError("Artefakt zmienił się po QA; paczka nie zostanie utworzona.")
@@ -830,7 +830,7 @@ footer{{padding:32px 0 48px;opacity:.8}}
         report = inspect_static_html(artifact)
         if not report["passed"]:
             raise ValueError("Artefakt nie przechodzi ponownej kontroli QA.")
-        if hashlib.sha256(_read_bounded_regular_file(artifact, 2 * 1024 * 1024, "artefakt produktu")).hexdigest() != digest:
+        if hashlib.sha256(_read_bounded_regular_file(artifact, 2 * 1024 * 1024, "artefakt produktu", allowed_root=artifact.parent)).hexdigest() != digest:
             raise RuntimeError("Artefakt zmienił się podczas przygotowywania paczki.")
         if files is None:
             files = {"index.html": source}
@@ -895,7 +895,7 @@ footer{{padding:32px 0 48px;opacity:.8}}
         if not row["artifact_path"] or not row["artifact_sha256"]:
             raise ValueError("Produkt nie ma zatwierdzonego artefaktu i sumy kontrolnej.")
         artifact = resolve_workspace_path(self.workspace, row["artifact_path"])
-        source = _read_bounded_regular_file(artifact, 2 * 1024 * 1024, "artefakt")
+        source = _read_bounded_regular_file(artifact, 2 * 1024 * 1024, "artefakt", allowed_root=artifact.parent)
         digest = hashlib.sha256(source).hexdigest()
         if digest != row["artifact_sha256"]:
             raise ValueError("Artefakt źródłowy zmienił się po zatwierdzeniu QA.")
