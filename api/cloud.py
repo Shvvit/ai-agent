@@ -518,7 +518,7 @@ class CloudApp:
                 if payment_request["status"]=="succeeded": return self.response(start,"200 OK",{"status":"COMPLETED","already_settled":True})
                 if payment_request["status"]!="pending": return self.response(start,"409 Conflict",{"error":"payment_not_pending"})
                 from api.paypal_gateway import capture_order
-                captured=capture_order(paypal_order_id=payment_request["paypal_order_id"],payment_request_id=str(payment_request["id"]),amount_minor=int(payment_request["amount_minor"]),currency=payment_request["currency"])
+                captured=capture_order(paypal_order_id=payment_request["paypal_order_id"],payment_request_id=str(payment_request["id"]),order_id=str(payment_request["order_id"]),amount_minor=int(payment_request["amount_minor"]),currency=payment_request["currency"])
                 return self.response(start,"200 OK",{"status":captured["status"],"message":"Capture completed; waiting for the verified PayPal webhook to update the ledger."})
 
             if path.startswith("/api/cloud/orders/") and path.endswith("/checkout") and method=="POST":
