@@ -711,3 +711,21 @@ def test_open_child_directory_closes_fd_when_identity_check_fails(tmp_path, monk
             original_fstat(opened_fds[0])
     finally:
         os.close(parent_fd)
+
+
+def test_product_assets_path_compatibility_fallback_preserves_listing_and_packages(tmp_path, monkeypatch):
+    import business.pipeline as pipeline_module
+
+    business, workspace, product_id, _ = _ready_product(tmp_path)
+    assets = workspace / "products" / product_id / "assets"
+    assets.mkdir()
+    (assets / "b.css").write_text("b{}", encoding="utf-8")
+    (assets / "a.css").write_text("a{}", encoding="utf-8")
+    monkeypatch.setattr(pipeline_module.os, "supports_dir_fd", set(os.supports_dir_fd) - {os.stat})
+
+    listed = business.list_product_assets(product_id)
+    assert [item["path"] for item in listed] == ["assets/a.css", "assets/b.css"]
+    package_relative = business.create_delivery_package_v2(product_id)
+    with zipfile.ZipFile(workspace / package_relative) as archive:
+        assert archive.read("assets/a.css") == b"a{}"
+        assert archive.read("assets/b.css") == b"b{}"
