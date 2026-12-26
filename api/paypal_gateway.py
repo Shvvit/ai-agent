@@ -171,7 +171,9 @@ def create_order(*, payment_request_id: str, order_id: str, amount_minor: int,
     parsed = urlsplit(approval) if isinstance(approval, str) else None
     if (not isinstance(order_ref, str) or not re.fullmatch(r"[A-Z0-9]{10,32}", order_ref)
             or parsed is None or parsed.scheme != "https" or parsed.hostname != checkout_host
-            or parsed.username or parsed.password or parsed.port not in (None, 443)):
+            or parsed.path not in {"/checkoutnow", "/checkoutnow/"}
+            or parsed.username or parsed.password or parsed.port not in (None, 443)
+            or parsed.fragment):
         raise PayPalGatewayError("PayPal returned an invalid approval link.")
     return {"id": order_ref, "url": approval}
 
@@ -198,7 +200,11 @@ def verify_webhook_event(event: dict, headers: dict[str, str], *, webhook_id=Non
         if not isinstance(value, str) or not value or len(value) > 2048:
             raise PayPalWebhookVerificationError("Invalid PayPal transmission headers.")
     cert = urlsplit(normalized["cert_url"])
-    if cert.scheme != "https" or cert.hostname not in {"api.paypal.com", "api.sandbox.paypal.com", "api-m.sandbox.paypal.com", "paypal.com", "www.paypal.com"} or cert.username or cert.password:
+    if (cert.scheme != "https"
+            or cert.hostname not in {"api.paypal.com", "api.sandbox.paypal.com", "api-m.sandbox.paypal.com"}
+            or cert.path.startswith("/v1/notifications/certs/") is False
+            or cert.username or cert.password or cert.port not in (None, 443)
+            or cert.query or cert.fragment):
         raise PayPalWebhookVerificationError("Invalid PayPal certificate URL.")
     config = _configuration(client_id=client_id, client_secret=client_secret, environment=environment)
     token = _access_token(config, opener=opener)
