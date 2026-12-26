@@ -67,6 +67,9 @@ class AgentRunStore:
                     UNIQUE(run_id,agent_key)
                 );
             """)
+            columns = {row["name"] for row in db.execute("PRAGMA table_info(agent_orchestration_runs)")}
+            if "lease_until" not in columns:
+                db.execute("ALTER TABLE agent_orchestration_runs ADD COLUMN lease_until TEXT")
         if os.name == "posix":
             try:
                 self.database.chmod(0o600)
@@ -182,7 +185,7 @@ class AgentRunStore:
                 raise ValueError("Orchestration run has already succeeded.")
             if row["status"] == "running":
                 lease = db.execute(
-                    "SELECT lease_until<=datetime('now') AS expired FROM agent_orchestration_runs WHERE id=?",
+                    "SELECT (lease_until IS NULL OR lease_until<=datetime('now')) AS expired FROM agent_orchestration_runs WHERE id=?",
                     (run_id,),
                 ).fetchone()
                 if not lease or not lease["expired"]:
@@ -195,7 +198,7 @@ class AgentRunStore:
                 """UPDATE agent_orchestration_runs
                    SET status='running',error_code=NULL,output=NULL,output_bytes=0,
                        lease_until=datetime('now','+1 hour'),updated_at=CURRENT_TIMESTAMP
-                   WHERE id=? AND (status='failed' OR (status='running' AND lease_until<=datetime('now')))""",
+                   WHERE id=? AND (status='failed' OR (status='running' AND (lease_until IS NULL OR lease_until<=datetime('now'))))""",
                 (run_id,),
             ).rowcount
             if changed != 1:
