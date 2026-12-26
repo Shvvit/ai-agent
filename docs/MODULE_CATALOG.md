@@ -36,13 +36,13 @@ Jawna pamięć sesji w RAM i pamięć projektowa w lokalnym SQLite z determinist
 ### 4. Agenci i narzędzia — `agents` — PARTIAL
 Rejestr AgentManager, BaseAgent i Planner; siedem ról specjalistycznych można aktywować po konfiguracji AI Gateway.
 
-- Działa: rejestr agentów ze stanami ready/disabled/planned; jawne włączanie/wyłączanie; sekwencyjna orkiestracja; równoległa orkiestracja do trzech niezależnych specjalistów bez narzędzi workspace; lokalna historia SQLite z checkpointami wyników per rola, heartbeat lease i bezpieczne wznowienie wyłącznie niedokończonych ról; wspólny rejestr pięciu narzędzi.
-- Braki: definicje i aktywacja agentów pozostają procesowe; brak checkpointów poszczególnych kroków i automatycznej idempotencji skutków zewnętrznych; brak niezależnych konfiguracji modeli i budżetów per rola.
+- Działa: rejestr agentów ze stanami ready/disabled/planned; jawne włączanie/wyłączanie; sekwencyjna i ograniczona równoległa orkiestracja do trzech niezależnych specjalistów bez narzędzi workspace; lokalna historia SQLite z checkpointami każdego ukończonego kroku, heartbeat lease i bezpiecznym wznowieniem wyłącznie niedokończonych ról; wspólny rejestr pięciu narzędzi.
+- Braki: definicje i aktywacja agentów pozostają procesowe; brak automatycznej idempotencji skutków zewnętrznych; brak niezależnych konfiguracji modeli i budżetów per rola.
 
 ### 5. Fabryka produktów — `product_factory` — PARTIAL
 Lokalny pipeline produktów wspiera głównie statyczne strony i paczki przekazania.
 
-- Działa: cykl produktu, generowanie statycznego HTML, deterministyczne QA, wersjonowanie artefaktów, ZIP v1/v2, manifest, weryfikacja integralności i ograniczony podgląd assets.
+- Działa: cykl produktu, generowanie statycznego HTML, deterministyczne QA, wersjonowanie artefaktów, ZIP v1/v2, manifest, weryfikacja integralności i ograniczony podgląd assets; POSIX descriptor-relative traversal; Windows handle-pinned file reads i enumeracja katalogów przez GetFileInformationByHandleEx; odrzucanie symlinków, junctions, reparse points, plików specjalnych i wielokrotnych hardlinków.
 - Braki: brak kompletnego generatora aplikacji i sklepów; brak automatycznego testowania pełnych aplikacji; wdrożenie wymaga ręcznego zatwierdzenia.
 
 ### 6. CRM — `crm` — PARTIAL
@@ -161,10 +161,10 @@ Uruchom `python scripts/check_module_catalog.py`, aby porównać klucze modułó
 
 - Windows file reads pin the trusted workspace and product directory handles, reject reparse points, verify the final path remains inside the product root, and compare file identity/size/mtime before and after the read.
 - Windows tests cover final file symlinks, parent directory symlinks, product-root reparse points, directory reparse points and regular file reads.
-- Windows asset enumeration now uses GetFileInformationByHandleEx FileIdBothDirectoryInfo on pinned directory handles, validates nested directory final paths and rejects reparse-point/device entries. Windows CI acceptance for the new handle-relative walk is pending.
+- Windows asset enumeration uses GetFileInformationByHandleEx FileIdBothDirectoryInfo on pinned directory handles, validates nested directory final paths and rejects reparse-point/device entries. The junction path guard also rejects junction components before resolving the confined path.
 
 
 ## Uzupełnienie bezpieczeństwa — 2026-12-26
 
 - POSIX i Windows Product Factory file readers odrzucają pliki z wieloma hardlinkami; Windows korzysta z nNumberOfLinks zwracanego przez GetFileInformationByHandle.
-- Orkiestracja agentów zapisuje checkpoint każdego ukończonego kroku i wznawia wyłącznie role bez wyniku.
+- Orkiestracja agentów zapisuje checkpoint każdego ukończonego kroku, odnawia lease i wznawia wyłącznie role bez wyniku; automatyczna idempotencja zewnętrznych skutków nadal wymaga osobnego kontraktu.
