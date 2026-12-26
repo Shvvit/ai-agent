@@ -493,3 +493,7 @@
 - Exact-head cross-platform CI remains required.
 
 - Added a two-thread regression test proving concurrent admission cannot exceed the active-run cap.
+
+
+- Extended orchestration admission hardening to retries: expired leases are converted to failed/resumable runs when new work is admitted, and resume operations also enforce the same active-run cap.
+- Added regression coverage for stale-lease reclamation and resume-cap enforcement.
