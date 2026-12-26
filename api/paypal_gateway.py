@@ -221,6 +221,8 @@ def settled_capture(event: dict) -> dict | None:
     resource = event.get("resource")
     if not isinstance(resource, dict):
         raise PayPalGatewayError("Invalid PayPal capture event.")
+    if resource.get("status") != "COMPLETED":
+        raise PayPalGatewayError("PayPal capture is not completed.")
     capture_id = resource.get("id")
     custom_id = resource.get("custom_id") or resource.get("invoice_id")
     amount = resource.get("amount")
