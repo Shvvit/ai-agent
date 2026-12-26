@@ -491,3 +491,5 @@
 - The SQLite store uses BEGIN IMMEDIATE for the count-and-insert transaction, preventing concurrent callers from racing past the active-run cap.
 - Failed/completed runs release capacity; added a regression test for overflow rejection and slot reuse.
 - Exact-head cross-platform CI remains required.
+
+- Added a two-thread regression test proving concurrent admission cannot exceed the active-run cap.
