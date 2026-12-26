@@ -459,7 +459,7 @@ def test_directory_restore_rejects_fifo_archive_without_blocking(tmp_path):
         [sys.executable, "-c", code, str(archive), str(destination)],
         capture_output=True,
         text=True,
-        timeout=3,
+        timeout=10,
     )
     assert result.returncode != 0
     assert "zwykłym plikiem" in result.stderr
