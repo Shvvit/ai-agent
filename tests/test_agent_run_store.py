@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import sqlite3
+import threading
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
@@ -127,4 +129,25 @@ def test_run_store_enforces_global_active_run_bound_and_releases_slots(tmp_path)
     replacement = store.start_run("replacement", ("analyst",), "sequential", ("Analityk",))
     assert store.get_run(replacement)["status"] == "running"
     assert len(store.list_runs(100)) == store.MAX_ACTIVE_RUNS + 1
+
+def test_run_store_serializes_concurrent_active_run_admission(tmp_path):
+    store = AgentRunStore(tmp_path / "astra.db")
+    store.MAX_ACTIVE_RUNS = 1
+    barrier = threading.Barrier(2)
+
+    def create(index):
+        barrier.wait()
+        try:
+            return ("created", store.start_run(
+                f"concurrent-{index}", ("analyst",), "sequential", ("Analityk",)
+            ))
+        except ValueError as exc:
+            return ("rejected", str(exc))
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(create, range(2)))
+
+    assert [status for status, _ in results].count("created") == 1
+    assert [status for status, _ in results].count("rejected") == 1
+    assert store.list_runs(10)[0]["status"] == "running"
 
