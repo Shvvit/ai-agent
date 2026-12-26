@@ -11,7 +11,7 @@ All amounts are integer minor units (grosz for PLN). Provider event IDs and paym
 
 ## Important limits — no live money movement is enabled
 
-This is not a bank account, wallet, payment institution, escrow service or payment gateway. No card numbers, bank credentials or customer payment details are stored. A Stripe Checkout adapter now exists in the cloud API, but the user's Stripe account credentials and webhook secret are not configured and no backend service is deployed. The local desktop payment-control module remains provider-neutral; it may only record a provider payment after an adapter verifies the provider's official signature.
+This is not a bank account, wallet, payment institution, escrow service or payment gateway. No card numbers, bank credentials or customer payment details are stored. A legacy Stripe Checkout adapter exists in the cloud API, but it is not configured and no backend service is deployed. The project direction has changed to PayPal; the PayPal adapter and migration have not yet been implemented. Do not configure or activate live payments. The local desktop payment-control module remains provider-neutral; it may only record a provider payment after an adapter verifies the provider's official signature.
 
 Payout requests reserve available ledger funds. A guardian-review approval only changes the request to `approved_manual_only`; Astra does not initiate a bank transfer. `reconcile_manual_payout` is for recording a transfer that has already been completed externally, with its bank reference. It does not send the transfer.
 
@@ -99,3 +99,8 @@ The Stripe adapter, API routes, PostgreSQL ledger and panel were verified on com
 The Stripe Services Agreement states that users aged 13 or older but below the age of majority must have a parent/legal guardian act as the account representative; users under 13 cannot use Stripe. The guardian is legally bound as representative. Account acceptance and the exact Polish contracting/tax structure still require confirmation by the guardian and provider.
 
 **Current activation status:** code and automated CI are complete; the Stripe Sandbox account is not connected and live payments are not active. The existing Render project URL serves a Static Site rooted at `web`, not this cloud API. A separate backend Web Service has not been provisioned; a backend deployment and private test credentials are still required even to exercise a public test checkout. Production credentials, live payments, payouts and supplier billing remain disabled. See [Stripe Sandbox setup](STRIPE_SANDBOX_SETUP.md) for the exact setup and test checklist.
+
+
+## Provider decision update — 2026-12-26
+
+The project owner selected PayPal instead of Stripe as the intended payment provider. Current repository code still contains a legacy Stripe cloud adapter; this is not a completed PayPal integration. The next code task is a PayPal sandbox adapter, verified webhook/capture flow, idempotent PostgreSQL persistence and migration tests. No credentials were provided, no provider API was called, and no live payments or production deployment are authorized. Account eligibility, legal ownership, tax and contracting arrangements must be confirmed by the responsible adult/account holder before any real payment setup.
