@@ -780,7 +780,7 @@ def test_windows_handle_reader_accepts_regular_file_and_checks_size(tmp_path):
     regular = product_root / "index.html"
     regular.write_bytes(b"<html>safe</html>")
     assert _read_bounded_regular_file(
-        regular, 1024, "artifact", allowed_root=product_root
+        regular, 1024, "artifact", allowed_root=product_root, trusted_root=tmp_path
     ) == b"<html>safe</html>"
     with pytest.raises(ValueError, match="rozmiar"):
         _read_bounded_regular_file(
