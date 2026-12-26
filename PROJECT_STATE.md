@@ -436,3 +436,19 @@
 - Limit współdziała z 512 katalogami, 128 plikami, 2 MiB na plik, 8 MiB łącznie i głębokością 16 poziomów.
 - Dodano testy regresyjne dla listowania i tworzenia paczki przy 641 wpisach. Pełny zestaw lokalny: **1045 passed, 9 skipped, 0 failed**; skrypt katalogu modułów, compileall — PASS.
 - CI dla nowego SHA oczekuje.
+
+
+## 2026-12-26 — Weryfikacja kompletnego kodowego SHA 457013f
+
+- Kodowy commit: `457013f8a67b5c04a0756e8369b771dec31f055e`; branch: `work/pc-first-no-model`. Branch `master` pozostał na `a166e1b5130a9b9b3ab26b212f270d657daab659`. PR #4 pozostaje otwarty; nie wykonano merge ani wdrożenia.
+- Pobrano artefakt `astra-source-audit` z workflow `51947677139`, zawierający dokładne źródło tego SHA. Pełny zestaw: **1045 passed, 9 skipped, 0 failed**. Wszystkie pominięcia to testy `tests/test_cloud_postgres.py` wymagające lokalnego `DATABASE_URL`.
+- Dla dokładnego SHA `457013f` wszystkie sześć workflowów push/PR zakończyło się sukcesem:
+  - Astra tests push `51947677139` i PR `51947682029` — PASS (Linux/Windows, Python 3.12/3.13, cloud integration, source bundle, demo package).
+  - macOS compatibility push `51947677172` i PR `51947682017` — PASS (Python 3.12/3.13).
+  - Windows installer push `51947677155` i PR `51947682005` — PASS (verify, build, install/run/uninstall smoke, bezpieczeństwo danych użytkownika).
+- PostgreSQL integration w CI (PostgreSQL 16) — PASS. Dependency audit — brak znanych podatności; `astra-ai` pominięto, ponieważ pakiet nie jest opublikowany w PyPI.
+- Wygenerowany artefakt demo pobrano i sprawdzono: ZIP zewnętrzny bez błędu CRC; wewnętrzny ZIP v2 przechodzi `verify_delivery_zip` (`passed: true`, `file_count: 1`, `total_bytes: 2815`).
+- Dodatkowe kontrole dokładnego źródła: `python scripts/check_module_catalog.py` — PASS; `compileall` — PASS; wszystkie skrypty Bash i pliki JavaScript — składnia PASS.
+- Próba automatycznego odbioru UI w Chromium sandbox zakończyła się blokadą środowiska (`ERR_BLOCKED_BY_ADMINISTRATOR`) zarówno dla `127.0.0.1`, jak i `file://`. W bieżącym kanale nie jest udostępnione narzędzie zdalnego sterowania pulpitem użytkownika; fizyczny PC acceptance nie został wykonany mimo deklarowanego połączenia PC.
+- Lokalny `pip check` wykazał konflikt globalnego środowiska sandbox (`moviepy` wymaga `pillow<12`, zainstalowano `pillow 12.3.0`); nie wynika on z deklarowanych zależności projektu w `pyproject.toml` i nie zastępuje zielonego CI dependency audit.
+- Otwarte bramki: ręczny odbiór przeglądarkowy/PC, czyste środowisko restore, dalsze adversarial testy backup ZIP/path race, trwała orkiestracja, public cloud hardening i legal/customer acceptance. Nie oznaczać ich jako wykonanych.

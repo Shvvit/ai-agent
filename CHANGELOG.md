@@ -263,3 +263,10 @@
 ## 2026-12-26 — Product Factory bounded directory enumeration
 - Dodano limit 640 wpisów katalogowych egzekwowany podczas skanowania, przed sortowaniem, dla listowania assets i tworzenia paczek.
 - Dodano regresje dla przekroczenia limitu.
+
+
+## 2026-12-26 — Product Factory hardening and full verification
+- Ograniczono skanowanie assets do 512 katalogów, 640 wpisów i 16 poziomów.
+- Dodano adversarial testy ZIP v2 oraz automatyczny audyt driftu katalogu modułów.
+- Dokładny kodowy SHA `457013f` przeszedł lokalnie 1045 testów (9 pominiętych lokalnie z powodu braku `DATABASE_URL`) oraz wszystkie sześć workflowów GitHub Actions push/PR.
+- PostgreSQL 16 integration, macOS/Windows compatibility, Windows installer smoke test i demo ZIP — PASS.

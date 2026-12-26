@@ -5,10 +5,12 @@ Roadmapa odzwierciedla rzeczywisty stan kodu i wymagań, a nie samą obecność 
 ## Bieżący stan
 
 - Aktywny branch integracyjny: `work/pc-first-no-model`.
-- Ostatni zweryfikowany kodowy HEAD: `33b29f1a6ac4586abaf7d82f7e20f44ef7adc947` (dokumentacja; kodowy rodzic `fcb4508c474c188ef50ee5a96cf4298bfe3ab515`).
-- Dla dokładnego HEAD `33b29f1a` wszystkie sześć workflowów push/PR (Astra tests, macOS compatibility, Windows installer) zakończyło się sukcesem: `51867089746`, `51867089755`, `51867089727`, `51867094889`, `51867094905`, `51867094884`.
-- Dokładny artefakt kodowy `fcb4508c` przeszedł pełny zestaw: **1033 PASS, 9 SKIPPED, 0 FAIL**; testy order intake + backup: **104 PASS**. Dla SHA `33b29f1a` nie zmieniono kodu, tylko dokumentację.
-- Historyczny baseline 1009 PASS/9 SKIPPED nie jest aktualnym wynikiem i nie służy do oceny bieżącego HEAD.
+- Ostatni zweryfikowany kodowy HEAD: `457013f8a67b5c04a0756e8369b771dec31f055e`.
+- Dokładny artefakt źródłowy dla tego SHA: **1045 passed, 9 skipped, 0 failed**; 9 pominiętych testów PostgreSQL wymaga lokalnego `DATABASE_URL`, a osobny job CI z PostgreSQL 16 zakończył się PASS.
+- Wszystkie sześć workflowów push/PR dla tego SHA zakończyło się sukcesem: Astra tests push `51947677139` / PR `51947682029`; macOS push `51947677172` / PR `51947682017`; Windows installer push `51947677155` / PR `51947682005`.
+- CI potwierdziło Linux/Windows Python 3.12/3.13, macOS Python 3.12/3.13, PostgreSQL integration, dependency audit, demo package generation/verification oraz Windows installer build/smoke test.
+- Dependency audit: brak znanych podatności; własny pakiet `astra-ai` został pominięty przez pip-audit, ponieważ nie istnieje w PyPI.
+- Katalog modułów: 14 obszarów; 1 `ready_local`, 12 `partial`, 1 `disabled`. Produkcyjne wdrożenie i publiczne przyjmowanie danych klientów: NOT READY.
 - Katalog modułów: 14 obszarów; 1 `ready_local`, 12 `partial`, 1 `disabled`.
 - Produkcyjne wdrożenie i publiczne przyjmowanie danych klientów: NOT READY.
 
@@ -19,7 +21,7 @@ Roadmapa odzwierciedla rzeczywisty stan kodu i wymagań, a nie samą obecność 
 - [x] Potwierdzić pełnym CI commit `45e5028`: Astra tests, macOS compatibility i Windows installer — PASS.
 - [x] Potwierdzić pełnym CI nową równoległą orkiestrację na HEAD `33b29f1a` (Astra tests, macOS, Windows installer; push i PR).
 - [x] Przeprowadzić przegląd zmian i zintegrować zweryfikowaną linię Astra City do `master` (PR #3, merge commit `dbb30c79`).
-- [ ] Zautomatyzować audyt driftu dokumentacji względem katalogu modułów.
+- [x] Zautomatyzować audyt driftu dokumentacji względem katalogu modułów (`scripts/check_module_catalog.py` + test CLI).
 
 ## Priorytet 1 — Product Factory i pierwsza dostawa
 
@@ -134,7 +136,7 @@ Logi CI wykazały błędne założenie testu: zasób `assets/MANIFEST.JSON` nie 
 
 ### Stabilność snapshotu assets — 2026-12-25
 - [x] Zdefiniować kontrakt: paczka wykorzystuje spójne bajty assets przechwycone podczas odczytu.
-- [ ] Potwierdzić test regresji snapshotu w pełnym CI.
+- [x] Potwierdzić test regresji snapshotu w pełnym CI dla SHA `4d023b1` (pełne workflow push/PR).
 - [ ] Kontynuować pełny odbiór Product Factory i pozostałych modułów; nie podnosić oceny ukończenia bez kompletnych kryteriów.
 
 
@@ -198,7 +200,7 @@ PR #3 został scalony po PASS wszystkich trzech workflow dla dokładnego head PR
 
 
 ### Backup ZIP — nieprawidłowe Unicode i kolizje kanoniczne
-- [ ] Potwierdzić w pełnym CI odrzucanie lone surrogates i kolizji nazw NFC/NFD dla dokładnego SHA poprawki.
+- [x] Potwierdzić w pełnym CI odrzucanie lone surrogates i kolizji nazw NFC/NFD dla SHA `4d023b1` (pełne workflow push/PR).
 - [ ] Po odbiorze kontynuować testy adversarialne archiwów (ZIP bombs, symlink/race, duplikaty i limity rozpakowywania).
 
 
@@ -222,7 +224,7 @@ PR #3 został scalony po PASS wszystkich trzech workflow dla dokładnego head PR
 - [x] Prevent active rate-limit bucket eviction at key-capacity exhaustion.
 - [x] Enforce independent account and source-IP budgets to prevent single-dimension rotation bypass.
 - [x] Add regression tests for account rotation and IP rotation.
-- [ ] Verify the final code SHA across Linux/Windows/macOS, PostgreSQL integration, package smoke and dependency audit.
+- [x] Verify code SHA `457013f` across Linux/Windows/macOS, PostgreSQL integration, package smoke and dependency audit (all six push/PR workflows PASS).
 - [ ] Before public multi-instance hosting, configure and test a trusted shared edge limiter and proxy trust boundary.
 
 
@@ -242,19 +244,19 @@ PR #3 został scalony po PASS wszystkich trzech workflow dla dokładnego head PR
 ### Product Factory — ograniczenia kosztu skanowania assets
 - [x] Ograniczyć liczbę katalogów assets do 512 (wraz z katalogiem głównym) i głębokość do 16 poziomów w generatorze paczek oraz podglądzie assets.
 - [x] Dodać regresje dla nadmiernej liczby pustych katalogów i zbyt głębokich drzew; testy lokalne 4/4 PASS, pełny zestaw 1037 PASS, 9 SKIPPED.
-- [ ] Potwierdzić pełne CI dla nowego SHA kodowego.
+- [x] Potwierdzić pełne CI dla kodowego SHA `457013f` (sześć workflowów push/PR PASS).
 
 
 ### Product Factory ZIP — adversarial compression and entry types
 - [x] Dodać regresje ZIP v2 dla payloadu o wysokim współczynniku kompresji, nieobsługiwanej kompresji i symlink entry.
 - [x] Potwierdzić lokalnie pełny zestaw **1040 PASS, 9 SKIPPED, 0 FAIL** na kopii roboczej z limitami drzewa assets i nowymi testami ZIP.
-- [ ] Potwierdzić pełne CI dla nowego SHA.
+- [x] Potwierdzić pełne CI dla kodowego SHA `457013f` (sześć workflowów push/PR PASS).
 
 
 ### Automatyczny audyt driftu katalogu modułów
 - [x] Dodać `scripts/check_module_catalog.py`, który porównuje klucze, statusy i podsumowanie dokumentacji z `core/module_catalog.py`.
 - [x] Dodać testy zgodności i wykrywania rozbieżności; lokalny pełny zestaw **1042 PASS, 9 SKIPPED**.
-- [ ] Potwierdzić CI dla nowego SHA.
+- [x] Potwierdzić CI dla kodowego SHA `457013f` (sześć workflowów push/PR PASS).
 
 - [x] Zweryfikować kod wyjścia CLI audytu driftu: poprawny katalog kończy się sukcesem, a celowo zmieniony status zwraca kod 1 i diagnostykę.
 
@@ -263,3 +265,11 @@ PR #3 został scalony po PASS wszystkich trzech workflow dla dokładnego head PR
 - [x] Ograniczyć łączną liczbę wpisów katalogowych assets do 640 przed sortowaniem i alokacją pełnej listy; limit obejmuje pliki i katalogi.
 - [x] Dodać regresje dla listowania assets i tworzenia ZIP; pełny zestaw lokalny **1045 PASS, 9 SKIPPED**.
 - [ ] Potwierdzić pełne CI dla nowego SHA.
+
+
+### Odbiór dokładnego kodowego SHA `457013f` — 2026-12-26
+- [x] Pełny zestaw z artefaktu `astra-source-audit`: **1045 PASS, 9 SKIPPED, 0 FAIL**.
+- [x] CI push i PR: Astra tests, macOS compatibility i Windows installer — wszystkie sześć runów PASS.
+- [x] PostgreSQL 16 integration, demo ZIP generation/verification, Windows installer smoke test i macOS Python 3.12/3.13 — PASS.
+- [x] Pobrać wygenerowany artefakt demo i niezależnie zweryfikować wewnętrzny ZIP v2 przez `verify_delivery_zip`: `passed: true`, 1 plik HTML + manifest.
+- [ ] Ręczny odbiór przeglądarkowy i na fizycznym PC pozostają otwarte; narzędzie zdalnego pulpitu nie jest dostępne w bieżącym kanale, a Chromium w sandboxie blokuje nawigację.
