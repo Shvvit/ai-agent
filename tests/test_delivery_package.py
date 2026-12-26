@@ -747,7 +747,7 @@ def test_windows_handle_reader_rejects_final_file_reparse_point(tmp_path):
         pytest.skip("Windows symlink creation is not available.")
     with pytest.raises(PermissionError, match="punkt ponownej analizy"):
         _read_bounded_regular_file(
-            link, 1024, "asset", allowed_root=product_root
+            link, 1024, "asset", allowed_root=product_root, trusted_root=tmp_path
         )
 
 
@@ -767,7 +767,7 @@ def test_windows_handle_reader_rejects_parent_reparse_escape(tmp_path):
         pytest.skip("Windows directory symlink creation is not available.")
     with pytest.raises(PermissionError, match="poza katalog produktu"):
         _read_bounded_regular_file(
-            link_dir / "secret.txt", 1024, "asset", allowed_root=product_root
+            link_dir / "secret.txt", 1024, "asset", allowed_root=product_root, trusted_root=tmp_path
         )
 
 
@@ -784,5 +784,5 @@ def test_windows_handle_reader_accepts_regular_file_and_checks_size(tmp_path):
     ) == b"<html>safe</html>"
     with pytest.raises(ValueError, match="rozmiar"):
         _read_bounded_regular_file(
-            regular, 4, "artifact", allowed_root=product_root
+            regular, 4, "artifact", allowed_root=product_root, trusted_root=tmp_path
         )
