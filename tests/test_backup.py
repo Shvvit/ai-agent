@@ -497,3 +497,52 @@ def test_directory_restore_rejects_archive_inside_replaced_target(tmp_path):
         restore_directory_backup(archive, destination)
     assert archive.is_file()
     assert (destination / "keep.txt").read_text(encoding="utf-8") == "keep"
+
+
+def test_full_local_restore_rehearsal_preserves_proposal_decisions_and_scope_revisions(tmp_path):
+    from business.pipeline import BusinessPipeline
+    from business.proposals import ProposalManager
+    from storage.backup import create_directory_backup, restore_directory_backup
+
+    database = tmp_path / "source" / "astra.db"
+    workspace = tmp_path / "source" / "workspace"
+    database.parent.mkdir(parents=True)
+    business = BusinessPipeline(database, workspace=workspace)
+    lead_id = business.add_lead("Restore rehearsal", "Static application")
+    proposals = ProposalManager(database, workspace=workspace)
+    original_id, original_artifact = proposals.create(
+        lead_id, title="Offer v1", scope="Approved scope v1",
+        deliverables="Static application v1", price_minor=25000,
+    )
+    proposals.update_status(original_id, "approved", confirmation="APPROVE")
+    revision_id, revision_artifact = proposals.create_revision(
+        original_id, change_summary="Rehearsal: one additional page",
+        title="Offer v2", scope="Approved scope v2",
+        deliverables="Static application v2", price_minor=30000,
+    )
+
+    database_backup = create_backup(database, tmp_path / "backup" / "astra.db")
+    workspace_backup = create_directory_backup(workspace, tmp_path / "backup" / "workspace.zip")
+    restored_database = tmp_path / "restored" / "astra.db"
+    restored_workspace = tmp_path / "restored" / "workspace"
+    restore_backup(database_backup, restored_database)
+    restore_directory_backup(workspace_backup, restored_workspace)
+
+    restored = ProposalManager(restored_database, workspace=restored_workspace)
+    assert restored.verify_decision(original_id) is True
+    assert restored.get(original_id)["scope"] == "Approved scope v1"
+    assert restored.get(original_id)["status"] == "approved"
+    assert restored.get(revision_id)["scope"] == "Approved scope v2"
+    assert restored.get(revision_id)["status"] == "draft"
+    revisions = restored.list_revisions(original_id)
+    assert len(revisions) == 1
+    assert revisions[0]["new_proposal_id"] == revision_id
+    assert (restored_workspace / original_artifact).is_file()
+    assert (restored_workspace / revision_artifact).is_file()
+
+    with closing(sqlite3.connect(restored_database)) as db:
+        assert db.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+        assert db.execute(
+            "SELECT COUNT(*) FROM lead_events WHERE lead_id=? AND event_type='proposal.approved'",
+            (lead_id,),
+        ).fetchone()[0] == 1
