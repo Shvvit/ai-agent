@@ -458,3 +458,11 @@
 - Inputs are normalized before prompt construction and capped at 255 KiB so the system prompt remains within BaseAgent's 256 KiB request bound.
 - Added regression coverage for all rejection paths and the normalized successful path.
 - Validation is pending CI for the resulting commit; no local test execution is claimed.
+
+
+## 2026-12-27 — Planner input validation checkpoint
+
+- Added bounded validation for planner tasks: non-text, blank, malformed Unicode and inputs above 255 KiB are rejected before model invocation.
+- Added regression coverage for rejection paths, normalization and the 256 KiB final prompt ceiling.
+- Audited branch divergence: work/pc-first-no-model is three commits ahead of verified checkpoint 76fa787; the three changes are not covered by that checkpoint's CI.
+- Previous checkpoint CI passed on Linux/Windows, macOS and Windows installer, but must not be attributed to the newer planner changes. Current-head CI remains the acceptance gate.
