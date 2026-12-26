@@ -524,3 +524,16 @@
 - Kodowe checkpointy w tej sesji: PayPal gateway 647a66ae; Cloud API 52fa6a51; panel d09d0ba8; PostgreSQL tests 356714dc; PayPal tests f86a9246; orchestration store 73a72c15; orchestrator c755e2dc; CLI 8426fec2. Końcowe CI na aktualnym HEAD pozostaje wymagane.
 - Brak danych PayPal, połączeń zewnętrznych, rzeczywistych transakcji, deployu produkcyjnego i operacji finansowych.
 - Pozostałe: zewnętrzny PayPal Sandbox E2E; Windows reparse-point/TOCTOU; pełny generator aplikacji/sklepów; checkpointy per krok i model budgets per role; browser/desktop E2E; produkcyjny restore/RPO/RTO; odbiór fizycznego PC; Cloud/legal/monitoring readiness.
+
+
+## 2026-12-26 — Końcowy raport CI dla PayPal Sandbox i trwałej orkiestracji
+
+- Aktualny zweryfikowany HEAD: ca82a82744a1aad021a4edc00f871f79687ee9dc; repo Shvvit/ai-agent; branch work/pc-first-no-model.
+- GitHub Actions push i PR dla Astra tests, Astra Windows installer i Astra macOS compatibility zakończyły się PASS.
+- Testy: Linux 3.12 — 1090 passed/11 skipped; Linux 3.13 — 1090/11; Windows 3.12 — 1060/41; Windows 3.13 — 1060/41; macOS 3.12 — 1085/16; macOS 3.13 — 1085/16. PostgreSQL 16 integration — 11 passed.
+- Windows installer build, verify, install/run/uninstall smoke i kontrola bezpieczeństwa danych deinstalacji — PASS. Wheel install, CLI startup, worker entry point and uninstall smoke — PASS.
+- Demo Product Factory artifact independently inspected: outer ZIP 1766 B, inner ZIP 1646 B; entries index.html 2815 B and manifest.json 159 B; CRCs readable.
+- Lokalny compileall — PASS; 56 testów PayPal/orchestrator/run-store — PASS. Pełny lokalny pytest w model runtime zakończył się 1089 passed/11 skipped i jednym timeoutem w istniejącym FIFO subprocess test (limit 3 s); ten sam pełny zestaw w CI Linux/Windows/macOS PASS.
+- Kodowe funkcje dodane w tym etapie: PayPal Sandbox checkout/capture/webhook/PostgreSQL settlement; legacy Stripe preservation; authenticated panel return; durable local orchestration history and safe whole-run retry.
+- Ograniczenia: brak skonfigurowanego konta PayPal Sandbox i zewnętrznego E2E; Live disabled; brak Cloud production deployment; Windows reparse-point/TOCTOU nadal wymaga osobnego hardeningu; Product Factory nadal nie jest pełnym generatorem sklepów/aplikacji; brak checkpointów per krok agentów; brak fizycznego PC acceptance i produkcyjnego restore/RPO/RTO.
+- PR #4 pozostaje OPEN, base master, nie scalono. master nietknięty. Brak wdrożeń, realnych płatności, zakupów, transakcji i kontaktu z klientami.
