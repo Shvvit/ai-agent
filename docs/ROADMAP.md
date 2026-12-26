@@ -18,7 +18,8 @@ Roadmapa odzwierciedla rzeczywisty stan kodu i wymagań, a nie samą obecność 
 - [x] Zachować branch historyczny i odseparować prace w feature branch.
 - [x] Dodać ochronę case-insensitive dla automatycznie zbieranych assets i podglądu assets.
 - [x] Dodać POSIX descriptor-relative traversal z `O_NOFOLLOW`, kontrolą tożsamości katalogów/plików i testami wyścigów.
-- [ ] Dodać równoważną ochronę Windows przed reparse-point/TOCTOU; do czasu odbioru zachować jawne ograniczenie platformowe.
+- [x] Dodać Windows handle-pinned odczyt plików przez CreateFileW/OPEN_REPARSE_POINT, przypięcie uchwytów workspace i produktu, kontrolę final path oraz identity przed/po odczycie; testy Windows 3.12/3.13 PASS.
+- [ ] Zastąpić pozostałe path-based directory enumeration pełnym handle-relative traversal i dodać testy wyścigów podmiany katalogów w trakcie enumeracji.
 - [x] Potwierdzić pełnym CI commit `45e5028`: Astra tests, macOS compatibility i Windows installer — PASS.
 - [x] Potwierdzić pełnym CI nową równoległą orkiestrację na HEAD `33b29f1a` (Astra tests, macOS, Windows installer; push i PR).
 - [x] Przeprowadzić przegląd zmian i zintegrować zweryfikowaną linię Astra City do `master` (PR #3, merge commit `dbb30c79`).
@@ -332,3 +333,13 @@ PR #3 został scalony po PASS wszystkich trzech workflow dla dokładnego head PR
 - [x] Demo Product Factory ZIP independently inspected.
 - [ ] Zewnętrzny PayPal Sandbox E2E — brak prywatnych danych Sandbox i zatwierdzonego Cloud deploymentu.
 - [ ] Fizyczny odbiór PC, Cloud production, Windows reparse-point/TOCTOU i pozostałe pełne generator/desktop E2E — nadal otwarte.
+
+
+## Windows Product Factory hardening — odbiór 2026-12-26
+
+- [x] Otwierać zaufany workspace i katalog produktu przez uchwyty katalogów, odrzucać reparse point na korzeniu.
+- [x] Otwierać pliki przez CreateFileW z FILE_FLAG_OPEN_REPARSE_POINT i FILE_FLAG_SEQUENTIAL_SCAN.
+- [x] Weryfikować rzeczywistą ścieżkę pliku względem przypiętego katalogu produktu i workspace przed oraz po odczycie.
+- [x] Porównywać file identity, rozmiar, atrybuty i czas modyfikacji przed/po odczycie; nie współdzielić uchwytu z zapisującymi procesami.
+- [x] Testy Windows dla final file symlink, parent directory symlink, product-root reparse point, directory reparse point i zwykłego pliku — PASS.
+- [ ] Pozostaje pełne handle-relative directory enumeration; obecny bounded scandir fallback może ujawnić metadane wpisów przed final-path kontrolą pliku.
