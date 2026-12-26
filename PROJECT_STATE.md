@@ -494,3 +494,11 @@
 - Commity synchronizacji: `4bebc50a11f7d67bb2d816382930ed71cef98e1a`, `a663642c41b9f8bd69ca34105a87e5f3ee9a96a8`, `f39c3ebb8ad66b25a84474571d94005962af7da1`, `a4d58a01c98b5d4021e9eddea48204543ac96e0c`, `5e306da5275e772969de09f804d926828e48da83`; changelog correction commit: `6dea0779e861e4376029e65337806154a6d3c4b7`.
 - Ten wpis dokumentuje wynik źródła SHA `57f9832`, nie oznacza automatycznie, że nowy dokumentacyjny HEAD przeszedł CI. Pełne workflow muszą zakończyć się na końcowym SHA.
 - `master` nietknięty; PR #4 nadal otwarty i niescalony; brak wdrożeń produkcyjnych.
+
+
+## 2026-12-26 — PayPal decision documentation checkpoint
+
+- Zastąpiono operacyjne instrukcje Stripe informacją, że Stripe jest legacy adapterem, a PayPal jest docelowym providerem. PayPal integration nie istnieje jeszcze w kodzie; nie wykonano połączeń API, konfiguracji danych dostępowych ani płatności.
+- Dokumentacja wymaga teraz implementacji PayPal sandbox, OAuth, order/capture, oficjalnego webhook verification, idempotentnej persystencji i testów migracji przed jakimkolwiek testem zewnętrznym.
+- Commit dokumentacji płatności: `2aeb42945ff8ad12dcdb8fd8f52dfe2161388137`; roadmap checkpoint: `8619a44849888d1f2ea3af36fc7c92b3dcce9214`; changelog checkpoint: `ead2925ad82e8a45ff50ab9f95c0766842440db5`.
+- Te zmiany są dokumentacyjne. Nie zmieniają kodowego adaptera Stripe ani nie oznaczają ukończenia płatności PayPal.
