@@ -294,3 +294,9 @@ The exact source artifact for commit `fcb4508c474c188ef50ee5a96cf4298bfe3ab515` 
 - Directory handles are opened with FILE_FLAG_OPEN_REPARSE_POINT and without delete sharing. Each nested directory is independently opened and its final path is compared to the expected child path.
 - Reparse points and device entries are rejected before descent; names, depth, entry count and relative path length are bounded. Files are then opened through the existing pinned Windows file reader.
 - The new Windows junction regression test and full Windows CI matrix are required before marking this implementation accepted.
+
+
+## Workspace path guards — Windows junctions
+
+- `resolve_confined_path` rejects both symbolic links and Windows junction components before resolving the final path. Python versions without `Path.is_junction` fall back to the existing symlink and containment checks.
+- A Windows-only junction regression test creates a real directory junction and verifies that a path through it is denied. The Windows 3.12/3.13 CI matrix is the acceptance gate.

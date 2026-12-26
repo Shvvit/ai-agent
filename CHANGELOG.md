@@ -371,3 +371,10 @@
 - Replaced the Windows path-based scandir fallback with GetFileInformationByHandleEx FileIdBothDirectoryInfo enumeration over pinned directory handles.
 - Added restart/continuation handling, bounded buffer growth, child final-path validation, reparse/device rejection, and a Windows junction-escape regression test.
 - Local Linux verification: compileall PASS; 1096 passed, 17 skipped, 0 failed. The Windows-only enumerator test is platform-skipped locally and awaits Windows CI on this SHA.
+
+
+## 2026-12-26 — Windows junction path-guard hardening
+
+- `resolve_confined_path` now rejects Windows junction components as well as symbolic links.
+- Added a Windows-only regression test that creates a real junction and verifies access is denied.
+- Full Windows 3.12/3.13 CI is required for acceptance.

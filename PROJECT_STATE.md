@@ -572,3 +572,10 @@
 - Dodano Windows-only test junction escape korzystający z rzeczywistej ścieżki BusinessPipeline.list_product_assets.
 - Lokalny Linux runtime: compileall PASS; pełny pytest na dokładnym źródle bazowym plus nowy helper: 1096 passed, 17 skipped, 0 failed. Test Windows enumeracji jest pominięty na Linux.
 - Windows CI dla poprzedniego SHA 7498f62 zakończył się PASS; nowy helper wymaga odrębnego Windows CI przed akceptacją.
+
+
+## 2026-12-26 — Workspace path guard: Windows junctions
+
+- Rozszerzono resolve_confined_path o odrzucanie junction components na Windows przez Path.is_junction (z bezpiecznym getattr fallback dla innych wersji Pythona).
+- Dodano Windows-only regresję tworzącą junction poleceniem mklink /J i sprawdzającą, że dostęp do pliku przez junction jest blokowany.
+- Poprzedni checkpoint bc48bcb: push CI Astra tests (Linux/Windows Python 3.12/3.13), macOS compatibility i Windows installer — PASS. Nowy test junction wymaga ponownego CI.

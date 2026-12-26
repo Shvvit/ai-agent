@@ -362,3 +362,10 @@ PR #3 został scalony po PASS wszystkich trzech workflow dla dokładnego head PR
 - [x] Przypinać uchwyty katalogów bez FILE_SHARE_DELETE, sprawdzać final path dla każdego podkatalogu i odrzucać reparse-point/device entries.
 - [x] Zachować limity głębokości, liczby wpisów, długości ścieżki i rozmiaru pliku; dodać test Windows junction escape.
 - [ ] Potwierdzić natywną enumerację w Windows CI na finalnym SHA.
+
+
+## Workspace path guard — 2026-12-26
+
+- [x] Rozszerzyć resolve_confined_path o odrzucanie Windows junction components.
+- [x] Dodać Windows-only test tworzący prawdziwy junction i sprawdzający blokadę dostępu.
+- [ ] Potwierdzić Windows 3.12/3.13 CI dla tego testu.

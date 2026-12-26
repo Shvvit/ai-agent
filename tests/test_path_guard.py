@@ -51,3 +51,23 @@ def test_resolve_confined_path_rejects_symlink_leaf(tmp_path):
         pytest.skip("Symlinks are unavailable for this account/platform.")
     with pytest.raises(PermissionError, match="dowiązania"):
         resolve_confined_path(root, "secret.txt")
+
+
+@pytest.mark.skipif(__import__("os").name != "nt", reason="Windows junction path-guard test.")
+def test_resolve_confined_path_rejects_junction_components(tmp_path):
+    import subprocess
+
+    root = tmp_path / "workspace"
+    root.mkdir()
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "secret.txt").write_text("private", encoding="utf-8")
+    junction = root / "linked"
+    result = subprocess.run(
+        ["cmd", "/c", "mklink", "/J", str(junction), str(outside)],
+        capture_output=True, text=True, timeout=10,
+    )
+    if result.returncode != 0:
+        pytest.skip("Windows junction creation is unavailable.")
+    with pytest.raises(PermissionError, match="junction"):
+        resolve_confined_path(root, "linked/secret.txt")
