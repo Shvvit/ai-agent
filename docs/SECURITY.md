@@ -277,7 +277,7 @@ The exact source artifact for commit `fcb4508c474c188ef50ee5a96cf4298bfe3ab515` 
 - On Windows, bounded asset/artifact reads open the trusted workspace and product root with CreateFileW, FILE_FLAG_OPEN_REPARSE_POINT and FILE_FLAG_BACKUP_SEMANTICS for directory handles.
 - Final file handles use FILE_FLAG_OPEN_REPARSE_POINT; final reparse points and directory handles are rejected. GetFinalPathNameByHandleW must keep the file inside the pinned product directory and the product directory inside the pinned workspace.
 - File identity, size, last-write time and attributes are compared before/after reading. File handles are opened read-only and deny concurrent write/delete sharing while read.
-- The bounded Windows directory enumerator still uses path-based scandir and checks symlink/junction entries before file reads. Final file reads are contained, but entry metadata enumeration is not a fully handle-relative walk; residual TOCTOU hardening remains open.
+- Windows asset enumeration now uses GetFileInformationByHandleEx with FileIdBothDirectoryRestartInfo/FileIdBothDirectoryInfo on pinned directory handles. It rejects reparse-point/device entries before opening children, validates child directory final paths, enforces entry/depth/path limits, and uses the existing bounded handle reader for file bytes. No path-based scandir is used on Windows.
 - Legacy artifacts stored directly at the workspace root are allowed only as a compatibility path and remain contained by the pinned workspace handle.
 
 
@@ -286,3 +286,11 @@ The exact source artifact for commit `fcb4508c474c188ef50ee5a96cf4298bfe3ab515` 
 - POSIX asset readers reject regular files whose open descriptor reports more than one hard link.
 - The Windows handle reader rejects files whose BY_HANDLE_FILE_INFORMATION.nNumberOfLinks is not exactly one.
 - This prevents a product bundle from silently importing an external file through a hard link. Regression coverage is shared across supported filesystems; Windows CI verifies the native handle path.
+
+
+## Windows handle-relative directory enumeration
+
+- Product Factory enumerates Windows asset directories using the documented FileIdBothDirectoryInfo API on an already-open directory handle. The first call uses the restart information class; subsequent calls continue from the last returned entry.
+- Directory handles are opened with FILE_FLAG_OPEN_REPARSE_POINT and without delete sharing. Each nested directory is independently opened and its final path is compared to the expected child path.
+- Reparse points and device entries are rejected before descent; names, depth, entry count and relative path length are bounded. Files are then opened through the existing pinned Windows file reader.
+- The new Windows junction regression test and full Windows CI matrix are required before marking this implementation accepted.

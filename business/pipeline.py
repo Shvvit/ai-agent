@@ -340,6 +340,267 @@ def _iter_bounded_asset_files_path(asset_root: Path, product_root: Path):
                 raise ValueError("Katalog assets zawiera obiekt niebędący zwykłym plikiem.")
 
 
+def _iter_bounded_asset_files_windows(asset_root: Path, product_root: Path):
+    """Enumerate Windows assets through pinned directory handles, never path-based scandir."""
+    import ctypes
+    import ntpath
+    from ctypes import wintypes
+
+    class FILE_ID_BOTH_DIR_INFO(ctypes.Structure):
+        _fields_ = [
+            ("NextEntryOffset", wintypes.DWORD),
+            ("FileIndex", wintypes.DWORD),
+            ("CreationTime", ctypes.c_longlong),
+            ("LastAccessTime", ctypes.c_longlong),
+            ("LastWriteTime", ctypes.c_longlong),
+            ("ChangeTime", ctypes.c_longlong),
+            ("EndOfFile", ctypes.c_longlong),
+            ("AllocationSize", ctypes.c_longlong),
+            ("FileAttributes", wintypes.DWORD),
+            ("FileNameLength", wintypes.DWORD),
+            ("EaSize", wintypes.DWORD),
+            ("ShortNameLength", ctypes.c_byte),
+            ("ShortName", ctypes.c_uint16 * 12),
+            ("FileId", ctypes.c_longlong),
+            ("FileName", ctypes.c_uint16 * 1),
+        ]
+    if FILE_ID_BOTH_DIR_INFO.FileName.offset != 104:
+        raise RuntimeError("Unsupported Windows FILE_ID_BOTH_DIR_INFO layout.")
+
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    create_file = kernel32.CreateFileW
+    create_file.argtypes = [
+        wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, wintypes.LPVOID,
+        wintypes.DWORD, wintypes.DWORD, wintypes.HANDLE,
+    ]
+    create_file.restype = wintypes.HANDLE
+    get_info = kernel32.GetFileInformationByHandle
+    get_info.argtypes = [wintypes.HANDLE, ctypes.c_void_p]
+    get_info.restype = wintypes.BOOL
+    get_info_ex = kernel32.GetFileInformationByHandleEx
+    get_info_ex.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD]
+    get_info_ex.restype = wintypes.BOOL
+    get_final_path = kernel32.GetFinalPathNameByHandleW
+    get_final_path.argtypes = [wintypes.HANDLE, wintypes.LPWSTR, wintypes.DWORD, wintypes.DWORD]
+    get_final_path.restype = wintypes.DWORD
+    close_handle = kernel32.CloseHandle
+    close_handle.argtypes = [wintypes.HANDLE]
+    close_handle.restype = wintypes.BOOL
+
+    INVALID_HANDLE = ctypes.c_void_p(-1).value
+    FILE_LIST_DIRECTORY = 0x00000001
+    FILE_READ_ATTRIBUTES = 0x00000080
+    FILE_SHARE_READ = 0x00000001
+    FILE_SHARE_WRITE = 0x00000002
+    OPEN_EXISTING = 3
+    FILE_FLAG_OPEN_REPARSE_POINT = 0x00200000
+    FILE_FLAG_BACKUP_SEMANTICS = 0x02000000
+    FILE_ATTRIBUTE_DIRECTORY = 0x00000010
+    FILE_ATTRIBUTE_REPARSE_POINT = 0x00000400
+    FILE_ATTRIBUTE_DEVICE = 0x00000040
+    FILE_ID_BOTH_DIRECTORY_INFO_CLASS = 10
+    FILE_ID_BOTH_DIRECTORY_RESTART_INFO_CLASS = 11
+    ERROR_NO_MORE_FILES = 18
+    ERROR_FILE_NOT_FOUND = 2
+    ERROR_MORE_DATA = 234
+    WINDOWS_RESERVED_NAMES = {
+        "con", "prn", "aux", "nul",
+        *(f"com{i}" for i in range(1, 10)),
+        *(f"lpt{i}" for i in range(1, 10)),
+        "com¹", "com²", "com³", "lpt¹", "lpt²", "lpt³",
+    }
+
+    def win_path(path: Path) -> str:
+        value = str(path.absolute())
+        if value.startswith("\\\\?\\") or value.startswith("\\\\.\\"):
+            return value
+        if value.startswith("\\\\"):
+            return "\\\\?\\UNC\\" + value.lstrip("\\")
+        return "\\\\?\\" + value
+
+    def final_path(handle) -> str:
+        buffer = ctypes.create_unicode_buffer(32768)
+        length = get_final_path(handle, buffer, len(buffer), 0)
+        if not length or length >= len(buffer):
+            raise OSError(ctypes.get_last_error(), "GetFinalPathNameByHandleW failed")
+        value = buffer.value
+        if value.startswith("\\\\?\\UNC\\"):
+            value = "\\\\" + value[8:]
+        elif value.startswith("\\\\?\\"):
+            value = value[4:]
+        return ntpath.normcase(ntpath.normpath(value))
+
+    def open_directory(path: Path, expected_parent: str | None, name: str):
+        handle = create_file(
+            win_path(path), FILE_LIST_DIRECTORY | FILE_READ_ATTRIBUTES,
+            FILE_SHARE_READ | FILE_SHARE_WRITE, None, OPEN_EXISTING,
+            FILE_FLAG_OPEN_REPARSE_POINT | FILE_FLAG_BACKUP_SEMANTICS, None,
+        )
+        if handle == INVALID_HANDLE:
+            raise ValueError(f"Nie można bezpiecznie otworzyć katalogu Windows: {name}.")
+        try:
+            class _INFO(ctypes.Structure):
+                _fields_ = [
+                    ("dwFileAttributes", wintypes.DWORD),
+                    ("ftCreationTime", wintypes.FILETIME),
+                    ("ftLastAccessTime", wintypes.FILETIME),
+                    ("ftLastWriteTime", wintypes.FILETIME),
+                    ("dwVolumeSerialNumber", wintypes.DWORD),
+                    ("nFileSizeHigh", wintypes.DWORD),
+                    ("nFileSizeLow", wintypes.DWORD),
+                    ("nNumberOfLinks", wintypes.DWORD),
+                    ("nFileIndexHigh", wintypes.DWORD),
+                    ("nFileIndexLow", wintypes.DWORD),
+                ]
+            info = _INFO()
+            if not get_info(handle, ctypes.byref(info)):
+                raise OSError(ctypes.get_last_error(), "GetFileInformationByHandle failed")
+            if info.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT:
+                raise PermissionError("Katalog assets nie może zawierać punktów ponownej analizy.")
+            if not info.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY:
+                raise ValueError(f"{name.capitalize()} nie jest katalogiem.")
+            resolved = final_path(handle)
+            if expected_parent is not None:
+                expected = ntpath.normcase(ntpath.normpath(ntpath.join(expected_parent, name)))
+                if resolved != expected:
+                    raise PermissionError("Ścieżka katalogu zmieniła się podczas bezpiecznego otwierania.")
+            return handle, resolved
+        except BaseException:
+            close_handle(handle)
+            raise
+
+    def enumerate_directory(handle):
+        buffer_size = 64 * 1024
+        while buffer_size <= 4 * 1024 * 1024:
+            buffer = ctypes.create_string_buffer(buffer_size)
+            info_class = FILE_ID_BOTH_DIRECTORY_RESTART_INFO_CLASS
+            collected = []
+            restart_with_larger_buffer = False
+            while True:
+                ctypes.set_last_error(0)
+                if not get_info_ex(handle, info_class, buffer, buffer_size):
+                    error = ctypes.get_last_error()
+                    if error in (ERROR_NO_MORE_FILES, ERROR_FILE_NOT_FOUND):
+                        return collected
+                    if error == ERROR_MORE_DATA:
+                        restart_with_larger_buffer = True
+                        break
+                    raise OSError(error, "GetFileInformationByHandleEx directory enumeration failed")
+                info_class = FILE_ID_BOTH_DIRECTORY_INFO_CLASS
+                offset = 0
+                while True:
+                    name_offset = FILE_ID_BOTH_DIR_INFO.FileName.offset
+                    if offset + name_offset > buffer_size:
+                        raise ValueError("Nieprawidłowy bufor enumeracji katalogu Windows.")
+                    entry = FILE_ID_BOTH_DIR_INFO.from_buffer(buffer, offset)
+                    name_bytes = entry.FileNameLength
+                    if (
+                        name_bytes % 2 or name_bytes > 510
+                        or name_bytes > buffer_size - offset - name_offset
+                    ):
+                        raise ValueError("Nieprawidłowa nazwa wpisu katalogu Windows.")
+                    name = ctypes.wstring_at(
+                        ctypes.addressof(buffer) + offset + name_offset, name_bytes // 2
+                    )
+                    collected.append((name, entry.FileAttributes))
+                    if len(collected) > _MAX_ASSET_ENTRIES:
+                        raise ValueError(f"Drzewo assets przekracza limit {_MAX_ASSET_ENTRIES} wpisów.")
+                    next_offset = entry.NextEntryOffset
+                    if not next_offset:
+                        break
+                    if next_offset < name_offset or offset + next_offset >= buffer_size:
+                        raise ValueError("Nieprawidłowy offset wpisu katalogu Windows.")
+                    offset += next_offset
+            if restart_with_larger_buffer:
+                if buffer_size == 4 * 1024 * 1024:
+                    break
+                buffer_size *= 2
+                continue
+        raise ValueError("Nie można zmieścić wpisów katalogu Windows w ograniczonym buforze.")
+
+    workspace_root = product_root.parent.parent
+    workspace_handle = products_handle = product_handle = assets_handle = None
+    nested_handles = []
+    try:
+        resolved_workspace = workspace_root.resolve(strict=True)
+        workspace_handle, workspace_final = open_directory(resolved_workspace, None, "workspace")
+        products_handle, products_final = open_directory(
+            workspace_root / "products", workspace_final, "products"
+        )
+        product_handle, product_final = open_directory(
+            product_root, products_final, product_root.name
+        )
+        assets_handle, assets_final = open_directory(
+            asset_root, product_final, "assets"
+        )
+        visited_entries = 0
+        visited_directories = 1
+
+        def walk(directory_path: Path, directory_handle, directory_final: str,
+                 prefix: str, depth: int):
+            nonlocal visited_entries, visited_directories
+            if depth > _MAX_ASSET_DEPTH:
+                raise ValueError(f"Katalog assets przekracza maksymalną głębokość {_MAX_ASSET_DEPTH}.")
+            names = enumerate_directory(directory_handle)
+            names.sort(key=lambda item: (item[0].casefold(), item[0]), reverse=True)
+            for name, attributes in names:
+                if name in {".", ".."}:
+                    continue
+                visited_entries += 1
+                if visited_entries > _MAX_ASSET_ENTRIES:
+                    raise ValueError(f"Drzewo assets przekracza limit {_MAX_ASSET_ENTRIES} wpisów.")
+                if (
+                    not name or len(name) > 255
+                    or any(char in name for char in ("\\", "/", ":", "\x00"))
+                    or name.endswith((" ", "."))
+                    or name.split(".", 1)[0].casefold() in WINDOWS_RESERVED_NAMES
+                    or any(ord(char) < 32 or ord(char) == 127 or 0xD800 <= ord(char) <= 0xDFFF for char in name)
+                ):
+                    raise ValueError("Nazwa zasobu nie jest prawidłową nazwą pliku Windows.")
+                relative = f"{prefix}/{name}" if prefix else f"assets/{name}"
+                if len(relative) > 240:
+                    raise ValueError("Ścieżka zasobu przekracza limit 240 znaków.")
+                if attributes & FILE_ATTRIBUTE_REPARSE_POINT:
+                    raise PermissionError("Zasoby produktu nie mogą zawierać punktów ponownej analizy.")
+                if attributes & FILE_ATTRIBUTE_DEVICE:
+                    raise ValueError("Katalog assets zawiera obiekt urządzenia.")
+                candidate = directory_path / name
+                if attributes & FILE_ATTRIBUTE_DIRECTORY:
+                    next_depth = depth + 1
+                    if next_depth > _MAX_ASSET_DEPTH:
+                        raise ValueError(f"Katalog assets przekracza maksymalną głębokość {_MAX_ASSET_DEPTH}.")
+                    visited_directories += 1
+                    if visited_directories > _MAX_ASSET_DIRECTORIES:
+                        raise ValueError(f"Katalog assets przekracza limit {_MAX_ASSET_DIRECTORIES} katalogów.")
+                    child_handle, child_final = open_directory(candidate, directory_final, name)
+                    nested_handles.append(child_handle)
+                    try:
+                        yield from walk(candidate, child_handle, child_final, relative, next_depth)
+                    finally:
+                        close_handle(child_handle)
+                        nested_handles.remove(child_handle)
+                else:
+                    content = _read_bounded_regular_file_windows(
+                        candidate, 2 * 1024 * 1024, "zasób produktu",
+                        allowed_root=product_root, trusted_root=workspace_root,
+                    )
+                    yield relative, content
+
+        yield from walk(asset_root, assets_handle, assets_final, "assets", 0)
+        if (
+            final_path(workspace_handle) != workspace_final
+            or final_path(product_handle) != product_final
+            or final_path(assets_handle) != assets_final
+        ):
+            raise ValueError("Workspace lub katalog produktu zmienił się podczas enumeracji.")
+    finally:
+        for handle in reversed(nested_handles):
+            close_handle(handle)
+        for handle in (assets_handle, product_handle, products_handle, workspace_handle):
+            if handle not in (None, INVALID_HANDLE):
+                close_handle(handle)
+
+
 def _iter_bounded_asset_files(asset_root: Path, product_root: Path):
     """Yield bounded asset bytes; pin every traversed POSIX directory by file descriptor."""
     supports_relative = (
@@ -349,6 +610,9 @@ def _iter_bounded_asset_files(asset_root: Path, product_root: Path):
         and os.open in os.supports_dir_fd
         and os.stat in os.supports_dir_fd
     )
+    if os.name == "nt":
+        yield from _iter_bounded_asset_files_windows(asset_root, product_root)
+        return
     if not supports_relative:
         yield from _iter_bounded_asset_files_path(asset_root, product_root)
         return

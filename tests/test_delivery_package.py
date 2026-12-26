@@ -840,3 +840,21 @@ def test_product_assets_rejects_hardlinked_file(tmp_path):
         pytest.skip("Hard links are unavailable on this filesystem.")
     with pytest.raises(PermissionError, match="wielu dowiązań"):
         business.list_product_assets(product_id)
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows handle-relative enumeration test.")
+def test_windows_handle_enumerator_rejects_junction_escape(tmp_path):
+    business = BusinessPipeline(tmp_path / "astra.db", workspace=tmp_path / "workspace")
+    product_id = business.create_product("Handle enumeration", "Description")
+    assets = tmp_path / "workspace" / "products" / product_id / "assets"
+    assets.mkdir(parents=True)
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "secret.txt").write_text("outside", encoding="utf-8")
+    junction = assets / "external"
+    try:
+        junction.symlink_to(outside, target_is_directory=True)
+    except (OSError, NotImplementedError):
+        pytest.skip("Windows junction creation is unavailable.")
+    with pytest.raises(PermissionError, match="punktów ponownej analizy"):
+        business.list_product_assets(product_id)

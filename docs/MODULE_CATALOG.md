@@ -161,7 +161,7 @@ Uruchom `python scripts/check_module_catalog.py`, aby porównać klucze modułó
 
 - Windows file reads pin the trusted workspace and product directory handles, reject reparse points, verify the final path remains inside the product root, and compare file identity/size/mtime before and after the read.
 - Windows tests cover final file symlinks, parent directory symlinks, product-root reparse points, directory reparse points and regular file reads.
-- Residual limitation: bounded directory enumeration still uses path-based scandir on Windows; it is not yet a full handle-relative directory walk. Do not claim complete Windows TOCTOU equivalence.
+- Windows asset enumeration now uses GetFileInformationByHandleEx FileIdBothDirectoryInfo on pinned directory handles, validates nested directory final paths and rejects reparse-point/device entries. Windows CI acceptance for the new handle-relative walk is pending.
 
 
 ## Uzupełnienie bezpieczeństwa — 2026-12-26

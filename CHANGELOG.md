@@ -364,3 +364,10 @@
 - Added sequential and parallel partial-failure/resume regression tests, checkpoint state validation and heartbeat coverage.
 - POSIX and Windows Product Factory file readers now reject files with multiple hard links.
 - Local verification on the source artifact for base SHA 342f279: compileall PASS; 1096 passed, 16 skipped, 0 failed. Windows-specific cases remain platform-skipped in Linux runtime; final Windows CI is required.
+
+
+## 2026-12-26 — Native Windows handle-relative asset enumeration
+
+- Replaced the Windows path-based scandir fallback with GetFileInformationByHandleEx FileIdBothDirectoryInfo enumeration over pinned directory handles.
+- Added restart/continuation handling, bounded buffer growth, child final-path validation, reparse/device rejection, and a Windows junction-escape regression test.
+- Local Linux verification: compileall PASS; 1096 passed, 17 skipped, 0 failed. The Windows-only enumerator test is platform-skipped locally and awaits Windows CI on this SHA.

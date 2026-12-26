@@ -563,3 +563,12 @@
 - Testy dodane: sekwencyjny partial resume, równoległy partial resume, checkpoint state validation, heartbeat, hardlink.
 - Lokalna weryfikacja na dokładnym źródle artefaktu 342f279 z nowymi zmianami: compileall PASS; pytest 1096 passed, 16 skipped, 0 failed (31,68 s). Windows-specific cases pozostają pominięte w Linux runtime.
 - Windows CI i wszystkie workflow finalnego SHA pozostają wymagane. Nie wykonano zewnętrznego PayPal Sandbox E2E, fizycznego PC acceptance, Cloud deployment, Live payment ani merge.
+
+
+## 2026-12-26 — Windows handle-relative directory enumeration
+
+- Zastąpiono Windows path-based scandir enumeracją FileIdBothDirectoryInfo przez GetFileInformationByHandleEx na przypiętych uchwytach katalogów.
+- Dodano obsługę restart/continuation, bounded buffer retry, walidację nazw, odrzucanie reparse-point/device entries, kontrolę final path zagnieżdżonych katalogów oraz zachowanie limitów zasobów.
+- Dodano Windows-only test junction escape korzystający z rzeczywistej ścieżki BusinessPipeline.list_product_assets.
+- Lokalny Linux runtime: compileall PASS; pełny pytest na dokładnym źródle bazowym plus nowy helper: 1096 passed, 17 skipped, 0 failed. Test Windows enumeracji jest pominięty na Linux.
+- Windows CI dla poprzedniego SHA 7498f62 zakończył się PASS; nowy helper wymaga odrębnego Windows CI przed akceptacją.

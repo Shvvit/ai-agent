@@ -345,7 +345,7 @@ PR #3 został scalony po PASS wszystkich trzech workflow dla dokładnego head PR
 - [x] Weryfikować rzeczywistą ścieżkę pliku względem przypiętego katalogu produktu i workspace przed oraz po odczycie.
 - [x] Porównywać file identity, rozmiar, atrybuty i czas modyfikacji przed/po odczycie; nie współdzielić uchwytu z zapisującymi procesami.
 - [x] Testy Windows dla final file symlink, parent directory symlink, product-root reparse point, directory reparse point i zwykłego pliku — PASS.
-- [ ] Pozostaje pełne handle-relative directory enumeration; obecny bounded scandir fallback może ujawnić metadane wpisów przed final-path kontrolą pliku.
+- [x] Zastąpić path-based scandir natywną enumeracją FileIdBothDirectoryInfo na przypiętych uchwytach; test junction dodany, finalny Windows CI odbiór oczekuje.
 
 
 ## 2026-12-26 — Checkpointy orkiestracji i hardlinki Product Factory
@@ -354,3 +354,11 @@ PR #3 został scalony po PASS wszystkich trzech workflow dla dokładnego head PR
 - [x] Odnawiać lease uruchomienia co 60 sekund oraz przy zmianie statusu kroku.
 - [x] Odrzucać wielokrotnie dowiązane pliki w czytnikach POSIX i Windows.
 - [ ] Potwierdzić Windows CI i wszystkie workflow na końcowym SHA.
+
+
+## Windows handle-relative directory enumeration — 2026-12-26
+
+- [x] Enumerować wpisy katalogu przez GetFileInformationByHandleEx (FileIdBothDirectoryRestartInfo/FileIdBothDirectoryInfo), bez path-based scandir.
+- [x] Przypinać uchwyty katalogów bez FILE_SHARE_DELETE, sprawdzać final path dla każdego podkatalogu i odrzucać reparse-point/device entries.
+- [x] Zachować limity głębokości, liczby wpisów, długości ścieżki i rozmiaru pliku; dodać test Windows junction escape.
+- [ ] Potwierdzić natywną enumerację w Windows CI na finalnym SHA.
