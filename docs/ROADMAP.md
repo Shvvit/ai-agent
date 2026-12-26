@@ -477,3 +477,11 @@ Uwaga: ostatni blok dodaje testy i dokumentację; nie jest dowodem ukończenia c
 - [x] Add adversarial tests for local/private destinations and non-standard ports.
 - [x] Document the DNS-resolution limitation.
 - [ ] Verify the complete Linux/Windows/macOS and installer CI matrix on the exact combined code head.
+
+
+## Durable orchestration resource bounds — 2026-12-27
+
+- [x] Enforce a database-serialized cap of 16 simultaneously active orchestration runs across local processes.
+- [x] Add regression coverage for admission overflow and slot reuse.
+- [x] Document the resource bound and transactional admission behavior.
+- [ ] Verify the full cross-platform CI matrix on the combined code head.
