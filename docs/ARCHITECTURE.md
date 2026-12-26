@@ -27,6 +27,7 @@ Astra jest projektem local-first/PC-first. Dane operacyjne na komputerze są prz
    - `business/quality.py`: deterministyczna kontrola statycznego HTML.
    - `business/delivery_manifest.py` i `business/delivery_zip.py`: ograniczone manifesty i paczki ZIP.
    - `business/proposals.py`, `business/sales.py`, `business/analytics.py`, `business/treasury.py`: szkice ofert, raporty i lokalne planowanie finansowe.
+   - `api/paypal_gateway.py`: opcjonalny adapter PayPal Sandbox (OAuth, Orders v2, oficjalna weryfikacja webhooków); Live pozostaje zablokowany domyślnie.
 
 5. **Automatyzacja i dane**
    - `automation/scheduler.py` oraz zarejestrowane handlery: lokalny harmonogram SQLite, dzierżawy, retry i dead-letter.
