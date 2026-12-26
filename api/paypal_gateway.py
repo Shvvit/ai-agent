@@ -298,10 +298,13 @@ def settled_capture(event: dict) -> dict | None:
     related_ids = related.get("related_ids") if isinstance(related, dict) else None
     paypal_order_id = related_ids.get("order_id") if isinstance(related_ids, dict) else None
     if (not isinstance(event.get("id"), str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,255}", event["id"])
-            or not all(isinstance(value, str) and value for value in (capture_id, custom_id, paypal_order_id)):
+            or not isinstance(capture_id, str) or not capture_id
+            or not isinstance(paypal_order_id, str) or not paypal_order_id):
         raise PayPalEventError("PayPal capture is missing required identifiers.")
-    if not re.fullmatch(r"[0-9a-f-]{36}", custom_id) or not re.fullmatch(r"[A-Z0-9]{10,32}", paypal_order_id):
-        raise PayPalEventError("PayPal capture identifiers are invalid.")
+    if custom_id is not None and (not isinstance(custom_id, str) or not re.fullmatch(r"[0-9a-f-]{36}", custom_id)):
+        raise PayPalEventError("PayPal capture payment reference is invalid.")
+    if not re.fullmatch(r"[A-Z0-9]{10,32}", paypal_order_id):
+        raise PayPalEventError("PayPal capture order identifier is invalid.")
     if not re.fullmatch(r"[A-Z0-9]{8,32}", capture_id):
         raise PayPalEventError("PayPal capture identifier is invalid.")
     if not isinstance(amount, dict) or amount.get("currency_code") != "PLN":
