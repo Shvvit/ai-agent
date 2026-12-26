@@ -276,3 +276,10 @@ PR #3 został scalony po PASS wszystkich trzech workflow dla dokładnego head PR
 ### Product Factory — pozostałe ryzyko TOCTOU
 - [ ] Zastąpić ścieżkowe przechodzenie po katalogach bezpiecznym descriptor-relative traversal na POSIX i równoważnym mechanizmem reparse-point na Windows; dodać deterministyczne testy podmiany katalogu między stat i open.
 - [ ] Nie oznaczać ochrony symlinków jako pełnej ochrony przed race dopóki powyższe testy nie przejdą.
+
+
+### Product Factory — descriptor-relative traversal TOCTOU
+- [x] Wdrożyć descriptor-relative traversal na wspieranych POSIX: przypięte deskryptory workspace/products/product/assets, `O_NOFOLLOW`, kontrola inode/dev po otwarciu katalogu i odczyt pliku względem przypiętego katalogu.
+- [x] Dodać deterministyczne testy podmiany katalogu na symlink, pliku na symlink i katalogu na inny katalog pomiędzy stat i open.
+- [ ] Wdrożyć równoważną ochronę opartą o uchwyty/reparse-point na Windows i dodać deterministyczne testy wyścigów na Windows.
+- [ ] Nie oznaczać ochrony symlinków jako pełnej ochrony cross-platform przed race, dopóki implementacja Windows nie przejdzie testów.
