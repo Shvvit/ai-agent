@@ -485,3 +485,5 @@ Uwaga: ostatni blok dodaje testy i dokumentację; nie jest dowodem ukończenia c
 - [x] Add regression coverage for admission overflow and slot reuse.
 - [x] Document the resource bound and transactional admission behavior.
 - [ ] Verify the full cross-platform CI matrix on the combined code head.
+
+- [x] Verify concurrent callers cannot race past the active-run admission limit.
