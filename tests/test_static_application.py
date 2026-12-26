@@ -58,6 +58,7 @@ def test_renderer_escapes_content_and_generated_html_passes_static_qa(tmp_path):
 @pytest.mark.parametrize("mutate", [
     lambda spec: spec.update({"extra": "field"}),
     lambda spec: spec.update({"schema_version": True}),
+    lambda spec: spec.update({"schema_version": 1.0}),
     lambda spec: spec.update({"language": "xx"}),
     lambda spec: spec.update({"theme": "remote-css"}),
     lambda spec: spec.update({"pages": []}),

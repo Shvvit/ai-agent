@@ -41,7 +41,7 @@ def validate_application_spec(value: object) -> dict[str, object]:
     if set(value) != required:
         raise ValueError("Manifest aplikacji ma nieprawidłowy zestaw pól.")
     version = value["schema_version"]
-    if isinstance(version, bool) or version != 1:
+    if type(version) is not int or version != 1:
         raise ValueError("Nieobsługiwana wersja manifestu.")
     language = _text(value["language"], "language", 2)
     if language not in {"pl", "en"}:
