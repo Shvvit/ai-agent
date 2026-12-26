@@ -115,10 +115,10 @@ def _read_bounded_regular_file_windows(path: Path, maximum: int, label: str,
             raise OSError(ctypes.get_last_error(), "CreateFileW directory failed")
         try:
             info = query(handle)
-            if not info.dwFileAttributes & file_attribute_directory:
-                raise ValueError("Katalog bazowy nie jest katalogiem.")
             if info.dwFileAttributes & file_attribute_reparse_point:
                 raise PermissionError("Katalog bazowy nie może być punktem ponownej analizy.")
+            if not info.dwFileAttributes & file_attribute_directory:
+                raise ValueError("Katalog bazowy nie jest katalogiem.")
             return handle, final_path(handle)
         except BaseException:
             close_handle(handle)
