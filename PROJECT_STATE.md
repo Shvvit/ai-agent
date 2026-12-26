@@ -592,3 +592,13 @@
 - Otwarty zakres produktu: pełny generator aplikacji/sklepów, pełne testy browser/desktop E2E, zewnętrzny PayPal Sandbox E2E, produkcyjny Cloud/monitoring, restore rehearsal i RPO/RTO, legal/privacy readiness oraz odbiór na fizycznym PC. Live payments pozostają wyłączone.
 - PR #4 nadal OPEN do `master`; nie wykonano merge, deploy, transakcji ani operacji płatnych. `master` nietknięty.
 - Następny etap po osobnym poleceniu: kontynuacja Product Factory w kierunku generatora pełnych aplikacji/sklepów oraz testów E2E, bez aktywowania zewnętrznych usług.
+
+
+## 2026-12-26 — Odbiór Windows junction guard i punkt wznowienia
+- Zweryfikowany branch: work/pc-first-no-model; HEAD: 1e9503d782bc87ee8db52dd50d9b0b91f5a6e8a3. Poprzedni kodowy SHA 491b3ce został już wcześniej zaakceptowany; późniejsze commity 6e23069 i 1e9503d są dokumentacyjne.
+- Dla dokładnego HEAD 1e9503d trzy wymagane workflow push zakończyły się PASS: Astra tests run 52015058262, macOS compatibility run 52015058366, Windows installer run 52015058253. Dodatkowe równoległe runy push również PASS: 52015054588, 52015054573, 52015054570. Weryfikacja obejmuje więc aktualny HEAD, mimo że kodowy test junction został dodany w 491b3ce.
+- Weryfikacja historii: 491b3ce jest kodowym commitem Windows junction path guard; 6e23069 synchronizuje katalog modułów i dokumentuje Windows handle-relative enumeration/checkpointy; 1e9503d zapisuje odbiór Windows junction i granicę TOCTOU. Nie ma nowego kodu po 491b3ce w tej serii.
+- Nie zwiększono licznika milestone: sukces CI potwierdza blok Windows junction/handle enumeration, ale nie kompletność całego projektu ani pełnego generatora aplikacji/sklepów.
+- Następny blok kolejki: przeanalizować Product Factory generator i istniejące szablony/kontrakty; zbudować pełny, deterministyczny generator statycznej strony/aplikacji z walidowanym manifestem i testami golden/adversarial, bez modeli, usług zewnętrznych, hostingu ani publikacji. Nie deklarować sklepu/pełnej aplikacji, jeśli obsługiwane są tylko strony statyczne.
+- Otwarte luki: pełny generator sklepów/aplikacji; browser/desktop E2E; zewnętrzny PayPal Sandbox E2E; Cloud production/legal readiness; fizyczny PC acceptance; produkcyjny restore/RPO/RTO; idempotencja handlerów ze skutkami zewnętrznymi. Live payments, deployment, merge i kontakt z klientami pozostają wyłączone.
+- Następny krok techniczny: audyt istniejącego generatora, szablonów i testów Product Factory; wybrać najmniejszy kompletny kontrakt generatora, implementować go wraz z testami i aktualizacją dokumentacji, następnie pełne CI dla końcowego SHA.
