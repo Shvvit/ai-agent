@@ -60,14 +60,14 @@ CREATE TABLE IF NOT EXISTS cloud_payment_requests(
  order_id UUID NOT NULL REFERENCES cloud_orders(id) ON DELETE CASCADE,
  amount_minor BIGINT NOT NULL CHECK(amount_minor BETWEEN 100 AND 100000000),
  currency CHAR(3) NOT NULL CHECK(currency='PLN'),
- stripe_session_id TEXT UNIQUE, paypal_order_id TEXT UNIQUE, provider TEXT NOT NULL DEFAULT 'paypal' CHECK(provider IN ('paypal','stripe_legacy')), checkout_url TEXT,
+ stripe_session_id TEXT UNIQUE, paypal_order_id TEXT, provider TEXT NOT NULL DEFAULT 'paypal' CHECK(provider IN ('paypal','stripe_legacy')), checkout_url TEXT,
  status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','succeeded','expired')),
  created_at TIMESTAMPTZ NOT NULL DEFAULT now(), updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS cloud_payment_requests_order_idx ON cloud_payment_requests(order_id,created_at DESC);
 CREATE TABLE IF NOT EXISTS cloud_payment_events(
  event_id TEXT PRIMARY KEY, payment_request_id UUID NOT NULL UNIQUE REFERENCES cloud_payment_requests(id),
- stripe_session_id TEXT UNIQUE, payment_intent_id TEXT UNIQUE, paypal_capture_id TEXT UNIQUE,
+ stripe_session_id TEXT UNIQUE, payment_intent_id TEXT UNIQUE, paypal_capture_id TEXT,
  amount_minor BIGINT NOT NULL CHECK(amount_minor>0), currency CHAR(3) NOT NULL CHECK(currency='PLN'),
  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
@@ -213,7 +213,7 @@ class CloudStore:
         if not isinstance(session_id,str) or not session_id.startswith("cs_") or not isinstance(checkout_url,str) or not checkout_url.startswith("https://"):
             raise ValueError("invalid_checkout_session")
         with self.connect() as db:
-            row=db.execute("UPDATE cloud_payment_requests SET stripe_session_id=%s,provider='stripe_legacy',checkout_url=%s,updated_at=now() WHERE id=%s AND status='pending' AND (stripe_session_id IS NULL OR stripe_session_id=%s) RETURNING id",(session_id,checkout_url,uuid.UUID(str(payment_request_id)),session_id)).fetchone()
+            row=db.execute("UPDATE cloud_payment_requests SET stripe_session_id=%s,provider='stripe_legacy',checkout_url=%s,updated_at=now() WHERE id=%s AND status='pending' AND paypal_order_id IS NULL AND (stripe_session_id IS NULL OR stripe_session_id=%s) RETURNING id",(session_id,checkout_url,uuid.UUID(str(payment_request_id)),session_id)).fetchone()
         if not row: raise ValueError("payment_request_not_attachable")
         return True
 
