@@ -2,8 +2,6 @@ from __future__ import annotations
 
 import base64
 import json
-from urllib.parse import urlsplit
-
 import pytest
 
 from api.paypal_gateway import (
