@@ -68,6 +68,12 @@ def test_renderer_escapes_content_and_generated_html_passes_static_qa(tmp_path):
     lambda spec: spec["pages"].append({"id": "start-title", "title": "Kolizja", "intro": "Intro", "sections": []}),
     lambda spec: spec["cta"].update({"href": "javascript:alert(1)"}),
     lambda spec: spec["cta"].update({"href": "#missing"}),
+    lambda spec: spec["cta"].update({"href": "https://localhost/contact"}),
+    lambda spec: spec["cta"].update({"href": "https://127.0.0.1/contact"}),
+    lambda spec: spec["cta"].update({"href": "https://192.168.1.10/contact"}),
+    lambda spec: spec["cta"].update({"href": "https://[::1]/contact"}),
+    lambda spec: spec["cta"].update({"href": "https://admin.internal/contact"}),
+    lambda spec: spec["cta"].update({"href": "https://example.com:8443/contact"}),
     lambda spec: spec["pages"][0].update({"title": "\ud800"}),
 ])
 def test_validator_rejects_adversarial_manifest(mutate):
@@ -122,3 +128,9 @@ def test_pipeline_requires_building_state_and_existing_product(tmp_path):
         business.build_static_application(product_id, _spec())
     with pytest.raises(KeyError):
         business.build_static_application("00000000-0000-0000-0000-000000000000", _spec())
+
+def test_validator_accepts_public_https_host_on_default_port():
+    spec = _spec()
+    spec["cta"]["href"] = "https://example.com:443/contact"
+    assert validate_application_spec(spec)["cta"]["href"] == "https://example.com:443/contact"
+
