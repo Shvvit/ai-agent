@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import html
+import ipaddress
 import json
 import re
 from collections.abc import Mapping
@@ -100,7 +101,40 @@ def validate_application_spec(value: object) -> dict[str, object]:
     except ValueError as exc:
         raise ValueError("Nieprawidłowy adres CTA.") from exc
     anchor = parsed.scheme == "" and not parsed.netloc and href.startswith("#") and href[1:] in ids
-    https = parsed.scheme.lower() == "https" and bool(parsed.hostname) and parsed.username is None and parsed.password is None
+    hostname = parsed.hostname.lower().rstrip(".") if parsed.hostname else ""
+    try:
+        ascii_hostname = hostname.encode("idna").decode("ascii").lower()
+        port = parsed.port
+    except (UnicodeError, ValueError):
+        raise ValueError("Nieprawidłowy adres CTA.") from None
+    labels = ascii_hostname.split(".")
+    valid_dns_name = (
+        0 < len(ascii_hostname) <= 253
+        and len(labels) >= 2
+        and all(
+            0 < len(label) <= 63
+            and label[0] != "-"
+            and label[-1] != "-"
+            and re.fullmatch(r"[a-z0-9-]+", label)
+            for label in labels
+        )
+    )
+    local_name = (
+        ascii_hostname == "localhost"
+        or ascii_hostname.endswith((".localhost", ".local", ".internal", ".lan", ".home.arpa"))
+    )
+    try:
+        ip_address = ipaddress.ip_address(ascii_hostname)
+    except ValueError:
+        ip_address = None
+    public_host = valid_dns_name and not local_name and (ip_address is None or ip_address.is_global)
+    https = (
+        parsed.scheme.lower() == "https"
+        and public_host
+        and parsed.username is None
+        and parsed.password is None
+        and port in (None, 443)
+    )
     if not (anchor or https):
         raise ValueError("CTA może wskazywać wyłącznie istniejącą kotwicę lub adres HTTPS.")
     result = {
