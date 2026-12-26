@@ -449,3 +449,13 @@ Uwaga: ostatni blok dodaje testy i dokumentację; nie jest dowodem ukończenia c
 - [x] Reject non-string, blank, malformed Unicode and oversized planning tasks before prompt construction.
 - [x] Normalize accepted input and cap it at 255 KiB to preserve BaseAgent's 256 KiB request boundary.
 - [ ] Confirm regression tests and full cross-platform CI on the resulting SHA.
+
+
+## Planner input validation — 2026-12-27
+
+- [x] Reject non-text planner inputs before prompt construction.
+- [x] Reject empty/whitespace-only tasks.
+- [x] Reject malformed UTF-8 Unicode and inputs exceeding 255 KiB.
+- [x] Normalize task whitespace and preserve the BaseAgent 256 KiB request bound.
+- [ ] Run and verify all required GitHub Actions workflows on the exact branch head after this change.
+- [ ] Continue the remaining product acceptance gates; this hardening is a narrow input-boundary fix, not completion of the full Astra project.
