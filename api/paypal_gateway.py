@@ -4,6 +4,7 @@ import base64
 import json
 import os
 import re
+import uuid
 from decimal import Decimal, InvalidOperation
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
@@ -13,6 +14,10 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 class _NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None
+
+
+def _idempotency_key(action: str, payment_request_id: str) -> str:
+    return str(uuid.uuid5(uuid.NAMESPACE_URL, "astra-paypal:" + action + ":" + payment_request_id))
 
 
 class PayPalGatewayError(RuntimeError):
@@ -149,7 +154,7 @@ def create_order(*, payment_request_id: str, order_id: str, amount_minor: int,
             "Content-Type": "application/json",
             "Accept": "application/json",
             "Prefer": "return=representation",
-            "PayPal-Request-Id": "astra-payment-" + payment_request_id,
+            "PayPal-Request-Id": _idempotency_key("create", payment_request_id),
         },
         body=json.dumps(payload, separators=(",", ":"), allow_nan=False).encode("utf-8"),
         opener=opener,
@@ -237,7 +242,7 @@ def capture_order(*, paypal_order_id: str, payment_request_id: str,
             "Content-Type": "application/json",
             "Accept": "application/json",
             "Prefer": "return=representation",
-            "PayPal-Request-Id": "astra-capture-" + payment_request_id,
+            "PayPal-Request-Id": _idempotency_key("capture", payment_request_id),
         },
         body=b"{}",
         opener=opener,
@@ -248,7 +253,11 @@ def capture_order(*, paypal_order_id: str, payment_request_id: str,
     captures = None
     if isinstance(units, list):
         for unit in units:
-            payments = unit.get("payments") if isinstance(unit, dict) else None
+            if not isinstance(unit, dict):
+                continue
+            if unit.get("custom_id") != payment_request_id or unit.get("reference_id") is None:
+                continue
+            payments = unit.get("payments")
             candidate = payments.get("captures") if isinstance(payments, dict) else None
             if isinstance(candidate, list):
                 captures = candidate
