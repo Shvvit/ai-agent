@@ -502,3 +502,11 @@
 - Dokumentacja wymaga teraz implementacji PayPal sandbox, OAuth, order/capture, oficjalnego webhook verification, idempotentnej persystencji i testów migracji przed jakimkolwiek testem zewnętrznym.
 - Commit dokumentacji płatności: `2aeb42945ff8ad12dcdb8fd8f52dfe2161388137`; roadmap checkpoint: `8619a44849888d1f2ea3af36fc7c92b3dcce9214`; changelog checkpoint: `ead2925ad82e8a45ff50ab9f95c0766842440db5`.
 - Te zmiany są dokumentacyjne. Nie zmieniają kodowego adaptera Stripe ani nie oznaczają ukończenia płatności PayPal.
+
+
+## 2026-12-26 — Izolowany test odtwarzania kopii
+
+- Na dokładnym źródle kodowym z artefaktu SHA `1202e1e9` wykonano niezależny drill w tymczasowym katalogu: SQLite backup → zmiana danych → restore → odczyt pierwotnego stanu — PASS.
+- Wykonano directory ZIP backup → zmiana i dodanie plików → restore przez swap → odczyt przywróconych plików i brak plików niezapisanych w backupie — PASS.
+- Podano uszkodzone archiwum ZIP: restore zakończył się błędem, istniejący katalog docelowy i sentinel pozostały nienaruszone — PASS.
+- To jest lokalny test w izolowanym sandboxie. Nie zastępuje testu na fizycznym PC, odtworzenia produkcyjnej bazy, testu po awarii hostingu ani pomiaru RPO/RTO; te bramki pozostają otwarte.
