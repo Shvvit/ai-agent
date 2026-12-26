@@ -740,3 +740,5 @@
 - Admission uses BEGIN IMMEDIATE so the active-count check and insert are serialized.
 - Added regression coverage for limit rejection and capacity reuse after a run becomes terminal.
 - Exact-head CI is pending; no local pytest run is claimed.
+
+- Added a two-thread SQLite regression test demonstrating serialized admission when two local callers race for the final active-run slot.
