@@ -714,3 +714,12 @@
 
 
 - Po zapisaniu checkpointu sprawdzono workflow dla końcowego commita dokumentacyjnego 7caa8190cc936e57e8c3338c3c49da5315603537: narzędzie odczytu nie zwróciło runów push ani pull_request. Nie ma więc dowodu CI dla aktualnego HEAD; nie zaliczać najnowszego kodu jako przetestowanego.
+
+
+## 2026-12-27 — Cloud request lifecycle hardening
+
+- Removed hidden job execution from authenticated GET /api/cloud/orders; the endpoint now only lists the authenticated user's orders.
+- PayPal checkout now validates ASTRA_PUBLIC_BASE_URL (HTTPS, no credentials/path/query/fragment) before persisting a payment request.
+- Added regression tests proving GET does not invoke the worker and invalid checkout configuration creates no payment request.
+- Source and tests were committed to work/pc-first-no-model. GitHub Actions for the resulting code have not yet been observed; do not mark the change accepted until exact-head CI passes.
+- No local pytest execution is available in this session. No live PayPal calls, payment capture, deploy or customer-data handling were performed.
