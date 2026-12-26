@@ -148,3 +148,10 @@ Cloud login/registration now has independent bounded process-local limits per no
 ## Automatyczna kontrola spójności
 
 Uruchom `python scripts/check_module_catalog.py`, aby porównać klucze modułów, statusy i podsumowanie z `core/module_catalog.py`. Test regresyjny sprawdza zarówno poprawny katalog, jak i wykrywanie rozbieżności.
+
+
+## Stan potwierdzony — 2026-12-26
+
+- Automatyczny audyt driftu dokumentacji katalogu modułów jest zaimplementowany w `scripts/check_module_catalog.py`; lokalny test na źródle SHA `57f9832` zakończył się komunikatem `Module catalog OK: 14 modules and summary match code.`
+- POSIX Product Factory asset traversal ma descriptor-relative hardening i testy wyścigów potwierdzone dla kodowego SHA `7574ddf`. Windows nadal używa ścieżki kompatybilności; reparse-point/TOCTOU pozostaje otwarte.
+- Obecny adapter Stripe jest legacy. Docelowy provider to PayPal; adapter PayPal nie jest jeszcze zaimplementowany, nie ma skonfigurowanych danych dostępowych ani płatności live.
