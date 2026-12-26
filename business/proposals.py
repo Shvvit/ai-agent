@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import hashlib
 import html
+import json
 import os
 import re
 import sqlite3
@@ -31,6 +33,18 @@ class ProposalManager:
                 status TEXT NOT NULL,valid_until TEXT NOT NULL,artifact_path TEXT NOT NULL,
                 created_at TEXT NOT NULL,FOREIGN KEY(lead_id) REFERENCES leads(id))""")
             db.execute("CREATE INDEX IF NOT EXISTS idx_proposals_lead ON proposals(lead_id,created_at)")
+            db.execute("""CREATE TABLE IF NOT EXISTS proposal_decisions(
+                id TEXT PRIMARY KEY,proposal_id TEXT NOT NULL UNIQUE,lead_id TEXT NOT NULL,
+                decision TEXT NOT NULL CHECK(decision IN ('approved','rejected')),
+                snapshot_sha256 TEXT NOT NULL,scope_sha256 TEXT NOT NULL,
+                actor TEXT NOT NULL,created_at TEXT NOT NULL,
+                FOREIGN KEY(proposal_id) REFERENCES proposals(id))""")
+            db.execute("""CREATE TABLE IF NOT EXISTS proposal_revisions(
+                id TEXT PRIMARY KEY,previous_proposal_id TEXT NOT NULL,new_proposal_id TEXT NOT NULL UNIQUE,
+                change_summary TEXT NOT NULL,previous_snapshot_sha256 TEXT NOT NULL,created_at TEXT NOT NULL,
+                FOREIGN KEY(previous_proposal_id) REFERENCES proposals(id),
+                FOREIGN KEY(new_proposal_id) REFERENCES proposals(id))""")
+            db.execute("CREATE INDEX IF NOT EXISTS idx_proposal_revisions_previous ON proposal_revisions(previous_proposal_id,created_at)")
 
     @contextmanager
     def _connection(self):
@@ -58,6 +72,8 @@ class ProposalManager:
         price_minor: int,
         currency: str = "PLN",
         valid_days: int = 14,
+        supersedes_id: str | None = None,
+        change_summary: str | None = None,
     ) -> tuple[str, str]:
         if not isinstance(lead_id, str) or not lead_id or len(lead_id) > 128 or any(ord(char) < 32 or ord(char) == 127 for char in lead_id):
             raise ValueError("Nieprawidłowy identyfikator leada.")
@@ -66,7 +82,7 @@ class ProposalManager:
         if len(title) > 200 or len(scope) > 10_000 or len(deliverables) > 10_000:
             raise ValueError("Dane oferty przekraczają dozwolony rozmiar.")
         for value in (title, scope, deliverables):
-            if any((ord(char) < 32 and char not in "\\n\\r\\t") or ord(char) == 127 for char in value):
+            if any((ord(char) < 32 and char not in "\n\r\t") or ord(char) == 127 for char in value):
                 raise ValueError("Dane oferty zawierają niedozwolone znaki sterujące.")
         if isinstance(price_minor, bool) or not isinstance(price_minor, int) or not 0 <= price_minor <= 10**12:
             raise ValueError("Cena musi mieścić się w zakresie 0–10^12 najmniejszych jednostek waluty.")
@@ -75,6 +91,24 @@ class ProposalManager:
         if isinstance(valid_days, bool) or not isinstance(valid_days, int) or not 1 <= valid_days <= 90:
             raise ValueError("Ważność oferty musi wynosić 1–90 dni.")
         currency = currency.upper()
+        if supersedes_id is None:
+            if change_summary is not None:
+                raise ValueError("Opis zmiany wymaga wskazania poprzedniej zatwierdzonej oferty.")
+        else:
+            try:
+                if not isinstance(supersedes_id, str) or str(uuid.UUID(supersedes_id)) != supersedes_id:
+                    raise ValueError("Nieprawidłowy identyfikator poprzedniej oferty.")
+            except (ValueError, TypeError, AttributeError) as exc:
+                raise ValueError("Nieprawidłowy identyfikator poprzedniej oferty.") from exc
+            if not isinstance(change_summary, str) or not change_summary.strip() or len(change_summary) > 2000:
+                raise ValueError("Opis zmiany musi zawierać 1–2000 znaków.")
+            if any((ord(char) < 32 and char not in "\n\r\t") or ord(char) == 127 for char in change_summary):
+                raise ValueError("Opis zmiany zawiera niedozwolone znaki sterujące.")
+            try:
+                change_summary.encode("utf-8")
+            except UnicodeEncodeError as exc:
+                raise ValueError("Opis zmiany zawiera nieprawidłowe Unicode.") from exc
+            change_summary = change_summary.strip()
         identifier = str(uuid.uuid4())
         created = datetime.now(timezone.utc)
         valid_until = (created + timedelta(days=valid_days)).date().isoformat()
@@ -86,6 +120,24 @@ class ProposalManager:
             lead = db.execute("SELECT company,need FROM leads WHERE id=?", (lead_id,)).fetchone()
             if lead is None:
                 raise KeyError(lead_id)
+            previous_decision = None
+            if supersedes_id is not None:
+                previous = db.execute("SELECT * FROM proposals WHERE id=?", (supersedes_id,)).fetchone()
+                previous_decision = db.execute(
+                    "SELECT * FROM proposal_decisions WHERE proposal_id=?", (supersedes_id,)
+                ).fetchone()
+                if previous is None:
+                    raise KeyError(supersedes_id)
+                if previous["lead_id"] != lead_id or previous["status"] != "approved":
+                    raise ValueError("Zmiana zakresu wymaga wcześniejszej zatwierdzonej oferty tego samego leada.")
+                if (
+                    previous_decision is None
+                    or previous_decision["decision"] != "approved"
+                    or previous_decision["lead_id"] != previous["lead_id"]
+                    or previous_decision["snapshot_sha256"] != self._snapshot_sha256(previous)
+                    or previous_decision["scope_sha256"] != self._scope_sha256(previous)
+                ):
+                    raise ValueError("Nie można utworzyć rewizji: akceptacja poprzedniego zakresu jest nieobecna lub niezgodna.")
             amount = Decimal(price_minor) / Decimal(100)
             document = (
                 f"# {html.escape(title.strip())}\n\n"
@@ -111,6 +163,14 @@ class ProposalManager:
                     (identifier, lead_id, title.strip(), scope.strip(), deliverables.strip(),
                      price_minor, currency, valid_until, relative, created.isoformat()),
                 )
+                if supersedes_id is not None and previous_decision is not None:
+                    db.execute(
+                        """INSERT INTO proposal_revisions
+                           (id,previous_proposal_id,new_proposal_id,change_summary,previous_snapshot_sha256,created_at)
+                           VALUES (?,?,?,?,?,?)""",
+                        (str(uuid.uuid4()), supersedes_id, identifier, change_summary,
+                         previous_decision["snapshot_sha256"], created.isoformat()),
+                    )
                 os.replace(temp_name, target)
             except Exception:
                 Path(temp_name).unlink(missing_ok=True)
@@ -154,10 +214,99 @@ class ProposalManager:
         except (OSError, UnicodeDecodeError) as exc:
             raise ValueError("Nie można bezpiecznie odczytać artefaktu oferty.") from exc
 
+    @staticmethod
+    def _snapshot_sha256(row: Any) -> str:
+        fields = ("id", "lead_id", "title", "scope", "deliverables", "price_minor", "currency", "valid_until")
+        snapshot = {field: row[field] for field in fields}
+        encoded = json.dumps(snapshot, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        return hashlib.sha256(encoded).hexdigest()
+
+    @staticmethod
+    def _scope_sha256(row: Any) -> str:
+        snapshot = {"scope": row["scope"], "deliverables": row["deliverables"]}
+        encoded = json.dumps(snapshot, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        return hashlib.sha256(encoded).hexdigest()
+
+    def create_revision(
+        self,
+        proposal_id: str,
+        *,
+        change_summary: str,
+        title: str,
+        scope: str,
+        deliverables: str,
+        price_minor: int,
+        currency: str = "PLN",
+        valid_days: int = 14,
+    ) -> tuple[str, str]:
+        """Create a new draft linked to a verified, approved proposal; never mutate accepted scope."""
+        previous = self.get(proposal_id)
+        return self.create(
+            previous["lead_id"], title=title, scope=scope, deliverables=deliverables,
+            price_minor=price_minor, currency=currency, valid_days=valid_days,
+            supersedes_id=proposal_id, change_summary=change_summary,
+        )
+
+    def get_decision(self, proposal_id: str) -> dict[str, Any]:
+        try:
+            if not isinstance(proposal_id, str) or str(uuid.UUID(proposal_id)) != proposal_id:
+                raise ValueError("Nieprawidłowy identyfikator oferty.")
+        except (ValueError, TypeError, AttributeError) as exc:
+            raise ValueError("Nieprawidłowy identyfikator oferty.") from exc
+        with self._connection() as db:
+            row = db.execute("SELECT * FROM proposal_decisions WHERE proposal_id=?", (proposal_id,)).fetchone()
+        if row is None:
+            raise KeyError(proposal_id)
+        return dict(row)
+
+    def verify_decision(self, proposal_id: str) -> bool:
+        """Verify that the approved/rejected decision still matches the immutable proposal snapshot."""
+        try:
+            if not isinstance(proposal_id, str) or str(uuid.UUID(proposal_id)) != proposal_id:
+                raise ValueError("Nieprawidłowy identyfikator oferty.")
+        except (ValueError, TypeError, AttributeError) as exc:
+            raise ValueError("Nieprawidłowy identyfikator oferty.") from exc
+        with self._connection() as db:
+            proposal = db.execute("SELECT * FROM proposals WHERE id=?", (proposal_id,)).fetchone()
+            decision = db.execute("SELECT * FROM proposal_decisions WHERE proposal_id=?", (proposal_id,)).fetchone()
+        if proposal is None:
+            raise KeyError(proposal_id)
+        if decision is None:
+            return False
+        return (
+            decision["decision"] == proposal["status"]
+            and decision["lead_id"] == proposal["lead_id"]
+            and decision["snapshot_sha256"] == self._snapshot_sha256(proposal)
+            and decision["scope_sha256"] == self._scope_sha256(proposal)
+        )
+
+    def list_revisions(self, proposal_id: str, *, limit: int = 100, offset: int = 0) -> list[dict[str, Any]]:
+        try:
+            if not isinstance(proposal_id, str) or str(uuid.UUID(proposal_id)) != proposal_id:
+                raise ValueError("Nieprawidłowy identyfikator oferty.")
+        except (ValueError, TypeError, AttributeError) as exc:
+            raise ValueError("Nieprawidłowy identyfikator oferty.") from exc
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 200:
+            raise ValueError("Limit rewizji musi należeć do zakresu 1–200.")
+        if isinstance(offset, bool) or not isinstance(offset, int) or not 0 <= offset <= 1_000_000:
+            raise ValueError("Przesunięcie rewizji musi należeć do zakresu 0–1000000.")
+        with self._connection() as db:
+            exists = db.execute("SELECT 1 FROM proposals WHERE id=?", (proposal_id,)).fetchone()
+            if exists is None:
+                raise KeyError(proposal_id)
+            rows = db.execute(
+                """SELECT * FROM proposal_revisions
+                   WHERE previous_proposal_id=? OR new_proposal_id=?
+                   ORDER BY created_at,id LIMIT ? OFFSET ?""",
+                (proposal_id, proposal_id, limit, offset),
+            ).fetchall()
+        return [dict(row) for row in rows]
+
     def update_status(
-        self, proposal_id: str, status: str, *, expected_status: str = "draft"
+        self, proposal_id: str, status: str, *, expected_status: str = "draft",
+        confirmation: str | None = None, actor: str = "local-owner",
     ) -> dict[str, Any]:
-        """Apply one explicit draft decision; stale writes and terminal-state changes fail."""
+        """Record a terminal decision and immutable content hashes in one SQLite transaction."""
         try:
             if not isinstance(proposal_id, str) or str(uuid.UUID(proposal_id)) != proposal_id:
                 raise ValueError("Nieprawidłowy identyfikator oferty.")
@@ -167,24 +316,49 @@ class ProposalManager:
             raise ValueError("Dozwolone decyzje to approved albo rejected.")
         if not isinstance(expected_status, str) or expected_status != "draft":
             raise ValueError("Oczekiwany status musi wynosić draft.")
+        required_confirmation = "APPROVE" if status == "approved" else "REJECT"
+        if confirmation != required_confirmation:
+            raise ValueError(f"Wymagane jest dokładne potwierdzenie {required_confirmation}.")
+        if (
+            not isinstance(actor, str) or not actor.strip() or len(actor) > 120
+            or any(ord(char) < 32 or ord(char) == 127 for char in actor)
+        ):
+            raise ValueError("Nieprawidłowy identyfikator osoby zapisującej decyzję.")
+        actor = actor.strip()
+        try:
+            actor.encode("utf-8")
+        except UnicodeEncodeError as exc:
+            raise ValueError("Identyfikator osoby zawiera nieprawidłowe Unicode.") from exc
         with self._connection() as db:
+            row = db.execute("SELECT * FROM proposals WHERE id=?", (proposal_id,)).fetchone()
+            if row is None:
+                raise KeyError(proposal_id)
+            if row["status"] != expected_status:
+                raise ValueError("Oferta została już rozstrzygnięta lub zmieniła status.")
+            snapshot_hash = self._snapshot_sha256(row)
+            scope_hash = self._scope_sha256(row)
+            created_at = datetime.now(timezone.utc).isoformat()
             cursor = db.execute(
                 "UPDATE proposals SET status=? WHERE id=? AND status=?",
                 (status, proposal_id, expected_status),
             )
             if cursor.rowcount != 1:
-                exists = db.execute("SELECT 1 FROM proposals WHERE id=?", (proposal_id,)).fetchone()
-                if exists is None:
-                    raise KeyError(proposal_id)
                 raise ValueError("Oferta została już rozstrzygnięta lub zmieniła status.")
-            row = db.execute("SELECT * FROM proposals WHERE id=?", (proposal_id,)).fetchone()
+            db.execute(
+                """INSERT INTO proposal_decisions
+                   (id,proposal_id,lead_id,decision,snapshot_sha256,scope_sha256,actor,created_at)
+                   VALUES (?,?,?,?,?,?,?,?)""",
+                (str(uuid.uuid4()), proposal_id, row["lead_id"], status,
+                 snapshot_hash, scope_hash, actor, created_at),
+            )
             event_type = "proposal.approved" if status == "approved" else "proposal.rejected"
             summary = "Lokalnie zatwierdzono szkic oferty." if status == "approved" else "Lokalnie odrzucono szkic oferty."
             db.execute(
                 "INSERT INTO lead_events(id,lead_id,event_type,summary,created_at) VALUES (?,?,?,?,?)",
-                (str(uuid.uuid4()), row["lead_id"], event_type, summary, datetime.now(timezone.utc).isoformat()),
+                (str(uuid.uuid4()), row["lead_id"], event_type, summary, created_at),
             )
-        return dict(row)
+            updated = db.execute("SELECT * FROM proposals WHERE id=?", (proposal_id,)).fetchone()
+        return dict(updated)
 
     def list(
         self, lead_id: str | None = None, *, limit: int = 100, offset: int = 0

@@ -150,6 +150,8 @@ def main() -> None:
             print("/run-python <plik.py> — wykonanie wyłącznie po potwierdzeniu, w sandboxie Linux")
             print("/proposal-new <lead_id> | <tytuł> | <zakres> | <rezultaty> | <cena_grosze> | <waluta>")
             print("/proposals [limit] [offset] | /proposal-read <id> | /proposal-decide <id> | approve/reject")
+            print("/proposal-revise <id> | <title> | <scope> | <deliverables> | <price_minor> | <currency> | <change_summary>")
+            print("/proposal-history <id> — sprawdź migawkę decyzji i historię rewizji zakresu")
             print("/finance-add income|expense | kwota_PLN | kategoria | opis")
             print("/treasury — podgląd miesięcznego zysku i podziału; /treasury-split właściciel,rezerwa,rozwój,operacje (procenty)")
             print("/treasury-allocate — zapisuje jednorazowy podział miesiąca po wpisaniu ALLOCATE")
@@ -598,10 +600,41 @@ def main() -> None:
                 if confirmation != required:
                     print("Anulowano. Status oferty nie został zmieniony.")
                     continue
-                updated = proposals.update_status(parts[0], decision, expected_status="draft")
+                updated = proposals.update_status(parts[0], decision, expected_status="draft", confirmation=confirmation)
                 print(f"Zapisano lokalną decyzję: {updated['status']}. Oferta nie została wysłana.")
             except (ValueError, KeyError, TypeError) as exc:
                 print(f"Nie można rozstrzygnąć oferty: {type(exc).__name__}: {exc}")
+        elif command.startswith("/proposal-revise "):
+            try:
+                parts = [part.strip() for part in task[len("/proposal-revise "):].split("|")]
+                if len(parts) != 7:
+                    raise ValueError("Użycie: /proposal-revise <id> | <title> | <scope> | <deliverables> | <price_minor> | <currency> | <change_summary>.")
+                new_id, artifact = proposals.create_revision(
+                    parts[0], title=parts[1], scope=parts[2], deliverables=parts[3],
+                    price_minor=int(parts[4]), currency=parts[5], change_summary=parts[6],
+                )
+                print(f"Utworzono nową wersję roboczą oferty {new_id}: {Path('workspace') / artifact}")
+                print("Poprzednia zaakceptowana oferta pozostaje niezmieniona; nowa wersja wymaga osobnej akceptacji.")
+            except (ValueError, KeyError, TypeError) as exc:
+                print(f"Nie można utworzyć rewizji oferty: {type(exc).__name__}: {exc}")
+        elif command.startswith("/proposal-history "):
+            try:
+                proposal_id = task[len("/proposal-history "):].strip()
+                proposals.get(proposal_id)
+                try:
+                    decision = proposals.get_decision(proposal_id)
+                except KeyError:
+                    print("Brak zapisanej decyzji; oferta pozostaje wersją roboczą.")
+                else:
+                    print(f"Decyzja: {decision['decision']}; osoba: {decision['actor']}; SHA-256 zakresu: {decision['scope_sha256']}")
+                    print(f"Weryfikacja migawki: {'PASS' if proposals.verify_decision(proposal_id) else 'FAIL'}")
+                revisions = proposals.list_revisions(proposal_id)
+                if not revisions:
+                    print("Brak zarejestrowanych rewizji zakresu.")
+                for revision in revisions:
+                    print(f"Rewizja {revision['previous_proposal_id']} -> {revision['new_proposal_id']}: {revision['change_summary']}")
+            except (ValueError, KeyError, TypeError) as exc:
+                print(f"Nie można odczytać historii oferty: {type(exc).__name__}: {exc}")
         elif command.startswith("/proposal-new "):
             try:
                 parts = [part.strip() for part in task[len("/proposal-new "):].split("|")]
