@@ -76,8 +76,8 @@ _MODULES: tuple[ModuleDefinition, ...] = (
     ModuleDefinition(
         key="finance", name="Centrum finansowe", status="partial",
         summary="Lokalny rejestr i plan podziału zysku nie są rachunkiem bankowym ani portfelem płatniczym.",
-        current_capabilities=("księga ręcznie potwierdzonych przychodów i kosztów", "podgląd podziału skarbonki", "kod Stripe Checkout i weryfikacja webhooków"),
-        known_gaps=("brak aktywnego konta i płatności live", "brak pełnego uzgadniania opłat, zwrotów, sporów i wypłat", "brak automatycznych transferów środków"),
+        current_capabilities=("księga ręcznie potwierdzonych przychodów i kosztów", "podgląd podziału skarbonki", "PayPal Sandbox OAuth i idempotentne tworzenie zamówień", "weryfikacja webhooków przez oficjalne API PayPal", "idempotentne rozliczenie capture w PostgreSQL"),
+        known_gaps=("brak skonfigurowanego konta i zewnętrznego testu PayPal Sandbox", "brak aktywnych płatności live", "brak pełnego uzgadniania opłat, zwrotów, sporów i wypłat", "brak automatycznych transferów środków"),
         dependencies=("core", "security"),
     ),
     ModuleDefinition(
