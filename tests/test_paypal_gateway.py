@@ -9,6 +9,7 @@ import pytest
 from api.paypal_gateway import (
     PayPalGatewayError,
     PayPalWebhookVerificationError,
+    PayPalEventError,
     create_order,
     settled_capture,
     verify_webhook_event,
@@ -129,7 +130,7 @@ def test_settled_capture_accepts_only_completed_pln_capture():
 def test_settled_capture_rejects_malformed_payment(mutate):
     event = _event()
     mutate(event)
-    with pytest.raises(PayPalGatewayError):
+    with pytest.raises(PayPalEventError):
         settled_capture(event)
 
 
@@ -431,3 +432,13 @@ def test_cloud_paypal_capture_does_not_allow_unowned_order(monkeypatch):
     }, start)[0]
     assert status["value"].startswith("404")
     assert json.loads(body)["error"] == "payment_not_found"
+
+
+
+@pytest.mark.parametrize("value", ["125", "125.0", "1.25e2", "125.001", "NaN", "Infinity"])
+def test_settled_capture_requires_exact_two_decimal_amount(value):
+    event = _event()
+    event["resource"]["amount"]["value"] = value
+    from api.paypal_gateway import PayPalEventError
+    with pytest.raises(PayPalEventError):
+        settled_capture(event)
