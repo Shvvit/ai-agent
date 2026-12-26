@@ -505,3 +505,5 @@
 - Same-state updates are idempotent; terminal states cannot be reopened through the ordinary status endpoint.
 - Added PostgreSQL integration coverage for invalid skips, valid progression, idempotency and terminal-state protection.
 - Payment settlement remains separate and is recorded only through the verified webhook handler.
+
+- Updated the Cloud admin panel to expose only the current status and its valid next transitions; terminal orders no longer show an editable status control.
