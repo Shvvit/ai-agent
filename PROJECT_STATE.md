@@ -392,3 +392,12 @@
 - Przejrzano `tests/test_delivery_package.py`: obecne testy obejmują limity plików i bajtów, puste/zagnieżdżone assets, snapshot, symlinki, kolizje case-insensitive, pliki specjalne, integralność ZIP i scenariusz end-to-end CRM → produkt → QA → dostawa.
 - Uaktualniono roadmapę: oznaczono jako potwierdzone tylko te pozycje, których testy są obecne i których pełne CI przeszło na dokładnym HEAD. Nie zmieniono statusów ręcznego odbioru, testów czystego środowiska, wdrożenia ani przeglądu prawnego.
 - Ograniczenie: w tej sesji nie ma checkoutu repozytorium ani lokalnego test runnera; nie wykonano ponownie lokalnego pytest. Poprzedni wynik dokładnego artefaktu kodowego `fcb4508c` pozostaje osobno udokumentowany.
+
+
+## 2026-12-26 — Lokalny test dokładnego artefaktu źródłowego
+
+- Pobrano artefakt `astra-source-audit` (ID `17880396063`) z GitHub Actions run `51867089746`, którego `head_sha` to `33b29f1a6ac4586abaf7d82f7e20f44ef7adc947`.
+- Rozpakowano źródłowy `astra-source.tar.gz` do tymczasowego katalogu poza repozytorium i uruchomiono pełny zestaw: **1033 passed, 9 skipped, 0 failed** (12,09 s).
+- `python -m compileall -q .` — PASS; `bash -n` dla wszystkich skryptów `.sh` — PASS; `node --check` dla obu plików `.js` — PASS.
+- To jest bezpośrednia lokalna weryfikacja źródła związanego z dokładnym SHA `33b29f1a`; nie przypisuje się jej nowemu dokumentacyjnemu commitowi. Bieżący branch tip przed tą aktualizacją dokumentacji: `77998bf01ec55e9885009a789e871e2c6eb53bd5`.
+- Nadal wymagane: manualny odbiór UI na komputerze/telefonie, test odtworzenia na czystym środowisku oraz czynności wymagające konta/urządzenia użytkownika. Nie wykonano wdrożenia ani merge.

@@ -231,3 +231,9 @@ PR #3 został scalony po PASS wszystkich trzech workflow dla dokładnego head PR
 - [x] Skorygować bieżący SHA i wyniki CI w sekcji stanu; wcześniejszy wpis `fcb4508c` nie jest już opisywany jako HEAD.
 - [x] Potwierdzić pełnym CI testy Product Factory assets, równoległej orkiestracji i cloud authentication na dokładnym kodowym HEAD `33b29f1a` (kod bez zmian względem `fcb4508c`).
 - [ ] Ręczny odbiór przeglądarkowy, czyste środowisko i odbiór na fizycznym PC nadal wymagają urządzenia użytkownika.
+
+
+### Lokalna weryfikacja dokładnego źródła CI — 2026-12-26
+- [x] Pobrać artefakt `astra-source-audit` z workflow `51867089746`, rozpakować źródło z dokładnego workflow SHA `33b29f1a` i uruchomić pełny zestaw lokalnie: **1033 passed, 9 skipped, 0 failed**.
+- [x] `python -m compileall -q .`, składnia wszystkich skryptów Bash i dwóch plików JavaScript (`node --check`) — PASS.
+- [ ] Ręczny odbiór przeglądarkowy, test na czystym środowisku i odbiór na fizycznym PC pozostają otwarte.
