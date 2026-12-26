@@ -671,3 +671,14 @@
 - PR #4 pozostaje OPEN i niescalony do `master`; master SHA `a166e1b5130a9b9b3ab26b212f270d657daab659` bez zmian.
 - Rejestr CRM jest lokalnym potwierdzeniem decyzji właściciela, nie podpisem klienta ani dowodem zewnętrznej akceptacji. Wysyłka ofert, płatności i wdrożenia pozostają wyłączone.
 - Nadal otwarte: dynamiczny backend/sklep, browser E2E i ręczny odbiór PC, Cloud/legal readiness, zewnętrzny PayPal Sandbox E2E, produkcyjny backup/restore/rollback, pierwszy klient i przychód.
+
+
+## 2026-12-26 — Windows asset traversal race test acceptance
+
+- Zweryfikowany kodowy SHA: `1db3bff0bcd3422dd0960a08a69247ece20985e4` na `work/pc-first-no-model`.
+- Nowy test Windows przypina uchwyt katalogu podczas enumeracji i próbuje zmienić nazwę katalogu nadrzędnego; Windows blokuje podmianę, a odczyt pliku kończy się poprawnie.
+- Pełne workflow push i PR PASS: Astra tests (`52021444534`, `52021448715`), macOS compatibility (`52021444522`, `52021448692`), Windows installer (`52021444511`, `52021448703`).
+- Test matrix: Linux Python 3.12/3.13 — 1124 passed, 19 skipped; Windows Python 3.12/3.13 — 1102 passed, 41 skipped; macOS Python 3.12/3.13 — 1119 passed, 24 skipped.
+- PostgreSQL/cloud integration, demo package, wheel/package smoke, dependency audit, Windows installer build and install/uninstall smoke — PASS.
+- Wniosek: handle-relative Windows directory enumeration i podstawowa ochrona przed rename race są potwierdzone CI. Szersze adversarial testy ZIP/auth oraz ręczny odbiór PC pozostają otwarte.
+- `master` nietknięty; PR #4 nadal OPEN i niescalony.

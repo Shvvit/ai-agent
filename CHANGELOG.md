@@ -437,3 +437,9 @@
 - Full push and PR CI passed on code SHA `c521c5ad25db2a0fa6bf0f3cc76b18631c56c5bd` across Linux, Windows and macOS, Python 3.12/3.13.
 - Added append-only decision/revision triggers, explicit approval confirmation, SHA-256 snapshot verification, concurrent single-decision protection and linked scope revisions.
 - PostgreSQL integration, demo package verification and Windows installer build/smoke passed. Local owner review records are not customer signatures.
+
+
+## 2026-12-26 — Windows asset traversal race verification
+
+- Added a Windows-only deterministic test proving pinned directory handles prevent parent-directory rename during asset enumeration.
+- Full push and PR CI passed on code SHA `1db3bff0bcd3422dd0960a08a69247ece20985e4` across Linux, Windows and macOS, Python 3.12/3.13; PostgreSQL, demo package and installer workflows passed.

@@ -193,3 +193,8 @@ On POSIX systems supporting descriptor-relative operations, the asset collector 
 - CLI: `/proposal-decide`, `/proposal-revise`, `/proposal-history`.
 
 This is a local owner-review/audit record, not a customer signature, proof of external customer acceptance, contract, or legal e-signature. Sending offers remains a separate manual action.
+
+
+## Windows asset traversal race boundary
+
+The Windows asset collector enumerates directories from pinned handles opened without `FILE_SHARE_DELETE`. A Windows-only deterministic test attempts to rename a nested directory while its handle is live; the rename is rejected and the original file remains readable. This verifies the specific directory-rename race boundary on Windows Python 3.12/3.13. It does not replace the remaining ZIP extraction, authentication/session adversarial tests or manual PC acceptance.

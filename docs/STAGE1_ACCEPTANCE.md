@@ -8,10 +8,10 @@ Ten dokument oddziela potwierdzone wyniki od brakujących elementów. Status `re
 
 - Repozytorium: `Shvvit/ai-agent`.
 - Wspólna gałąź: `work/pc-first-no-model`.
-- Zweryfikowany kodowy HEAD: `c521c5ad25db2a0fa6bf0f3cc76b18631c56c5bd`.
-- GitHub Actions push i PR: Astra tests `52020633863` / `52020639333`, macOS compatibility `52020633881` / `52020639346`, Windows installer `52020633906` / `52020639313` — wszystkie success.
+- Zweryfikowany kodowy HEAD: `1db3bff0bcd3422dd0960a08a69247ece20985e4`.
+- GitHub Actions push i PR: Astra tests `52021444534` / `52021448715`, macOS compatibility `52021444522` / `52021448692`, Windows installer `52021444511` / `52021448703` — wszystkie success.
 - CI: Ubuntu i Windows, Python 3.12/3.13; macOS, Python 3.12/3.13; PostgreSQL integration; compile; test suite; package build/smoke; dependency audit; skrypty instalacyjne.
-- Test matrix: Linux Python 3.12/3.13 — 1124 passed, 18 skipped; Windows Python 3.12/3.13 — 1101 passed, 41 skipped; macOS Python 3.12/3.13 — 1119 passed, 23 skipped.
+- Test matrix: Linux Python 3.12/3.13 — 1124 passed, 19 skipped; Windows Python 3.12/3.13 — 1102 passed, 41 skipped; macOS Python 3.12/3.13 — 1119 passed, 24 skipped.
 - Compile, package smoke (wheel, CLI startup, worker, uninstall), PostgreSQL/cloud integration, dependency audit i Windows installer smoke — PASS.
 - Demo Northline Home: ZIP 2331 B, SHA-256 `ff1f73d90387241125a9af7bd2b55f312203f34c31cf1ef4883b3ffd6ea7f52f`, `verified: true`.
 - `master` pozostaje nietknięty.
@@ -93,3 +93,9 @@ Status Etapu 1 pozostaje NIEUKOŃCZONY. Zielone CI nie zastępuje testów na doc
 - Rewizja tworzy nowy szkic powiązany z poprzednią zatwierdzoną ofertą; stary zakres nie jest nadpisywany.
 - Testy concurrency, append-only, tamper detection, Unicode i pełne CI push/PR dla SHA `c521c5ad25db2a0fa6bf0f3cc76b18631c56c5bd` — PASS.
 - Rejestr opisuje lokalną decyzję właściciela, nie podpis klienta ani dowód zewnętrznej akceptacji.
+
+
+### Windows asset traversal — deterministic rename race test
+- Test Windows otwiera uchwyt zablokowany przed FILE_SHARE_DELETE, próbuje zmienić nazwę katalogu podczas enumeracji i potwierdza, że podmiana jest blokowana, a odczyt pozostaje poprawny.
+- Windows Python 3.12/3.13 i pełne CI push/PR dla SHA `1db3bff0bcd3422dd0960a08a69247ece20985e4` — PASS.
+- Szerszy adversarial audit ZIP/auth oraz ręczny odbiór fizycznego PC pozostają otwarte.

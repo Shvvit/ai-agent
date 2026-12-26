@@ -19,7 +19,7 @@ Roadmapa odzwierciedla rzeczywisty stan kodu i wymagań, a nie samą obecność 
 - [x] Dodać ochronę case-insensitive dla automatycznie zbieranych assets i podglądu assets.
 - [x] Dodać POSIX descriptor-relative traversal z `O_NOFOLLOW`, kontrolą tożsamości katalogów/plików i testami wyścigów.
 - [x] Dodać Windows handle-pinned odczyt plików przez CreateFileW/OPEN_REPARSE_POINT, przypięcie uchwytów workspace i produktu, kontrolę final path oraz identity przed/po odczycie; testy Windows 3.12/3.13 PASS.
-- [ ] Zastąpić pozostałe path-based directory enumeration pełnym handle-relative traversal i dodać testy wyścigów podmiany katalogów w trakcie enumeracji.
+- [x] Zastąpić path-based directory enumeration handle-relative traversal; dodać deterministyczny Windows test, który potwierdza blokadę rename katalogu podczas enumeracji (CI SHA `1db3bff0bcd3422dd0960a08a69247ece20985e4` — PASS).
 - [x] Potwierdzić pełnym CI commit `45e5028`: Astra tests, macOS compatibility i Windows installer — PASS.
 - [x] Potwierdzić pełnym CI nową równoległą orkiestrację na HEAD `33b29f1a` (Astra tests, macOS, Windows installer; push i PR).
 - [x] Przeprowadzić przegląd zmian i zintegrować zweryfikowaną linię Astra City do `master` (PR #3, merge commit `dbb30c79`).
@@ -287,8 +287,8 @@ PR #3 został scalony po PASS wszystkich trzech workflow dla dokładnego head PR
 ### Product Factory — descriptor-relative traversal TOCTOU
 - [x] Wdrożyć descriptor-relative traversal na wspieranych POSIX: przypięte deskryptory workspace/products/product/assets, `O_NOFOLLOW`, kontrola inode/dev po otwarciu katalogu i odczyt pliku względem przypiętego katalogu.
 - [x] Dodać deterministyczne testy podmiany katalogu na symlink, pliku na symlink i katalogu na inny katalog pomiędzy stat i open.
-- [ ] Wdrożyć równoważną ochronę opartą o uchwyty/reparse-point na Windows i dodać deterministyczne testy wyścigów na Windows.
-- [ ] Nie oznaczać ochrony symlinków jako pełnej ochrony cross-platform przed race, dopóki implementacja Windows nie przejdzie testów.
+- [x] Wdrożyć ochronę opartą o uchwyty/reparse-point na Windows i deterministyczny test rename race (CI SHA `1db3bff0bcd3422dd0960a08a69247ece20985e4` — PASS).
+- [x] Potwierdzić Windows handle-relative traversal i rename-race testami na Windows Python 3.12/3.13; szersze adversarial ZIP/auth pozostają osobnym otwartym zakresem.
 
 
 ## Audyt wznowienia — 2026-12-26
@@ -424,3 +424,10 @@ PR #3 został scalony po PASS wszystkich trzech workflow dla dokładnego head PR
 - [x] Dodać testy concurrency, append-only, tamper detection, błędnego Unicode i pełnego procesu.
 - [x] Potwierdzić pełne CI push/PR na `c521c5ad25db2a0fa6bf0f3cc76b18631c56c5bd` — PASS na Linux/Windows/macOS Python 3.12/3.13.
 - [ ] Zewnętrzna akceptacja klienta i podpis nadal wymagają osobnego procesu; lokalny rejestr nie jest podpisem elektronicznym.
+
+
+## Windows asset traversal race acceptance — 2026-12-26
+
+- [x] Potwierdzić, że otwarty uchwyt katalogu bez FILE_SHARE_DELETE blokuje próbę rename katalogu nadrzędnego podczas odczytu assets.
+- [x] Potwierdzić test na Windows Python 3.12 i 3.13 oraz pełne push/PR workflow — PASS dla SHA `1db3bff0bcd3422dd0960a08a69247ece20985e4`.
+- [ ] Kontynuować szerszy adversarial audit archiwów ZIP, extraction i auth/session; ten test nie zastępuje pełnego audytu bezpieczeństwa.
