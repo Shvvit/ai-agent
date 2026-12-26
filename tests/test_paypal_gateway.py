@@ -184,3 +184,102 @@ def test_api_redirect_to_other_host_is_rejected():
             "https://api-m.sandbox.paypal.com/v1/test", method="GET",
             headers={}, opener=opener,
         )
+
+
+def test_cloud_paypal_webhook_records_only_verified_capture(monkeypatch):
+    import io
+    from api.cloud import CloudApp
+    import api.paypal_gateway as gateway
+
+    event = _event()
+    raw = json.dumps(event).encode()
+    received = {}
+    class FakeStore:
+        def complete_paypal_capture(self, payment):
+            received["payment"] = payment
+
+    monkeypatch.setenv("PAYPAL_CLIENT_ID", CLIENT_ID)
+    monkeypatch.setenv("PAYPAL_CLIENT_SECRET", CLIENT_SECRET)
+    monkeypatch.setenv("PAYPAL_WEBHOOK_ID", "webhook-id-123")
+    monkeypatch.setattr(gateway, "verify_webhook_event", lambda event, headers: received.setdefault("verified_headers", headers) is not None)
+    app = CloudApp(FakeStore(), allowed_origin=None, secure_cookie=False)
+    status = {}
+    def start(value, headers):
+        status["value"] = value
+    env = {
+        "PATH_INFO": "/api/cloud/paypal/webhook",
+        "REQUEST_METHOD": "POST",
+        "CONTENT_LENGTH": str(len(raw)),
+        "wsgi.input": io.BytesIO(raw),
+        "HTTP_PAYPAL_TRANSMISSION_ID": "transmission-123",
+        "HTTP_PAYPAL_TRANSMISSION_TIME": "2026-12-26T20:00:00Z",
+        "HTTP_PAYPAL_TRANSMISSION_SIG": "signature",
+        "HTTP_PAYPAL_CERT_URL": "https://api.sandbox.paypal.com/v1/notifications/certs/CERT-123",
+        "HTTP_PAYPAL_AUTH_ALGO": "SHA256withRSA",
+    }
+    body = app(env, start)[0]
+    assert status["value"].startswith("200")
+    assert json.loads(body)["received"] is True
+    assert received["payment"]["capture_id"] == "3C679366HH908993F"
+    assert received["verified_headers"]["PAYPAL-TRANSMISSION-ID"] == "transmission-123"
+
+
+def test_cloud_paypal_webhook_fails_closed_when_not_configured(monkeypatch):
+    import io
+    from api.cloud import CloudApp
+    for key in ("PAYPAL_CLIENT_ID", "PAYPAL_CLIENT_SECRET", "PAYPAL_WEBHOOK_ID"):
+        monkeypatch.delenv(key, raising=False)
+    app = CloudApp(object(), allowed_origin=None, secure_cookie=False)
+    status = {}
+    def start(value, headers):
+        status["value"] = value
+    body = app({
+        "PATH_INFO": "/api/cloud/paypal/webhook", "REQUEST_METHOD": "POST",
+        "CONTENT_LENGTH": "2", "wsgi.input": io.BytesIO(b"{}"),
+    }, start)[0]
+    assert status["value"].startswith("503")
+    assert json.loads(body)["error"] == "payments_not_configured"
+
+
+def test_cloud_paypal_webhook_rejects_unverified_event(monkeypatch):
+    import io
+    from api.cloud import CloudApp
+    import api.paypal_gateway as gateway
+    monkeypatch.setenv("PAYPAL_CLIENT_ID", CLIENT_ID)
+    monkeypatch.setenv("PAYPAL_CLIENT_SECRET", CLIENT_SECRET)
+    monkeypatch.setenv("PAYPAL_WEBHOOK_ID", "webhook-id-123")
+    def reject(event, headers):
+        raise PayPalWebhookVerificationError("invalid signature")
+    monkeypatch.setattr(gateway, "verify_webhook_event", reject)
+    app = CloudApp(object(), allowed_origin=None, secure_cookie=False)
+    raw = json.dumps(_event()).encode()
+    status = {}
+    def start(value, headers):
+        status["value"] = value
+    app({
+        "PATH_INFO": "/api/cloud/paypal/webhook", "REQUEST_METHOD": "POST",
+        "CONTENT_LENGTH": str(len(raw)), "wsgi.input": io.BytesIO(raw),
+    }, start)
+    assert status["value"].startswith("400")
+
+
+def test_cloud_paypal_webhook_returns_retryable_status_for_provider_outage(monkeypatch):
+    import io
+    from api.cloud import CloudApp
+    import api.paypal_gateway as gateway
+    monkeypatch.setenv("PAYPAL_CLIENT_ID", CLIENT_ID)
+    monkeypatch.setenv("PAYPAL_CLIENT_SECRET", CLIENT_SECRET)
+    monkeypatch.setenv("PAYPAL_WEBHOOK_ID", "webhook-id-123")
+    def unavailable(event, headers):
+        raise PayPalGatewayError("temporary")
+    monkeypatch.setattr(gateway, "verify_webhook_event", unavailable)
+    app = CloudApp(object(), allowed_origin=None, secure_cookie=False)
+    raw = json.dumps(_event()).encode()
+    status = {}
+    def start(value, headers):
+        status["value"] = value
+    app({
+        "PATH_INFO": "/api/cloud/paypal/webhook", "REQUEST_METHOD": "POST",
+        "CONTENT_LENGTH": str(len(raw)), "wsgi.input": io.BytesIO(raw),
+    }, start)
+    assert status["value"].startswith("503")
