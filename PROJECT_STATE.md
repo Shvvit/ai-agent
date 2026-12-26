@@ -510,3 +510,17 @@
 - Wykonano directory ZIP backup → zmiana i dodanie plików → restore przez swap → odczyt przywróconych plików i brak plików niezapisanych w backupie — PASS.
 - Podano uszkodzone archiwum ZIP: restore zakończył się błędem, istniejący katalog docelowy i sentinel pozostały nienaruszone — PASS.
 - To jest lokalny test w izolowanym sandboxie. Nie zastępuje testu na fizycznym PC, odtworzenia produkcyjnej bazy, testu po awarii hostingu ani pomiaru RPO/RTO; te bramki pozostają otwarte.
+
+
+## 2026-12-26 — PayPal Sandbox kodowo i trwała orkiestracja agentów
+
+- Repozytorium: Shvvit/ai-agent; branch: work/pc-first-no-model; nie zmieniono master, nie scalono PR #4 i nie wdrożono Cloud.
+- PayPal: dodano api/paypal_gateway.py z OAuth, PayPal Orders v2, deterministycznymi UUID PayPal-Request-Id, blokadą Live, walidacją approval URL, capture po powrocie, kontrolą amount/currency/custom_id/reference_id i oficjalną weryfikacją webhooków przez PayPal verify-webhook-signature.
+- Cloud: nowe checkouty tworzą provider=paypal; dodano migrację istniejących payment_requests/payment_events, unikalne identyfikatory PayPal, capture endpoint związany z sesją/tenantem/zamówieniem i atomowe settlement event+ledger+order. Stare Stripe requesty są oznaczane stripe_legacy i pozostają obsługiwane wyłącznie przez legacy webhook.
+- Panel: sprawdza hosty PayPal Sandbox/Live i po powrocie z PayPal wywołuje uwierzytelniony capture endpoint; UI nie oznacza zamówienia jako opłaconego bez webhooka.
+- Testy PayPal: nowe mocked testy OAuth, tworzenia zamówień, capture, walidacji kwot/walut/identyfikatorów, webhooków, awarii, przekierowań, autoryzacji właściciela zamówienia i tenant isolation; dodano PostgreSQL settlement/idempotency integration tests. CI dla finalnego SHA nie jest jeszcze potwierdzone.
+- Agent orchestration: dodano agents/run_store.py w istniejącej bazie astra.db, bounded task/output storage, hash SHA-256, listę metadanych, retencję 500 rekordów, chmod 0600 na POSIX i godzinny lease. CLI: /orchestrations i /orchestration-resume. Retry ponawia całe zadanie i jest ograniczony do specjalistów bez workspace capabilities; general/planner są odrzucani.
+- Dokumentacja: README, .env.example, render.yaml, docs/PROJECT_TREASURY_PAYMENTS.md, docs/STRIPE_SANDBOX_SETUP.md, docs/WEBSITE_CUSTOMER_FLOW.md, docs/ARCHITECTURE.md, docs/AGENTS.md, docs/SECURITY.md, docs/MODULE_CATALOG.md i docs/ROADMAP.md zostały zsynchronizowane z implementacją.
+- Kodowe checkpointy w tej sesji: PayPal gateway 647a66ae; Cloud API 52fa6a51; panel d09d0ba8; PostgreSQL tests 356714dc; PayPal tests f86a9246; orchestration store 73a72c15; orchestrator c755e2dc; CLI 8426fec2. Końcowe CI na aktualnym HEAD pozostaje wymagane.
+- Brak danych PayPal, połączeń zewnętrznych, rzeczywistych transakcji, deployu produkcyjnego i operacji finansowych.
+- Pozostałe: zewnętrzny PayPal Sandbox E2E; Windows reparse-point/TOCTOU; pełny generator aplikacji/sklepów; checkpointy per krok i model budgets per role; browser/desktop E2E; produkcyjny restore/RPO/RTO; odbiór fizycznego PC; Cloud/legal/monitoring readiness.
