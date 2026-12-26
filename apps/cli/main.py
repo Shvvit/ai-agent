@@ -79,8 +79,8 @@ def _build_product_application(business, workspace: Path, product_id: str, manif
     manager = FileManager(workspace, max_file_bytes=64 * 1024)
     try:
         specification = json.loads(manager.read_file(manifest_path), object_pairs_hook=_unique_json_object)
-    except RecursionError as exc:
-        raise ValueError("Manifest JSON jest zbyt głęboko zagnieżdżony.") from exc
+    except (json.JSONDecodeError, RecursionError) as exc:
+        raise ValueError("Manifest JSON jest nieprawidłowy lub zbyt głęboko zagnieżdżony.") from exc
     artifact = business.build_static_application(product_id, specification)
     audit.append("business.static_application_generated", details={
         "product_id": product_id,
