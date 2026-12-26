@@ -309,3 +309,11 @@
 
 - Usunięto przestarzałe instrukcje aktywacji Stripe z dokumentacji operacyjnej. PayPal pozostaje docelowym providerem, ale jego adapter sandbox/live nie został jeszcze zaimplementowany ani skonfigurowany.
 - Dodano wymagane bramki: PayPal OAuth, tworzenie i capture order, oficjalna weryfikacja webhooków, idempotencja, migracje PostgreSQL i testy integracyjne.
+
+
+## 2026-12-26 — Izolowany backup/restore drill
+
+- SQLite backup/restore round-trip — PASS.
+- Directory ZIP backup/restore swap round-trip — PASS.
+- Corrupt ZIP rejection preserved the pre-existing target directory — PASS.
+- Test wykonano lokalnie w izolowanym katalogu tymczasowym; produkcyjny restore, PC acceptance i RPO/RTO pozostają otwarte.
