@@ -416,3 +416,9 @@
 - Push Astra tests `52018847799` i macOS compatibility `52018847826` również PASS; push Windows installer `52018847820` pozostawał w toku podczas aktualizacji tego wpisu.
 - Zweryfikowany zakres obejmuje CLI manifestu, obsługę błędnego/duplikowanego/nadmiernie zagnieżdżonego JSON, statyczny generator wielowidokowy, demo Northline Home i ZIP v2.
 - Etap 1 nie jest ukończony: ręczny odbiór PC, browser/desktop E2E, restore/rollback, niezależny security/privacy review oraz prawna gotowość do danych klientów pozostają otwarte. Brak merge/deploy/live payments.
+
+
+## 2026-12-26 — Static application acceptance
+
+- Final code SHA `0dc6a0f7f82de9305fa5783efa41c9c08081bf37`: all six push/PR workflow groups passed across Linux, Windows and macOS, Python 3.12/3.13; PostgreSQL integration, demo ZIP verification and Windows installer build/smoke tests passed.
+- Added CLI manifest duplicate-key/depth hardening; verified demo artifact SHA-256 `ff1f73d90387241125a9af7bd2b55f312203f34c31cf1ef4883b3ffd6ea7f52f`.

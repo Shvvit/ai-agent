@@ -71,8 +71,11 @@ Aktualny punkt odniesienia: branch `work/pc-first-no-model`, HEAD `0dc6a0f7f82de
 - Astra tests PR run `52018851767`: PASS (Linux/Windows Python 3.12/3.13, PostgreSQL/cloud integration, demo package).
 - macOS compatibility PR run `52018851751`: PASS (Python 3.12/3.13).
 - Windows installer PR run `52018851763`: PASS (verify, build, install/start smoke, uninstall data-safety).
-- Push Astra tests `52018847799` i macOS compatibility `52018847826`: PASS. Push Windows installer `52018847820` nie miał jeszcze końcowego statusu w chwili tego wpisu.
-- Generator statycznej aplikacji i CLI manifestu przeszły testy w pełnym PR CI; generator nie jest pełnym sklepem ani aplikacją backendową.
+- Push Astra tests `52018847799`, macOS compatibility `52018847826` i Windows installer `52018847820`: PASS.
+- Testy na dokładnym kodowym SHA: Linux Python 3.12/3.13 — 1117 passed, 18 skipped; Windows Python 3.12/3.13 — 1094 passed, 41 skipped; macOS Python 3.12/3.13 — 1112 passed, 23 skipped.
+- PostgreSQL/cloud integration, wheel/package smoke, CLI startup/worker/uninstall, Windows installer build i smoke-test — PASS.
+- Demo Northline Home: ZIP 2331 B, SHA-256 `ff1f73d90387241125a9af7bd2b55f312203f34c31cf1ef4883b3ffd6ea7f52f`, `verified: true`; paczka zawiera manifest aplikacji SHA-256.
+- Generator statycznej aplikacji i CLI manifestu przeszły testy w pełnym CI push/PR; generator nie jest pełnym sklepem ani aplikacją backendową.
 
 ### Nadal otwarte bramki
 - [ ] Instalacja, uruchomienie, restart, backup/restore, aktualizacja/rollback i deinstalacja na docelowym komputerze użytkownika.

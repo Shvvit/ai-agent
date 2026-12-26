@@ -635,3 +635,15 @@
 - Katalog modułów nadal raportuje 1/14 ready_local (7,1%), 12 partial i 1 disabled. To metryka statusów modułów, nie procent funkcji ani procent całego projektu.
 - Nadal wymagane: odbiór na fizycznym PC, browser/desktop E2E, restore/rollback drill, pełny adversarial audit, zewnętrzny PayPal Sandbox E2E (tylko po konfiguracji i zgodzie), dane/polityki/legal review przed danymi klientów. Produkcyjny cloud i płatności Live pozostają wyłączone.
 - Bezpieczeństwo i granice: public registration false; PayPal Live false; AI Gateway disabled; brak wdrożenia, transakcji, kontaktu z klientami i przesyłania prywatnych danych poza uzgodnioną infrastrukturę. `master` nietknięty.
+
+
+## 2026-12-26 — Odbiór końcowy Product Factory static application + CLI/demo
+
+- Zweryfikowany kodowy SHA: `0dc6a0f7f82de9305fa5783efa41c9c08081bf37` na `work/pc-first-no-model`.
+- Pełne workflow push i PR PASS: Astra tests (`52018847799`, `52018851767`), macOS compatibility (`52018847826`, `52018851751`), Windows installer (`52018847820`, `52018851763`).
+- Testy: Linux Python 3.12/3.13 — 1117 passed, 18 skipped na każdej wersji; Windows Python 3.12/3.13 — 1094 passed, 41 skipped na każdej wersji; macOS Python 3.12/3.13 — 1112 passed, 23 skipped na każdej wersji.
+- PostgreSQL/cloud integration — PASS. Wheel/package smoke (instalacja, CLI startup, worker entry point, uninstall) — PASS. Windows PowerShell validation, installer build i smoke-test instalacji/deinstalacji — PASS.
+- Demo Northline Home wygenerowane rzeczywistym pipeline i niezależnie zweryfikowane: 2331 B, SHA-256 `ff1f73d90387241125a9af7bd2b55f312203f34c31cf1ef4883b3ffd6ea7f52f`, `verified: true`; paczka zawiera `assets/application-manifest.json`.
+- Nowy generator jest deterministyczny, ograniczony manifestem schema v1, bez JavaScript, formularzy, zewnętrznych zasobów, backendu i płatności. CLI czyta manifest tylko z workspace (64 KiB), odrzuca traversal, zbyt duże pliki, duplikaty kluczy i nadmierne zagnieżdżenie JSON.
+- PR #4 pozostaje OPEN, niescalony; base `master` SHA `a166e1b5130a9b9b3ab26b212f270d657daab659`. Nie zmieniano `master`, nie wdrażano Cloud i nie aktywowano płatności.
+- Pozostałe bramki: ręczny odbiór przeglądarkowy/responsywności i fizyczny PC; pełny dynamiczny backend/sklep; public Cloud/legal readiness; zewnętrzny PayPal Sandbox E2E; produkcyjny backup/restore/rollback; potwierdzony klient i przychód. Wymagają urządzenia, danych właściciela, credentials lub osobnej zgody.

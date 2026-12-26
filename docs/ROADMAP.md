@@ -399,7 +399,7 @@ PR #3 został scalony po PASS wszystkich trzech workflow dla dokładnego head PR
 - [x] Dodać manifest aplikacji z SHA-256 specyfikacji i HTML oraz dołączyć go do ZIP v2 przez katalog assets.
 - [x] Zintegrować generator z cyklem BusinessPipeline i kontrolą QA istniejącego statycznego HTML.
 - [x] Dodać testy deterministyczności, walidacji/adversarial, QA HTML i pełnego procesu ZIP v2.
-- [ ] Potwierdzić pełne CI Linux/Windows/macOS i PostgreSQL na końcowym SHA.
+- [x] Potwierdzić pełne CI Linux/Windows/macOS i PostgreSQL na końcowym kodowym SHA `0dc6a0f7f82de9305fa5783efa41c9c08081bf37` (push i PR: Astra tests, macOS compatibility, Windows installer — PASS).
 - [ ] Browser E2E i ręczny odbiór responsywności na docelowym PC pozostają wymagane.
 - [ ] Backend aplikacji, konta, baza danych runtime, integracje i pełny sklep z płatnościami pozostają poza tym statycznym generatorem.
 
@@ -410,22 +410,5 @@ PR #3 został scalony po PASS wszystkich trzech workflow dla dokładnego head PR
 - [x] Rozszerzyć demo klienta, aby korzystało z nowego generatora 2-widokowej aplikacji i zawierało manifest SHA-256 w ZIP v2.
 - [x] Dodać testy CLI: poprawny przebieg, traversal i limit rozmiaru; dodać test artefaktu demo z manifestem aplikacji.
 - [x] Udokumentować kontrakt manifestu i ograniczenia generatora.
-- [ ] Potwierdzić pełne CI na końcowym SHA po integracji CLI/demo.
+- [x] Potwierdzić pełne CI na końcowym SHA `0dc6a0f7f82de9305fa5783efa41c9c08081bf37` po integracji CLI/demo; testy Linux/Windows/macOS, PostgreSQL, demo ZIP i Windows installer — PASS.
 - [ ] Ręczny przegląd wizualny i responsywności nadal wymaga przeglądarki/urządzenia użytkownika.
-
-
-## Checkpoint 2026-12-26 — generator aplikacji statycznych i CI końcowego SHA
-
-- Aktualny kodowy HEAD: `0dc6a0f7f82de9305fa5783efa41c9c08081bf37`, branch `work/pc-first-no-model`, PR #4 OPEN i niescalony.
-- [x] Product Factory: deterministyczny generator statycznej aplikacji, manifest schema v1, SHA-256, BusinessPipeline, ZIP v2, CLI i fikcyjne demo.
-- [x] Testy PR CI na dokładnym SHA: Astra tests `52018851767`, macOS compatibility `52018851751`, Windows installer `52018851763` — wszystkie PASS.
-- [x] Push Astra tests `52018847799` i macOS compatibility `52018847826` — PASS.
-- [ ] Push Windows installer `52018847820` — verify/build PASS; końcowy smoke-test/uninstall był w toku podczas zapisu checkpointu.
-- [ ] Odbiór ręczny na fizycznym PC i UI/desktop E2E.
-- [ ] Browser E2E panelu i storefrontu.
-- [ ] Backup/restore oraz update/rollback rehearsal na odizolowanym środowisku.
-- [ ] Pełny adversarial/security/privacy review i prawna gotowość przed danymi klientów.
-- [ ] Zewnętrzny PayPal Sandbox E2E wymaga skonfigurowanego konta i osobnej zgody; Live payments pozostają wyłączone.
-- Generator nie obsługuje backendu runtime, kont, zapisu danych, dynamicznych integracji ani płatności sklepowych. Nie deklarować pełnego sklepu.
-- Moduły: 1 ready_local, 12 partial, 1 disabled (7,1% fully_ready_percent). Nie jest to procent ukończenia projektu.
-- `master` pozostaje nietknięty; PR #4 nie został scalony; nie wykonano wdrożenia ani transakcji.
