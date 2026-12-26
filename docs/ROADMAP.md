@@ -11,8 +11,6 @@ Roadmapa odzwierciedla rzeczywisty stan kodu i wymagań, a nie samą obecność 
 - CI potwierdziło Linux/Windows Python 3.12/3.13, macOS Python 3.12/3.13, PostgreSQL integration, dependency audit, demo package generation/verification oraz Windows installer build/smoke test.
 - Dependency audit: brak znanych podatności; własny pakiet `astra-ai` został pominięty przez pip-audit, ponieważ nie istnieje w PyPI.
 - Katalog modułów: 14 obszarów; 1 `ready_local`, 12 `partial`, 1 `disabled`. Produkcyjne wdrożenie i publiczne przyjmowanie danych klientów: NOT READY.
-- Katalog modułów: 14 obszarów; 1 `ready_local`, 12 `partial`, 1 `disabled`.
-- Produkcyjne wdrożenie i publiczne przyjmowanie danych klientów: NOT READY.
 
 ## Priorytet 0 — stabilny zintegrowany baseline
 
@@ -264,7 +262,7 @@ PR #3 został scalony po PASS wszystkich trzech workflow dla dokładnego head PR
 ### Product Factory — twardy limit wpisów katalogowych
 - [x] Ograniczyć łączną liczbę wpisów katalogowych assets do 640 przed sortowaniem i alokacją pełnej listy; limit obejmuje pliki i katalogi.
 - [x] Dodać regresje dla listowania assets i tworzenia ZIP; pełny zestaw lokalny **1045 PASS, 9 SKIPPED**.
-- [ ] Potwierdzić pełne CI dla nowego SHA.
+- [x] Potwierdzić pełne CI dla kodowego SHA `457013f` (sześć workflowów push/PR PASS).
 
 
 ### Odbiór dokładnego kodowego SHA `457013f` — 2026-12-26
