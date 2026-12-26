@@ -332,9 +332,30 @@ class CloudStore:
     def update_status(self,user,order_id,status):
         if user.get("role") != "admin": return False
         if status not in {"new","reviewed","proposal","won","lost"}: raise ValueError("invalid_status")
+        transitions = {
+            "new": {"reviewed", "lost"},
+            "reviewed": {"proposal", "lost"},
+            "proposal": {"won", "lost"},
+            "won": set(),
+            "lost": set(),
+        }
+        oid = uuid.UUID(str(order_id))
         with self.connect() as db:
-            row=db.execute("UPDATE cloud_orders SET status=%s WHERE id=%s RETURNING id",(status,uuid.UUID(str(order_id)))).fetchone()
-        return row is not None
+            row = db.execute(
+                "SELECT status FROM cloud_orders WHERE id=%s FOR UPDATE", (oid,)
+            ).fetchone()
+            if row is None:
+                return False
+            current = row["status"]
+            if status == current:
+                return True
+            if status not in transitions.get(current, set()):
+                raise ValueError("invalid_status_transition")
+            changed = db.execute(
+                "UPDATE cloud_orders SET status=%s WHERE id=%s AND status=%s RETURNING id",
+                (status, oid, current),
+            ).fetchone()
+        return changed is not None
 
 class CloudApp:
     def __init__(self,store,*,allowed_origin,secure_cookie=True,registration_enabled=False):
