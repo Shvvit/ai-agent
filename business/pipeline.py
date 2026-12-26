@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import csv
+import errno
 import hashlib
 import html
 import io
@@ -66,8 +67,63 @@ def _read_bounded_regular_file(path: Path, maximum: int, label: str) -> bytes:
         raise ValueError(f"Nie można bezpiecznie odczytać pliku: {label}.") from exc
 
 
-def _iter_bounded_asset_files(asset_root: Path, product_root: Path):
-    """Yield regular assets in deterministic order with bounded tree traversal."""
+def _read_bounded_regular_file_at(directory_fd: int, name: str, maximum: int, label: str, expected: os.stat_result) -> bytes:
+    """Read a child through its already-open parent directory descriptor."""
+    flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
+    try:
+        descriptor = os.open(name, flags, dir_fd=directory_fd)
+        with os.fdopen(descriptor, "rb") as stream:
+            opened = os.fstat(stream.fileno())
+            if not stat.S_ISREG(opened.st_mode):
+                raise ValueError(f"{label.capitalize()} nie jest zwykłym plikiem.")
+            if (expected.st_dev, expected.st_ino) != (opened.st_dev, opened.st_ino):
+                raise ValueError(f"{label.capitalize()} zmienił się podczas otwierania.")
+            if opened.st_size <= 0 or opened.st_size > maximum:
+                raise ValueError(f"{label.capitalize()} przekracza dozwolony rozmiar.")
+            content = stream.read(maximum + 1)
+            after = os.fstat(stream.fileno())
+            if (
+                len(content) != opened.st_size
+                or len(content) > maximum
+                or (opened.st_dev, opened.st_ino, opened.st_size, opened.st_mtime_ns)
+                != (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns)
+            ):
+                raise ValueError(f"{label.capitalize()} zmienił się podczas odczytu.")
+            return content
+    except FileNotFoundError as exc:
+        raise ValueError(f"{label.capitalize()} nie istnieje.") from exc
+    except OSError as exc:
+        if exc.errno == errno.ELOOP:
+            raise PermissionError(f"{label.capitalize()} nie może być dowiązaniem symbolicznym.") from exc
+        raise ValueError(f"Nie można bezpiecznie odczytać pliku: {label}.") from exc
+
+
+def _open_child_directory(parent_fd: int, name: str, label: str) -> int:
+    """Open a directory relative to a pinned parent without following symlinks."""
+    try:
+        before = os.stat(name, dir_fd=parent_fd, follow_symlinks=False)
+        if stat.S_ISLNK(before.st_mode):
+            raise PermissionError(f"{label.capitalize()} nie może być dowiązaniem symbolicznym.")
+        if not stat.S_ISDIR(before.st_mode):
+            raise ValueError(f"{label.capitalize()} nie jest katalogiem.")
+        descriptor = os.open(name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=parent_fd)
+        opened = os.fstat(descriptor)
+        if not stat.S_ISDIR(opened.st_mode) or (before.st_dev, before.st_ino) != (opened.st_dev, opened.st_ino):
+            os.close(descriptor)
+            raise ValueError(f"{label.capitalize()} zmienił się podczas otwierania.")
+        return descriptor
+    except PermissionError:
+        raise
+    except (FileNotFoundError, NotADirectoryError) as exc:
+        raise ValueError(f"Nie można bezpiecznie otworzyć katalogu: {label}.") from exc
+    except OSError as exc:
+        if exc.errno == errno.ELOOP:
+            raise PermissionError(f"{label.capitalize()} nie może być dowiązaniem symbolicznym.") from exc
+        raise ValueError(f"Nie można bezpiecznie otworzyć katalogu: {label}.") from exc
+
+
+def _iter_bounded_asset_files_path(asset_root: Path, product_root: Path):
+    """Compatibility traversal for platforms without descriptor-relative no-follow support."""
     pending: list[tuple[Path, int]] = [(asset_root, 0)]
     visited_directories = 1
     visited_entries = 0
@@ -76,7 +132,7 @@ def _iter_bounded_asset_files(asset_root: Path, product_root: Path):
         if depth > _MAX_ASSET_DEPTH:
             raise ValueError(f"Katalog assets przekracza maksymalną głębokość {_MAX_ASSET_DEPTH}.")
         if directory.is_symlink():
-            raise PermissionError("Katalog assets nie może zawierać dowiązań symbolicznych.")
+            raise PermissionError("Katalog assets nie może być dowiązaniem symbolicznym.")
         try:
             with os.scandir(directory) as iterator:
                 entries = []
@@ -108,9 +164,87 @@ def _iter_bounded_asset_files(asset_root: Path, product_root: Path):
                 relative = candidate.relative_to(product_root).as_posix()
                 if len(relative) > 240:
                     raise ValueError("Ścieżka zasobu przekracza limit 240 znaków.")
-                yield candidate, relative
+                    yield relative, content
             else:
                 raise ValueError("Katalog assets zawiera obiekt niebędący zwykłym plikiem.")
+
+
+def _iter_bounded_asset_files(asset_root: Path, product_root: Path):
+    """Yield bounded asset bytes; pin every traversed POSIX directory by file descriptor."""
+    supports_relative = (
+        os.name == "posix"
+        and hasattr(os, "O_NOFOLLOW")
+        and hasattr(os, "O_DIRECTORY")
+        and os.open in os.supports_dir_fd
+        and os.stat in os.supports_dir_fd
+    )
+    if not supports_relative:
+        yield from _iter_bounded_asset_files_path(asset_root, product_root)
+        return
+
+    workspace_root = product_root.parent.parent
+    try:
+        workspace_fd = os.open(workspace_root, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    except OSError as exc:
+        raise ValueError("Nie można bezpiecznie otworzyć workspace produktu.") from exc
+    products_fd = product_fd = assets_fd = None
+    try:
+        if not stat.S_ISDIR(os.fstat(workspace_fd).st_mode):
+            raise ValueError("Workspace produktu nie jest katalogiem.")
+        products_fd = _open_child_directory(workspace_fd, "products", "katalog produktów")
+        product_fd = _open_child_directory(products_fd, product_root.name, "katalog produktu")
+        assets_fd = _open_child_directory(product_fd, "assets", "katalog assets")
+        visited_directories = 1
+        visited_entries = 0
+
+        def walk(directory_fd: int, depth: int, prefix: str):
+            nonlocal visited_directories, visited_entries
+            if depth > _MAX_ASSET_DEPTH:
+                raise ValueError(f"Katalog assets przekracza maksymalną głębokość {_MAX_ASSET_DEPTH}.")
+            try:
+                with os.scandir(directory_fd) as iterator:
+                    entries = []
+                    for entry in iterator:
+                        visited_entries += 1
+                        if visited_entries > _MAX_ASSET_ENTRIES:
+                            raise ValueError(f"Drzewo assets przekracza limit {_MAX_ASSET_ENTRIES} wpisów.")
+                        entries.append(entry.name)
+            except OSError as exc:
+                raise ValueError("Nie można bezpiecznie odczytać katalogu assets.") from exc
+            entries.sort(key=lambda name: (name.casefold(), name), reverse=True)
+            for name in entries:
+                try:
+                    info = os.stat(name, dir_fd=directory_fd, follow_symlinks=False)
+                except OSError as exc:
+                    raise ValueError("Nie można sprawdzić zasobu produktu.") from exc
+                relative = f"{prefix}/{name}" if prefix else f"assets/{name}"
+                if len(relative) > 240:
+                    raise ValueError("Ścieżka zasobu przekracza limit 240 znaków.")
+                if stat.S_ISLNK(info.st_mode):
+                    raise PermissionError("Zasoby produktu nie mogą zawierać dowiązań symbolicznych.")
+                if stat.S_ISDIR(info.st_mode):
+                    next_depth = depth + 1
+                    if next_depth > _MAX_ASSET_DEPTH:
+                        raise ValueError(f"Katalog assets przekracza maksymalną głębokość {_MAX_ASSET_DEPTH}.")
+                    visited_directories += 1
+                    if visited_directories > _MAX_ASSET_DIRECTORIES:
+                        raise ValueError(f"Katalog assets przekracza limit {_MAX_ASSET_DIRECTORIES} katalogów.")
+                    child_fd = _open_child_directory(directory_fd, name, "katalog zasobów")
+                    try:
+                        yield from walk(child_fd, next_depth, relative)
+                    finally:
+                        os.close(child_fd)
+                elif stat.S_ISREG(info.st_mode):
+                    content = _read_bounded_regular_file_at(directory_fd, name, 2 * 1024 * 1024, "zasób produktu", info)
+                    yield relative, content
+                else:
+                    raise ValueError("Katalog assets zawiera obiekt niebędący zwykłym plikiem.")
+
+        yield from walk(assets_fd, 0, "")
+    finally:
+        for descriptor in (assets_fd, product_fd, products_fd, workspace_fd):
+            if descriptor is not None:
+                os.close(descriptor)
 
 
 def _validate_lead_reference(lead_id: str) -> None:
@@ -580,14 +714,13 @@ footer{{padding:32px 0 48px;opacity:.8}}
             if asset_root.exists():
                 total_asset_bytes = 0
                 seen_asset_paths: set[str] = set()
-                for candidate, relative_asset in _iter_bounded_asset_files(asset_root, product_root):
+                for relative_asset, asset_bytes in _iter_bounded_asset_files(asset_root, product_root):
                     if len(files) >= 128:
                         raise ValueError("Katalog assets przekracza limit 128 plików.")
                     folded_asset_path = relative_asset.casefold()
                     if folded_asset_path in seen_asset_paths:
                         raise ValueError("Zasoby paczki zawierają ścieżki różniące się wyłącznie wielkością liter.")
                     seen_asset_paths.add(folded_asset_path)
-                    asset_bytes = _read_bounded_regular_file(candidate, 2 * 1024 * 1024, "zasób produktu")
                     total_asset_bytes += len(asset_bytes)
                     if total_asset_bytes > 8 * 1024 * 1024 - len(source):
                         raise ValueError("Łączny rozmiar zasobów przekracza limit 8 MiB.")
@@ -687,7 +820,7 @@ footer{{padding:32px 0 48px;opacity:.8}}
         assets: list[dict[str, Any]] = []
         seen_asset_paths: set[str] = set()
         total_bytes = 0
-        for candidate, relative_asset in _iter_bounded_asset_files(asset_root, product_root):
+        for relative_asset, content in _iter_bounded_asset_files(asset_root, product_root):
             folded_asset_path = relative_asset.casefold()
             if folded_asset_path in seen_asset_paths:
                 raise ValueError("Zasoby produktu zawierają ścieżki różniące się wyłącznie wielkością liter.")
