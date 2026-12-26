@@ -492,3 +492,11 @@ Uwaga: ostatni blok dodaje testy i dokumentację; nie jest dowodem ukończenia c
 - [x] Apply the active-run cap to resume/retry operations as well as new runs.
 - [x] Reclaim expired leases into failed/resumable state before admitting new work.
 - [ ] Verify the full cross-platform CI matrix on the exact combined head.
+
+
+## Cloud order status integrity — 2026-12-27
+
+- [x] Enforce row-locked order status transitions and reject skipped/terminal-state changes.
+- [x] Make same-state status retries idempotent.
+- [x] Add PostgreSQL integration coverage for valid and invalid transitions.
+- [ ] Verify the complete Linux/Windows/macOS and PostgreSQL CI matrix on the exact combined head.
