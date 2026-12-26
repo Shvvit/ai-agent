@@ -230,7 +230,6 @@ def test_postgres_paypal_capture_is_tenant_bound_and_ledgered_once(store):
         "event_id": "WH-" + uuid.uuid4().hex,
         "capture_id": "3C679366HH908993F",
         "paypal_order_id": paypal_order_id,
-        "payment_request_id": payment["id"],
         "amount_minor": 12500,
         "currency": "PLN",
     }
