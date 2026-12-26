@@ -431,3 +431,14 @@ PR #3 został scalony po PASS wszystkich trzech workflow dla dokładnego head PR
 - [x] Potwierdzić, że otwarty uchwyt katalogu bez FILE_SHARE_DELETE blokuje próbę rename katalogu nadrzędnego podczas odczytu assets.
 - [x] Potwierdzić test na Windows Python 3.12 i 3.13 oraz pełne push/PR workflow — PASS dla SHA `1db3bff0bcd3422dd0960a08a69247ece20985e4`.
 - [ ] Kontynuować szerszy adversarial audit archiwów ZIP, extraction i auth/session; ten test nie zastępuje pełnego audytu bezpieczeństwa.
+
+
+## 2026-12-27 — Checkpoint wznowienia: backup/restore i CI
+
+- [x] Potwierdzić aktualny HEAD `76fa78763d916e875de7b48e80a8034200b10a92` na `work/pc-first-no-model` oraz stan PR #4 (OPEN, bez merge).
+- [x] Przejrzeć dodane testy backup/restore: nieportable Windows paths, kolizje case-fold, prywatne uprawnienia, symlinki i pliki specjalne.
+- [ ] Zaliczyć pełne CI dla dokładnego SHA `76fa78763d916e875de7b48e80a8034200b10a92`: Astra tests, macOS compatibility i Windows installer push/PR pozostawały w toku podczas audytu.
+- [ ] Wykonać rzeczywisty, odizolowany restore drill na docelowym PC oraz udokumentować RPO/RTO; nie utożsamiać testu jednostkowego z odbiorem operacyjnym.
+- [ ] Kontynuować dynamiczny backend/sklep, browser/desktop E2E, adversarial security review, PayPal Sandbox E2E po autoryzacji oraz Cloud/legal readiness.
+
+Uwaga: ostatni blok dodaje testy i dokumentację; nie jest dowodem ukończenia całej Astry ani gotowości do produkcji.

@@ -99,3 +99,11 @@ Status Etapu 1 pozostaje NIEUKOŃCZONY. Zielone CI nie zastępuje testów na doc
 - Test Windows otwiera uchwyt zablokowany przed FILE_SHARE_DELETE, próbuje zmienić nazwę katalogu podczas enumeracji i potwierdza, że podmiana jest blokowana, a odczyt pozostaje poprawny.
 - Windows Python 3.12/3.13 i pełne CI push/PR dla SHA `1db3bff0bcd3422dd0960a08a69247ece20985e4` — PASS.
 - Szerszy adversarial audit ZIP/auth oraz ręczny odbiór fizycznego PC pozostają otwarte.
+
+
+## Aktualizacja audytu — 2026-12-27
+
+- Aktualny branch HEAD: `76fa78763d916e875de7b48e80a8034200b10a92` na `work/pc-first-no-model`; PR #4 OPEN, niescalony.
+- Dla tego SHA wymagane workflow push/PR Astra tests, macOS compatibility i Windows installer były w toku w chwili audytu; brak końcowego wyniku CI dla tego checkpointu.
+- Dodane testy backup/restore rozszerzają pokrycie ścieżek Windows, kolizji nazw, uprawnień i plików specjalnych. Nie zastępują rzeczywistego restore drill na docelowym PC.
+- Etap 1 pozostaje NIEUKOŃCZONY. Nadal wymagane są PC/browser E2E, dynamiczny backend/sklep, rollback, niezależny security review, PayPal Sandbox E2E po konfiguracji i zgodzie oraz legal/privacy readiness.

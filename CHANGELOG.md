@@ -443,3 +443,10 @@
 
 - Added a Windows-only deterministic test proving pinned directory handles prevent parent-directory rename during asset enumeration.
 - Full push and PR CI passed on code SHA `1db3bff0bcd3422dd0960a08a69247ece20985e4` across Linux, Windows and macOS, Python 3.12/3.13; PostgreSQL, demo package and installer workflows passed.
+
+
+## 2026-12-27 — Audyt aktualnego HEAD i testów backup/restore
+
+- Zsynchronizowano punkt wznowienia z HEAD `76fa78763d916e875de7b48e80a8034200b10a92` na `work/pc-first-no-model`.
+- Odnotowano dodatkowe testy regresyjne backup/restore oraz aktualne statusy workflow; CI dla tego SHA pozostaje w toku, więc nie przypisano mu wyniku PASS.
+- Etap 1 nadal nieukończony: ręczny PC/browser E2E, dynamiczny backend/sklep, niezależny security review, restore/rollback drill, PayPal Sandbox E2E i Cloud/legal readiness pozostają otwarte.

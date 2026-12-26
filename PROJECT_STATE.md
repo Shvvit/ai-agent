@@ -682,3 +682,13 @@
 - PostgreSQL/cloud integration, demo package, wheel/package smoke, dependency audit, Windows installer build and install/uninstall smoke — PASS.
 - Wniosek: handle-relative Windows directory enumeration i podstawowa ochrona przed rename race są potwierdzone CI. Szersze adversarial testy ZIP/auth oraz ręczny odbiór PC pozostają otwarte.
 - `master` nietknięty; PR #4 nadal OPEN i niescalony.
+
+
+## 2026-12-27 — Audyt wznowienia: backup/restore CRM i aktualny CI
+
+- Aktualny punkt odniesienia: `76fa78763d916e875de7b48e80a8034200b10a92` na gałęzi `work/pc-first-no-model`; PR #4 pozostaje otwarty i niescalony do `master`.
+- Od poprzedniego potwierdzonego checkpointu `1db3bff0bcd3422dd0960a08a69247ece20985e4` dodano testy regresyjne kopii/odtworzenia dla granic ścieżek Windows, kolizji case-fold, uprawnień prywatnych katalogów/archiwów i odrzucania plików specjalnych. Zmiany w tym bloku obejmują testy oraz dokumentację; nie stanowią implementacji nowego backendu.
+- Dla dokładnego HEAD `76fa78763d916e875de7b48e80a8034200b10a92` wymagane workflow są w toku: Astra tests PR `52022434088`, macOS compatibility PR `52022434101`, Windows installer PR `52022434087`; równoległe runy push: Astra tests `52022429208`, Windows installer `52022429179`, macOS compatibility `52022429152`. W chwili audytu testy Linux/Windows/macOS i cloud integration nie miały końcowych konkluzji. Nie zaliczać tego checkpointu jako CI PASS.
+- Wykonane odczyty nie potwierdzają uruchomienia lokalnego pytest ani rzeczywistego odtworzenia środowiska PC. Testy backup/restore z CI i wcześniejszy lokalny round-trip nie zastępują ręcznego restore drill na docelowym komputerze ani pomiaru RPO/RTO.
+- Pozostają otwarte: dynamiczny backend i pełny sklep/aplikacja, browser/desktop E2E, fizyczny odbiór PC, aktualizacja/rollback, niezależny red-team/security review, PayPal Sandbox E2E po konfiguracji i zgodzie, Cloud/legal readiness oraz potwierdzony klient/przychód.
+- Granice bezpieczeństwa pozostają bez zmian: `master` nietknięty, brak merge, brak produkcyjnego deployu, Live payments, transakcji, kontaktu z klientami i przesyłania prywatnych danych poza uzgodnioną infrastrukturę.
