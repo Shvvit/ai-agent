@@ -168,3 +168,8 @@ Uruchom `python scripts/check_module_catalog.py`, aby porównać klucze modułó
 
 - POSIX i Windows Product Factory file readers odrzucają pliki z wieloma hardlinkami; Windows korzysta z nNumberOfLinks zwracanego przez GetFileInformationByHandle.
 - Orkiestracja agentów zapisuje checkpoint każdego ukończonego kroku, odnawia lease i wznawia wyłącznie role bez wyniku; automatyczna idempotencja zewnętrznych skutków nadal wymaga osobnego kontraktu.
+
+
+## Generator statycznych aplikacji — 2026-12-26
+
+Product Factory udostępnia `BusinessPipeline.build_static_application(product_id, specification)`. Kontrakt `business/static_application.py` przyjmuje manifest schema v1: język PL/EN, jeden z czterech lokalnych motywów, 1–8 widoków z identyfikatorami kotwic, ograniczone sekcje i listy punktowane oraz bezpieczne CTA (istniejąca kotwica lub HTTPS). Generator renderuje deterministyczny pojedynczy dokument HTML bez JavaScript, formularzy i zewnętrznych zasobów. `assets/application-manifest.json` wiąże specyfikację i HTML przez SHA-256 i trafia do paczki ZIP v2. To statyczna aplikacja bez backendu, kont użytkowników, zapisu danych ani sklepowych płatności; te zakresy pozostają jawnie nieobsługiwane.

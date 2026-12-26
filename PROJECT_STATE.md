@@ -602,3 +602,13 @@
 - Następny blok kolejki: przeanalizować Product Factory generator i istniejące szablony/kontrakty; zbudować pełny, deterministyczny generator statycznej strony/aplikacji z walidowanym manifestem i testami golden/adversarial, bez modeli, usług zewnętrznych, hostingu ani publikacji. Nie deklarować sklepu/pełnej aplikacji, jeśli obsługiwane są tylko strony statyczne.
 - Otwarte luki: pełny generator sklepów/aplikacji; browser/desktop E2E; zewnętrzny PayPal Sandbox E2E; Cloud production/legal readiness; fizyczny PC acceptance; produkcyjny restore/RPO/RTO; idempotencja handlerów ze skutkami zewnętrznymi. Live payments, deployment, merge i kontakt z klientami pozostają wyłączone.
 - Następny krok techniczny: audyt istniejącego generatora, szablonów i testów Product Factory; wybrać najmniejszy kompletny kontrakt generatora, implementować go wraz z testami i aktualizacją dokumentacji, następnie pełne CI dla końcowego SHA.
+
+
+## 2026-12-26 — Product Factory: deterministyczny generator statycznych aplikacji
+
+- Branch roboczy: `work/pc-first-no-model`; wejściowy HEAD `3fb16bd9e0d54f1be52b8c793b1a047c9bae319c`.
+- Dodano zamknięty kontrakt manifestu v1 i renderer statycznych aplikacji z 1–8 widokami kotwicowymi, lokalnymi motywami, sekcjami i listami; tekst jest escapowany, brak dynamicznego kodu, formularzy i zewnętrznych zasobów.
+- Zintegrowano `BusinessPipeline.build_static_application`, atomowy zapis HTML i `assets/application-manifest.json`; manifest wiąże specyfikację i HTML przez SHA-256 oraz wchodzi do ZIP v2.
+- Dodano testy deterministyczności, adversarial manifestów, limitów, QA HTML, integracji pipeline i weryfikacji ZIP v2.
+- Status testów: oczekuje na CI dla nowego SHA; nie deklarować PASS przed wynikami.
+- Ograniczenia: to statyczna aplikacja bez backendu, kont, zapisu danych, dynamicznych integracji i płatności. Browser E2E, fizyczny odbiór PC, Cloud/legal readiness, zewnętrzny PayPal Sandbox E2E i produkcyjny restore/rollback wymagają osobnych warunków/zgód.

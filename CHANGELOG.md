@@ -394,3 +394,10 @@
 - Aktualny HEAD dokumentacyjny `1e9503d`: Astra tests, macOS compatibility i Windows installer push — PASS.
 - Kodowy hardening Windows junction/handle-relative enumeration został wprowadzony w `491b3ce`; kolejne commity `6e23069` i `1e9503d` synchronizują dokumentację i zapisują granicę TOCTOU.
 - Następny blok: audyt i deterministyczny generator statycznej aplikacji Product Factory; bez modeli, usług zewnętrznych, hostingu i publikacji. Nie utożsamiać generatora stron z kompletnym generatorem sklepów.
+
+
+## 2026-12-26 — Product Factory static application generator
+
+- Added a bounded, versioned JSON manifest contract and deterministic offline renderer for static multi-view applications.
+- Integrated `build_static_application` into the product lifecycle; generated HTML and its SHA-256-linked application manifest are included in ZIP v2 handover.
+- Added deterministic, adversarial, accessibility-QA and end-to-end local pipeline tests. CI is required before acceptance.

@@ -20,6 +20,7 @@ from typing import Any
 from urllib.parse import urlparse
 
 from tools.path_security import resolve_workspace_path
+from business.static_application import render_static_application
 
 
 _PRODUCT_STATES = {"idea": "scoped", "scoped": "building", "building": "qa", "qa": "ready", "ready": "delivered"}
@@ -880,6 +881,58 @@ footer{{padding:32px 0 48px;opacity:.8}}
             if temporary_path is not None:
                 temporary_path.unlink(missing_ok=True)
             raise
+        with self._lock, self._connection() as db:
+            cursor = db.execute(
+                "UPDATE products SET artifact_path=?,updated_at=? WHERE id=? AND status='building'",
+                (relative, datetime.now(timezone.utc).isoformat(), product_id),
+            )
+            if cursor.rowcount != 1:
+                raise RuntimeError("Stan produktu zmienił się podczas generowania; artefakt nie został przypisany.")
+        return relative
+
+    def build_static_application(self, product_id: str, specification: Any) -> str:
+        """Generate a deterministic, multi-view static application from a bounded manifest."""
+        if not isinstance(product_id, str) or len(product_id) != 36:
+            raise ValueError("Nieprawidłowy identyfikator produktu.")
+        try:
+            if str(uuid.UUID(product_id)) != product_id:
+                raise ValueError("Identyfikator produktu musi być kanonicznym UUID.")
+        except (ValueError, TypeError, AttributeError) as exc:
+            raise ValueError("Nieprawidłowy identyfikator produktu.") from exc
+        with self._lock, self._connection() as db:
+            row = db.execute("SELECT status FROM products WHERE id=?", (product_id,)).fetchone()
+        if row is None:
+            raise KeyError(product_id)
+        if row["status"] != "building":
+            raise ValueError("Produkt musi być w stanie building przed generowaniem.")
+        html_bytes, manifest_bytes = render_static_application(specification)
+        relative = f"products/{product_id}/index.html"
+        target = resolve_workspace_path(self.workspace, relative)
+        asset_dir = resolve_workspace_path(self.workspace, f"products/{product_id}/assets")
+        manifest_target = resolve_workspace_path(self.workspace, f"products/{product_id}/assets/application-manifest.json")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if asset_dir.is_symlink() or (asset_dir.exists() and not asset_dir.is_dir()):
+            raise PermissionError("Katalog assets nie może być dowiązaniem ani plikiem.")
+        asset_dir.mkdir(parents=True, exist_ok=True)
+        if asset_dir.is_symlink():
+            raise PermissionError("Katalog assets nie może być dowiązaniem symbolicznym.")
+
+        def atomic_write(path: Path, content: bytes, prefix: str) -> None:
+            temporary_path: Path | None = None
+            try:
+                with tempfile.NamedTemporaryFile(dir=path.parent, prefix=prefix, suffix=".tmp", delete=False) as stream:
+                    temporary_path = Path(stream.name)
+                    stream.write(content)
+                    stream.flush()
+                    os.fsync(stream.fileno())
+                os.replace(temporary_path, path)
+            except Exception:
+                if temporary_path is not None:
+                    temporary_path.unlink(missing_ok=True)
+                raise
+
+        atomic_write(target, html_bytes, ".application-index-")
+        atomic_write(manifest_target, manifest_bytes, ".application-manifest-")
         with self._lock, self._connection() as db:
             cursor = db.execute(
                 "UPDATE products SET artifact_path=?,updated_at=? WHERE id=? AND status='building'",

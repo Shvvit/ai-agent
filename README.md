@@ -15,7 +15,7 @@ Astra AI is a PC-first, local-first agent foundation. Local task state, projects
 - SQLite automation scheduler with cross-process leases, crash recovery and retry backoff.
 - Standalone cross-platform `astra-worker` process for scheduled tasks.
 - Persistent local specialist-orchestration history in SQLite, with per-role output checkpoints, a lease heartbeat and safe retry of only unfinished tool-free specialist roles.
-- Local CRM, static landing-page product workflow with QA-fingerprinted ZIP handover packages and linked proposal-draft generation (manual review/send only).
+- Local CRM, deterministic static-application generator (1–8 anchored views from a bounded JSON manifest), static HTML QA, integrity-linked ZIP handover packages and proposal-draft generation (manual review/send only).
 - Workspace path protection, bounded 2 MB atomic file I/O, secret/database path denial, bounded directory listing, Python syntax-only validation and deterministic static HTML QA.
 - Python syntax validation without execution; explicit `/run-python` confirmation for sandboxed execution.
 - Hash-chained audit log and verified SQLite backup/restore utilities.
@@ -124,3 +124,8 @@ python scripts/build_demo_product.py --output dist/astra-demo-product.zip
 ```
 
 The command creates a local ZIP only; it does not publish a site, send a proposal or contact a customer. Internal service scopes and estimate caveats are documented in [docs/COMMERCIAL_PACKAGES.md](docs/COMMERCIAL_PACKAGES.md).
+
+
+## Static application generation
+
+`BusinessPipeline.build_static_application(product_id, specification)` generates a deterministic offline static application with 1–8 navigable views, bounded sections and bullet lists. The schema-v1 manifest and limits are implemented in `business/static_application.py`. The generated `index.html` is checked by the existing static HTML QA; `assets/application-manifest.json` records generator version and SHA-256 digests and is included in ZIP v2 handover packages. The generator does not execute user HTML/JavaScript, load remote assets, create forms, persist customer data, or deploy/publish the result. It is not a dynamic backend or a payment-enabled store.

@@ -390,3 +390,15 @@ PR #3 został scalony po PASS wszystkich trzech workflow dla dokładnego head PR
 - [ ] Zaimplementować deterministyczne generowanie statycznej aplikacji z manifestem, bezpiecznym renderowaniem i testami golden/adversarial.
 - [ ] Zweryfikować pełne CI na końcowym SHA przed zaliczeniem bloku.
 - [ ] Pełny generator sklepów/aplikacji pozostaje osobną luką do czasu jawnego pokrycia funkcji i testów.
+
+
+## Product Factory — deterministyczny generator aplikacji statycznych (2026-12-26)
+
+- [x] Zdefiniować zamknięty manifest schema v1 z limitami pól, stron, sekcji, list, tekstu i rozmiaru.
+- [x] Dodać deterministyczny renderer HTML z escapowaniem treści, lokalnymi motywami, nawigacją kotwicową i bez JavaScript/formularzy/zasobów zewnętrznych.
+- [x] Dodać manifest aplikacji z SHA-256 specyfikacji i HTML oraz dołączyć go do ZIP v2 przez katalog assets.
+- [x] Zintegrować generator z cyklem BusinessPipeline i kontrolą QA istniejącego statycznego HTML.
+- [x] Dodać testy deterministyczności, walidacji/adversarial, QA HTML i pełnego procesu ZIP v2.
+- [ ] Potwierdzić pełne CI Linux/Windows/macOS i PostgreSQL na końcowym SHA.
+- [ ] Browser E2E i ręczny odbiór responsywności na docelowym PC pozostają wymagane.
+- [ ] Backend aplikacji, konta, baza danych runtime, integracje i pełny sklep z płatnościami pozostają poza tym statycznym generatorem.
