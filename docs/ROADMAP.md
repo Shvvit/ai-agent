@@ -487,3 +487,8 @@ Uwaga: ostatni blok dodaje testy i dokumentację; nie jest dowodem ukończenia c
 - [ ] Verify the full cross-platform CI matrix on the combined code head.
 
 - [x] Verify concurrent callers cannot race past the active-run admission limit.
+
+
+- [x] Apply the active-run cap to resume/retry operations as well as new runs.
+- [x] Reclaim expired leases into failed/resumable state before admitting new work.
+- [ ] Verify the full cross-platform CI matrix on the exact combined head.
