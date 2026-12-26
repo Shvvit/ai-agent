@@ -502,3 +502,15 @@ Uwaga: ostatni blok dodaje testy i dokumentację; nie jest dowodem ukończenia c
 - [ ] Verify the complete Linux/Windows/macOS and PostgreSQL CI matrix on the exact combined head.
 
 - [x] Align the Cloud admin panel status selector with the server-side transition graph; hide edits for terminal states.
+
+
+## Cloud/agent hardening — CI acceptance checkpoint
+
+- [x] Linux Python 3.12/3.13 suite: 1138 passed, 20 skipped per version.
+- [x] Windows Python 3.12/3.13 suite: 1116 passed, 42 skipped per version.
+- [x] macOS Python 3.12/3.13 suite: 1133 passed, 25 skipped per version.
+- [x] PostgreSQL/cloud integration: 12 passed.
+- [x] Package smoke tests and dependency audit: pass; no known vulnerabilities reported.
+- [x] Windows installer build, checksum, install/start/uninstall and user-data preservation: pass.
+- [x] Customer demo package generation: pass.
+- [x] Acceptance applies to source checkpoint e25a8be9540846a17ee9eb407115b4bf890f25c6.
