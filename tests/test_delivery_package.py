@@ -32,9 +32,9 @@ def test_product_qa_transitions_use_bounded_file_reads(tmp_path, monkeypatch):
     original_reader = pipeline_module._read_bounded_regular_file
     reads = []
 
-    def recording_reader(path, maximum, label):
+    def recording_reader(path, maximum, label, **kwargs):
         reads.append((maximum, label))
-        return original_reader(path, maximum, label)
+        return original_reader(path, maximum, label, **kwargs)
 
     monkeypatch.setattr(pipeline_module, "_read_bounded_regular_file", recording_reader)
     business, _, product_id, _ = _ready_product(tmp_path)
@@ -729,3 +729,60 @@ def test_product_assets_path_compatibility_fallback_preserves_listing_and_packag
     with zipfile.ZipFile(workspace / package_relative) as archive:
         assert archive.read("assets/a.css") == b"a{}"
         assert archive.read("assets/b.css") == b"b{}"
+
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows handle/reparse-point checks are Windows-specific.")
+def test_windows_handle_reader_rejects_final_file_reparse_point(tmp_path):
+    from business.pipeline import _read_bounded_regular_file
+
+    product_root = tmp_path / "product"
+    product_root.mkdir()
+    outside = tmp_path / "outside.txt"
+    outside.write_text("outside secret", encoding="utf-8")
+    link = product_root / "asset.txt"
+    try:
+        link.symlink_to(outside)
+    except (OSError, NotImplementedError):
+        pytest.skip("Windows symlink creation is not available.")
+    with pytest.raises(PermissionError, match="punkt ponownej analizy"):
+        _read_bounded_regular_file(
+            link, 1024, "asset", allowed_root=product_root
+        )
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows handle/reparse-point checks are Windows-specific.")
+def test_windows_handle_reader_rejects_parent_reparse_escape(tmp_path):
+    from business.pipeline import _read_bounded_regular_file
+
+    product_root = tmp_path / "product"
+    product_root.mkdir()
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "secret.txt").write_text("outside secret", encoding="utf-8")
+    link_dir = product_root / "assets"
+    try:
+        link_dir.symlink_to(outside, target_is_directory=True)
+    except (OSError, NotImplementedError):
+        pytest.skip("Windows directory symlink creation is not available.")
+    with pytest.raises(PermissionError, match="poza katalog produktu"):
+        _read_bounded_regular_file(
+            link_dir / "secret.txt", 1024, "asset", allowed_root=product_root
+        )
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows handle reader is Windows-specific.")
+def test_windows_handle_reader_accepts_regular_file_and_checks_size(tmp_path):
+    from business.pipeline import _read_bounded_regular_file
+
+    product_root = tmp_path / "product"
+    product_root.mkdir()
+    regular = product_root / "index.html"
+    regular.write_bytes(b"<html>safe</html>")
+    assert _read_bounded_regular_file(
+        regular, 1024, "artifact", allowed_root=product_root
+    ) == b"<html>safe</html>"
+    with pytest.raises(ValueError, match="rozmiar"):
+        _read_bounded_regular_file(
+            regular, 4, "artifact", allowed_root=product_root
+        )
