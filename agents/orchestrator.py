@@ -59,9 +59,12 @@ class AgentOrchestrator:
 
         infos = tuple(self.manager.get(role) for role in roles)
         mode = "parallel" if parallel else "sequential"
-        run_id = self.store.start_run(
-            task, roles, mode, tuple(info.name for info in infos)
-        ) if self.store is not None else None
+        try:
+            run_id = self.store.start_run(
+                task, roles, mode, tuple(info.name for info in infos)
+            ) if self.store is not None else None
+        except Exception:
+            raise AgentOrchestrationError("persistence_failed") from None
         try:
             outputs = (
                 self.manager.run_parallel(roles, task)
@@ -79,6 +82,8 @@ class AgentOrchestrator:
             output_bytes = len(output.encode("utf-8"))
             total_bytes += output_bytes
             if total_bytes > self.MAX_TOTAL_OUTPUT_BYTES:
+                if run_id is not None:
+                    self.store.fail_run(run_id, "aggregate_output_limit")
                 raise AgentOrchestrationError("aggregate_output_limit")
             steps.append(AgentOrchestrationStep(
                 agent_key=info.key,
