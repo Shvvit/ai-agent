@@ -214,7 +214,7 @@ def test_postgres_paypal_capture_is_tenant_bound_and_ledgered_once(store):
     assert store.update_status(admin, order_id, "proposal") is True
     payment = store.create_payment_request(admin, order_id, 12500)
     assert payment["provider"] == "paypal"
-    paypal_order_id = "5O190127TN364715T"
+    paypal_order_id = "5O" + uuid.uuid4().hex[:15].upper()
     store.attach_paypal_order(payment["id"], paypal_order_id,
                               "https://www.sandbox.paypal.com/checkoutnow?token=" + paypal_order_id)
 
@@ -266,7 +266,7 @@ def test_postgres_paypal_capture_rejects_mismatched_amount(store):
     admin = {k: row[k] for k in ("id", "tenant_id", "email", "role")}
     store.update_status(admin, order_id, "proposal")
     payment = store.create_payment_request(admin, order_id, 12500)
-    paypal_order_id = "5O190127TN364715T"
+    paypal_order_id = "5O" + uuid.uuid4().hex[:15].upper()
     store.attach_paypal_order(payment["id"], paypal_order_id,
                               "https://www.sandbox.paypal.com/checkoutnow?token=" + paypal_order_id)
     with pytest.raises(ValueError, match="payment_details_mismatch"):
