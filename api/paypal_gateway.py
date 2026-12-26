@@ -28,6 +28,10 @@ class PayPalWebhookVerificationError(PayPalGatewayError):
     """PayPal rejected the webhook transmission."""
 
 
+class PayPalEventError(ValueError):
+    """A verified PayPal event does not describe a valid Astra payment capture."""
+
+
 def _configuration(*, client_id=None, client_secret=None, environment=None):
     client_id = os.environ.get("PAYPAL_CLIENT_ID", "") if client_id is None else client_id
     client_secret = os.environ.get("PAYPAL_CLIENT_SECRET", "") if client_secret is None else client_secret
@@ -284,30 +288,34 @@ def settled_capture(event: dict) -> dict | None:
         return None
     resource = event.get("resource")
     if not isinstance(resource, dict):
-        raise PayPalGatewayError("Invalid PayPal capture event.")
+        raise PayPalEventError("Invalid PayPal capture event.")
     if resource.get("status") != "COMPLETED":
-        raise PayPalGatewayError("PayPal capture is not completed.")
+        raise PayPalEventError("PayPal capture is not completed.")
     capture_id = resource.get("id")
     custom_id = resource.get("custom_id") or resource.get("invoice_id")
     amount = resource.get("amount")
     related = resource.get("supplementary_data")
     related_ids = related.get("related_ids") if isinstance(related, dict) else None
     paypal_order_id = related_ids.get("order_id") if isinstance(related_ids, dict) else None
-    if not all(isinstance(value, str) and value for value in (event.get("id"), capture_id, custom_id, paypal_order_id)):
-        raise PayPalGatewayError("PayPal capture is missing required identifiers.")
+    if (not isinstance(event.get("id"), str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,255}", event["id"])
+            or not all(isinstance(value, str) and value for value in (capture_id, custom_id, paypal_order_id)):
+        raise PayPalEventError("PayPal capture is missing required identifiers.")
     if not re.fullmatch(r"[0-9a-f-]{36}", custom_id) or not re.fullmatch(r"[A-Z0-9]{10,32}", paypal_order_id):
-        raise PayPalGatewayError("PayPal capture identifiers are invalid.")
+        raise PayPalEventError("PayPal capture identifiers are invalid.")
     if not re.fullmatch(r"[A-Z0-9]{8,32}", capture_id):
-        raise PayPalGatewayError("PayPal capture identifier is invalid.")
+        raise PayPalEventError("PayPal capture identifier is invalid.")
     if not isinstance(amount, dict) or amount.get("currency_code") != "PLN":
-        raise PayPalGatewayError("PayPal capture currency is invalid.")
+        raise PayPalEventError("PayPal capture currency is invalid.")
+    value = amount.get("value")
+    if not isinstance(value, str) or not re.fullmatch(r"[0-9]{1,7}\.[0-9]{2}", value):
+        raise PayPalEventError("PayPal capture amount must use two decimal places.")
     try:
-        major = Decimal(amount.get("value"))
+        major = Decimal(value)
         minor = major * 100
     except (InvalidOperation, TypeError, ValueError) as exc:
-        raise PayPalGatewayError("PayPal capture amount is invalid.") from exc
+        raise PayPalEventError("PayPal capture amount is invalid.") from exc
     if not major.is_finite() or minor != minor.to_integral_value() or not 100 <= int(minor) <= 100_000_000:
-        raise PayPalGatewayError("PayPal capture amount is invalid.")
+        raise PayPalEventError("PayPal capture amount is invalid.")
     return {
         "event_id": event["id"],
         "capture_id": capture_id,
