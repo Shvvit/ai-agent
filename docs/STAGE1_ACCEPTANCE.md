@@ -61,3 +61,25 @@ Ten dokument oddziela potwierdzone wyniki od brakujących elementów. Status `re
 ## Reguła końcowa
 
 Nie oznaczać Etapu 1 jako ukończonego, dopóki wszystkie wymagane pozycje nie mają dowodów. Przejście CI nie zastępuje testu na fizycznym PC, browser E2E, próby restore ani weryfikacji prawnej.
+
+
+## Aktualizacja odbioru — 2026-12-26
+
+Aktualny punkt odniesienia: branch `work/pc-first-no-model`, HEAD `0dc6a0f7f82de9305fa5783efa41c9c08081bf37`, PR #4 OPEN, base `master`, bez merge.
+
+### Potwierdzone dla dokładnego HEAD
+- Astra tests PR run `52018851767`: PASS (Linux/Windows Python 3.12/3.13, PostgreSQL/cloud integration, demo package).
+- macOS compatibility PR run `52018851751`: PASS (Python 3.12/3.13).
+- Windows installer PR run `52018851763`: PASS (verify, build, install/start smoke, uninstall data-safety).
+- Push Astra tests `52018847799` i macOS compatibility `52018847826`: PASS. Push Windows installer `52018847820` nie miał jeszcze końcowego statusu w chwili tego wpisu.
+- Generator statycznej aplikacji i CLI manifestu przeszły testy w pełnym PR CI; generator nie jest pełnym sklepem ani aplikacją backendową.
+
+### Nadal otwarte bramki
+- [ ] Instalacja, uruchomienie, restart, backup/restore, aktualizacja/rollback i deinstalacja na docelowym komputerze użytkownika.
+- [ ] Browser/GUI E2E panelu, storefrontu i desktopu.
+- [ ] Niezależny adversarial security review, w tym granice sandboxa i testy sesji/API.
+- [ ] Odtworzenie backupu na odizolowanym środowisku i potwierdzone RPO/RTO.
+- [ ] Uzupełnienie prawdziwych danych administratora, polityk, regulaminu, retencji i procedur przed prawdziwymi danymi klientów.
+- [ ] PayPal Sandbox E2E po konfiguracji przez właściciela i osobnej zgodzie; Live payments pozostają wyłączone.
+
+Status Etapu 1 pozostaje NIEUKOŃCZONY. Zielone CI nie zastępuje testów na docelowym PC, E2E, restore ani prawnej gotowości. AI Gateway, public registration i Live payments pozostają wyłączone. Brak merge, produkcyjnego wdrożenia i operacji finansowych.
