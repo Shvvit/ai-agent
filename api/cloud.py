@@ -240,6 +240,13 @@ class CloudStore:
         return True
 
     def complete_paypal_capture(self, payment):
+        if not isinstance(payment,dict) or not isinstance(payment.get("event_id"),str) or not 1<=len(payment["event_id"])<=255:
+            raise ValueError("invalid_payment_event")
+        if (not isinstance(payment.get("capture_id"),str) or not re.fullmatch(r"[A-Z0-9]{8,32}",payment["capture_id"])
+                or not isinstance(payment.get("paypal_order_id"),str) or not re.fullmatch(r"[A-Z0-9]{10,32}",payment["paypal_order_id"])
+                or isinstance(payment.get("amount_minor"),bool) or not isinstance(payment.get("amount_minor"),int)
+                or not 100<=payment["amount_minor"]<=100000000 or payment.get("currency")!="PLN"):
+            raise ValueError("invalid_payment_details")
         with self.connect() as db:
             request=db.execute("SELECT id,order_id,amount_minor,currency,paypal_order_id,provider,status FROM cloud_payment_requests WHERE id=%s FOR UPDATE",(uuid.UUID(str(payment["payment_request_id"])),)).fetchone()
             if not request: raise ValueError("payment_request_not_found")
