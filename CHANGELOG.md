@@ -378,3 +378,12 @@
 - `resolve_confined_path` now rejects Windows junction components as well as symbolic links.
 - Added a Windows-only regression test that creates a real junction and verifies access is denied.
 - Full Windows 3.12/3.13 CI is required for acceptance.
+
+
+## 2026-12-26 — Windows junction path-guard acceptance
+
+- Extended `resolve_confined_path` to reject Windows junction components alongside symbolic links and path traversal.
+- Added a Windows-only regression test that creates a real junction and verifies that a path through it is denied.
+- Full GitHub Actions push and pull-request workflows passed for code SHA `491b3ceba0ad5a2d2119b12b2a9ef00f4fc590b9`: Astra tests, macOS compatibility, and Windows installer (six workflow runs total).
+- Windows Python 3.12/3.13 junction test, PostgreSQL/cloud integration, demo package verification, and installer smoke/build checks passed.
+- Path resolution is not itself a race-free open primitive; callers exposed to concurrent untrusted writers must continue using pinned handles or descriptor-relative operations.

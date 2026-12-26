@@ -579,3 +579,16 @@
 - Rozszerzono resolve_confined_path o odrzucanie junction components na Windows przez Path.is_junction (z bezpiecznym getattr fallback dla innych wersji Pythona).
 - Dodano Windows-only regresję tworzącą junction poleceniem mklink /J i sprawdzającą, że dostęp do pliku przez junction jest blokowany.
 - Poprzedni checkpoint bc48bcb: push CI Astra tests (Linux/Windows Python 3.12/3.13), macOS compatibility i Windows installer — PASS. Nowy test junction wymaga ponownego CI.
+
+
+## 2026-12-26 — Bieżący checkpoint po Windows junction path guard
+
+- Repozytorium: `Shvvit/ai-agent`; branch: `work/pc-first-no-model`; kodowy SHA odbioru: `491b3ceba0ad5a2d2119b12b2a9ef00f4fc590b9`.
+- Dodano do `security/path_guard.py` odrzucanie komponentów Windows junction przez `Path.is_junction` (z bezpiecznym fallbackiem) oraz Windows-only test tworzący rzeczywisty junction i sprawdzający blokadę dostępu.
+- CI push i pull_request dla dokładnego kodowego SHA zakończyło się PASS: Astra tests (runy `52014518225`, `52014522207`), macOS compatibility (`52014518226`, `52014522237`) oraz Windows installer (`52014518299`, `52014522304`). Wszystkie sześć workflow zakończyło się success.
+- W Astra tests PASS: Linux/Windows Python 3.12/3.13, PostgreSQL/cloud integration, source bundle/audit oraz demo package verification. macOS Python 3.12/3.13 PASS. Windows installer verify/build/smoke/uninstall data-safety PASS.
+- Dokumentacja katalogu modułów została zsynchronizowana: orkiestracja zapisuje checkpoint każdego ukończonego kroku; Product Factory ma Windows handle-relative enumeration i junction rejection. Commit synchronizacji katalogu: `6e23069253179a6fc9ace52cdc449258a4f22286`.
+- Granica bezpieczeństwa: `resolve_confined_path` nie eliminuje TOCTOU samodzielnie. Operacje podatne na równoległą modyfikację muszą nadal korzystać z descriptor-relative lub pinned-handle open/read. Nie deklarować pełnej ochrony całego workspace na podstawie samego path guard.
+- Otwarty zakres produktu: pełny generator aplikacji/sklepów, pełne testy browser/desktop E2E, zewnętrzny PayPal Sandbox E2E, produkcyjny Cloud/monitoring, restore rehearsal i RPO/RTO, legal/privacy readiness oraz odbiór na fizycznym PC. Live payments pozostają wyłączone.
+- PR #4 nadal OPEN do `master`; nie wykonano merge, deploy, transakcji ani operacji płatnych. `master` nietknięty.
+- Następny etap po osobnym poleceniu: kontynuacja Product Factory w kierunku generatora pełnych aplikacji/sklepów oraz testów E2E, bez aktywowania zewnętrznych usług.

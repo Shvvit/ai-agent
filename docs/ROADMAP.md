@@ -345,7 +345,7 @@ PR #3 został scalony po PASS wszystkich trzech workflow dla dokładnego head PR
 - [x] Weryfikować rzeczywistą ścieżkę pliku względem przypiętego katalogu produktu i workspace przed oraz po odczycie.
 - [x] Porównywać file identity, rozmiar, atrybuty i czas modyfikacji przed/po odczycie; nie współdzielić uchwytu z zapisującymi procesami.
 - [x] Testy Windows dla final file symlink, parent directory symlink, product-root reparse point, directory reparse point i zwykłego pliku — PASS.
-- [x] Zastąpić path-based scandir natywną enumeracją FileIdBothDirectoryInfo na przypiętych uchwytach; test junction dodany, finalny Windows CI odbiór oczekuje.
+- [x] Zastąpić path-based scandir natywną enumeracją FileIdBothDirectoryInfo na przypiętych uchwytach; test junction dodany; Windows CI PASS dla SHA `491b3ce`.
 
 
 ## 2026-12-26 — Checkpointy orkiestracji i hardlinki Product Factory
@@ -353,7 +353,7 @@ PR #3 został scalony po PASS wszystkich trzech workflow dla dokładnego head PR
 - [x] Zapisywać każdy ukończony krok agenta do SQLite i wznawiać tylko role bez checkpointu.
 - [x] Odnawiać lease uruchomienia co 60 sekund oraz przy zmianie statusu kroku.
 - [x] Odrzucać wielokrotnie dowiązane pliki w czytnikach POSIX i Windows.
-- [ ] Potwierdzić Windows CI i wszystkie workflow na końcowym SHA.
+- [x] Potwierdzić Windows CI i wszystkie workflow push/PR dla kodowego SHA `491b3ce` — PASS (2026-12-26).
 
 
 ## Windows handle-relative directory enumeration — 2026-12-26
@@ -361,11 +361,21 @@ PR #3 został scalony po PASS wszystkich trzech workflow dla dokładnego head PR
 - [x] Enumerować wpisy katalogu przez GetFileInformationByHandleEx (FileIdBothDirectoryRestartInfo/FileIdBothDirectoryInfo), bez path-based scandir.
 - [x] Przypinać uchwyty katalogów bez FILE_SHARE_DELETE, sprawdzać final path dla każdego podkatalogu i odrzucać reparse-point/device entries.
 - [x] Zachować limity głębokości, liczby wpisów, długości ścieżki i rozmiaru pliku; dodać test Windows junction escape.
-- [ ] Potwierdzić natywną enumerację w Windows CI na finalnym SHA.
+- [x] Potwierdzić natywną enumerację w Windows CI — PASS dla SHA `491b3ce` (Astra tests push/PR i Windows installer push/PR).
 
 
 ## Workspace path guard — 2026-12-26
 
 - [x] Rozszerzyć resolve_confined_path o odrzucanie Windows junction components.
 - [x] Dodać Windows-only test tworzący prawdziwy junction i sprawdzający blokadę dostępu.
-- [ ] Potwierdzić Windows 3.12/3.13 CI dla tego testu.
+- [x] Potwierdzić Windows 3.12/3.13 CI dla tego testu — PASS dla SHA `491b3ce`.
+
+
+## Odbiór Windows junction path guard — 2026-12-26
+
+- [x] Test rzeczywistego Windows junction escape w `resolve_confined_path` — PASS w Windows Python 3.12 i 3.13 CI.
+- [x] Astra tests push run `52014518225` i PR run `52014522207` — PASS.
+- [x] Astra macOS compatibility push run `52014518226` i PR run `52014522237` — PASS.
+- [x] Astra Windows installer push run `52014518299` i PR run `52014522304` — PASS.
+- [x] PostgreSQL/cloud integration i demo package job w Astra tests — PASS.
+- Kodowy SHA odbioru: `491b3ceba0ad5a2d2119b12b2a9ef00f4fc590b9`. Późniejsze zmiany w tej sesji dotyczą wyłącznie dokumentacji.

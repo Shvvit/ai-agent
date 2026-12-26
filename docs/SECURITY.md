@@ -293,10 +293,17 @@ The exact source artifact for commit `fcb4508c474c188ef50ee5a96cf4298bfe3ab515` 
 - Product Factory enumerates Windows asset directories using the documented FileIdBothDirectoryInfo API on an already-open directory handle. The first call uses the restart information class; subsequent calls continue from the last returned entry.
 - Directory handles are opened with FILE_FLAG_OPEN_REPARSE_POINT and without delete sharing. Each nested directory is independently opened and its final path is compared to the expected child path.
 - Reparse points and device entries are rejected before descent; names, depth, entry count and relative path length are bounded. Files are then opened through the existing pinned Windows file reader.
-- The new Windows junction regression test and full Windows CI matrix are required before marking this implementation accepted.
+- The Windows junction regression test and full Windows 3.12/3.13 CI matrix passed for code commit `491b3ce` (Astra tests and Windows installer push/PR workflows, 2026-12-26).
 
 
 ## Workspace path guards — Windows junctions
 
 - `resolve_confined_path` rejects both symbolic links and Windows junction components before resolving the final path. Python versions without `Path.is_junction` fall back to the existing symlink and containment checks.
 - A Windows-only junction regression test creates a real directory junction and verifies that a path through it is denied. The Windows 3.12/3.13 CI matrix is the acceptance gate.
+
+
+## Workspace path guard — TOCTOU boundary
+
+- The lexical symlink/junction checks and final containment check reject known escaping path components, but a pathname resolver alone is not a race-free file access primitive.
+- Callers that can race with an untrusted writer must still use descriptor-relative or pinned-handle open/read operations and validate the opened object. Do not treat `resolve_confined_path` by itself as a substitute for safe file opening.
+- Windows junction regression and full push/PR Windows CI passed for code SHA `491b3ce`; this does not remove the need for safe open primitives at call sites.
