@@ -561,7 +561,7 @@ def _iter_bounded_asset_files_windows(asset_root: Path, product_root: Path):
                 if len(relative) > 240:
                     raise ValueError("Ścieżka zasobu przekracza limit 240 znaków.")
                 if attributes & FILE_ATTRIBUTE_REPARSE_POINT:
-                    raise PermissionError("Zasoby produktu nie mogą zawierać punktów ponownej analizy.")
+                    raise PermissionError("Zasoby produktu nie mogą zawierać dowiązań symbolicznych ani punktów ponownej analizy.")
                 if attributes & FILE_ATTRIBUTE_DEVICE:
                     raise ValueError("Katalog assets zawiera obiekt urządzenia.")
                 candidate = directory_path / name
