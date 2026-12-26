@@ -317,3 +317,18 @@
 - Directory ZIP backup/restore swap round-trip — PASS.
 - Corrupt ZIP rejection preserved the pre-existing target directory — PASS.
 - Test wykonano lokalnie w izolowanym katalogu tymczasowym; produkcyjny restore, PC acceptance i RPO/RTO pozostają otwarte.
+
+
+## 2026-12-26 — PayPal Sandbox adapter i capture flow
+
+- Dodano OAuth client-credentials, PayPal Orders v2, idempotentne UUID request IDs, bezpieczne approval URL i blokadę Live.
+- Dodano authenticated capture endpoint, tenant/order binding, kontrolę kwoty i referencji oraz panelowy powrót z PayPal.
+- Dodano oficjalną weryfikację webhooków PayPal i atomowe rozliczenie capture w PostgreSQL; Stripe pozostał wyłącznie ścieżką legacy.
+- Dodano testy mocked gateway/Cloud oraz PostgreSQL tenant-isolation, capture i deduplikacji; CI końcowego SHA oczekuje.
+
+## 2026-12-26 — Trwała orkiestracja agentów
+
+- Dodano lokalny AgentRunStore w istniejącej bazie astra.db: historia uruchomień, hash zadania, ograniczenia payloadów, retencja 500 rekordów, POSIX file mode 0600 i lease wznowienia.
+- CLI udostępnia /orchestrations oraz /orchestration-resume; ponowienie całego zadania jest dozwolone wyłącznie dla ról bez narzędzi workspace.
+- Dodano testy magazynu, odtwarzania po awarii, lease, odmowy wznowienia niebezpiecznych ról i integracji z AgentOrchestrator.
+- CI dla końcowego SHA oczekuje; nie oznaczać zmian jako zweryfikowane przed PASS.
