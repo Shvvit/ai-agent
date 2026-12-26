@@ -507,3 +507,11 @@
 - Payment settlement remains separate and is recorded only through the verified webhook handler.
 
 - Updated the Cloud admin panel to expose only the current status and its valid next transitions; terminal orders no longer show an editable status control.
+
+
+## 2026-12-27 — Cloud/agent hardening CI accepted
+
+- Exact code checkpoint e25a8be passed Astra tests on Linux and Windows (Python 3.12/3.13), macOS compatibility (Python 3.12/3.13), PostgreSQL/cloud integration and the Windows installer workflow.
+- Counts: Linux 1138 passed / 20 skipped per Python version; Windows 1116 passed / 42 skipped per Python version; macOS 1133 passed / 25 skipped per Python version; PostgreSQL integration 12 passed.
+- All package smoke tests passed; pip-audit reported no known vulnerabilities. Windows installer build, SHA-256 check, install/start/uninstall and user-data preservation passed. Customer demo package passed.
+- The accepted source checkpoint is e25a8be9540846a17ee9eb407115b4bf890f25c6.
