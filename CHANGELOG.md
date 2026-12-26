@@ -345,3 +345,14 @@
 - Demo Product Factory artifact downloaded and independently checked: nested ZIP valid; inner package contains index.html (2815 bytes) and manifest.json (159 bytes); CRCs readable.
 - Lokalnie w odizolowanym runtime: compileall PASS; 56 nowych/zmienionych testów PayPal + orchestrator/store PASS. Pełny lokalny pytest miał 1 timeout w istniejącym named-pipe/FIFO subprocess teście backupu (3 s limit w tym runtime); pełne macierze CI dla Linux/Windows/macOS przeszły.
 - PR #4 pozostaje otwarty i niescalony do master. Nie wykonano deployu, realnego PayPal Sandbox, Live payment ani operacji finansowych.
+
+
+## 2026-12-26 — Windows Product Factory handle hardening and final CI
+
+- Added pinned Windows workspace/product directory handles and CreateFileW file reads with OPEN_REPARSE_POINT.
+- Added final-path containment and file identity/size/mtime checks before/after reading; rejected final/parent/product-root reparse points.
+- Added Windows-specific adversarial tests and preserved legacy root-level artifact compatibility.
+- CI push and PR all PASS: Linux 3.12/3.13 1090 passed/11 skipped; Windows 3.12/3.13 1065/41; macOS 3.12/3.13 1085/21; PostgreSQL 16 11 passed.
+- Windows installer build/verify, package smoke, CLI/worker startup, uninstall safety and demo Product Factory artifact — PASS.
+- Full local suite on exact SHA 342f: 1090 passed, 16 skipped, 0 failed; compileall PASS.
+- Residual: Windows directory enumeration is still bounded path-based scandir, not fully handle-relative. PayPal Sandbox external E2E, Cloud production, physical PC acceptance, complete application/store generator, per-step agent checkpoints and production restore remain open.
