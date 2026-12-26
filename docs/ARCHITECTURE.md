@@ -17,7 +17,8 @@ Astra jest projektem local-first/PC-first. Dane operacyjne na komputerze są prz
    - Obsługa zadań, diagnostyka, polityki, błędy, ścieżki danych i odzyskiwanie stanu.
 
 3. **Agenci i AI Gateway**
-   - `agents/base.py`, `agents/manager.py`, `agents/planner.py`, `agents/orchestrator.py`.
+   - `agents/base.py`, `agents/manager.py`, `agents/planner.py`, `agents/orchestrator.py`, `agents/run_store.py`.
+   - `AgentRunStore` zapisuje lokalną historię orkiestracji w istniejącej bazie SQLite; CLI udostępnia listę i bezpieczne ponowienie dla specjalistów bez narzędzi workspace.
    - Rejestr narzędzi w `tools/registry.py`; wykonanie i kontrola uprawnień w `tools/tool_executor.py`.
    - `models/client.py` jest klientem zdalnego API zgodnego z OpenAI. AI wymaga jawnego `AI_ENABLED=true`, konfiguracji modelu, sekretu i cen tokenów. Nie ma domyślnego lokalnego inference.
    - Specjaliści mogą pracować sekwencyjnie albo równolegle (maksymalnie trzy niezależne instancje bez narzędzi workspace). Współdzielą skonfigurowany model i budżet; nie otrzymują rekurencyjnej delegacji.
