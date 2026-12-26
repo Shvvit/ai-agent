@@ -232,3 +232,8 @@
 - JPEG SOF i WebP VP8X/VP8/VP8L są sprawdzane przed zapisaniem obrazu referencyjnego. PNG/JPEG/WebP mają wspólny limit 10000 px na bok i 20 mln pikseli.
 - Pełny lokalny zestaw z artefaktu dokładnego SHA: 1033 PASS, 9 SKIPPED, 0 FAIL; intake + backup 104 PASS; demo ZIP verified.
 - Astra tests, macOS compatibility i Windows installer — wszystkie workflow push/PR dla `fcb4508c` zakończone PASS.
+
+
+## 2026-12-26 — Audyt statusu i synchronizacja roadmapy
+- Skorygowano nieaktualny SHA w bieżącym stanie `docs/ROADMAP.md` i zapisano wyniki sześciu workflowów dla dokładnego HEAD `33b29f1a`.
+- Zaktualizowano status potwierdzonych testami obszarów Product Factory assets, równoległej orkiestracji i cloud authentication; ręczne bramki pozostały otwarte.

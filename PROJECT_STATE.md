@@ -382,3 +382,13 @@
   - macOS push `51866434781` i PR `51866439459` — PASS (Python 3.12/3.13, package smoke, dependency audit).
   - Windows installer push `51866434805` i PR `51866439508` — PASS (verify, build, install/run/uninstall smoke, dane użytkownika).
 - Poprzedni artefakt `ab9b2d4` ujawnił 2 błędne fixture; poprawka testów została zapisana w `fcb4508c` i ponownie zweryfikowana na dokładnym artefakcie.
+
+
+## 2026-12-26 — Wznowienie i audyt bieżącego HEAD
+
+- Zweryfikowany branch: `work/pc-first-no-model`; HEAD wejściowy: `33b29f1a6ac4586abaf7d82f7e20f44ef7adc947`. `master` pozostaje na `a166e1b5130a9b9b3ab26b212f270d657daab659`; nie wykonano merge ani deploymentu.
+- Audyt wykrył nieaktualny SHA w nagłówkowej sekcji bieżącego stanu `docs/ROADMAP.md` (wskazywała `fcb4508c` mimo nowszego dokumentacyjnego HEAD). Poprawiono wpis i doprecyzowano, że wynik 1033 PASS/9 SKIPPED dotyczy dokładnego artefaktu kodowego `fcb4508c`, nie zmian dokumentacyjnych.
+- Dla dokładnego HEAD `33b29f1a6ac4586abaf7d82f7e20f44ef7adc947` wszystkie sześć workflowów push/PR zakończyło się sukcesem: Astra tests `51867089746` / `51867094889`; macOS `51867089755` / `51867094905`; Windows installer `51867089727` / `51867094884`.
+- Przejrzano `tests/test_delivery_package.py`: obecne testy obejmują limity plików i bajtów, puste/zagnieżdżone assets, snapshot, symlinki, kolizje case-insensitive, pliki specjalne, integralność ZIP i scenariusz end-to-end CRM → produkt → QA → dostawa.
+- Uaktualniono roadmapę: oznaczono jako potwierdzone tylko te pozycje, których testy są obecne i których pełne CI przeszło na dokładnym HEAD. Nie zmieniono statusów ręcznego odbioru, testów czystego środowiska, wdrożenia ani przeglądu prawnego.
+- Ograniczenie: w tej sesji nie ma checkoutu repozytorium ani lokalnego test runnera; nie wykonano ponownie lokalnego pytest. Poprzedni wynik dokładnego artefaktu kodowego `fcb4508c` pozostaje osobno udokumentowany.

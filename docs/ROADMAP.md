@@ -5,9 +5,10 @@ Roadmapa odzwierciedla rzeczywisty stan kodu i wymagań, a nie samą obecność 
 ## Bieżący stan
 
 - Aktywny branch integracyjny: `work/pc-first-no-model`.
-- Ostatni zweryfikowany kodowy HEAD: `fcb4508c474c188ef50ee5a96cf4298bfe3ab515`; pełne workflow push i PR dla Astra tests, macOS compatibility i Windows installer — PASS. Pełny zestaw: 1033 PASS, 9 SKIPPED.
-- Historyczny lokalny baseline po hardeningu backupów: **1009 testów PASS, 9 SKIPPED, 0 FAIL**; testy backup/restore 49/49, pokrycie modułu 87%. To nie jest wynik bieżącej sesji.
-- Nowa poprawka spójności nazw źródłowych backup ZIP oczekuje na CI dla własnego SHA; nie przypisuje się jej wcześniejszym wynikom.
+- Ostatni zweryfikowany kodowy HEAD: `33b29f1a6ac4586abaf7d82f7e20f44ef7adc947` (dokumentacja; kodowy rodzic `fcb4508c474c188ef50ee5a96cf4298bfe3ab515`).
+- Dla dokładnego HEAD `33b29f1a` wszystkie sześć workflowów push/PR (Astra tests, macOS compatibility, Windows installer) zakończyło się sukcesem: `51867089746`, `51867089755`, `51867089727`, `51867094889`, `51867094905`, `51867094884`.
+- Dokładny artefakt kodowy `fcb4508c` przeszedł pełny zestaw: **1033 PASS, 9 SKIPPED, 0 FAIL**; testy order intake + backup: **104 PASS**. Dla SHA `33b29f1a` nie zmieniono kodu, tylko dokumentację.
+- Historyczny baseline 1009 PASS/9 SKIPPED nie jest aktualnym wynikiem i nie służy do oceny bieżącego HEAD.
 - Katalog modułów: 14 obszarów; 1 `ready_local`, 12 `partial`, 1 `disabled`.
 - Produkcyjne wdrożenie i publiczne przyjmowanie danych klientów: NOT READY.
 
@@ -16,7 +17,7 @@ Roadmapa odzwierciedla rzeczywisty stan kodu i wymagań, a nie samą obecność 
 - [x] Zachować branch historyczny i odseparować prace w feature branch.
 - [x] Dodać ochronę case-insensitive dla automatycznie zbieranych assets i podglądu assets.
 - [x] Potwierdzić pełnym CI commit `45e5028`: Astra tests, macOS compatibility i Windows installer — PASS.
-- [ ] Potwierdzić pełnym CI nową równoległą orkiestrację na finalnym SHA.
+- [x] Potwierdzić pełnym CI nową równoległą orkiestrację na HEAD `33b29f1a` (Astra tests, macOS, Windows installer; push i PR).
 - [x] Przeprowadzić przegląd zmian i zintegrować zweryfikowaną linię Astra City do `master` (PR #3, merge commit `dbb30c79`).
 - [ ] Zautomatyzować audyt driftu dokumentacji względem katalogu modułów.
 
@@ -139,14 +140,14 @@ Logi CI wykazały błędne założenie testu: zasób `assets/MANIFEST.JSON` nie 
 
 ### Granice automatycznego zbierania assets — 2026-12-25
 - [x] Potwierdzić stabilny snapshot bajtów assets podczas budowania ZIP v2 w pełnym CI (commit `57b9a51`).
-- [ ] Potwierdzić odrzucanie assets przekraczających 2 MiB na plik i 8 MiB łącznie.
-- [ ] Potwierdzić odrzucanie zagnieżdżonych symlinków, kolizji case-insensitive i plików specjalnych.
+- [x] Potwierdzić odrzucanie assets przekraczających 2 MiB na plik i 8 MiB łącznie (testy w `test_delivery_package.py`; pełne CI na HEAD `33b29f1a`).
+- [x] Potwierdzić odrzucanie zagnieżdżonych symlinków, kolizji case-insensitive i plików specjalnych (testy w `test_delivery_package.py`; pełne CI na HEAD `33b29f1a`).
 - [ ] Po pełnym CI kontynuować odbiór całego Product Factory: scenariusz od utworzenia produktu do zweryfikowanego pakietu i dokumentacji przekazania.
 
 
 ### Kolizje ścieżek assets — 2026-12-25
 - [x] Dodać wykrywanie kolizji case-insensitive w collectorze ZIP v2 i podglądzie assets.
-- [ ] Potwierdzić poprawkę pełnym CI na Windows, Linux i macOS dla nowego SHA.
+- [x] Potwierdzić poprawkę pełnym CI na Windows, Linux i macOS dla HEAD `33b29f1a` (push i PR).
 
 
 ## Orkiestracja specjalistów — 2026-12-25
@@ -213,7 +214,7 @@ PR #3 został scalony po PASS wszystkich trzech workflow dla dokładnego head PR
 
 ### Cloud authentication throttling
 - [x] Zablokować wypieranie aktywnych liczników przy osiągnięciu limitu kluczy.
-- [ ] Potwierdzić test regresyjny i pełne CI na końcowym SHA.
+- [x] Potwierdzić testy regresyjne i pełne CI na HEAD `33b29f1a` (Astra tests, macOS, Windows installer; push i PR).
 - [ ] Przed publicznym wdrożeniem skonfigurować współdzielony limiter na zaufanej krawędzi; obecny limiter jest procesowy.
 
 
@@ -223,3 +224,10 @@ PR #3 został scalony po PASS wszystkich trzech workflow dla dokładnego head PR
 - [x] Add regression tests for account rotation and IP rotation.
 - [ ] Verify the final code SHA across Linux/Windows/macOS, PostgreSQL integration, package smoke and dependency audit.
 - [ ] Before public multi-instance hosting, configure and test a trusted shared edge limiter and proxy trust boundary.
+
+
+## Weryfikacja dokumentacyjna — 2026-12-26
+
+- [x] Skorygować bieżący SHA i wyniki CI w sekcji stanu; wcześniejszy wpis `fcb4508c` nie jest już opisywany jako HEAD.
+- [x] Potwierdzić pełnym CI testy Product Factory assets, równoległej orkiestracji i cloud authentication na dokładnym kodowym HEAD `33b29f1a` (kod bez zmian względem `fcb4508c`).
+- [ ] Ręczny odbiór przeglądarkowy, czyste środowisko i odbiór na fizycznym PC nadal wymagają urządzenia użytkownika.
