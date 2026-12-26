@@ -755,3 +755,13 @@
 - This is code and integration-test coverage; exact-head CI remains pending.
 
 - Updated the Cloud admin panel to present only valid next statuses from the server-side state machine and hide the control for terminal orders.
+
+
+## 2026-12-27 — Exact-head CI acceptance (code SHA e25a8be)
+
+- Astra tests PASS: Linux Python 3.12 and 3.13 each 1138 passed / 20 skipped; Windows Python 3.12 and 3.13 each 1116 passed / 42 skipped. Package smoke tests passed on all four matrix entries; pip-audit reported no known vulnerabilities.
+- PostgreSQL/cloud integration PASS: 12 passed, including guarded order transitions and payment-ledger regression cases.
+- macOS compatibility PASS: Python 3.12 and 3.13 each 1133 passed / 25 skipped; package smoke tests passed and pip-audit reported no known vulnerabilities.
+- Windows installer PASS: build, SHA-256 verification, silent install, application startup, silent uninstall and preservation of user data all passed. Installer artifact uploaded.
+- Customer demo package job PASS.
+- These results apply to code SHA e25a8be9540846a17ee9eb407115b4bf890f25c6. Subsequent documentation-only commits do not change the tested source code.
