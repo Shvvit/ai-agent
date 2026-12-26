@@ -536,3 +536,33 @@ def test_static_site_cta_colors_meet_wcag_aa_and_have_keyboard_focus(tmp_path, s
     assert _contrast_ratio(match.group(1), "#ffffff") >= 4.5
     assert "a:focus-visible" in html_text
     assert "outline-offset:4px" in html_text
+
+@pytest.mark.parametrize("operation", ["list", "package"])
+def test_product_assets_rejects_excessive_empty_directory_trees(tmp_path, operation):
+    business, workspace, product_id, _ = _ready_product(tmp_path)
+    assets = workspace / "products" / product_id / "assets"
+    assets.mkdir()
+    for index in range(512):
+        (assets / f"empty-{index:03d}").mkdir()
+
+    with pytest.raises(ValueError, match="512 katalogów"):
+        if operation == "list":
+            business.list_product_assets(product_id)
+        else:
+            business.create_delivery_package_v2(product_id)
+
+
+@pytest.mark.parametrize("operation", ["list", "package"])
+def test_product_assets_rejects_excessive_directory_depth(tmp_path, operation):
+    business, workspace, product_id, _ = _ready_product(tmp_path)
+    assets = workspace / "products" / product_id / "assets"
+    nested = assets
+    for index in range(17):
+        nested = nested / f"level-{index:02d}"
+        nested.mkdir(parents=True, exist_ok=True)
+
+    with pytest.raises(ValueError, match="maksymalną głębokość 16"):
+        if operation == "list":
+            business.list_product_assets(product_id)
+        else:
+            business.create_delivery_package_v2(product_id)

@@ -401,3 +401,12 @@
 - `python -m compileall -q .` — PASS; `bash -n` dla wszystkich skryptów `.sh` — PASS; `node --check` dla obu plików `.js` — PASS.
 - To jest bezpośrednia lokalna weryfikacja źródła związanego z dokładnym SHA `33b29f1a`; nie przypisuje się jej nowemu dokumentacyjnemu commitowi. Bieżący branch tip przed tą aktualizacją dokumentacji: `77998bf01ec55e9885009a789e871e2c6eb53bd5`.
 - Nadal wymagane: manualny odbiór UI na komputerze/telefonie, test odtworzenia na czystym środowisku oraz czynności wymagające konta/urządzenia użytkownika. Nie wykonano wdrożenia ani merge.
+
+
+## 2026-12-26 — Product Factory: bounded asset tree traversal
+
+- Zidentyfikowano lukę zasobową: limity plików i bajtów nie ograniczały liczby pustych katalogów ani głębokości drzewa `assets`; skanowanie mogło wykonać nieograniczoną pracę na drzewie złożonym z pustych katalogów.
+- Dodano wspólny iterator dla tworzenia paczki i listowania assets: maksymalnie 512 katalogów (wliczając root), maksymalna głębokość 16, kontrola typów bez podążania za symlinkami, limit ścieżki 240 znaków.
+- Dodano cztery regresje parametryzowane dla obu API: zbyt wiele katalogów i zbyt duża głębokość.
+- Testy dokładnego źródła po zmianie: `tests/test_delivery_package.py` 44 passed; pełny zestaw **1037 passed, 9 skipped, 0 failed**; compileall, Bash i JavaScript syntax — PASS.
+- Weryfikacja CI dla nowego SHA oczekuje. Nie wykonano testów na komputerze użytkownika; w tym środowisku nie jest dostępny bezpośredni kanał zdalnego pulpitu.

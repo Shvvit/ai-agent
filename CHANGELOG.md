@@ -242,3 +242,8 @@
 ## 2026-12-26 — Pełny lokalny test źródła z GitHub Actions
 - Pobrano artefakt źródłowy workflow `51867089746` dla SHA `33b29f1a` i uruchomiono pełny zestaw: 1033 PASS, 9 SKIPPED, 0 FAIL.
 - Python compileall, składnia Bash i składnia JavaScript — PASS.
+
+
+## 2026-12-26 — Product Factory asset traversal limits
+- Dodano limity 512 katalogów i 16 poziomów dla skanowania assets w generatorze paczek i API listującym zasoby.
+- Dodano cztery testy regresyjne i dokumentację bezpieczeństwa/architektury.

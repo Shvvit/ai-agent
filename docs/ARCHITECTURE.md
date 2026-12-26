@@ -112,7 +112,7 @@ Pusty katalog `products/<id>/assets/` nie dodaje wpisów do archiwum; paczka nad
 
 
 ### Bezpieczny podgląd assets produktu
-`BusinessPipeline.list_product_assets` udostępnia posortowane metadane plików w `products/<id>/assets/` (ścieżka względna, rozmiar i SHA-256), bez wykonywania ani ujawniania treści. Operacja sprawdza UUID i istnienie produktu, odrzuca symlinki oraz pliki specjalne i stosuje limity 128 plików, 2 MiB na plik i 8 MiB łącznie. CLI udostępnia `/product-assets <id>`.
+`BusinessPipeline.list_product_assets` udostępnia posortowane metadane plików w `products/<id>/assets/` (ścieżka względna, rozmiar i SHA-256), bez wykonywania ani ujawniania treści. Operacja sprawdza UUID i istnienie produktu, odrzuca symlinki oraz pliki specjalne i stosuje limity 128 plików, 2 MiB na plik, 8 MiB łącznie, 512 katalogów i głębokość drzewa maksymalnie 16. CLI udostępnia `/product-assets <id>`.
 
 
 ### Snapshot zasobów podczas budowania ZIP v2

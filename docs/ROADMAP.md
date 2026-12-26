@@ -237,3 +237,9 @@ PR #3 został scalony po PASS wszystkich trzech workflow dla dokładnego head PR
 - [x] Pobrać artefakt `astra-source-audit` z workflow `51867089746`, rozpakować źródło z dokładnego workflow SHA `33b29f1a` i uruchomić pełny zestaw lokalnie: **1033 passed, 9 skipped, 0 failed**.
 - [x] `python -m compileall -q .`, składnia wszystkich skryptów Bash i dwóch plików JavaScript (`node --check`) — PASS.
 - [ ] Ręczny odbiór przeglądarkowy, test na czystym środowisku i odbiór na fizycznym PC pozostają otwarte.
+
+
+### Product Factory — ograniczenia kosztu skanowania assets
+- [x] Ograniczyć liczbę katalogów assets do 512 (wraz z katalogiem głównym) i głębokość do 16 poziomów w generatorze paczek oraz podglądzie assets.
+- [x] Dodać regresje dla nadmiernej liczby pustych katalogów i zbyt głębokich drzew; testy lokalne 4/4 PASS, pełny zestaw 1037 PASS, 9 SKIPPED.
+- [ ] Potwierdzić pełne CI dla nowego SHA kodowego.
