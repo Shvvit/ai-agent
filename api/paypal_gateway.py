@@ -109,17 +109,18 @@ def create_order(*, payment_request_id: str, order_id: str, amount_minor: int,
         parsed = urlsplit(value) if isinstance(value, str) else None
         if parsed is None or parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password or len(value) > 500:
             raise PayPalGatewayError("Checkout return URLs must use HTTPS.")
+    formatted_amount = _minor_to_major(amount_minor)
     config = _configuration(client_id=client_id, client_secret=client_secret, environment=environment)
     token = _access_token(config, opener=opener)
     _, _, _, api_base, checkout_host = config
     payload = {
         "intent": "CAPTURE",
         "purchase_units": [{
-            "reference_id": payment_request_id,
+            "reference_id": order_id,
             "custom_id": payment_request_id,
             "invoice_id": payment_request_id,
             "description": product_name,
-            "amount": {"currency_code": "PLN", "value": _minor_to_major(amount_minor)},
+            "amount": {"currency_code": "PLN", "value": formatted_amount},
         }],
         "payment_source": {
             "paypal": {
@@ -182,7 +183,7 @@ def verify_webhook_event(event: dict, headers: dict[str, str], *, webhook_id=Non
         if not isinstance(value, str) or not value or len(value) > 2048:
             raise PayPalWebhookVerificationError("Invalid PayPal transmission headers.")
     cert = urlsplit(normalized["cert_url"])
-    if cert.scheme != "https" or cert.hostname not in {"api.paypal.com", "api.sandbox.paypal.com", "paypal.com", "www.paypal.com"} or cert.username or cert.password:
+    if cert.scheme != "https" or cert.hostname not in {"api.paypal.com", "api.sandbox.paypal.com", "api-m.sandbox.paypal.com", "paypal.com", "www.paypal.com"} or cert.username or cert.password:
         raise PayPalWebhookVerificationError("Invalid PayPal certificate URL.")
     config = _configuration(client_id=client_id, client_secret=client_secret, environment=environment)
     token = _access_token(config, opener=opener)
