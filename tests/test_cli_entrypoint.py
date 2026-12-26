@@ -89,3 +89,30 @@ def test_cli_application_manifest_reader_rejects_traversal_and_oversize(tmp_path
     (workspace / "large.json").write_text(" " * (64 * 1024 + 1), encoding="utf-8")
     with pytest.raises(ValueError):
         _build_product_application(business, workspace, product_id, "large.json", Audit())
+
+
+def test_cli_application_manifest_reader_rejects_duplicate_keys_and_deep_json(tmp_path):
+    import pytest
+    from business.pipeline import BusinessPipeline
+    from apps.cli.main import _build_product_application
+
+    workspace = tmp_path / "workspace"
+    business = BusinessPipeline(tmp_path / "astra.db", workspace=workspace)
+    product_id = business.create_product("CLI demo", "Test CLI")
+    business.advance_product(product_id)
+    business.advance_product(product_id)
+
+    class Audit:
+        def append(self, event_type, *, details):
+            raise AssertionError("Audit must not run when manifest parsing fails.")
+
+    (workspace / "duplicate.json").write_text(
+        '{"schema_version":1,"schema_version":1}', encoding="utf-8"
+    )
+    with pytest.raises(ValueError, match="powtórzone"):
+        _build_product_application(business, workspace, product_id, "duplicate.json", Audit())
+
+    deeply_nested = "[" * 1200 + "0" + "]" * 1200
+    (workspace / "nested.json").write_text(deeply_nested, encoding="utf-8")
+    with pytest.raises(ValueError, match="zagnieżdżony"):
+        _build_product_application(business, workspace, product_id, "nested.json", Audit())

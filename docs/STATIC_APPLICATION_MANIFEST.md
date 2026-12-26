@@ -10,7 +10,7 @@ Product Factory can generate a deterministic, offline static application from a 
 4. Run `/product-application <product_id> | <relative-manifest-path>`.
 5. Run the normal product QA transitions, then `/product-package-v2 <product_id>` and `/product-package-v2-verify <product_id>`.
 
-The CLI reads the manifest through the workspace FileManager with a 64 KiB limit. Absolute paths, traversal, symlink escapes, oversized files and invalid JSON are rejected. The manifest is not uploaded or executed.
+The CLI reads the manifest through the workspace FileManager with a 64 KiB limit. Absolute paths, traversal, symlink escapes, oversized files and invalid JSON are rejected. The manifest is not uploaded or executed. Duplicate JSON object keys and excessive nesting are rejected.
 
 ## Contract
 

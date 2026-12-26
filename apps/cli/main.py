@@ -64,10 +64,23 @@ def _print_modules() -> None:
         print(f"{labels[module.status]:16} | {module.name} — {module.summary}")
 
 
+def _unique_json_object(pairs):
+    """Reject duplicate object keys instead of silently accepting the last value."""
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("Manifest JSON zawiera powtórzone pole.")
+        result[key] = value
+    return result
+
+
 def _build_product_application(business, workspace: Path, product_id: str, manifest_path: str, audit) -> str:
     """Load a bounded local manifest and build a static application without network access."""
     manager = FileManager(workspace, max_file_bytes=64 * 1024)
-    specification = json.loads(manager.read_file(manifest_path))
+    try:
+        specification = json.loads(manager.read_file(manifest_path), object_pairs_hook=_unique_json_object)
+    except RecursionError as exc:
+        raise ValueError("Manifest JSON jest zbyt głęboko zagnieżdżony.") from exc
     artifact = business.build_static_application(product_id, specification)
     audit.append("business.static_application_generated", details={
         "product_id": product_id,
