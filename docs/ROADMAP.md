@@ -50,7 +50,8 @@ Roadmapa odzwierciedla rzeczywisty stan kodu i wymagań, a nie samą obecność 
 - [x] Pozostawić AI Gateway domyślnie wyłączony.
 - [x] Wprowadzić rejestr ról, tryb sekwencyjny i równoległy do trzech beznarzędziowych specjalistów.
 - [x] Potwierdzić pełnym CI nową ścieżkę równoległą na head PR (Linux/Windows/macOS, Python 3.12/3.13).
-- [ ] Dodać trwały stan delegacji, wznowienie i kontrolę idempotencji.
+- [x] Dodać trwały zapis uruchomień orkiestracji w lokalnym SQLite, historię metadanych i ponowienie całego zadania po awarii dla ról bez narzędzi workspace.
+- [ ] Dodać checkpointy per krok i niezależne limity/model routing per rola; skutki zewnętrzne nadal wymagają osobnej idempotencji.
 - [ ] Rozdzielić konfiguracje modeli i limity kosztów per rola.
 - [ ] Dodać opcjonalne testy live z dostawcą wyłącznie po osobnej zgodzie właściciela i ustawieniu limitu po stronie dostawcy.
 - [ ] Nie włączać płatnych modeli ani usług automatycznie.
@@ -308,3 +309,12 @@ PR #3 został scalony po PASS wszystkich trzech workflow dla dokładnego head PR
 - [ ] Uruchomić testy CI na finalnym SHA i naprawić ewentualne regresje.
 - [ ] Wykonać zewnętrzny Sandbox E2E po uzyskaniu prywatnych danych Sandbox i zatwierdzeniu konfiguracji środowiska.
 - [ ] Nie aktywować Live, nie wykonywać transakcji i nie wdrażać Cloud bez osobnej zgody.
+
+
+## Trwała orkiestracja agentów — lokalny stan i wznowienie
+
+- [x] Zapisywać lokalnie identyfikator uruchomienia, tryb, role, treść zadania, skrót SHA-256, statusy i wyniki.
+- [x] Ograniczyć rozmiary zadań/wyników, liczbę przechowywanych uruchomień i uprawnienia pliku bazy.
+- [x] Dodać CLI /orchestrations oraz /orchestration-resume.
+- [x] Ograniczyć wznowienie do ról bez narzędzi workspace i dodać godzinny lease przeciw równoległemu retry.
+- [ ] Dodać checkpointy poszczególnych ról, heartbeat lease i testy idempotencji wszystkich przyszłych handlerów z efektami zewnętrznymi.
