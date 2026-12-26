@@ -315,6 +315,7 @@ def test_capture_order_uses_stable_idempotency_and_validates_provider_amount():
     result = capture_order(
         paypal_order_id="5O190127TN364715T",
         payment_request_id=REQUEST_ID,
+        order_id=ORDER_ID,
         amount_minor=12500,
         currency="PLN",
         client_id=CLIENT_ID,
@@ -351,6 +352,7 @@ def test_capture_order_rejects_mismatched_amount():
         capture_order(
             paypal_order_id="5O190127TN364715T",
             payment_request_id=REQUEST_ID,
+            order_id=ORDER_ID,
             amount_minor=12500,
             currency="PLN",
             client_id=CLIENT_ID,
