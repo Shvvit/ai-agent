@@ -303,3 +303,9 @@
 - Zsynchronizowano roadmapę, katalog modułów i dokumentację płatności z potwierdzonym kodem: audyt driftu katalogu jest wdrożony, POSIX descriptor-relative traversal jest zweryfikowany, a Windows TOCTOU pozostaje otwarte.
 - Odnotowano decyzję o PayPal jako providerze docelowym i oznaczono Stripe jako adapter legacy, bez aktywacji płatności.
 - Commity synchronizacji dokumentacji: `4bebc50`, `a663642`, `f39c3eb`, `a4d58a0`, `5e306da`.
+
+
+## 2026-12-26 — Korekta instrukcji płatności
+
+- Usunięto przestarzałe instrukcje aktywacji Stripe z dokumentacji operacyjnej. PayPal pozostaje docelowym providerem, ale jego adapter sandbox/live nie został jeszcze zaimplementowany ani skonfigurowany.
+- Dodano wymagane bramki: PayPal OAuth, tworzenie i capture order, oficjalna weryfikacja webhooków, idempotencja, migracje PostgreSQL i testy integracyjne.
