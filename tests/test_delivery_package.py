@@ -801,7 +801,7 @@ def test_windows_handle_reader_rejects_reparse_product_root(tmp_path):
         product_root.symlink_to(outside, target_is_directory=True)
     except (OSError, NotImplementedError):
         pytest.skip("Windows directory symlink creation is not available.")
-    with pytest.raises(PermissionError, match="punktem ponownej analizy"):
+    with pytest.raises(PermissionError, match="punkt ponownej analizy"):
         _read_bounded_regular_file(
             product_root / "index.html", 1024, "artifact",
             allowed_root=product_root, trusted_root=tmp_path,
