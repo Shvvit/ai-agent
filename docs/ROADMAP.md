@@ -307,7 +307,7 @@ PR #3 został scalony po PASS wszystkich trzech workflow dla dokładnego head PR
 - [x] Rozliczać wyłącznie capture COMPLETED w PLN z dokładną kwotą, UUID payment request i powiązanym PayPal order ID.
 - [x] Dodać migrację PostgreSQL, unikalne identyfikatory PayPal i atomowy zapis eventu/ledger/order.
 - [x] Dodać testy mocked OAuth, idempotencji, capture, tenant isolation, walidacji URL/kwoty/waluty, webhooków, awarii i redirectów.
-- [ ] Uruchomić testy CI na finalnym SHA i naprawić ewentualne regresje.
+- [x] Uruchomić testy CI na końcowym SHA ca82a827 — wszystkie wymagane workflow push i PR PASS; Linux/Windows/macOS oraz PostgreSQL integration zaliczone.
 - [ ] Wykonać zewnętrzny Sandbox E2E po uzyskaniu prywatnych danych Sandbox i zatwierdzeniu konfiguracji środowiska.
 - [ ] Nie aktywować Live, nie wykonywać transakcji i nie wdrażać Cloud bez osobnej zgody.
 
@@ -319,3 +319,16 @@ PR #3 został scalony po PASS wszystkich trzech workflow dla dokładnego head PR
 - [x] Dodać CLI /orchestrations oraz /orchestration-resume.
 - [x] Ograniczyć wznowienie do ról bez narzędzi workspace i dodać godzinny lease przeciw równoległemu retry.
 - [ ] Dodać checkpointy poszczególnych ról, heartbeat lease i testy idempotencji wszystkich przyszłych handlerów z efektami zewnętrznymi.
+
+
+## Finalny odbiór kodu — SHA ca82a827
+
+- [x] Astra tests: Linux Python 3.12/3.13 PASS.
+- [x] Astra tests: Windows Python 3.12/3.13 PASS.
+- [x] Astra tests: macOS Python 3.12/3.13 PASS.
+- [x] PostgreSQL 16 integration PASS.
+- [x] Windows installer build, smoke test i kontrola bezpieczeństwa deinstalacji PASS.
+- [x] Wheel/CLI/worker package smoke PASS.
+- [x] Demo Product Factory ZIP independently inspected.
+- [ ] Zewnętrzny PayPal Sandbox E2E — brak prywatnych danych Sandbox i zatwierdzonego Cloud deploymentu.
+- [ ] Fizyczny odbiór PC, Cloud production, Windows reparse-point/TOCTOU i pozostałe pełne generator/desktop E2E — nadal otwarte.
