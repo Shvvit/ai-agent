@@ -331,7 +331,8 @@ class CloudStore:
 
     def update_status(self,user,order_id,status):
         if user.get("role") != "admin": return False
-        if status not in {"new","reviewed","proposal","won","lost"}: raise ValueError("invalid_status")
+        if not isinstance(status, str) or status not in {"new","reviewed","proposal","won","lost"}:
+            raise ValueError("invalid_status")
         transitions = {
             "new": {"reviewed", "lost"},
             "reviewed": {"proposal", "lost"},
