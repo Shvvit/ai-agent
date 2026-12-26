@@ -33,8 +33,133 @@ def _has_forbidden_controls(value: str) -> bool:
     return any(ord(char) < 32 or ord(char) == 127 for char in value)
 
 
-def _read_bounded_regular_file(path: Path, maximum: int, label: str) -> bytes:
-    """Read one bounded regular file without following a final symlink or trusting a stale path stat."""
+def _read_bounded_regular_file_windows(path: Path, maximum: int, label: str, allowed_root: Path) -> bytes:
+    """Open a Windows file handle without following the final reparse point and pin its final path."""
+    import ctypes
+    import msvcrt
+    import ntpath
+    from ctypes import wintypes
+
+    class _BY_HANDLE_FILE_INFORMATION(ctypes.Structure):
+        _fields_ = [
+            ("dwFileAttributes", wintypes.DWORD),
+            ("ftCreationTime", wintypes.FILETIME),
+            ("ftLastAccessTime", wintypes.FILETIME),
+            ("ftLastWriteTime", wintypes.FILETIME),
+            ("dwVolumeSerialNumber", wintypes.DWORD),
+            ("nFileSizeHigh", wintypes.DWORD),
+            ("nFileSizeLow", wintypes.DWORD),
+            ("nNumberOfLinks", wintypes.DWORD),
+            ("nFileIndexHigh", wintypes.DWORD),
+            ("nFileIndexLow", wintypes.DWORD),
+        ]
+
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    create_file = kernel32.CreateFileW
+    create_file.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD,
+                            wintypes.LPVOID, wintypes.DWORD, wintypes.DWORD, wintypes.HANDLE]
+    create_file.restype = wintypes.HANDLE
+    get_info = kernel32.GetFileInformationByHandle
+    get_info.argtypes = [wintypes.HANDLE, ctypes.POINTER(_BY_HANDLE_FILE_INFORMATION)]
+    get_info.restype = wintypes.BOOL
+    get_final_path = kernel32.GetFinalPathNameByHandleW
+    get_final_path.argtypes = [wintypes.HANDLE, wintypes.LPWSTR, wintypes.DWORD, wintypes.DWORD]
+    get_final_path.restype = wintypes.DWORD
+    close_handle = kernel32.CloseHandle
+    close_handle.argtypes = [wintypes.HANDLE]
+    close_handle.restype = wintypes.BOOL
+
+    generic_read = 0x80000000
+    share_read = 0x00000001
+    open_existing = 3
+    open_reparse_point = 0x00200000
+    sequential_scan = 0x08000000
+    file_attribute_directory = 0x00000010
+    file_attribute_reparse_point = 0x00000400
+    invalid_handle = ctypes.c_void_p(-1).value
+
+    def query(handle):
+        info = _BY_HANDLE_FILE_INFORMATION()
+        if not get_info(handle, ctypes.byref(info)):
+            raise OSError(ctypes.get_last_error(), "GetFileInformationByHandle failed")
+        return info
+
+    def identity(info):
+        return (
+            info.dwVolumeSerialNumber, info.nFileIndexHigh, info.nFileIndexLow,
+            info.nFileSizeHigh, info.nFileSizeLow,
+            info.ftLastWriteTime.dwHighDateTime, info.ftLastWriteTime.dwLowDateTime,
+            info.dwFileAttributes,
+        )
+
+    def normalized(value):
+        if value.startswith("\\\\?\\UNC\\"):
+            value = "\\\\" + value[8:]
+        elif value.startswith("\\\\?\\"):
+            value = value[4:]
+        return ntpath.normcase(ntpath.normpath(value))
+
+    try:
+        root = Path(allowed_root).resolve(strict=True)
+        if not root.is_dir():
+            raise ValueError(f"{label.capitalize()} nie ma bezpiecznego katalogu bazowego.")
+        handle = create_file(
+            str(path), generic_read, share_read, None, open_existing,
+            open_reparse_point | sequential_scan, None,
+        )
+        if handle == invalid_handle:
+            raise OSError(ctypes.get_last_error(), "CreateFileW failed")
+        try:
+            before = query(handle)
+            if before.dwFileAttributes & file_attribute_reparse_point:
+                raise PermissionError(f"{label.capitalize()} nie może być punktem ponownej analizy.")
+            if before.dwFileAttributes & file_attribute_directory:
+                raise ValueError(f"{label.capitalize()} nie jest zwykłym plikiem.")
+            size = (before.nFileSizeHigh << 32) | before.nFileSizeLow
+            if size <= 0 or size > maximum:
+                raise ValueError(f"{label.capitalize()} przekracza dozwolony rozmiar.")
+            final_buffer = ctypes.create_unicode_buffer(32768)
+            final_length = get_final_path(handle, final_buffer, len(final_buffer), 0)
+            if final_length == 0 or final_length >= len(final_buffer):
+                raise OSError(ctypes.get_last_error(), "GetFinalPathNameByHandleW failed")
+            final_path = normalized(final_buffer.value)
+            root_path = normalized(str(root))
+            try:
+                contained = ntpath.commonpath((root_path, final_path)) == root_path
+            except ValueError:
+                contained = False
+            if not contained:
+                raise PermissionError(f"{label.capitalize()} wskazuje poza katalog produktu.")
+            descriptor = msvcrt.open_osfhandle(handle, os.O_RDONLY | os.O_BINARY)
+            handle = None
+            with os.fdopen(descriptor, "rb") as stream:
+                pinned = msvcrt.get_osfhandle(stream.fileno())
+                opened = query(pinned)
+                if identity(before) != identity(opened):
+                    raise ValueError(f"{label.capitalize()} zmienił się podczas otwierania.")
+                content = stream.read(maximum + 1)
+                after = query(pinned)
+                if (len(content) != size or len(content) > maximum
+                        or identity(opened) != identity(after)):
+                    raise ValueError(f"{label.capitalize()} zmienił się podczas odczytu.")
+                return content
+        finally:
+            if handle not in (None, invalid_handle):
+                close_handle(handle)
+    except FileNotFoundError as exc:
+        raise ValueError(f"{label.capitalize()} nie istnieje.") from exc
+    except PermissionError:
+        raise
+    except OSError as exc:
+        raise ValueError(f"Nie można bezpiecznie odczytać pliku: {label}.") from exc
+
+
+def _read_bounded_regular_file(path: Path, maximum: int, label: str, *, allowed_root: Path | None = None) -> bytes:
+    """Read one bounded regular file; Windows pins a handle and verifies final-path containment."""
+    if os.name == "nt":
+        if allowed_root is None:
+            raise ValueError("Odczyt pliku Windows wymaga jawnego katalogu bazowego.")
+        return _read_bounded_regular_file_windows(path, maximum, label, allowed_root)
     try:
         before = path.lstat()
         if stat.S_ISLNK(before.st_mode):
@@ -134,7 +259,7 @@ def _iter_bounded_asset_files_path(asset_root: Path, product_root: Path):
         directory, depth = pending.pop()
         if depth > _MAX_ASSET_DEPTH:
             raise ValueError(f"Katalog assets przekracza maksymalną głębokość {_MAX_ASSET_DEPTH}.")
-        if directory.is_symlink():
+        if directory.is_symlink() or (os.name == "nt" and getattr(directory, "is_junction", lambda: False)()):
             raise PermissionError("Katalog assets nie może być dowiązaniem symbolicznym.")
         try:
             with os.scandir(directory) as iterator:
@@ -153,6 +278,8 @@ def _iter_bounded_asset_files_path(asset_root: Path, product_root: Path):
             except OSError as exc:
                 raise ValueError("Nie można sprawdzić zasobu produktu.") from exc
             candidate = Path(entry.path)
+            if candidate.is_symlink() or (os.name == "nt" and getattr(candidate, "is_junction", lambda: False)()):
+                raise PermissionError("Zasoby produktu nie mogą zawierać dowiązań ani punktów ponownej analizy.")
             if stat.S_ISLNK(mode):
                 raise PermissionError("Zasoby produktu nie mogą zawierać dowiązań symbolicznych.")
             if stat.S_ISDIR(mode):
@@ -167,7 +294,7 @@ def _iter_bounded_asset_files_path(asset_root: Path, product_root: Path):
                 relative = candidate.relative_to(product_root).as_posix()
                 if len(relative) > 240:
                     raise ValueError("Ścieżka zasobu przekracza limit 240 znaków.")
-                content = _read_bounded_regular_file(candidate, 2 * 1024 * 1024, "zasób produktu")
+                content = _read_bounded_regular_file(candidate, 2 * 1024 * 1024, "zasób produktu", allowed_root=product_root)
                 yield relative, content
             else:
                 raise ValueError("Katalog assets zawiera obiekt niebędący zwykłym plikiem.")
@@ -489,7 +616,7 @@ footer{{padding:32px 0 48px;opacity:.8}}
                 resolved = resolve_workspace_path(self.workspace, selected_path)
                 if not resolved.is_file():
                     raise FileNotFoundError("Artefakt produktu nie istnieje w workspace.")
-                source = _read_bounded_regular_file(resolved, 2 * 1024 * 1024, "artefakt produktu")
+                source = _read_bounded_regular_file(resolved, 2 * 1024 * 1024, "artefakt produktu", allowed_root=resolved.parent)
                 from business.quality import inspect_static_html
                 report = inspect_static_html(resolved)
                 if not report["passed"]:
@@ -542,7 +669,7 @@ footer{{padding:32px 0 48px;opacity:.8}}
         if not relative:
             raise ValueError("Produkt nie ma artefaktu do spakowania.")
         artifact = resolve_workspace_path(self.workspace, relative)
-        source = _read_bounded_regular_file(artifact, 2 * 1024 * 1024, "artefakt produktu")
+        source = _read_bounded_regular_file(artifact, 2 * 1024 * 1024, "artefakt produktu", allowed_root=artifact.parent)
         digest = hashlib.sha256(source).hexdigest()
         if not row["artifact_sha256"] or digest != row["artifact_sha256"]:
             raise ValueError("Artefakt zmienił się po QA; paczka nie zostanie utworzona.")
@@ -618,8 +745,8 @@ footer{{padding:32px 0 48px;opacity:.8}}
         artifact = resolve_workspace_path(self.workspace, row["artifact_path"])
         package_relative = f"products/{product_id}/delivery-package.zip"
         package = resolve_workspace_path(self.workspace, package_relative)
-        source = _read_bounded_regular_file(artifact, 2 * 1024 * 1024, "artefakt")
-        package_bytes = _read_bounded_regular_file(package, 4 * 1024 * 1024, "paczka")
+        source = _read_bounded_regular_file(artifact, 2 * 1024 * 1024, "artefakt", allowed_root=artifact.parent)
+        package_bytes = _read_bounded_regular_file(package, 4 * 1024 * 1024, "paczka", allowed_root=package.parent)
         artifact_size = len(source)
         digest = hashlib.sha256(source).hexdigest()
         if digest != row["artifact_sha256"]:
@@ -780,7 +907,7 @@ footer{{padding:32px 0 48px;opacity:.8}}
         package = resolve_workspace_path(self.workspace, package_relative)
         if not package.exists():
             raise ValueError("Paczka v2 nie istnieje.")
-        package_bytes = _read_bounded_regular_file(package, 10 * 1024 * 1024, "paczka v2")
+        package_bytes = _read_bounded_regular_file(package, 10 * 1024 * 1024, "paczka v2", allowed_root=package.parent)
         from business.delivery_zip import verify_delivery_zip
         result = verify_delivery_zip(package_bytes)
         try:
