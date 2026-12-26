@@ -118,9 +118,15 @@ class AgentOrchestrator:
         """Retry an interrupted/failed specialist run from its stored local task."""
         if self.store is None:
             raise ValueError("Persistent orchestration storage is not configured.")
-        record = self.store.prepare_resume(run_id)
-        roles = record["roles"]
-        infos = tuple(self.manager.get(role) for role in roles)
+        try:
+            record = self.store.prepare_resume(run_id)
+            roles = record["roles"]
+            infos = tuple(self.manager.get(role) for role in roles)
+        except (KeyError, ValueError):
+            raise
+        except Exception:
+            self.store.fail_run(run_id, "persistence_or_registry_error")
+            raise AgentOrchestrationError("persistence_or_registry_error") from None
         if any(info.key in {"general", "planner"} or info.capabilities for info in infos):
             self.store.fail_run(run_id, "resume_not_safe")
             raise AgentOrchestrationError("resume_not_safe")
