@@ -525,3 +525,38 @@ def test_auth_rate_limiter_enforces_account_budget_across_rotating_source_ips():
     assert app.allow_auth({"REMOTE_ADDR": "192.0.2.21"}, "shared@example.test") is True
     assert app.allow_auth({"REMOTE_ADDR": "192.0.2.22"}, "shared@example.test") is True
     assert app.allow_auth({"REMOTE_ADDR": "192.0.2.23"}, "shared@example.test") is False
+
+def test_paypal_checkout_validates_public_base_url_before_creating_payment_request(monkeypatch):
+    from api.cloud import CloudApp, token_hash
+
+    monkeypatch.delenv("ASTRA_PUBLIC_BASE_URL", raising=False)
+
+    class FakeStore:
+        created = False
+
+        def session_get(self, token):
+            return {"id": "admin-id", "tenant_id": "tenant-id", "email": "admin@example.test",
+                    "role": "admin", "csrf_hash": token_hash("b" * 43)}
+
+        def create_payment_request(self, user, order_id, amount_minor):
+            self.created = True
+            raise AssertionError("payment request must not be created before checkout configuration is validated")
+
+    store = FakeStore()
+    app = CloudApp(store, allowed_origin=None, secure_cookie=True)
+    raw = json.dumps({"amount_minor": 12500}).encode()
+    status = {}
+
+    def start(value, headers):
+        status["value"] = value
+
+    body = app({
+        "PATH_INFO": "/api/cloud/orders/87654321-4321-4321-8321-210987654321/checkout",
+        "REQUEST_METHOD": "POST", "CONTENT_LENGTH": str(len(raw)),
+        "CONTENT_TYPE": "application/json", "HTTP_COOKIE": "astra_session=" + "a" * 43,
+        "HTTP_X_CSRF_TOKEN": "b" * 43, "wsgi.input": io.BytesIO(raw),
+    }, start)[0]
+    assert status["value"].startswith("503")
+    assert json.loads(body)["error"] == "checkout_not_configured"
+    assert store.created is False
+
