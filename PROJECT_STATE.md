@@ -692,3 +692,10 @@
 - Wykonane odczyty nie potwierdzają uruchomienia lokalnego pytest ani rzeczywistego odtworzenia środowiska PC. Testy backup/restore z CI i wcześniejszy lokalny round-trip nie zastępują ręcznego restore drill na docelowym komputerze ani pomiaru RPO/RTO.
 - Pozostają otwarte: dynamiczny backend i pełny sklep/aplikacja, browser/desktop E2E, fizyczny odbiór PC, aktualizacja/rollback, niezależny red-team/security review, PayPal Sandbox E2E po konfiguracji i zgodzie, Cloud/legal readiness oraz potwierdzony klient/przychód.
 - Granice bezpieczeństwa pozostają bez zmian: `master` nietknięty, brak merge, brak produkcyjnego deployu, Live payments, transakcji, kontaktu z klientami i przesyłania prywatnych danych poza uzgodnioną infrastrukturę.
+
+
+## 2026-12-27 — Planner input validation hardening
+
+- Added bounded input validation to `Planner.create_plan`: text type, non-empty normalized content, valid UTF-8 and a 255 KiB payload ceiling (leaving room for the planner prompt under BaseAgent's 256 KiB task limit).
+- Added regression tests for invalid type, whitespace-only input, lone surrogate Unicode, oversized input and successful normalization.
+- CI for the resulting code SHA is pending; this change has not been locally executed in this environment.

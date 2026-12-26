@@ -442,3 +442,10 @@ PR #3 został scalony po PASS wszystkich trzech workflow dla dokładnego head PR
 - [ ] Kontynuować dynamiczny backend/sklep, browser/desktop E2E, adversarial security review, PayPal Sandbox E2E po autoryzacji oraz Cloud/legal readiness.
 
 Uwaga: ostatni blok dodaje testy i dokumentację; nie jest dowodem ukończenia całej Astry ani gotowości do produkcji.
+
+
+## Agent Planner — input boundary hardening (2026-12-27)
+
+- [x] Reject non-string, blank, malformed Unicode and oversized planning tasks before prompt construction.
+- [x] Normalize accepted input and cap it at 255 KiB to preserve BaseAgent's 256 KiB request boundary.
+- [ ] Confirm regression tests and full cross-platform CI on the resulting SHA.

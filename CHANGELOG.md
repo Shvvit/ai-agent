@@ -450,3 +450,11 @@
 - Zsynchronizowano punkt wznowienia z HEAD `76fa78763d916e875de7b48e80a8034200b10a92` na `work/pc-first-no-model`.
 - Odnotowano dodatkowe testy regresyjne backup/restore oraz aktualne statusy workflow; CI dla tego SHA pozostaje w toku, więc nie przypisano mu wyniku PASS.
 - Etap 1 nadal nieukończony: ręczny PC/browser E2E, dynamiczny backend/sklep, niezależny security review, restore/rollback drill, PayPal Sandbox E2E i Cloud/legal readiness pozostają otwarte.
+
+
+## 2026-12-27 — Planner input hardening
+
+- Planner rejects non-text, blank, malformed-Unicode and oversized task inputs with stable validation errors.
+- Inputs are normalized before prompt construction and capped at 255 KiB so the system prompt remains within BaseAgent's 256 KiB request bound.
+- Added regression coverage for all rejection paths and the normalized successful path.
+- Validation is pending CI for the resulting commit; no local test execution is claimed.
