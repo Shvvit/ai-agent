@@ -151,3 +151,28 @@ def test_run_store_serializes_concurrent_active_run_admission(tmp_path):
     assert [status for status, _ in results].count("rejected") == 1
     assert store.list_runs(10)[0]["status"] == "running"
 
+def test_run_store_reclaims_expired_lease_and_resume_obeys_active_run_bound(tmp_path):
+    store = AgentRunStore(tmp_path / "astra.db")
+    store.MAX_ACTIVE_RUNS = 1
+    expired_id = store.start_run("expired", ("analyst",), "sequential", ("Analityk",))
+    store.start_step(expired_id, "analyst")
+    with sqlite3.connect(tmp_path / "astra.db") as db:
+        db.execute(
+            "UPDATE agent_orchestration_runs SET lease_until=datetime('now','-1 second') WHERE id=?",
+            (expired_id,),
+        )
+
+    active_id = store.start_run("active", ("analyst",), "sequential", ("Analityk",))
+    expired = store.get_run(expired_id)
+    assert expired["status"] == "failed"
+    assert expired["error_code"] == "lease_expired"
+    assert expired["steps"][0]["status"] == "failed"
+
+    with pytest.raises(ValueError, match="Active orchestration run limit"):
+        store.prepare_resume(expired_id)
+
+    store.fail_run(active_id, "finished_for_test")
+    recovered = store.prepare_resume(expired_id)
+    assert recovered["steps"][0]["status"] == "failed"
+    assert store.get_run(expired_id)["steps"][0]["status"] == "queued"
+
