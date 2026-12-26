@@ -255,3 +255,5 @@ PR #3 został scalony po PASS wszystkich trzech workflow dla dokładnego head PR
 - [x] Dodać `scripts/check_module_catalog.py`, który porównuje klucze, statusy i podsumowanie dokumentacji z `core/module_catalog.py`.
 - [x] Dodać testy zgodności i wykrywania rozbieżności; lokalny pełny zestaw **1042 PASS, 9 SKIPPED**.
 - [ ] Potwierdzić CI dla nowego SHA.
+
+- [x] Zweryfikować kod wyjścia CLI audytu driftu: poprawny katalog kończy się sukcesem, a celowo zmieniony status zwraca kod 1 i diagnostykę.

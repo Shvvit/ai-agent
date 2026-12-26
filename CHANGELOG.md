@@ -256,3 +256,5 @@
 ## 2026-12-26 — Module catalog drift guard
 - Dodano skrypt i testy sprawdzające zgodność dokumentacji katalogu modułów z definicjami w kodzie.
 - Uzupełniono opis limitów Product Factory assets.
+
+- Test CLI audytu katalogu potwierdza niezerowy kod wyjścia przy wykrytym driftcie.

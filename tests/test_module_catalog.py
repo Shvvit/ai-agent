@@ -94,3 +94,22 @@ def test_module_catalog_document_validator_detects_status_and_count_drift():
     errors = validate_document(changed)
     assert any("status drift for core" in error for error in errors)
     assert any("summary drift for total" in error for error in errors)
+
+
+def test_module_catalog_cli_reports_drift_with_nonzero_exit(tmp_path):
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    document = Path("docs/MODULE_CATALOG.md").read_text(encoding="utf-8")
+    changed = document.replace("`core` — READY_LOCAL", "`core` — PARTIAL", 1)
+    target = tmp_path / "MODULE_CATALOG.md"
+    target.write_text(changed, encoding="utf-8")
+    result = subprocess.run(
+        [sys.executable, "scripts/check_module_catalog.py", "--path", str(target)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 1
+    assert "status drift for core" in result.stderr

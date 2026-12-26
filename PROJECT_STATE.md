@@ -426,3 +426,5 @@
 - Dodano testy pozytywne i negatywne (zmiana statusu oraz liczby modułów). Zaktualizowano opis Product Factory o limity katalogów assets.
 - Lokalny pełny zestaw na dokładnym źródle kodowym `9862fa5`: **1042 passed, 9 skipped, 0 failed**; kontrola skryptu `Module catalog OK`, compileall — PASS.
 - Pełne CI dla najnowszego commita dokumentacyjno-testowego oczekuje.
+
+- Dodatkowy test CLI potwierdza, że celowo rozjechany status modułu kończy się kodem 1 i wskazuje konkretny moduł; `tests/test_module_catalog.py` 12 passed.
