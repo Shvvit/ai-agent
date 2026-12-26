@@ -265,7 +265,13 @@
                 headers: headers(),
                 body: JSON.stringify({ status: requestedStatus })
               });
-              order.status = requestedStatus;
+              await loadOrders(role);
+            } catch (failure) {
+              error.textContent = failure instanceof Error ? failure.message : "Nie udało się zmienić statusu.";
+              select.value = order.status;
+              select.disabled = false;
+            }
+          });              order.status = requestedStatus;
               status.textContent = statusLabels[requestedStatus];
               const nextStatuses = [order.status, ...(statusTransitions[order.status] || [])];
               select.replaceChildren();
