@@ -67,3 +67,49 @@ def test_run_store_prevents_concurrent_resume(tmp_path):
     run_id = store.start_run("task", ("analyst",), "parallel", ("Analityk",))
     with pytest.raises(ValueError, match="still active"):
         store.prepare_resume(run_id)
+
+
+def test_run_store_checkpoints_steps_and_preserves_success_on_resume(tmp_path):
+    store = AgentRunStore(tmp_path / "astra.db")
+    run_id = store.start_run(
+        "task", ("analyst", "reviewer"), "sequential", ("Analityk", "Recenzent")
+    )
+    store.start_step(run_id, "analyst")
+    store.finish_step(run_id, "analyst", "Wynik zapisany")
+    store.start_step(run_id, "reviewer")
+    store.fail_run(run_id, "simulated_interruption")
+
+    with sqlite3.connect(tmp_path / "astra.db") as db:
+        db.execute(
+            "UPDATE agent_orchestration_runs SET lease_until=datetime('now','-1 second') WHERE id=?",
+            (run_id,),
+        )
+    recovered = store.prepare_resume(run_id)
+    assert recovered["steps"][0]["status"] == "succeeded"
+    assert recovered["steps"][0]["output"] == "Wynik zapisany"
+    assert recovered["steps"][1]["status"] == "failed"
+    current = store.get_run(run_id)
+    assert current["steps"][0]["status"] == "succeeded"
+    assert current["steps"][1]["status"] == "queued"
+
+
+def test_run_store_rejects_checkpoint_for_wrong_state_or_oversized_output(tmp_path):
+    store = AgentRunStore(tmp_path / "astra.db")
+    run_id = store.start_run("task", ("analyst",), "sequential", ("Analityk",))
+    with pytest.raises(ValueError, match="not active"):
+        store.finish_step(run_id, "analyst", "premature")
+    store.start_step(run_id, "analyst")
+    with pytest.raises(ValueError, match="persistence limit"):
+        store.finish_step(run_id, "analyst", "x" * (store.MAX_STEP_BYTES + 1))
+    store.finish_step(run_id, "analyst", "ok")
+    with pytest.raises(ValueError, match="not queued"):
+        store.start_step(run_id, "analyst")
+
+
+def test_run_store_heartbeat_only_renews_active_runs(tmp_path):
+    store = AgentRunStore(tmp_path / "astra.db")
+    run_id = store.start_run("task", ("analyst",), "sequential", ("Analityk",))
+    store.heartbeat_run(run_id)
+    store.fail_run(run_id, "done")
+    with pytest.raises(ValueError, match="not active"):
+        store.heartbeat_run(run_id)

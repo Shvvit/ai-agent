@@ -52,7 +52,8 @@ Roadmapa odzwierciedla rzeczywisty stan kodu i wymagań, a nie samą obecność 
 - [x] Wprowadzić rejestr ról, tryb sekwencyjny i równoległy do trzech beznarzędziowych specjalistów.
 - [x] Potwierdzić pełnym CI nową ścieżkę równoległą na head PR (Linux/Windows/macOS, Python 3.12/3.13).
 - [x] Dodać trwały zapis uruchomień orkiestracji w lokalnym SQLite, historię metadanych i ponowienie całego zadania po awarii dla ról bez narzędzi workspace.
-- [ ] Dodać checkpointy per krok i niezależne limity/model routing per rola; skutki zewnętrzne nadal wymagają osobnej idempotencji.
+- [x] Dodać checkpointy per rolę, wznowienie wyłącznie niedokończonych kroków i heartbeat lease co 60 sekund.
+- [ ] Dodać niezależne limity/model routing per rola; skutki zewnętrzne nadal wymagają osobnej idempotencji.
 - [ ] Rozdzielić konfiguracje modeli i limity kosztów per rola.
 - [ ] Dodać opcjonalne testy live z dostawcą wyłącznie po osobnej zgodzie właściciela i ustawieniu limitu po stronie dostawcy.
 - [ ] Nie włączać płatnych modeli ani usług automatycznie.
@@ -319,7 +320,9 @@ PR #3 został scalony po PASS wszystkich trzech workflow dla dokładnego head PR
 - [x] Ograniczyć rozmiary zadań/wyników, liczbę przechowywanych uruchomień i uprawnienia pliku bazy.
 - [x] Dodać CLI /orchestrations oraz /orchestration-resume.
 - [x] Ograniczyć wznowienie do ról bez narzędzi workspace i dodać godzinny lease przeciw równoległemu retry.
-- [ ] Dodać checkpointy poszczególnych ról, heartbeat lease i testy idempotencji wszystkich przyszłych handlerów z efektami zewnętrznymi.
+- [x] Dodać checkpointy per rola, zachowywać ukończone wyniki i wznawiać tylko niedokończone role.
+- [x] Odnawiać godzinny lease heartbeatem co 60 sekund oraz przy rozpoczęciu/zakończeniu kroku.
+- [ ] Testować idempotencję każdego przyszłego handlera ze skutkami zewnętrznymi.
 
 
 ## Finalny odbiór kodu — SHA ca82a827
@@ -343,3 +346,11 @@ PR #3 został scalony po PASS wszystkich trzech workflow dla dokładnego head PR
 - [x] Porównywać file identity, rozmiar, atrybuty i czas modyfikacji przed/po odczycie; nie współdzielić uchwytu z zapisującymi procesami.
 - [x] Testy Windows dla final file symlink, parent directory symlink, product-root reparse point, directory reparse point i zwykłego pliku — PASS.
 - [ ] Pozostaje pełne handle-relative directory enumeration; obecny bounded scandir fallback może ujawnić metadane wpisów przed final-path kontrolą pliku.
+
+
+## 2026-12-26 — Checkpointy orkiestracji i hardlinki Product Factory
+
+- [x] Zapisywać każdy ukończony krok agenta do SQLite i wznawiać tylko role bez checkpointu.
+- [x] Odnawiać lease uruchomienia co 60 sekund oraz przy zmianie statusu kroku.
+- [x] Odrzucać wielokrotnie dowiązane pliki w czytnikach POSIX i Windows.
+- [ ] Potwierdzić Windows CI i wszystkie workflow na końcowym SHA.

@@ -142,6 +142,8 @@ def _read_bounded_regular_file_windows(path: Path, maximum: int, label: str,
             raise PermissionError(f"{label.capitalize()} wskazuje na punkt ponownej analizy.")
         if before.dwFileAttributes & file_attribute_directory:
             raise ValueError(f"{label.capitalize()} nie jest zwykłym plikiem.")
+        if before.nNumberOfLinks != 1:
+            raise PermissionError(f"{label.capitalize()} nie może mieć wielu dowiązań.")
         size = (before.nFileSizeHigh << 32) | before.nFileSizeLow
         if size <= 0 or size > maximum:
             raise ValueError(f"{label.capitalize()} przekracza dozwolony rozmiar.")
@@ -202,6 +204,8 @@ def _read_bounded_regular_file(path: Path, maximum: int, label: str, *, allowed_
             opened = os.fstat(stream.fileno())
             if not stat.S_ISREG(opened.st_mode):
                 raise ValueError(f"{label.capitalize()} nie jest zwykłym plikiem.")
+            if getattr(opened, "st_nlink", 1) != 1:
+                raise PermissionError(f"{label.capitalize()} nie może mieć wielu dowiązań.")
             if (before.st_dev, before.st_ino) != (opened.st_dev, opened.st_ino):
                 raise ValueError(f"{label.capitalize()} zmienił się podczas otwierania.")
             if opened.st_size <= 0 or opened.st_size > maximum:
@@ -218,6 +222,8 @@ def _read_bounded_regular_file(path: Path, maximum: int, label: str, *, allowed_
             return content
     except FileNotFoundError as exc:
         raise ValueError(f"{label.capitalize()} nie istnieje.") from exc
+    except PermissionError:
+        raise
     except OSError as exc:
         raise ValueError(f"Nie można bezpiecznie odczytać pliku: {label}.") from exc
 
@@ -231,6 +237,8 @@ def _read_bounded_regular_file_at(directory_fd: int, name: str, maximum: int, la
             opened = os.fstat(stream.fileno())
             if not stat.S_ISREG(opened.st_mode):
                 raise ValueError(f"{label.capitalize()} nie jest zwykłym plikiem.")
+            if getattr(opened, "st_nlink", 1) != 1:
+                raise PermissionError(f"{label.capitalize()} nie może mieć wielu dowiązań.")
             if (expected.st_dev, expected.st_ino) != (opened.st_dev, opened.st_ino):
                 raise ValueError(f"{label.capitalize()} zmienił się podczas otwierania.")
             if opened.st_size <= 0 or opened.st_size > maximum:
@@ -247,6 +255,8 @@ def _read_bounded_regular_file_at(directory_fd: int, name: str, maximum: int, la
             return content
     except FileNotFoundError as exc:
         raise ValueError(f"{label.capitalize()} nie istnieje.") from exc
+    except PermissionError:
+        raise
     except OSError as exc:
         if exc.errno == errno.ELOOP:
             raise PermissionError(f"{label.capitalize()} nie może być dowiązaniem symbolicznym.") from exc

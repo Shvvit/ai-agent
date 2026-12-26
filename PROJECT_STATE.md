@@ -552,3 +552,14 @@
 - Demo artifact niezależnie zweryfikowany: outer ZIP 1766 B, inner ZIP 1646 B; index.html 2815 B, manifest.json 159 B; CRC odczytane poprawnie.
 - Pozostałe ograniczenia: Windows directory enumeration nadal nie jest w pełni handle-relative; zewnętrzny PayPal Sandbox E2E wymaga danych konta i osobnej zgody; Cloud production deployment brak; pełny generator sklepów/aplikacji i checkpointy per-step agentów pozostają otwarte; fizyczny PC acceptance i produkcyjny restore/RPO/RTO nadal wymagane.
 - Nie wykonano merge, deploy, live payment, transakcji, zakupów ani kontaktu z klientami. master nietknięty.
+
+
+## 2026-12-26 — Checkpointy orkiestracji i ochrona hardlinków
+
+- Baza zmian: Shvvit/ai-agent, branch work/pc-first-no-model; wejściowy HEAD 6250e5b33fe1c10ea8702432466effcd1829d0e7. PR #4 pozostaje otwarty i niescalony; master nietknięty.
+- AgentRunStore: dodano checkpointy per rola, ograniczony zapis wyników, heartbeat lease co 60 sekund i wznowienie tylko niedokończonych ról. Ukończone wyniki pozostają zachowane.
+- AgentManager: dodano callbacks start/complete dla trybu sekwencyjnego i równoległego; równoległe futures są zbierane do końca, aby zapisać wszystkie udane checkpointy nawet przy błędzie innej roli.
+- Product Factory: czytniki POSIX i Windows odrzucają pliki z wieloma hardlinkami. Windows używa istniejącego handle-pinned readera z kontrolą reparse point i final-path containment; path-based scandir pozostaje osobnym ryzykiem TOCTOU.
+- Testy dodane: sekwencyjny partial resume, równoległy partial resume, checkpoint state validation, heartbeat, hardlink.
+- Lokalna weryfikacja na dokładnym źródle artefaktu 342f279 z nowymi zmianami: compileall PASS; pytest 1096 passed, 16 skipped, 0 failed (31,68 s). Windows-specific cases pozostają pominięte w Linux runtime.
+- Windows CI i wszystkie workflow finalnego SHA pozostają wymagane. Nie wykonano zewnętrznego PayPal Sandbox E2E, fizycznego PC acceptance, Cloud deployment, Live payment ani merge.

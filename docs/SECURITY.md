@@ -270,7 +270,7 @@ The exact source artifact for commit `fcb4508c474c188ef50ee5a96cf4298bfe3ab515` 
 - The CLI stores orchestration task text and generated outputs in the existing local SQLite database `astra.db`. These records may contain user-provided or generated sensitive content; they are not sent to Cloud or any external service by the run store.
 - The per-user data directory is restricted to mode 0700 and the database file to 0600 on POSIX. Windows relies on the current user's profile ACL; this is not database encryption and does not protect against a process already running as the same user.
 - Run history listing exposes metadata only. The stored task and outputs remain available locally to support retry. The store caps each task at 256 KiB, each step at 1 MiB, total rendered output at about 3 MiB and retains at most 500 completed/failed runs.
-- Resume retries the entire run, not only the failed step. It is restricted to specialist roles without workspace capabilities; `general` and `planner` are rejected. A one-hour SQLite lease blocks concurrent resume attempts. This is not a guarantee of idempotency for external side effects; tools with external effects remain excluded from resume.
+- Resume skips already completed role checkpoints and retries only queued/failed/interrupted specialist roles. It is restricted to roles without workspace capabilities; `general` and `planner` are rejected. A one-hour SQLite lease is renewed by a 60-second heartbeat and step transitions. This is not a guarantee of idempotency for external side effects; tools with external effects remain excluded from resume.
 
 
 ## Product Factory — Windows file-handle containment
@@ -279,3 +279,10 @@ The exact source artifact for commit `fcb4508c474c188ef50ee5a96cf4298bfe3ab515` 
 - File identity, size, last-write time and attributes are compared before/after reading. File handles are opened read-only and deny concurrent write/delete sharing while read.
 - The bounded Windows directory enumerator still uses path-based scandir and checks symlink/junction entries before file reads. Final file reads are contained, but entry metadata enumeration is not a fully handle-relative walk; residual TOCTOU hardening remains open.
 - Legacy artifacts stored directly at the workspace root are allowed only as a compatibility path and remain contained by the pinned workspace handle.
+
+
+## Product Factory hard-link rejection
+
+- POSIX asset readers reject regular files whose open descriptor reports more than one hard link.
+- The Windows handle reader rejects files whose BY_HANDLE_FILE_INFORMATION.nNumberOfLinks is not exactly one.
+- This prevents a product bundle from silently importing an external file through a hard link. Regression coverage is shared across supported filesystems; Windows CI verifies the native handle path.

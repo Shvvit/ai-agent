@@ -825,3 +825,18 @@ def test_windows_asset_traversal_rejects_directory_reparse_point(tmp_path):
         pytest.skip("Windows directory symlink/junction creation is not available.")
     with pytest.raises(PermissionError, match="dowiązań|punktów ponownej analizy"):
         list(_iter_bounded_asset_files_path(assets, product_root))
+
+
+def test_product_assets_rejects_hardlinked_file(tmp_path):
+    business = BusinessPipeline(tmp_path / "astra.db", workspace=tmp_path / "workspace")
+    product_id = business.create_product("Hardlink test", "Description")
+    assets = tmp_path / "workspace" / "products" / product_id / "assets"
+    assets.mkdir(parents=True)
+    outside = tmp_path / "outside-secret.txt"
+    outside.write_text("must not be imported through a hard link", encoding="utf-8")
+    try:
+        os.link(outside, assets / "linked.txt")
+    except (OSError, NotImplementedError):
+        pytest.skip("Hard links are unavailable on this filesystem.")
+    with pytest.raises(PermissionError, match="wielu dowiązań"):
+        business.list_product_assets(product_id)

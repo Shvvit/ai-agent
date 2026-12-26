@@ -356,3 +356,11 @@
 - Windows installer build/verify, package smoke, CLI/worker startup, uninstall safety and demo Product Factory artifact — PASS.
 - Full local suite on exact SHA 342f: 1090 passed, 16 skipped, 0 failed; compileall PASS.
 - Residual: Windows directory enumeration is still bounded path-based scandir, not fully handle-relative. PayPal Sandbox external E2E, Cloud production, physical PC acceptance, complete application/store generator, per-step agent checkpoints and production restore remain open.
+
+
+## 2026-12-26 — Per-role orchestration checkpoints and hard-link rejection
+
+- Added durable per-role SQLite checkpoints and a 60-second lease heartbeat; resume re-runs only unfinished tool-free specialist roles.
+- Added sequential and parallel partial-failure/resume regression tests, checkpoint state validation and heartbeat coverage.
+- POSIX and Windows Product Factory file readers now reject files with multiple hard links.
+- Local verification on the source artifact for base SHA 342f279: compileall PASS; 1096 passed, 16 skipped, 0 failed. Windows-specific cases remain platform-skipped in Linux runtime; final Windows CI is required.

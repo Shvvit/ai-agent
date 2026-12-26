@@ -112,7 +112,7 @@ class AgentRunStore:
             db.executemany(
                 """INSERT INTO agent_orchestration_steps
                    (run_id,ordinal,agent_key,agent_name,status)
-                   VALUES(?,?,?,?, 'running')""",
+                   VALUES(?,?,?,?, 'queued')""",
                 [(run_id, index, key, name) for index, (key, name) in enumerate(zip(roles, agent_names))],
             )
             db.execute(
@@ -126,6 +126,65 @@ class AgentRunStore:
                 (self.MAX_RUNS,),
             )
         return run_id
+
+    def heartbeat_run(self, run_id: str) -> None:
+        """Extend the active run lease; expired or terminal runs cannot be revived."""
+        with self._connect() as db:
+            changed = db.execute(
+                """UPDATE agent_orchestration_runs
+                   SET lease_until=datetime('now','+1 hour'),updated_at=CURRENT_TIMESTAMP
+                   WHERE id=? AND status='running'""",
+                (run_id,),
+            ).rowcount
+            if changed != 1:
+                raise ValueError("Orchestration run is not active.")
+
+    def start_step(self, run_id: str, agent_key: str) -> None:
+        """Mark one queued specialist as active and renew the run lease."""
+        with self._connect() as db:
+            changed = db.execute(
+                """UPDATE agent_orchestration_steps SET status='running'
+                   WHERE run_id=? AND agent_key=? AND status='queued'""",
+                (run_id, agent_key),
+            ).rowcount
+            if changed != 1:
+                raise ValueError("Orchestration step is not queued.")
+            renewed = db.execute(
+                """UPDATE agent_orchestration_runs
+                   SET lease_until=datetime('now','+1 hour'),updated_at=CURRENT_TIMESTAMP
+                   WHERE id=? AND status='running'""",
+                (run_id,),
+            ).rowcount
+            if renewed != 1:
+                raise ValueError("Orchestration run is not active.")
+
+    def finish_step(self, run_id: str, agent_key: str, output: str) -> None:
+        """Persist a bounded completed step before another role starts."""
+        if not isinstance(output, str):
+            raise ValueError("Invalid orchestration step output.")
+        try:
+            encoded = output.encode("utf-8")
+        except UnicodeEncodeError:
+            raise ValueError("Orchestration step contains invalid Unicode.") from None
+        if len(encoded) > self.MAX_STEP_BYTES:
+            raise ValueError("Orchestration step exceeds the persistence limit.")
+        with self._connect() as db:
+            changed = db.execute(
+                """UPDATE agent_orchestration_steps
+                   SET status='succeeded',output=?,output_bytes=?
+                   WHERE run_id=? AND agent_key=? AND status='running'""",
+                (output, len(encoded), run_id, agent_key),
+            ).rowcount
+            if changed != 1:
+                raise ValueError("Orchestration step is not active.")
+            renewed = db.execute(
+                """UPDATE agent_orchestration_runs
+                   SET lease_until=datetime('now','+1 hour'),updated_at=CURRENT_TIMESTAMP
+                   WHERE id=? AND status='running'""",
+                (run_id,),
+            ).rowcount
+            if renewed != 1:
+                raise ValueError("Orchestration run is not active.")
 
     def finish_run(self, run_id: str, outputs: tuple[str, ...], rendered: str) -> None:
         if not isinstance(outputs, tuple) or not all(isinstance(item, str) for item in outputs):
@@ -208,8 +267,8 @@ class AgentRunStore:
                 raise ValueError("Orchestration run is already being resumed.")
             db.execute(
                 """UPDATE agent_orchestration_steps
-                   SET status='running',output=NULL,output_bytes=0
-                   WHERE run_id=?""",
+                   SET status='queued',output=NULL,output_bytes=0
+                   WHERE run_id=? AND status!='succeeded'""",
                 (run_id,),
             )
         return {

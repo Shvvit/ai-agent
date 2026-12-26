@@ -14,7 +14,7 @@ Astra AI is a PC-first, local-first agent foundation. Local task state, projects
 - Persistent local monthly budget guard and usage accounting.
 - SQLite automation scheduler with cross-process leases, crash recovery and retry backoff.
 - Standalone cross-platform `astra-worker` process for scheduled tasks.
-- Persistent local specialist-orchestration history in SQLite, with metadata listing and safe whole-run retry for tool-free specialist roles.
+- Persistent local specialist-orchestration history in SQLite, with per-role output checkpoints, a lease heartbeat and safe retry of only unfinished tool-free specialist roles.
 - Local CRM, static landing-page product workflow with QA-fingerprinted ZIP handover packages and linked proposal-draft generation (manual review/send only).
 - Workspace path protection, bounded 2 MB atomic file I/O, secret/database path denial, bounded directory listing, Python syntax-only validation and deterministic static HTML QA.
 - Python syntax validation without execution; explicit `/run-python` confirmation for sandboxed execution.
@@ -112,7 +112,7 @@ Rejestr ról agentów i stany ich dostępności opisuje [`docs/AGENTS.md`](docs/
 
 ### Parallel specialist orchestration
 
-Astra can run up to three independent specialist roles concurrently with `/orchestrate-parallel analyst,reviewer,tester | task`. Enable each specialist first with `/agent-enable <role>`. Parallel specialists receive no workspace tools, cannot recursively delegate, and return bounded results in the requested role order. The existing `/orchestrate` command remains sequential. Run history is stored locally in the existing SQLite database; `/orchestrations` lists metadata and `/orchestration-resume <id>` retries only tool-free specialist runs. Remote model use remains disabled unless the AI Gateway is explicitly configured.
+Astra can run up to three independent specialist roles concurrently with `/orchestrate-parallel analyst,reviewer,tester | task`. Enable each specialist first with `/agent-enable <role>`. Parallel specialists receive no workspace tools, cannot recursively delegate, and return bounded results in the requested role order. The existing `/orchestrate` command remains sequential. Run history and per-role checkpoints are stored locally in the existing SQLite database; `/orchestrations` lists metadata and `/orchestration-resume <id>` retries only unfinished tool-free specialist roles. Remote model use remains disabled unless the AI Gateway is explicitly configured.
 
 
 ## Reproducible Product Factory demo

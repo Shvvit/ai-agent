@@ -151,3 +151,79 @@ def test_orchestrator_returns_persistent_run_id(tmp_path):
     result = AgentOrchestrator(manager, store).run("Zadanie", ("analyst",))
     assert result.run_id
     assert store.get_run(result.run_id)["status"] == "succeeded"
+
+
+def test_sequential_resume_skips_already_checkpointed_roles(tmp_path):
+    from agents.run_store import AgentRunStore
+
+    class FailOnSecondCall:
+        calls = 0
+        def generate(self, messages):
+            self.calls += 1
+            if self.calls == 2:
+                raise RuntimeError("temporary model failure")
+            return f"result-{self.calls}"
+
+    model = FailOnSecondCall()
+    manager = AgentManager(BaseAgent(model=model))
+    for role in ("analyst", "reviewer"):
+        manager.enable(role)
+    store = AgentRunStore(tmp_path / "astra.db")
+    orchestrator = AgentOrchestrator(manager, store)
+
+    with pytest.raises(AgentOrchestrationError):
+        orchestrator.run("task", ("analyst", "reviewer"))
+
+    run_id = store.list_runs()[0]["id"]
+    failed = store.get_run(run_id)
+    assert failed["steps"][0]["status"] == "succeeded"
+    assert failed["steps"][0]["output_bytes"] == len(b"result-1")
+    assert failed["steps"][1]["status"] == "failed"
+
+    result = orchestrator.resume(run_id)
+    assert [step.output for step in result.steps] == ["result-1", "result-3"]
+    assert model.calls == 3
+    assert store.get_run(run_id)["status"] == "succeeded"
+
+
+def test_parallel_resume_keeps_successful_checkpoint_when_another_role_fails(tmp_path):
+    from agents.run_store import AgentRunStore
+
+    class PartiallyFlakyModel:
+        def __init__(self):
+            self.lock = threading.Lock()
+            self.reviewer_calls = 0
+            self.analyst_calls = 0
+
+        def generate(self, messages):
+            system = messages[0]["content"].casefold()
+            if "recenzent" in system:
+                with self.lock:
+                    self.reviewer_calls += 1
+                    call = self.reviewer_calls
+                if call == 1:
+                    raise RuntimeError("temporary reviewer failure")
+                return "review completed"
+            with self.lock:
+                self.analyst_calls += 1
+            return "analysis completed"
+
+    model = PartiallyFlakyModel()
+    manager = AgentManager(BaseAgent(model=model))
+    for role in ("analyst", "reviewer"):
+        manager.enable(role)
+    store = AgentRunStore(tmp_path / "astra.db")
+    orchestrator = AgentOrchestrator(manager, store)
+
+    with pytest.raises(AgentOrchestrationError):
+        orchestrator.run_parallel("task", ("analyst", "reviewer"))
+    run_id = store.list_runs()[0]["id"]
+    failed = store.get_run(run_id)
+    assert failed["steps"][0]["status"] == "succeeded"
+    assert failed["steps"][0]["output_bytes"] == len(b"analysis completed")
+    assert failed["steps"][1]["status"] == "failed"
+
+    result = orchestrator.resume(run_id)
+    assert [step.output for step in result.steps] == ["analysis completed", "review completed"]
+    assert model.analyst_calls == 1
+    assert model.reviewer_calls == 2

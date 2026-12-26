@@ -36,7 +36,7 @@ Jawna pamięć sesji w RAM i pamięć projektowa w lokalnym SQLite z determinist
 ### 4. Agenci i narzędzia — `agents` — PARTIAL
 Rejestr AgentManager, BaseAgent i Planner; siedem ról specjalistycznych można aktywować po konfiguracji AI Gateway.
 
-- Działa: rejestr agentów ze stanami ready/disabled/planned; jawne włączanie/wyłączanie; sekwencyjna orkiestracja; równoległa orkiestracja do trzech niezależnych specjalistów bez narzędzi workspace; lokalna historia uruchomień SQLite i bezpieczne ponowienie przerwanych zadań dla ról bez narzędzi workspace; wspólny rejestr pięciu narzędzi.
+- Działa: rejestr agentów ze stanami ready/disabled/planned; jawne włączanie/wyłączanie; sekwencyjna orkiestracja; równoległa orkiestracja do trzech niezależnych specjalistów bez narzędzi workspace; lokalna historia SQLite z checkpointami wyników per rola, heartbeat lease i bezpieczne wznowienie wyłącznie niedokończonych ról; wspólny rejestr pięciu narzędzi.
 - Braki: definicje i aktywacja agentów pozostają procesowe; brak checkpointów poszczególnych kroków i automatycznej idempotencji skutków zewnętrznych; brak niezależnych konfiguracji modeli i budżetów per rola.
 
 ### 5. Fabryka produktów — `product_factory` — PARTIAL
@@ -154,7 +154,7 @@ Uruchom `python scripts/check_module_catalog.py`, aby porównać klucze modułó
 
 - Automatyczny audyt driftu dokumentacji katalogu modułów jest zaimplementowany w `scripts/check_module_catalog.py`; lokalny test na źródle SHA `57f9832` zakończył się komunikatem `Module catalog OK: 14 modules and summary match code.`
 - POSIX Product Factory asset traversal ma descriptor-relative hardening i testy wyścigów. Windows używa teraz natywnych uchwytów CreateFileW dla workspace, katalogu produktu i plików; odrzuca final/parent reparse points oraz sprawdza final path i identity przed/po odczycie. Pełne handle-relative directory enumeration pozostaje otwarte.
-- Obecny adapter Stripe jest legacy. Docelowy provider to PayPal; adapter PayPal nie jest jeszcze zaimplementowany, nie ma skonfigurowanych danych dostępowych ani płatności live.
+- PayPal Sandbox adapter, OAuth, Orders v2, capture, weryfikacja webhooków i idempotentne rozliczenie PostgreSQL są zaimplementowane. Zewnętrzny Sandbox E2E i płatności Live pozostają wyłączone.
 
 
 ## Product Factory — Windows handle hardening, SHA 342f279
@@ -162,3 +162,9 @@ Uruchom `python scripts/check_module_catalog.py`, aby porównać klucze modułó
 - Windows file reads pin the trusted workspace and product directory handles, reject reparse points, verify the final path remains inside the product root, and compare file identity/size/mtime before and after the read.
 - Windows tests cover final file symlinks, parent directory symlinks, product-root reparse points, directory reparse points and regular file reads.
 - Residual limitation: bounded directory enumeration still uses path-based scandir on Windows; it is not yet a full handle-relative directory walk. Do not claim complete Windows TOCTOU equivalence.
+
+
+## Uzupełnienie bezpieczeństwa — 2026-12-26
+
+- POSIX i Windows Product Factory file readers odrzucają pliki z wieloma hardlinkami; Windows korzysta z nNumberOfLinks zwracanego przez GetFileInformationByHandle.
+- Orkiestracja agentów zapisuje checkpoint każdego ukończonego kroku i wznawia wyłącznie role bez wyniku.

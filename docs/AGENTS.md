@@ -25,8 +25,8 @@ Przy `UnconfiguredModel` agent `general` i `planner` są domyślnie wyłączeni,
 - Równoległość jest ograniczona do trzech workerów. Błędy są sanitizowane, a kolejność odpowiedzi pozostaje deterministyczna względem listy ról.
 - Zadanie ma limit 256 KiB UTF-8, wynik pojedynczego runnera 1 MiB UTF-8, a raport orchestratora łącznie około 3 MiB. Nieprawidłowy Unicode i nadmierne payloady są odrzucane.
 - CLI zapisuje historię orkiestracji do lokalnej bazy SQLite `astra.db` przez `agents/run_store.py`. Przechowywane są treści zadań i wyniki, więc mogą zawierać dane użytkownika; baza pozostaje lokalna i jest objęta uprawnieniami katalogu danych Astry (POSIX: katalog 0700, plik bazy 0600; Windows: ACL profilu użytkownika).
-- `/orchestrations` wyświetla wyłącznie metadane historii, a `/orchestration-resume <id>` ponawia całe nieudane/przerwane zadanie. Nie ma checkpointów per krok; ponowienie wykonuje role ponownie.
-- Wznowienie jest dozwolone wyłącznie dla ról specjalistycznych bez capabilities/narzędzi workspace; `general` i `planner` są odrzucane, aby nie powtarzać niejawnych skutków ubocznych. Aktywne uruchomienia mają godzinny lease blokujący równoległe wznowienie; po awarii można je ponowić po wygaśnięciu lease.
+- `/orchestrations` wyświetla wyłącznie metadane historii, a `/orchestration-resume <id>` wznawia wyłącznie role bez zakończonego checkpointu. Wyniki ukończonych ról są trwale zapisywane przed uruchomieniem kolejnej roli i nie są ponownie generowane po wznowieniu.
+- Wznowienie jest dozwolone wyłącznie dla ról specjalistycznych bez capabilities/narzędzi workspace; `general` i `planner` są odrzucane, aby nie powtarzać niejawnych skutków ubocznych. Aktywne uruchomienia mają godzinny lease odnawiany heartbeat co 60 sekund oraz przy checkpointach; po awarii można je ponowić po wygaśnięciu lease.
 - `run_python` nie jest narzędziem model-callable. Walidacja składni nie wykonuje kodu.
 
 ## Przykład

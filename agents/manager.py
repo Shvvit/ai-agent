@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import re
 import threading
 from dataclasses import dataclass
@@ -175,8 +175,19 @@ class AgentManager:
         finally:
             self._sequence_lock.release()
 
-    def run_sequence(self, roles: tuple[str, ...], task: str) -> tuple[str, ...]:
+    def run_sequence(
+        self,
+        roles: tuple[str, ...],
+        task: str,
+        *,
+        on_step_start: Callable[[str], None] | None = None,
+        on_step_complete: Callable[[str, str], None] | None = None,
+    ) -> tuple[str, ...]:
         """Run up to three ready roles sequentially as one non-interleavable unit."""
+        if on_step_start is not None and not callable(on_step_start):
+            raise TypeError("on_step_start musi być callable.")
+        if on_step_complete is not None and not callable(on_step_complete):
+            raise TypeError("on_step_complete musi być callable.")
         if not isinstance(roles, tuple) or not 1 <= len(roles) <= self._MAX_SEQUENCE_LENGTH:
             raise ValueError("Sekwencja musi zawierać od 1 do 3 ról.")
         if any(not isinstance(key, str) or not re.fullmatch(r"[a-z][a-z0-9_-]{1,63}", key) for key in roles):
@@ -200,15 +211,34 @@ class AgentManager:
                         )
                 self._sequence_active = True
             try:
-                return tuple(self.run(key, task) for key in roles)
+                outputs = []
+                for key in roles:
+                    if on_step_start is not None:
+                        on_step_start(key)
+                    output = self.run(key, task)
+                    outputs.append(output)
+                    if on_step_complete is not None:
+                        on_step_complete(key, output)
+                return tuple(outputs)
             finally:
                 with self._lock:
                     self._sequence_active = False
         finally:
             self._sequence_lock.release()
 
-    def run_parallel(self, roles: tuple[str, ...], task: str) -> tuple[str, ...]:
+    def run_parallel(
+        self,
+        roles: tuple[str, ...],
+        task: str,
+        *,
+        on_step_start: Callable[[str], None] | None = None,
+        on_step_complete: Callable[[str, str], None] | None = None,
+    ) -> tuple[str, ...]:
         """Run up to three independent, tool-free specialist agents concurrently."""
+        if on_step_start is not None and not callable(on_step_start):
+            raise TypeError("on_step_start musi być callable.")
+        if on_step_complete is not None and not callable(on_step_complete):
+            raise TypeError("on_step_complete musi być callable.")
         if not isinstance(roles, tuple) or not 1 <= len(roles) <= self._MAX_SEQUENCE_LENGTH:
             raise ValueError("Równoległa orkiestracja wymaga od 1 do 3 ról.")
         if any(not isinstance(key, str) or not re.fullmatch(r"[a-z][a-z0-9_-]{1,63}", key) for key in roles):
@@ -252,11 +282,34 @@ class AgentManager:
                 with ThreadPoolExecutor(
                     max_workers=len(selected), thread_name_prefix="astra-specialist"
                 ) as pool:
-                    futures = [
-                        pool.submit(self._invoke_runner, runner, task)
-                        for _, runner in selected
-                    ]
-                    return tuple(future.result() for future in futures)
+                    if on_step_start is not None:
+                        for key, _ in selected:
+                            on_step_start(key)
+                    futures = {
+                        pool.submit(self._invoke_runner, runner, task): key
+                        for key, runner in selected
+                    }
+                    results = [None] * len(selected)
+                    positions = {key: index for index, (key, _) in enumerate(selected)}
+                    failure = None
+                    for future in as_completed(futures):
+                        key = futures[future]
+                        try:
+                            output = future.result()
+                        except Exception as exc:
+                            if failure is None:
+                                failure = exc
+                            continue
+                        results[positions[key]] = output
+                        if on_step_complete is not None:
+                            try:
+                                on_step_complete(key, output)
+                            except Exception as exc:
+                                if failure is None:
+                                    failure = exc
+                    if failure is not None:
+                        raise failure
+                    return tuple(results)
             finally:
                 with self._lock:
                     self._sequence_active = False
