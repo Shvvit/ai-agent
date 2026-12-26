@@ -276,6 +276,6 @@
 
 ## 2026-12-26 — Product Factory: descriptor-relative asset traversal on POSIX
 - Asset traversal on supported POSIX systems now pins workspace/products/product/assets directory descriptors, opens child directories relative to their pinned parent with `O_NOFOLLOW`, checks device/inode identity, and reads asset bytes through a verified file descriptor.
-- Added deterministic race regressions for directory-to-symlink replacement, file-to-symlink replacement, and directory replacement by a different directory.
+- Added deterministic race regressions for directory-to-symlink replacement, file-to-symlink replacement, and directory replacement by a different directory, plus descriptor cleanup on an `fstat` failure.
 - Windows retains the compatibility path-based implementation; equivalent Windows reparse-point/handle-relative hardening remains open and is explicitly documented.
-- Local verification of the modified source: 1048 passed, 9 skipped, 0 failed; module catalog, compileall, Bash/JavaScript syntax and demo ZIP verification passed. Full CI for the new Git commit is required before accepting the change.
+- Local verification of the modified source: 1049 passed, 9 skipped, 0 failed; module catalog, compileall, Bash/JavaScript syntax and demo ZIP verification passed. Full CI for the new Git commit is required before accepting the change.
