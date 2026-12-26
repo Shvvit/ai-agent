@@ -425,5 +425,5 @@ def test_planner_validates_task_type_empty_unicode_and_size():
         planner.create_plan("x" * (Planner.MAX_TASK_BYTES + 1))
 
     assert planner.create_plan("  Zbuduj moduł  ") == "plan"
-    assert "ZADANIE:\\nZbuduj moduł" in agent.task
+    assert "ZADANIE:\nZbuduj moduł" in agent.task
     assert len(agent.task.encode("utf-8")) <= 256 * 1024
