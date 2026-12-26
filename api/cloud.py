@@ -78,6 +78,7 @@ ALTER TABLE cloud_payment_events ALTER COLUMN payment_intent_id DROP NOT NULL;
 ALTER TABLE cloud_payment_events ADD COLUMN IF NOT EXISTS paypal_capture_id TEXT;
 UPDATE cloud_payment_requests SET provider='stripe_legacy' WHERE stripe_session_id IS NOT NULL AND paypal_order_id IS NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS cloud_payment_events_paypal_capture_idx ON cloud_payment_events(paypal_capture_id) WHERE paypal_capture_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS cloud_payment_requests_paypal_order_idx ON cloud_payment_requests(paypal_order_id) WHERE paypal_order_id IS NOT NULL;
 CREATE TABLE IF NOT EXISTS cloud_finance_ledger(
  id UUID PRIMARY KEY, payment_request_id UUID NOT NULL UNIQUE REFERENCES cloud_payment_requests(id),
  kind TEXT NOT NULL CHECK(kind='income'), amount_minor BIGINT NOT NULL CHECK(amount_minor>0),
