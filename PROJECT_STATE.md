@@ -537,3 +537,17 @@
 - Kodowe funkcje dodane w tym etapie: PayPal Sandbox checkout/capture/webhook/PostgreSQL settlement; legacy Stripe preservation; authenticated panel return; durable local orchestration history and safe whole-run retry.
 - Ograniczenia: brak skonfigurowanego konta PayPal Sandbox i zewnętrznego E2E; Live disabled; brak Cloud production deployment; Windows reparse-point/TOCTOU nadal wymaga osobnego hardeningu; Product Factory nadal nie jest pełnym generatorem sklepów/aplikacji; brak checkpointów per krok agentów; brak fizycznego PC acceptance i produkcyjnego restore/RPO/RTO.
 - PR #4 pozostaje OPEN, base master, nie scalono. master nietknięty. Brak wdrożeń, realnych płatności, zakupów, transakcji i kontaktu z klientami.
+
+
+## 2026-12-26 — Windows Product Factory hardening and final CI checkpoint
+
+- Aktualny HEAD: 342f2797962313263fee069b315efc371db86150; repo Shvvit/ai-agent; branch work/pc-first-no-model; PR #4 OPEN do master, niescalony.
+- Windows Product Factory: dodano native handle-based read path. Pinned trusted workspace/product directory handles, FILE_FLAG_OPEN_REPARSE_POINT, final path containment, file identity/size/mtime check before/after read; rejects final file reparse, parent symlink escape and product-root reparse. Zachowano legacy compatibility dla artefaktów w katalogu workspace.
+- Windows test failures w pierwszej próbie (5) zostały naprawione: message expectations, trusted root in direct test, legacy artifact path handling. Kolejne pełne testy Windows 3.12/3.13 — PASS.
+- GitHub Actions push i pull_request: Astra tests — PASS; Astra Windows installer — PASS; Astra macOS compatibility — PASS.
+- Linux Python 3.12/3.13: 1090 passed, 11 skipped. Windows Python 3.12/3.13: 1065 passed, 41 skipped. macOS Python 3.12/3.13: 1085 passed, 21 skipped. PostgreSQL 16 integration: 11 passed.
+- Windows installer verification/build, PowerShell syntax, package smoke, CLI startup, worker entry point, uninstall data-safety check, dependency audit and demo Product Factory package — PASS.
+- Lokalnie na dokładnym źródle SHA 342f: compileall exit 0; pełny pytest **1090 passed, 16 skipped, 0 failed**. 5 dodatkowych skipów dotyczą platformowych testów niedostępnych w lokalnym runtime; Windows CI uruchomił dedykowane testy reparse-point.
+- Demo artifact niezależnie zweryfikowany: outer ZIP 1766 B, inner ZIP 1646 B; index.html 2815 B, manifest.json 159 B; CRC odczytane poprawnie.
+- Pozostałe ograniczenia: Windows directory enumeration nadal nie jest w pełni handle-relative; zewnętrzny PayPal Sandbox E2E wymaga danych konta i osobnej zgody; Cloud production deployment brak; pełny generator sklepów/aplikacji i checkpointy per-step agentów pozostają otwarte; fizyczny PC acceptance i produkcyjny restore/RPO/RTO nadal wymagane.
+- Nie wykonano merge, deploy, live payment, transakcji, zakupów ani kontaktu z klientami. master nietknięty.
