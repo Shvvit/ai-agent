@@ -858,3 +858,37 @@ def test_windows_handle_enumerator_rejects_junction_escape(tmp_path):
         pytest.skip("Windows junction creation is unavailable.")
     with pytest.raises(PermissionError, match="punktów ponownej analizy"):
         business.list_product_assets(product_id)
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows handle-relative enumeration race test.")
+def test_windows_asset_traversal_pins_nested_directory_during_enumeration(tmp_path, monkeypatch):
+    from pathlib import Path
+    import business.pipeline as pipeline_module
+
+    workspace = tmp_path / "workspace"
+    business = BusinessPipeline(tmp_path / "astra.db", workspace=workspace)
+    product_id = business.create_product("Pinned directory", "Race test")
+    product_root = workspace / "products" / product_id
+    assets = product_root / "assets"
+    nested = assets / "nested"
+    nested.mkdir(parents=True)
+    target = nested / "data.txt"
+    target.write_text("pinned", encoding="utf-8")
+    moved = assets / "nested-moved"
+    original_reader = pipeline_module._read_bounded_regular_file_windows
+    rename_attempts = []
+
+    def attempt_parent_swap(path, *args, **kwargs):
+        if Path(path) == target and not rename_attempts:
+            with pytest.raises(OSError):
+                os.rename(nested, moved)
+            rename_attempts.append(True)
+        return original_reader(path, *args, **kwargs)
+
+    monkeypatch.setattr(pipeline_module, "_read_bounded_regular_file_windows", attempt_parent_swap)
+    business.list_product_assets(product_id)
+
+    assert rename_attempts == [True]
+    assert nested.is_dir()
+    assert target.read_text(encoding="utf-8") == "pinned"
+    assert not moved.exists()
