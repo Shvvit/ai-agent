@@ -466,3 +466,11 @@
 - Added regression coverage for rejection paths, normalization and the 256 KiB final prompt ceiling.
 - Audited branch divergence: work/pc-first-no-model is three commits ahead of verified checkpoint 76fa787; the three changes are not covered by that checkpoint's CI.
 - Previous checkpoint CI passed on Linux/Windows, macOS and Windows installer, but must not be attributed to the newer planner changes. Current-head CI remains the acceptance gate.
+
+
+## 2026-12-27 — Cloud request lifecycle hardening
+
+- Removed background-job execution from authenticated GET /api/cloud/orders; listing orders is now read-only and does not trigger hidden work.
+- Validate the HTTPS public base URL before creating a PayPal payment-request record, preventing orphan pending requests when checkout is not configured.
+- Added regression coverage for read-only GET behavior and invalid checkout configuration.
+- Full branch CI is required before accepting these changes; no local test run is claimed.
