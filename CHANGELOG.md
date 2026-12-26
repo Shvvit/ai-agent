@@ -387,3 +387,10 @@
 - Full GitHub Actions push and pull-request workflows passed for code SHA `491b3ceba0ad5a2d2119b12b2a9ef00f4fc590b9`: Astra tests, macOS compatibility, and Windows installer (six workflow runs total).
 - Windows Python 3.12/3.13 junction test, PostgreSQL/cloud integration, demo package verification, and installer smoke/build checks passed.
 - Path resolution is not itself a race-free open primitive; callers exposed to concurrent untrusted writers must continue using pinned handles or descriptor-relative operations.
+
+
+## 2026-12-26 — Odbiór Windows junction guard
+
+- Aktualny HEAD dokumentacyjny `1e9503d`: Astra tests, macOS compatibility i Windows installer push — PASS.
+- Kodowy hardening Windows junction/handle-relative enumeration został wprowadzony w `491b3ce`; kolejne commity `6e23069` i `1e9503d` synchronizują dokumentację i zapisują granicę TOCTOU.
+- Następny blok: audyt i deterministyczny generator statycznej aplikacji Product Factory; bez modeli, usług zewnętrznych, hostingu i publikacji. Nie utożsamiać generatora stron z kompletnym generatorem sklepów.
