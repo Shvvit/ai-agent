@@ -742,3 +742,6 @@
 - Exact-head CI is pending; no local pytest run is claimed.
 
 - Added a two-thread SQLite regression test demonstrating serialized admission when two local callers race for the final active-run slot.
+
+
+- Resume admission is covered by the same transactional active-run cap. New-run admission marks expired/missing-lease runs failed but resumable, releasing stale capacity. Regression tests cover stale-lease recovery and rejecting a resume while the active limit is full.
