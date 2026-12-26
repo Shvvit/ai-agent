@@ -210,7 +210,7 @@ def test_cloud_worker_loop_waits_when_queue_is_empty():
     assert store.recovered == 1
 
 
-def test_authenticated_cloud_request_processes_one_queued_job(monkeypatch):
+def test_authenticated_cloud_orders_get_is_read_only(monkeypatch):
     from api.cloud import CloudApp
     from api import cloud_worker
 
@@ -228,10 +228,11 @@ def test_authenticated_cloud_request_processes_one_queued_job(monkeypatch):
     app = CloudApp(store, allowed_origin=None, secure_cookie=False)
     app.user = lambda env: (user, "session-token")
     status = {}
-    app({"PATH_INFO": "/api/cloud/orders", "REQUEST_METHOD": "GET"},
-        lambda value, headers: status.update(value=value))
+    body = app({"PATH_INFO": "/api/cloud/orders", "REQUEST_METHOD": "GET"},
+               lambda value, headers: status.update(value=value))
     assert status["value"].startswith("200")
-    assert calls == [(store, None)]
+    assert json.loads(body[0]) == {"orders": []}
+    assert calls == []
 
 
 def test_cloud_worker_process_pending_job_claims_only_requested_order():
