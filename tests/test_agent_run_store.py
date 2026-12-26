@@ -53,7 +53,10 @@ def test_run_store_rejects_symlink_database(tmp_path):
     target = tmp_path / "target.db"
     target.touch()
     link = tmp_path / "linked.db"
-    link.symlink_to(target)
+    try:
+        link.symlink_to(target)
+    except (OSError, NotImplementedError):
+        pytest.skip("Symlink creation is not available on this platform.")
     with pytest.raises(ValueError, match="symlink"):
         AgentRunStore(link)
 
