@@ -257,3 +257,10 @@ The exact source artifact for commit `fcb4508c474c188ef50ee5a96cf4298bfe3ab515` 
 - Testy regresyjne ZIP v2 obejmują payload z wysokim współczynnikiem kompresji, nieobsługiwaną metodę kompresji i wpis typu symlink; weryfikator odrzuca je przed użyciem zawartości.
 
 - Ograniczenia liczby wpisów i klasyfikacja `follow_symlinks=False` nie oznaczają pełnej odporności na wyścigi wymiany katalogu nadrzędnego pomiędzy skanowaniem a otwarciem. Odczyt końcowego pliku używa no-follow i porównania metadanych, ale pełne descriptor-relative traversal cross-platform pozostaje otwartym zadaniem red-team.
+
+
+## Product Factory assets — descriptor-relative traversal on POSIX
+- On POSIX systems with `dir_fd`, `O_DIRECTORY` and `O_NOFOLLOW`, asset traversal pins the workspace, `products`, product and `assets` directories with open descriptors. Child directories are opened relative to their pinned parent and checked with `fstat` against the pre-open device/inode. Files are opened relative to the pinned parent with `O_NOFOLLOW` and checked against the pre-open device/inode before bounded reads.
+- Asset bytes are read from the verified descriptor during traversal; downstream packaging and metadata hashing no longer reopen a path that may have been replaced after enumeration.
+- Deterministic regression tests replace a child directory with a symlink, replace a file with a symlink, and replace a child directory with a different directory between metadata inspection and open. All must fail closed.
+- **Platform boundary:** this descriptor-relative implementation is enabled on supported POSIX systems. Windows currently uses the compatibility path-based traversal and does not yet have equivalent handle-relative reparse-point protection. Do not claim race-free asset traversal on Windows until the Windows-specific implementation and race tests pass.
