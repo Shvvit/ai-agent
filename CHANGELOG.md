@@ -483,3 +483,11 @@
 - Preserve in-app anchor links and add adversarial regression coverage.
 - DNS is not resolved at render time; a public hostname can still change its routing later.
 - Exact-head cross-platform CI remains required before acceptance.
+
+
+## 2026-12-27 — Durable orchestration resource bound
+
+- Added a database-serialized admission limit of 16 active specialist orchestration runs across local processes.
+- The SQLite store uses BEGIN IMMEDIATE for the count-and-insert transaction, preventing concurrent callers from racing past the active-run cap.
+- Failed/completed runs release capacity; added a regression test for overflow rejection and slot reuse.
+- Exact-head cross-platform CI remains required.
