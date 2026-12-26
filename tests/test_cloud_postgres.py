@@ -278,3 +278,29 @@ def test_postgres_paypal_capture_rejects_mismatched_amount(store):
             "amount_minor": 12499,
             "currency": "PLN",
         })
+
+def test_postgres_order_status_transitions_are_guarded_and_idempotent(store):
+    customer = _customer(store)
+    payload = {
+        "name": "Status Transition Customer", "service": "website", "detail": "landing",
+        "style": "modern", "description": "Guarded status transition test",
+        "requirements": {"pages": "Start", "features": "Contact"}, "complexity": "simple",
+    }
+    order_id = store.create_order(customer, payload, (10000, 20000))
+    admin_email = f"status-admin-{uuid.uuid4().hex}@example.test"
+    store.bootstrap_admin(admin_email, "a-very-strong-admin-password")
+    admin_row = store.find_user(admin_email)
+    admin = {key: admin_row[key] for key in ("id", "tenant_id", "email", "role")}
+
+    with pytest.raises(ValueError, match="invalid_status_transition"):
+        store.update_status(admin, order_id, "won")
+    assert store.list_orders(customer)[0]["status"] == "new"
+
+    assert store.update_status(admin, order_id, "reviewed") is True
+    assert store.update_status(admin, order_id, "reviewed") is True
+    assert store.update_status(admin, order_id, "proposal") is True
+    assert store.update_status(admin, order_id, "lost") is True
+    with pytest.raises(ValueError, match="invalid_status_transition"):
+        store.update_status(admin, order_id, "won")
+    assert store.list_orders(customer)[0]["status"] == "lost"
+
