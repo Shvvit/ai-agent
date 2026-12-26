@@ -493,9 +493,6 @@ class CloudApp:
                 return self.response(start,"200 OK",{"ok":True},[self.cookie("",True)])
             if not user: return self.response(start,"401 Unauthorized",{"error":"authentication_required"})
             if method in {"POST","PATCH"}: self.csrf(env,user)
-            if path=="/api/cloud/orders" and method=="GET":
-                from api.cloud_worker import process_pending_job
-                process_pending_job(self.store,"request-"+uuid.uuid4().hex)
             if path=="/api/cloud/me" and method=="GET":
                 return self.response(start,"200 OK",{"user":{k:str(user[k]) if k in {"id","tenant_id"} else user[k] for k in ("id","tenant_id","email","role")}})
             if path=="/api/cloud/leads" and method=="GET":
