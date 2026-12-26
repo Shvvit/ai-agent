@@ -517,6 +517,8 @@ class CloudApp:
                 message="Zapytanie zapisano i wykonano wstępną analizę." if reviewed else "Zapytanie zapisano; wstępna analiza oczekuje na ponowienie."
                 return self.response(start,"201 Created",{"id":oid,"status":status,"message":message,"estimate":{"min_minor":estimate.min_minor,"max_minor":estimate.max_minor,"min_pln":estimate.min_minor/100,"max_pln":estimate.max_minor/100}})
             if path.startswith("/api/cloud/orders/") and path.endswith("/capture") and method=="POST":
+                if not self.allow_auth(env,"paypal-capture:"+str(user["id"])):
+                    return self.response(start,"429 Too Many Requests",{"error":"rate_limited"})
                 order_id=path.split("/")[-2]
                 payment_request=self.store.get_paypal_capture_request(user,order_id,data.get("paypal_order_id"))
                 if not payment_request: return self.response(start,"404 Not Found",{"error":"payment_not_found"})
@@ -528,6 +530,8 @@ class CloudApp:
 
             if path.startswith("/api/cloud/orders/") and path.endswith("/checkout") and method=="POST":
                 if user["role"]!="admin": return self.response(start,"403 Forbidden",{"error":"admin_required"})
+                if not self.allow_auth(env,"paypal-checkout:"+str(user["id"])):
+                    return self.response(start,"429 Too Many Requests",{"error":"rate_limited"})
                 order_id=path.split("/")[-2]
                 payment_request=self.store.create_payment_request(user,order_id,data.get("amount_minor"))
                 base=os.environ.get("ASTRA_PUBLIC_BASE_URL","").rstrip("/")
