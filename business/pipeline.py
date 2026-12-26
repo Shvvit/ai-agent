@@ -107,11 +107,14 @@ def _open_child_directory(parent_fd: int, name: str, label: str) -> int:
         if not stat.S_ISDIR(before.st_mode):
             raise ValueError(f"{label.capitalize()} nie jest katalogiem.")
         descriptor = os.open(name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=parent_fd)
-        opened = os.fstat(descriptor)
-        if not stat.S_ISDIR(opened.st_mode) or (before.st_dev, before.st_ino) != (opened.st_dev, opened.st_ino):
+        try:
+            opened = os.fstat(descriptor)
+            if not stat.S_ISDIR(opened.st_mode) or (before.st_dev, before.st_ino) != (opened.st_dev, opened.st_ino):
+                raise ValueError(f"{label.capitalize()} zmienił się podczas otwierania.")
+            return descriptor
+        except BaseException:
             os.close(descriptor)
-            raise ValueError(f"{label.capitalize()} zmienił się podczas otwierania.")
-        return descriptor
+            raise
     except PermissionError:
         raise
     except (FileNotFoundError, NotADirectoryError) as exc:
