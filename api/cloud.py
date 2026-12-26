@@ -247,10 +247,14 @@ class CloudStore:
                 or isinstance(payment.get("amount_minor"),bool) or not isinstance(payment.get("amount_minor"),int)
                 or not 100<=payment["amount_minor"]<=100000000 or payment.get("currency")!="PLN"):
             raise ValueError("invalid_payment_details")
+        payment_request_id=payment.get("payment_request_id")
+        if payment_request_id is not None and (not isinstance(payment_request_id,str) or not re.fullmatch(r"[0-9a-f-]{36}",payment_request_id)):
+            raise ValueError("invalid_payment_request_reference")
         with self.connect() as db:
-            request=db.execute("SELECT id,order_id,amount_minor,currency,paypal_order_id,provider,status FROM cloud_payment_requests WHERE id=%s FOR UPDATE",(uuid.UUID(str(payment["payment_request_id"])),)).fetchone()
+            request=db.execute("SELECT id,order_id,amount_minor,currency,paypal_order_id,provider,status FROM cloud_payment_requests WHERE paypal_order_id=%s AND provider='paypal' FOR UPDATE",(payment["paypal_order_id"],)).fetchone()
             if not request: raise ValueError("payment_request_not_found")
-            if (request["provider"]!="paypal"
+            if (payment_request_id is not None and str(request["id"]) != payment_request_id
+                    or request["provider"]!="paypal"
                     or int(request["amount_minor"]) != payment["amount_minor"]
                     or request["currency"] != payment["currency"]
                     or request["paypal_order_id"] != payment["paypal_order_id"]):
