@@ -27,7 +27,7 @@ Ten dokument oddziela potwierdzone wyniki od brakujących elementów. Status `re
 | Pamięć i wiedza | partial | dalsze kontrakty wiedzy/retrieval; brak automatycznego zapisu rozmów jest świadomy |
 | Agenci i narzędzia | partial | bezpieczna orkiestracja i role specjalistyczne; bez aktywacji modeli pozostają ograniczone |
 | Fabryka produktów | partial | dynamiczny backend/sklep, browser E2E i ręczny odbiór; obecny generator tworzy statyczne aplikacje wielowidokowe |
-| CRM | partial | domknięcie obiegu klienta/oferty i testy pełnego procesu |
+| CRM | partial | umowy/podpis klienta, zewnętrzna akceptacja i pełny obieg dostawy; lokalny append-only rejestr decyzji i rewizji zakresu jest zaimplementowany |
 | Centrum finansowe | partial | rozliczenia i raportowanie; transfery i płatności pozostają wyłączone |
 | Infrastruktura | partial | pełny restore rehearsal i aktualizacje z rollbackiem |
 | Security Center | partial | adversarial testy i równoważne granice sandbox na wspieranych OS |
@@ -86,3 +86,9 @@ Aktualny punkt odniesienia: branch `work/pc-first-no-model`, HEAD `0dc6a0f7f82de
 - [ ] PayPal Sandbox E2E po konfiguracji przez właściciela i osobnej zgodzie; Live payments pozostają wyłączone.
 
 Status Etapu 1 pozostaje NIEUKOŃCZONY. Zielone CI nie zastępuje testów na docelowym PC, E2E, restore ani prawnej gotowości. AI Gateway, public registration i Live payments pozostają wyłączone. Brak merge, produkcyjnego wdrożenia i operacji finansowych.
+
+
+### CRM — lokalny rejestr decyzji i rewizji zakresu
+- Dodano wymagane potwierdzenie `APPROVE`/`REJECT`, migawki SHA-256 oferty/zakresu, weryfikację zmian po decyzji oraz append-only relacje rewizji.
+- Rewizja tworzy nowy szkic powiązany z poprzednią zatwierdzoną ofertą; stary zakres nie jest nadpisywany.
+- Rejestr opisuje lokalną decyzję właściciela, nie podpis klienta ani dowód zewnętrznej akceptacji. Pełne testy CI dla tego kodu oczekują na odbiór.

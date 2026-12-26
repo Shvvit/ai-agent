@@ -68,9 +68,9 @@ _MODULES: tuple[ModuleDefinition, ...] = (
     ),
     ModuleDefinition(
         key="crm", name="CRM", status="partial",
-        summary="Lokalny CRM obejmuje leady, aktywności, zadania i szkice ofert.",
-        current_capabilities=("rejestr leadów i historia aktywności", "ocena kompletności danych", "zadania sprzedażowe i szkice propozycji"),
-        known_gaps=("brak pełnego obiegu umów i podpisów", "brak automatycznej komunikacji z klientami", "brak zewnętrznej synchronizacji CRM"),
+        summary="Lokalny CRM obejmuje leady, aktywności, szkice ofert i append-only rejestr decyzji oraz rewizji zakresu.",
+        current_capabilities=("rejestr leadów i historia aktywności", "ocena kompletności danych", "zadania sprzedażowe i szkice propozycji", "jawne potwierdzenie lokalnej decyzji APPROVE/REJECT", "SHA-256 migawki oferty i zakresu z weryfikacją integralności", "append-only historia rewizji zatwierdzonego zakresu"),
+        known_gaps=("brak umów i podpisów elektronicznych klienta", "brak potwierdzonej zewnętrznej akceptacji klienta", "brak automatycznej komunikacji z klientami", "brak zewnętrznej synchronizacji CRM"),
         dependencies=("core",),
     ),
     ModuleDefinition(

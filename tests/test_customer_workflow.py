@@ -34,7 +34,7 @@ def test_local_customer_workflow_from_lead_to_verified_handover(tmp_path):
     )
     assert (workspace / proposal_path).is_file()
     assert proposals.get(proposal_id)["status"] == "draft"
-    approved = proposals.update_status(proposal_id, "approved")
+    approved = proposals.update_status(proposal_id, "approved", confirmation="APPROVE")
     assert approved["status"] == "approved"
     business.update_lead(lead_id, "proposal", "Szkic oferty zatwierdzony w symulacji testowej.")
 

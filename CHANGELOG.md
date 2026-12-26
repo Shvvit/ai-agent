@@ -422,3 +422,11 @@
 
 - Final code SHA `0dc6a0f7f82de9305fa5783efa41c9c08081bf37`: all six push/PR workflow groups passed across Linux, Windows and macOS, Python 3.12/3.13; PostgreSQL integration, demo ZIP verification and Windows installer build/smoke tests passed.
 - Added CLI manifest duplicate-key/depth hardening; verified demo artifact SHA-256 `ff1f73d90387241125a9af7bd2b55f312203f34c31cf1ef4883b3ffd6ea7f52f`.
+
+
+## 2026-12-26 — CRM proposal decision and scope revision ledger
+
+- Added append-only SQLite decision and revision ledgers with database triggers against update/delete.
+- Proposal approval/rejection now requires exact explicit confirmation and records SHA-256 snapshots for the proposal and scope.
+- Added tamper verification and linked proposal revisions that preserve the previously approved version.
+- Added CLI commands for revision creation and history verification. This records local owner review only; it is not a client signature or proof of external acceptance.

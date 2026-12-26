@@ -73,7 +73,7 @@ Roadmapa odzwierciedla rzeczywisty stan kodu i wymagań, a nie samą obecność 
 - [x] Prowadzić lokalne leady, historię, zadania, szkice ofert i raporty.
 - [x] Utrzymywać lokalną ewidencję finansową bez transferu środków.
 - [x] Przetestować lokalny, symulowany przebieg: lead → brief → zakres → szkic oferty → zatwierdzenie → produkt → QA → ZIP → przekazanie (test integracyjny; bez kontaktu i płatności).
-- [ ] Dodać jawny rejestr akceptacji zakresu i zmian klienta.
+- [x] Dodać lokalny, append-only rejestr decyzji właściciela, migawkę SHA-256 zakresu i historię rewizji; poprzedni zatwierdzony zakres pozostaje niezmieniony. Nie jest to podpis ani dowód zewnętrznej akceptacji klienta.
 - [ ] Nie automatyzować outreachu, umów ani płatności bez osobnej autoryzacji.
 - [ ] Zapewnić udział rodzica/opiekuna prawnego w umowie, podatkach i płatności, jeżeli wymagają tego przepisy i sytuacja właściciela projektu.
 

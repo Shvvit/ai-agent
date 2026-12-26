@@ -132,3 +132,12 @@ The command creates a local ZIP only; it does not publish a site, send a proposa
 
 
 Generate a static application from a local JSON manifest stored inside the workspace with `/product-application <product_id> | <manifest.json>`. The manifest is read with a 64 KiB bounded workspace file reader; it is never uploaded or executed. See [the schema and example](docs/STATIC_APPLICATION_MANIFEST.md) for all fields, limits and safety constraints.
+
+
+## Proposal review and scope revisions
+
+- `/proposal-decide <id> | approve` or `reject` requires the exact local confirmation `APPROVE` or `REJECT` and records an append-only decision with SHA-256 hashes of the proposal and accepted scope.
+- `/proposal-revise <id> | <title> | <scope> | <deliverables> | <price_minor> | <currency> | <change_summary>` creates a new draft linked to a verified approved proposal; the prior proposal is never overwritten.
+- `/proposal-history <id>` verifies the stored decision snapshot and lists scope revisions.
+
+These are local owner-review records, not customer signatures, proof of external customer acceptance, or an automated contract workflow. Offers are not sent automatically.

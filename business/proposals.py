@@ -45,6 +45,22 @@ class ProposalManager:
                 FOREIGN KEY(previous_proposal_id) REFERENCES proposals(id),
                 FOREIGN KEY(new_proposal_id) REFERENCES proposals(id))""")
             db.execute("CREATE INDEX IF NOT EXISTS idx_proposal_revisions_previous ON proposal_revisions(previous_proposal_id,created_at)")
+            db.execute("""CREATE TRIGGER IF NOT EXISTS proposal_decisions_no_update
+                BEFORE UPDATE ON proposal_decisions BEGIN
+                SELECT RAISE(ABORT, 'proposal decisions are append-only');
+            END""")
+            db.execute("""CREATE TRIGGER IF NOT EXISTS proposal_decisions_no_delete
+                BEFORE DELETE ON proposal_decisions BEGIN
+                SELECT RAISE(ABORT, 'proposal decisions are append-only');
+            END""")
+            db.execute("""CREATE TRIGGER IF NOT EXISTS proposal_revisions_no_update
+                BEFORE UPDATE ON proposal_revisions BEGIN
+                SELECT RAISE(ABORT, 'proposal revisions are append-only');
+            END""")
+            db.execute("""CREATE TRIGGER IF NOT EXISTS proposal_revisions_no_delete
+                BEFORE DELETE ON proposal_revisions BEGIN
+                SELECT RAISE(ABORT, 'proposal revisions are append-only');
+            END""")
 
     @contextmanager
     def _connection(self):
@@ -260,7 +276,7 @@ class ProposalManager:
         return dict(row)
 
     def verify_decision(self, proposal_id: str) -> bool:
-        """Verify that the approved/rejected decision still matches the immutable proposal snapshot."""
+        """Verify that the recorded decision still matches the current proposal snapshot."""
         try:
             if not isinstance(proposal_id, str) or str(uuid.UUID(proposal_id)) != proposal_id:
                 raise ValueError("Nieprawidłowy identyfikator oferty.")
@@ -306,7 +322,7 @@ class ProposalManager:
         self, proposal_id: str, status: str, *, expected_status: str = "draft",
         confirmation: str | None = None, actor: str = "local-owner",
     ) -> dict[str, Any]:
-        """Record a terminal decision and immutable content hashes in one SQLite transaction."""
+        """Record a terminal decision and snapshot hashes in one SQLite transaction."""
         try:
             if not isinstance(proposal_id, str) or str(uuid.UUID(proposal_id)) != proposal_id:
                 raise ValueError("Nieprawidłowy identyfikator oferty.")

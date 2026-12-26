@@ -647,3 +647,14 @@
 - Nowy generator jest deterministyczny, ograniczony manifestem schema v1, bez JavaScript, formularzy, zewnętrznych zasobów, backendu i płatności. CLI czyta manifest tylko z workspace (64 KiB), odrzuca traversal, zbyt duże pliki, duplikaty kluczy i nadmierne zagnieżdżenie JSON.
 - PR #4 pozostaje OPEN, niescalony; base `master` SHA `a166e1b5130a9b9b3ab26b212f270d657daab659`. Nie zmieniano `master`, nie wdrażano Cloud i nie aktywowano płatności.
 - Pozostałe bramki: ręczny odbiór przeglądarkowy/responsywności i fizyczny PC; pełny dynamiczny backend/sklep; public Cloud/legal readiness; zewnętrzny PayPal Sandbox E2E; produkcyjny backup/restore/rollback; potwierdzony klient i przychód. Wymagają urządzenia, danych właściciela, credentials lub osobnej zgody.
+
+
+## 2026-12-26 — CRM: append-only decyzje ofertowe i rewizje zakresu
+
+- Dodano tabele `proposal_decisions` i `proposal_revisions` z triggerami blokującymi UPDATE/DELETE.
+- `ProposalManager.update_status` wymaga jawnego potwierdzenia `APPROVE` albo `REJECT`; w tej samej transakcji zapisuje decyzję, aktora, SHA-256 migawki całej oferty i zakresu oraz zdarzenie CRM.
+- `verify_decision` wykrywa zmianę zakresu, rezultatów, ceny, waluty, lead_id lub statusu po zapisaniu decyzji.
+- `create_revision` tworzy nowy szkic wyłącznie na podstawie zatwierdzonej i zweryfikowanej oferty; poprzednia oferta pozostaje niezmieniona, a relacja i opis zmiany trafiają do append-only rejestru.
+- CLI: `/proposal-revise` i `/proposal-history`; `/proposal-decide` przekazuje dokładne potwierdzenie do warstwy domenowej.
+- Granica: jest to lokalny rejestr decyzji właściciela, nie podpis klienta ani dowód zewnętrznej akceptacji. Nie wysyła ofert i nie zmienia statusu płatności.
+- Testy nowego zakresu oczekują na pełne CI; nie oznaczać jako PASS przed odbiorem.

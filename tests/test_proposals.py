@@ -264,7 +264,7 @@ def test_proposal_scope_revision_preserves_approved_version_and_requires_new_app
         )
     proposals.update_status(original_id, "approved", confirmation="APPROVE")
     revision_id, _ = proposals.create_revision(
-        original_id, change_summary="Client requested an additional page\\nand revised scope",
+        original_id, change_summary="Client requested an additional page\nand revised scope",
         title="Offer v2", scope="Updated scope", deliverables="Updated result",
         price_minor=30000,
     )
@@ -355,12 +355,42 @@ def test_proposal_decision_and_revision_reject_invalid_unicode_actor_or_summary(
     )
     with pytest.raises(ValueError):
         proposals.update_status(
-            proposal_id, "approved", confirmation="APPROVE", actor="\\ud800"
+            proposal_id, "approved", confirmation="APPROVE", actor="\ud800"
         )
     assert proposals.get(proposal_id)["status"] == "draft"
     proposals.update_status(proposal_id, "approved", confirmation="APPROVE")
     with pytest.raises(ValueError):
         proposals.create_revision(
-            proposal_id, change_summary="\\ud800", title="Offer v2",
+            proposal_id, change_summary="\ud800", title="Offer v2",
             scope="New scope", deliverables="New result", price_minor=1200,
         )
+
+
+def test_proposal_decision_and_revision_ledgers_are_append_only(tmp_path):
+    import sqlite3
+
+    workspace = tmp_path / "workspace"
+    business = BusinessPipeline(tmp_path / "astra.db", workspace=workspace)
+    lead_id = business.add_lead("Acme", "Website")
+    proposals = ProposalManager(tmp_path / "astra.db", workspace=workspace)
+    original_id, _ = proposals.create(
+        lead_id, title="Offer v1", scope="Scope v1", deliverables="Result v1", price_minor=1000
+    )
+    proposals.update_status(original_id, "approved", confirmation="APPROVE")
+    revision_id, _ = proposals.create_revision(
+        original_id, change_summary="Customer asked for one extra page",
+        title="Offer v2", scope="Scope v2", deliverables="Result v2", price_minor=1200,
+    )
+    decision = proposals.get_decision(original_id)
+    revision = proposals.list_revisions(original_id)[0]
+    with pytest.raises(sqlite3.IntegrityError, match="append-only"):
+        with proposals._connection() as db:
+            db.execute(
+                "UPDATE proposal_decisions SET actor='tampered' WHERE proposal_id=?",
+                (original_id,),
+            )
+    with pytest.raises(sqlite3.IntegrityError, match="append-only"):
+        with proposals._connection() as db:
+            db.execute("DELETE FROM proposal_revisions WHERE id=?", (revision["id"],))
+    assert proposals.verify_decision(original_id) is True
+    assert proposals.get(revision_id)["status"] == "draft"

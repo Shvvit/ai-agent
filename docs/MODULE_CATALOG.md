@@ -46,10 +46,12 @@ Lokalny pipeline produktów generuje deterministyczne statyczne aplikacje wielos
 - Braki: brak dynamicznego backendu, bazy danych aplikacji i sklepów; brak integracji i płatności sklepowych; brak automatycznego browser E2E i ręcznego odbioru responsywności; wdrożenie wymaga ręcznego zatwierdzenia.
 
 ### 6. CRM — `crm` — PARTIAL
-Lokalny CRM obejmuje leady, aktywności, zadania i szkice ofert.
+Lokalny CRM obejmuje leady, aktywności, szkice ofert i append-only rejestr decyzji oraz rewizji zakresu.
 
-- Działa: rejestr leadów, historia aktywności, ocena kompletności, zadania sprzedażowe i szkice propozycji.
-- Braki: brak pełnego obiegu umów i podpisów; brak automatycznej komunikacji; brak zewnętrznej synchronizacji CRM.
+- Działa: rejestr leadów, historia aktywności, ocena kompletności, zadania sprzedażowe i szkice propozycji; jawne potwierdzenie decyzji APPROVE/REJECT; migawki SHA-256 zakresu i oferty; append-only rejestr rewizji, który nie nadpisuje wcześniej zatwierdzonego zakresu.
+- Braki: brak umów i podpisów elektronicznych klienta; brak dowodu zewnętrznej akceptacji klienta; brak automatycznej komunikacji i zewnętrznej synchronizacji CRM.
+
+Rejestr jest lokalnym potwierdzeniem decyzji właściciela, a nie podpisem klienta ani poradą prawną. Wysłanie oferty i uzyskanie zgody klienta nadal wymaga osobnego, ręcznego procesu.
 
 ### 7. Centrum finansowe — `finance` — PARTIAL
 Lokalny rejestr i plan podziału zysku; nie jest rachunkiem bankowym ani portfelem płatniczym.
