@@ -474,3 +474,12 @@
 - Validate the HTTPS public base URL before creating a PayPal payment-request record, preventing orphan pending requests when checkout is not configured.
 - Added regression coverage for read-only GET behavior and invalid checkout configuration.
 - Full branch CI is required before accepting these changes; no local test run is claimed.
+
+
+## 2026-12-27 — Static application CTA destination hardening
+
+- Restrict external CTA links to syntactically valid public HTTPS destinations on the default port.
+- Reject literal private, loopback and non-global IP addresses, localhost/local/internal/LAN hostnames, malformed DNS labels and non-standard ports.
+- Preserve in-app anchor links and add adversarial regression coverage.
+- DNS is not resolved at render time; a public hostname can still change its routing later.
+- Exact-head cross-platform CI remains required before acceptance.
