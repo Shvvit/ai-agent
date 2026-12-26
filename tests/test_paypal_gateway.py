@@ -94,6 +94,7 @@ def _event():
         "event_type": "PAYMENT.CAPTURE.COMPLETED",
         "resource": {
             "id": "3C679366HH908993F",
+            "status": "COMPLETED",
             "custom_id": REQUEST_ID,
             "amount": {"currency_code": "PLN", "value": "125.00"},
             "supplementary_data": {"related_ids": {"order_id": "5O190127TN364715T"}},
@@ -121,6 +122,7 @@ def test_settled_capture_accepts_only_completed_pln_capture():
     lambda e: e["resource"]["amount"].update(currency_code="EUR"),
     lambda e: e["resource"].update(custom_id="not-a-uuid"),
     lambda e: e["resource"].update(id="bad"),
+    lambda e: e["resource"].update(status="PENDING"),
     lambda e: e["resource"]["supplementary_data"]["related_ids"].update(order_id="bad"),
 ])
 def test_settled_capture_rejects_malformed_payment(mutate):
