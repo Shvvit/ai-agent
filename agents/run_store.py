@@ -93,9 +93,12 @@ class AgentRunStore:
         task, task_bytes = self._task_details(task)
         if mode not in {"sequential", "parallel"}:
             raise ValueError("Invalid orchestration mode.")
-        if not isinstance(roles, tuple) or not 1 <= len(roles) <= 3 or len(set(roles)) != len(roles):
+        if (not isinstance(roles, tuple) or not 1 <= len(roles) <= 3
+                or len(set(roles)) != len(roles)
+                or any(not isinstance(key, str) or not re.fullmatch(r"[a-z][a-z0-9_-]{1,63}", key) for key in roles)):
             raise ValueError("Invalid orchestration roles.")
-        if not isinstance(agent_names, tuple) or len(agent_names) != len(roles):
+        if (not isinstance(agent_names, tuple) or len(agent_names) != len(roles)
+                or any(not isinstance(name, str) or not name.strip() or len(name) > 80 for name in agent_names)):
             raise ValueError("Invalid orchestration agent names.")
         run_id = str(uuid.uuid4())
         roles_json = json.dumps(list(roles), separators=(",", ":"), ensure_ascii=True)
