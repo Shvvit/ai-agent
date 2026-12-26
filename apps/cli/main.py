@@ -7,6 +7,7 @@ from pathlib import Path
 from agents.base import BaseAgent, ModelNotConfiguredError
 from agents.manager import AgentManager
 from agents.orchestrator import AgentOrchestrationError, AgentOrchestrator
+from agents.run_store import AgentRunStore
 from config.model_config import ModelConfig
 from core.engine import AgentEngine
 from core.paths import get_data_dir, get_workspace_dir, get_order_db_path
@@ -66,7 +67,7 @@ def _print_modules() -> None:
 def main() -> None:
     print("=" * 48)
     print("ASTRA AI — lokalny agent")
-    print("Komendy: /help, /status, /health, /modules, /agents, /agent-enable, /agent-disable, /orchestrate, /orchestrate-parallel, /execution-stop, /execution-resume, /tasks, /budget, /audit, /backup, /jobs, /job-show, /job-pause, /job-resume, /job-reschedule, /job-cancel, /dead-letters, /job-retry, /leads, /lead-history, /lead-tasks, /lead-task-add, /lead-task-update, /products, /product-advance, /product-package, /product-package-verify, /product-package-v2, /product-package-v2-verify, /product-assets, /lead-update, /sales, /analytics, /analytics-history, /analytics-trend, /schedule, /schedule-csv-report, /processes, /process-stop, /exit")
+    print("Komendy: /help, /status, /health, /modules, /agents, /agent-enable, /agent-disable, /orchestrate, /orchestrate-parallel, /orchestrations, /orchestration-resume, /execution-stop, /execution-resume, /tasks, /budget, /audit, /backup, /jobs, /job-show, /job-pause, /job-resume, /job-reschedule, /job-cancel, /dead-letters, /job-retry, /leads, /lead-history, /lead-tasks, /lead-task-add, /lead-task-update, /products, /product-advance, /product-package, /product-package-verify, /product-package-v2, /product-package-v2-verify, /product-assets, /lead-update, /sales, /analytics, /analytics-history, /analytics-trend, /schedule, /schedule-csv-report, /processes, /process-stop, /exit")
     print("=" * 48)
     logger = configure_logging()
     data_dir = get_data_dir()
@@ -75,6 +76,7 @@ def main() -> None:
     audit = AuditLog(database)
     engine = AgentEngine(agent=BaseAgent(tools=ToolExecutor(FileManager(workspace))), task_store=TaskStore(database), audit=audit)
     agent_manager = AgentManager(engine.agent)
+    agent_run_store = AgentRunStore(database)
     scheduler = PersistentScheduler(database)
     business = BusinessPipeline(database, workspace=workspace)
     proposals = ProposalManager(database, workspace=workspace)
@@ -107,6 +109,8 @@ def main() -> None:
             print("/status /health /modules /agents /agent-enable <key> /agent-disable <key>")
             print("/orchestrate <rola1,rola2> | <zadanie> — sekwencyjna praca do 3 aktywnych ról")
             print("/orchestrate-parallel <rola1,rola2> | <zadanie> — równoległa analiza do 3 niezależnych, beznarzędziowych specjalistów")
+            print("/orchestrations — lista lokalnie zapisanych uruchomień orkiestracji")
+            print("/orchestration-resume <id> — ponów przerwaną/nieudaną orkiestrację bez narzędzi workspace")
             print("/execution-stop /execution-resume /tasks /budget /audit /backup /jobs /job-show <id> /job-pause <id> /job-resume <id> /job-reschedule <id> <minuty> /job-cancel <id> /leads /products /processes /process-stop <pid>")
             print("/product-advance <id> | <notatki_QA> — zmiana stanu; dostarczenie wymaga potwierdzenia DELIVER")
             print("/product-package <id> — przygotuj ZIP v1; /product-package-verify <id> — sprawdź v1")
@@ -145,14 +149,29 @@ def main() -> None:
                 print(f"Wyłączono rolę {info.key}.")
             except Exception as exc:
                 print(f"Nie można wyłączyć roli: {type(exc).__name__}: {exc}")
+        elif command == "/orchestrations":
+            try:
+                for run in agent_run_store.list_runs():
+                    print(f"{run['id']} | {run['status']} | {run['mode']} | {','.join(run['roles'])} | {run['created_at']}")
+            except Exception as exc:
+                print(f"Nie można odczytać historii orkiestracji: {type(exc).__name__}")
+        elif command.startswith("/orchestration-resume "):
+            try:
+                run_id = task[len("/orchestration-resume "):].strip()
+                result = AgentOrchestrator(agent_manager, agent_run_store).resume(run_id)
+                print(result.output)
+                print(f"Uruchomienie wznowione: {result.run_id}")
+            except (AgentOrchestrationError, ValueError, KeyError, TypeError) as exc:
+                print(f"Nie można wznowić orkiestracji: {type(exc).__name__}: {exc}")
         elif command.startswith("/orchestrate-parallel "):
             try:
                 parts = task[len("/orchestrate-parallel "):].split("|", 1)
                 if len(parts) != 2:
                     raise ValueError("Użycie: /orchestrate-parallel analityk,recenzent | zadanie")
                 roles = tuple(item.strip() for item in parts[0].split(",") if item.strip())
-                result = AgentOrchestrator(agent_manager).run_parallel(parts[1].strip(), roles)
+                result = AgentOrchestrator(agent_manager, agent_run_store).run_parallel(parts[1].strip(), roles)
                 print(result.output)
+                print(f"Uruchomienie zapisane lokalnie: {result.run_id}")
             except (AgentOrchestrationError, ValueError, KeyError, TypeError) as exc:
                 print(f"Równoległa orkiestracja nie została wykonana: {type(exc).__name__}: {exc}")
         elif command.startswith("/orchestrate "):
@@ -161,8 +180,9 @@ def main() -> None:
                 if len(parts) != 2:
                     raise ValueError("Użycie: /orchestrate analityk,recenzent | zadanie")
                 roles = tuple(item.strip() for item in parts[0].split(",") if item.strip())
-                result = AgentOrchestrator(agent_manager).run(parts[1].strip(), roles)
+                result = AgentOrchestrator(agent_manager, agent_run_store).run(parts[1].strip(), roles)
                 print(result.output)
+                print(f"Uruchomienie zapisane lokalnie: {result.run_id}")
             except (AgentOrchestrationError, ValueError, KeyError, TypeError) as exc:
                 print(f"Orkiestracja nie została wykonana: {type(exc).__name__}: {exc}")
         elif command == "/execution-stop":
