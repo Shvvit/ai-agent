@@ -36,8 +36,8 @@ Jawna pamięć sesji w RAM i pamięć projektowa w lokalnym SQLite z determinist
 ### 4. Agenci i narzędzia — `agents` — PARTIAL
 Rejestr AgentManager, BaseAgent i Planner; siedem ról specjalistycznych można aktywować po konfiguracji AI Gateway.
 
-- Działa: rejestr agentów ze stanami ready/disabled/planned; jawne włączanie/wyłączanie; sekwencyjna orkiestracja; równoległa orkiestracja do trzech niezależnych specjalistów bez narzędzi workspace; wspólny rejestr pięciu narzędzi.
-- Braki: brak trwałego rejestru stanu agentów i delegowanych zadań; brak niezależnych konfiguracji modeli i budżetów per rola.
+- Działa: rejestr agentów ze stanami ready/disabled/planned; jawne włączanie/wyłączanie; sekwencyjna orkiestracja; równoległa orkiestracja do trzech niezależnych specjalistów bez narzędzi workspace; lokalna historia uruchomień SQLite i bezpieczne ponowienie przerwanych zadań dla ról bez narzędzi workspace; wspólny rejestr pięciu narzędzi.
+- Braki: definicje i aktywacja agentów pozostają procesowe; brak checkpointów poszczególnych kroków i automatycznej idempotencji skutków zewnętrznych; brak niezależnych konfiguracji modeli i budżetów per rola.
 
 ### 5. Fabryka produktów — `product_factory` — PARTIAL
 Lokalny pipeline produktów wspiera głównie statyczne strony i paczki przekazania.
