@@ -699,3 +699,15 @@
 - Added bounded input validation to `Planner.create_plan`: text type, non-empty normalized content, valid UTF-8 and a 255 KiB payload ceiling (leaving room for the planner prompt under BaseAgent's 256 KiB task limit).
 - Added regression tests for invalid type, whitespace-only input, lone surrogate Unicode, oversized input and successful normalization.
 - CI for the resulting code SHA is pending; this change has not been locally executed in this environment.
+
+
+## 2026-12-27 — Checkpoint autonomicznego domykania: walidacja wejścia planisty
+
+- Audyt branchy: work/pc-first-no-model jest dokładnie 3 commity przed punktem 76fa78763d916e875de7b48e80a8034200b10a92 i nie jest za nim; master pozostaje poza zakresem zmian.
+- W tych trzech commitach zmieniono wyłącznie agents/planner.py, tests/test_agents.py i dokumentację (PROJECT_STATE.md, CHANGELOG.md, docs/ROADMAP.md, docs/STAGE1_ACCEPTANCE.md).
+- Zaimplementowana walidacja planisty odrzuca wartości nietekstowe, puste dane, niepoprawne UTF-8 (np. lone surrogate) i zadania większe niż 255 KiB; normalizuje białe znaki przed zbudowaniem promptu. Test regresyjny sprawdza te przypadki i ograniczenie promptu do 256 KiB.
+- Kod i test zostały odczytane z gałęzi GitHub. Nie wykonano ich lokalnie w tej sesji.
+- Pełne trzy workflow dla poprzedniego SHA 76fa78763d916e875de7b48e80a8034200b10a92 zakończyły się PASS (Astra tests 52022434088, macOS 52022434101, Windows installer 52022434087). Wyniki te NIE obejmują trzech nowszych commitów ani walidacji planisty.
+- Następny wymagany krok: uruchomić/odebrać wszystkie trzy workflow dla aktualnego kodu; po PASS kontynuować kolejkę z pełnym audytem i brakującymi testami. Nie zwiększać procentu gotowości na podstawie samego dodania kodu.
+- Pozostałe bramki niezmienione: manualny odbiór docelowego PC, desktop/browser E2E, rzeczywisty restore/rollback drill, niezależny red-team/privacy review, zewnętrzny PayPal Sandbox E2E po konfiguracji i zgodzie, Cloud/legal readiness oraz potwierdzony klient/przychód.
+- Bez merge do master, deployu, aktywacji Live payments/AI Gateway, zakupów API, transakcji i kontaktu z klientami.
