@@ -792,3 +792,8 @@
 - Kanonikalizacja obejmuje równoważne zapisy IPv6 oraz IPv4-mapped IPv6, które współdzielą kubełek z natywnym IPv4.
 - Brakujące i błędne REMOTE_ADDR trafiają do wspólnego kubełka awaryjnego; nagłówki X-Forwarded-For nadal nie są zaufane.
 - Dodano testy obejścia limitu przez alternatywny zapis IPv6, IPv4-mapped IPv6 oraz błędne/brakujące IP. CI dla końcowego SHA pozostaje warunkiem zaliczenia.
+
+
+## 2026-12-27 — Korekta regresji testów Cloud
+- Pierwsze uruchomienie CI na SHA 74e268bdc5cd0c27a7d8a1fa83d843dc9a0f0999 ujawniło sześć błędów NameError w nowych testach CSRF (brak importu token_hash); logika testowanych ścieżek nie została jeszcze uznana za zaliczoną.
+- Wspólny import testowy został uzupełniony. Wymagane jest ponowne pełne CI dla nowego SHA; poprzednie wyniki 1145 passed / 20 skipped nie są wynikiem końcowym z powodu sześciu błędów test harness.
