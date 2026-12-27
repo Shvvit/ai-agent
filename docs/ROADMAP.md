@@ -555,3 +555,11 @@ Uwaga: ostatni blok dodaje testy i dokumentację; nie jest dowodem ukończenia c
 - [ ] Dokończyć otwarte pozycje funkcjonalne z priorytetów 1–8; nie utożsamiać zielonego CI z ukończeniem całego produktu.
 
 Aktualny kod ma zielony zestaw wymaganych workflow, ale produkt nie jest gotowy do publicznego przyjmowania danych klientów ani do deklaracji 100% ukończenia. Pozycje wymagające fizycznego urządzenia, danych właściciela, zatwierdzonego konta lub decyzji prawnej pozostają bramkami zewnętrznymi.
+
+
+### Statyczny HTML — publiczne cele nawigacji (2026-12-27)
+- [x] Ujednolicić politykę URL inspektora HTML z walidatorem CTA generatora statycznych aplikacji.
+- [x] Odrzucać hosty lokalne/prywatne, nieglobalne IPv4/IPv6, nieprawidłowe hosty DNS i porty inne niż 443.
+- [x] Zachować kotwice lokalne i zewnętrzną nawigację do publicznych HTTPS.
+- [x] Dodać regresje pozytywne i negatywne oraz udokumentować brak DNS resolution.
+- [ ] Potwierdzić pełne CI dla końcowego zintegrowanego SHA.
