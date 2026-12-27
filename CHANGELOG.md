@@ -527,3 +527,5 @@
 ## 2026-12-27
 - Cloud: odrzucanie niepoprawnych tokenów sesji przed dostępem do bazy oraz kontrolowana obsługa niepoprawnych nagłówków CSRF.
 - Tests: regresje dla wadliwych cookie/CSRF oraz zgodności poprawnych tokenów base64url.
+
+- Cloud: wspólna kanonikalizacja adresu peer dla limiterów logowania/rejestracji i publicznych leadów, w tym IPv4-mapped IPv6 oraz bezpieczny kubełek fallback.
