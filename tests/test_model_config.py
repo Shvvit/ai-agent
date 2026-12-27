@@ -39,6 +39,8 @@ def test_model_config_accepts_valid_https_endpoint():
     "https://169.254.169.254/v1",
     "https://[::1]/v1",
     "https://localhost/v1",
+    "https://localhost.localdomain/v1",
+    "https://db.localdomain/v1",
     "https://api.local/v1",
     "https://api.example.com:8443/v1",
     "https://api.example.com../v1",

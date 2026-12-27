@@ -654,3 +654,11 @@ Szczegółowy tracker 54 podetapów znajduje się w [WORKSTREAMS_18.md](WORKSTRE
 - [x] Require syntactically valid DNS labels and HTTPS port 443.
 - [x] Add regression coverage and document the DNS-rebinding/egress boundary.
 - [ ] Verify exact resulting SHA through Astra, macOS and Windows installer workflows.
+
+
+## Static CTA and localdomain consistency — 2026-12-27
+
+- [x] Align legacy BusinessPipeline and v2 static-application CTA URL checks with final HTML QA.
+- [x] Reject `localhost.localdomain` and `.localdomain` aliases across URL validators.
+- [x] Add adversarial tests for local/private destinations, malformed DNS labels and non-default ports.
+- [ ] Verify exact resulting SHA through Astra, macOS and Windows installer workflows.

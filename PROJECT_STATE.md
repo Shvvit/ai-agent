@@ -934,3 +934,10 @@
 - Dodano walidację globalnie routowalnych adresów IP, etykiet DNS, suffixów lokalnych, portu 443 i końcowych kropek. Klient HTTP nadal nie podąża za redirectami.
 - Dodano regresje dla prywatnych IPv4/IPv6, link-local, localhost, malformed DNS i portów niestandardowych. DNS resolution/rebinding nadal wymaga ochrony egress po stronie hostingu.
 - Zmiana oczekuje na pełne CI dokładnego SHA.
+
+
+## 2026-12-27 — Ujednolicenie CTA statycznych stron i aliasów localdomain
+
+- Wykryto rozbieżność: walidator CTA v2 i końcowy inspektor HTML odrzucały część prywatnych hostów, ale starszy `BusinessPipeline.build_static_site` dopuszczał dowolny host HTTPS, a oba generatory normalizowały wiele końcowych kropek.
+- Ujednolicono walidację CTA obu generatorów z kontrolą końcowego HTML: publiczny DNS lub globalny IP, HTTPS/443, poprawne etykiety, brak lokalnych suffixów, w tym `localhost.localdomain` i `.localdomain`.
+- Rozszerzono testy generatorów, Cloud origin, model endpoint i QA HTML. Zmiany oczekują na pełne CI dokładnego SHA.

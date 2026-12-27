@@ -74,6 +74,10 @@ def test_renderer_escapes_content_and_generated_html_passes_static_qa(tmp_path):
     lambda spec: spec["cta"].update({"href": "https://[::1]/contact"}),
     lambda spec: spec["cta"].update({"href": "https://admin.internal/contact"}),
     lambda spec: spec["cta"].update({"href": "https://example.com:8443/contact"}),
+    lambda spec: spec["cta"].update({"href": "https://example.com../contact"}),
+    lambda spec: spec["cta"].update({"href": "https://example.com.123/contact"}),
+    lambda spec: spec["cta"].update({"href": "https://bad_label.example/contact"}),
+    lambda spec: spec["cta"].update({"href": "https://localhost.localdomain/contact"}),
     lambda spec: spec["pages"][0].update({"title": "\ud800"}),
 ])
 def test_validator_rejects_adversarial_manifest(mutate):

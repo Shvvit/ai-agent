@@ -33,8 +33,8 @@ def is_public_https_origin(value):
     try:
         address = ipaddress.ip_address(host)
     except ValueError:
-        if ":" in host or host in {"localhost", "local"} or host.endswith((
-                ".localhost", ".local", ".internal", ".lan", ".home.arpa")):
+        if ":" in host or host in {"localhost", "localhost.localdomain", "local"} or host.endswith((
+                ".localhost", ".localdomain", ".local", ".internal", ".lan", ".home.arpa")):
             return False
         labels = host.split(".")
         if len(labels) < 2:

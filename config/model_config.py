@@ -60,8 +60,8 @@ class ModelConfig:
             labels = host.split(".")
             if (
                 len(host) > 253 or len(labels) < 2
-                or host in {"localhost", "local"}
-                or host.endswith((".localhost", ".local", ".internal", ".lan", ".home.arpa"))
+                or host in {"localhost", "localhost.localdomain", "local"}
+                or host.endswith((".localhost", ".localdomain", ".local", ".internal", ".lan", ".home.arpa"))
                 or any(
                     not 1 <= len(label) <= 63
                     or not re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", label)

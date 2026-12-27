@@ -271,6 +271,7 @@ def test_static_html_quality_accepts_public_https_and_local_anchors(tmp_path, hr
     "https://example.com../contact", "https://bad_label.example.com/contact",
     "https://-bad.example.com/contact", "https://bad-.example.com/contact",
     "https://example.com.123/contact", "https://example..com/contact",
+    "https://localhost.localdomain/contact", "https://db.localdomain/contact",
 ])
 def test_static_html_quality_rejects_malformed_dns_labels(tmp_path, href):
     page = tmp_path / "index.html"

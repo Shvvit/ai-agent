@@ -74,8 +74,8 @@ class _StaticHTMLInspector(HTMLParser):
                 return False
             labels = ascii_hostname.split(".")
             local_name = (
-                ascii_hostname == "localhost"
-                or ascii_hostname.endswith((".localhost", ".local", ".internal", ".lan", ".home.arpa"))
+                ascii_hostname in {"localhost", "localhost.localdomain"}
+                or ascii_hostname.endswith((".localhost", ".localdomain", ".local", ".internal", ".lan", ".home.arpa"))
             )
             try:
                 address = ipaddress.ip_address(ascii_hostname)

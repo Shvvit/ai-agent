@@ -103,7 +103,7 @@ class SecurityPolicy:
             for label in labels
         ):
             raise ValueError("URL zawiera nieprawidłową nazwę hosta.")
-        if host in {"localhost", "localhost.localdomain"} or "." not in host:
+        if (host in {"localhost", "localhost.localdomain"} or host.endswith((".localhost", ".localdomain")) or "." not in host):
             raise PermissionError("Lokalne i niekwalifikowane hosty są zabronione.")
         allowed = tuple(self._normalize_domain(item) for item in self.allowed_domains)
         if not any(host == item or host.endswith("." + item) for item in allowed):

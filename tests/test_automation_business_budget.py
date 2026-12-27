@@ -187,7 +187,11 @@ def test_two_scheduler_instances_cannot_run_same_due_job_twice(tmp_path):
 
 @pytest.mark.parametrize(
     "cta_url",
-    ["https:example.com", "https://user:pass@example.com", "https://", "//evil.example", "#\n<script>"],
+    ["https:example.com", "https://user:pass@example.com", "https://", "//evil.example", "#\n<script>",
+     "https://127.0.0.1/contact", "https://10.0.0.8/contact",
+     "https://example.com:8443/contact", "https://example.com../contact",
+     "https://example.com.123/contact", "https://bad_label.example/contact",
+     "https://localhost.localdomain/contact"],
 )
 def test_product_builder_rejects_malformed_or_credentialed_cta(tmp_path, cta_url):
     pipeline = BusinessPipeline(tmp_path / "business.db", workspace=tmp_path / "workspace")

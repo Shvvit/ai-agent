@@ -389,3 +389,7 @@ The exact source artifact for commit `fcb4508c474c188ef50ee5a96cf4298bfe3ab515` 
 - `ModelConfig` now rejects non-default HTTPS ports, private/loopback/link-local IPs, localhost/local DNS suffixes, malformed DNS labels, numeric TLDs and repeated trailing dots before a remote request can be sent with the configured API key.
 - Global IP literals and syntactically valid public-style DNS names are accepted. This is syntax/IP-range validation only: DNS resolution and DNS-rebinding protection belong to the trusted deployment egress layer.
 - The model client continues to disable HTTP redirects, so provider authorization headers are not forwarded to a redirect target.
+
+
+- Hostname policy also rejects the legacy `localhost.localdomain` alias and the `.localdomain` suffix across Cloud origins, remote-model endpoints, browser navigation, static HTML QA and both static-site CTA validators.
+- The legacy BusinessPipeline landing-page builder and the v2 static-application specification validator now apply the same public-host checks as final HTML QA: HTTPS port 443 only, globally routable IP literals or syntactically valid public-style DNS names, no local suffixes, malformed labels or repeated trailing dots.

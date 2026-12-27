@@ -764,6 +764,7 @@ def test_public_https_origin_accepts_public_default_port_destinations(origin):
     "https://astra.example..", "https://bad_label.astra.example",
     "https://-bad.astra.example", "https://bad-.astra.example",
     "https://astra.example.123", "https://astra..example",
+    "https://localhost.localdomain", "https://db.localdomain",
 ])
 def test_public_https_origin_rejects_malformed_dns_labels(origin):
     assert not is_public_https_origin(origin)

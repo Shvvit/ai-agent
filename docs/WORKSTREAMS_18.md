@@ -4,7 +4,7 @@ Każdy strumień ma trzy obowiązkowe podetapy: (1) audyt kodu/testów/granic, (
 
 **Zasada:** niezależne audyty są prowadzone równolegle; zmiany są integrowane w małych, spójnych commitach na `work/pc-first-no-model`. Nie uruchamiamy 18 niezależnych procesów/agentów, jeśli środowisko ich nie udostępnia.
 
-**Stan cyklu:** 18/18 strumieni ma wstępne mapowanie kodu i testów; implementacje zostały rozpoczęte w strumieniach 01, 02, 04, 06, 07, 09, 16 i 17. Żaden strumień nie jest uznany za zakończony, dopóki jego trzeci podetap nie przejdzie weryfikacji.
+**Stan cyklu:** 18/18 strumieni ma wstępne mapowanie kodu i testów; implementacje zostały rozpoczęte w strumieniach 01, 02, 04, 06, 07, 09, 13, 14, 16 i 17. Żaden strumień nie jest uznany za zakończony, dopóki jego trzeci podetap nie przejdzie weryfikacji.
 
 ## 01. Tożsamość, logowanie i sesje
 
@@ -51,7 +51,7 @@ Zakres: `security/rate_limiter.py · api/order_intake.py · tests/test_security.
 Zakres: `security/secrets.py · security/credentials.py · tests/test_secrets.py`
 
 1. [x] Wstępny audyt źródeł, testów i granic modułu.
-2. [~] Utwardzono AI_BASE_URL: bez prywatnych IP, lokalnych DNS i niestandardowych portów; testy nowego SHA oczekują na CI.
+2. [~] Utwardzono AI_BASE_URL: bez prywatnych IP, lokalnych DNS i niestandardowych portów; odrzucono też aliasy `.localdomain`, nowe regresje oczekują na CI.
 3. [ ] Testy redakcji, błędnych wartości i braku wycieku w logach.
 
 ## 07. Filesystem, workspace i path traversal
@@ -75,7 +75,7 @@ Zakres: `storage/backup.py · tests/test_backup.py · docs/INSTALLATION.md`
 Zakres: `storage/database.py · storage/migrations.py · tests/test_store_symlink_rejection.py`
 
 1. [x] Wstępny audyt źródeł, testów i granic modułu.
-2. [~] Odrzucanie bezpośrednich symlinków w sześciu lokalnych magazynach.
+2. [x] Bezpośrednie symlinki odrzucane w 18 wejściach SQLite; regresje i pełne CI PASS na SHA c726ecd.
 3. [ ] Test migracji legacy, współbieżności i CI.
 
 ## 10. Orkiestracja agentów i limity
@@ -107,6 +107,7 @@ Zakres: `security/execution_gate.py · security/permissions.py · tests/test_exe
 Zakres: `business/pipeline.py · business/projects.py · tests/test_customer_workflow.py`
 
 1. [x] Wstępny audyt źródeł, testów i granic modułu.
+2. [~] Walidacja CTA legacy pipeline ograniczona do publicznych hostów HTTPS; nowe regresje oczekują na CI.
 2. [ ] Audyt przejścia lead → brief → oferta → produkt.
 3. [ ] Pełny scenariusz E2E na danych fikcyjnych i kontrola skutków zewnętrznych.
 
@@ -115,6 +116,7 @@ Zakres: `business/pipeline.py · business/projects.py · tests/test_customer_wor
 Zakres: `business/static_application.py · business/quality.py · tests/test_static_application.py`
 
 1. [x] Wstępny audyt źródeł, testów i granic modułu.
+2. [~] CTA v2 i legacy generator odrzucają lokalne/private hosty i malformed DNS; nowe regresje oczekują na CI.
 2. [ ] Audyt schematu specyfikacji, HTML i walidacji CTA.
 3. [ ] Regresje HTML, dostępności, XSS i granic rozmiaru.
 

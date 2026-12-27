@@ -101,7 +101,11 @@ def validate_application_spec(value: object) -> dict[str, object]:
     except ValueError as exc:
         raise ValueError("Nieprawidłowy adres CTA.") from exc
     anchor = parsed.scheme == "" and not parsed.netloc and href.startswith("#") and href[1:] in ids
-    hostname = parsed.hostname.lower().rstrip(".") if parsed.hostname else ""
+    raw_hostname = parsed.hostname.lower() if parsed.hostname else ""
+    if raw_hostname.endswith("..") or "%" in raw_hostname:
+        hostname = ""
+    else:
+        hostname = raw_hostname[:-1] if raw_hostname.endswith(".") else raw_hostname
     try:
         ascii_hostname = hostname.encode("idna").decode("ascii").lower()
         port = parsed.port
@@ -113,15 +117,14 @@ def validate_application_spec(value: object) -> dict[str, object]:
         and len(labels) >= 2
         and all(
             0 < len(label) <= 63
-            and label[0] != "-"
-            and label[-1] != "-"
-            and re.fullmatch(r"[a-z0-9-]+", label)
+            and re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", label)
             for label in labels
         )
+        and re.fullmatch(r"[a-z][a-z0-9-]{0,61}[a-z0-9]|[a-z]{2,63}", labels[-1])
     )
     local_name = (
-        ascii_hostname == "localhost"
-        or ascii_hostname.endswith((".localhost", ".local", ".internal", ".lan", ".home.arpa"))
+        ascii_hostname in {"localhost", "localhost.localdomain"}
+        or ascii_hostname.endswith((".localhost", ".localdomain", ".local", ".internal", ".lan", ".home.arpa"))
     )
     try:
         ip_address = ipaddress.ip_address(ascii_hostname)

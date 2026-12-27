@@ -4,9 +4,11 @@ import csv
 import errno
 import hashlib
 import html
+import ipaddress
 import io
 import json
 import os
+import re
 import sqlite3
 import stat
 import tempfile
@@ -780,14 +782,41 @@ class BusinessPipeline:
             raise ValueError("Adres CTA zawiera niedozwolone znaki lub jest zbyt długi.")
         try:
             parsed = urlparse(cta_url)
-            _ = parsed.port
-            safe_https = (
-                parsed.scheme == "https"
-                and bool(parsed.hostname)
-                and parsed.username is None
-                and parsed.password is None
-            )
+            port = parsed.port
+            hostname = parsed.hostname.lower() if parsed.hostname else ""
             safe_anchor = parsed.scheme == "" and not parsed.netloc and cta_url.startswith("#")
+            safe_https = False
+            if (
+                parsed.scheme.lower() == "https" and hostname
+                and parsed.username is None and parsed.password is None
+                and port in (None, 443)
+                and not hostname.endswith("..") and "%" not in hostname
+            ):
+                normalized_hostname = hostname[:-1] if hostname.endswith(".") else hostname
+                ascii_hostname = normalized_hostname.encode("idna").decode("ascii").lower()
+                labels = ascii_hostname.split(".")
+                try:
+                    address = ipaddress.ip_address(ascii_hostname)
+                except ValueError:
+                    address = None
+                local_name = (
+                    ascii_hostname in {"localhost", "localhost.localdomain"}
+                    or ascii_hostname.endswith((".localhost", ".localdomain", ".local", ".internal", ".lan", ".home.arpa"))
+                )
+                valid_dns_name = (
+                    0 < len(ascii_hostname) <= 253
+                    and len(labels) >= 2
+                    and all(
+                        0 < len(label) <= 63
+                        and re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", label)
+                        for label in labels
+                    )
+                    and re.fullmatch(r"[a-z][a-z0-9-]{0,61}[a-z0-9]|[a-z]{2,63}", labels[-1])
+                )
+                safe_https = (
+                    (valid_dns_name and address is None and not local_name)
+                    or (address is not None and address.is_global)
+                )
         except ValueError as exc:
             raise ValueError("Nieprawidłowy adres CTA.") from exc
         if not (safe_https or safe_anchor):

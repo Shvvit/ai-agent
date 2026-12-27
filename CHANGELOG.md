@@ -646,3 +646,10 @@
 - Hardened `ModelConfig` so API credentials cannot be sent to localhost, private/link-local IPs, local DNS suffixes, malformed hostnames or non-default HTTPS ports through a misconfigured `AI_BASE_URL`.
 - Kept redirect following disabled in the HTTP client; documented the remaining DNS resolution/egress boundary.
 - Added regression coverage for private IPv4/IPv6, local DNS, malformed labels and custom ports.
+
+
+## 2026-12-27 — Static-site CTA and localdomain hostname hardening
+
+- Aligned both static-site CTA validators (legacy BusinessPipeline and v2 static-application specs) with final HTML QA: only public-style DNS hosts or globally routable IPs over HTTPS/443 are accepted.
+- Rejected malformed trailing-dot/numeric-TLD hostnames and the legacy `localhost.localdomain` / `.localdomain` aliases across URL policy, Cloud origin, model endpoint and static-site validation.
+- Added adversarial regression cases for private IPs, malformed DNS labels, localdomain aliases and non-default ports.
