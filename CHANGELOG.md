@@ -625,3 +625,9 @@
 
 - Extended direct database-symlink rejection to the durable execution gate, hash-chained audit log and workspace metadata store.
 - Expanded the shared regression suite from six to nine SQLite store constructors; the execution gate uses its fail-closed stable error.
+
+
+## 2026-12-27 — Browser allowlist DNS-label validation
+
+- Tightened BrowserPolicy host validation after IDNA normalization: reject underscores, empty labels, leading/trailing hyphens, overlong labels and repeated trailing dots before allowlist matching.
+- Added regression cases for malformed labels that previously could match an allowed domain suffix.

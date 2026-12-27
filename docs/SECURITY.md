@@ -372,3 +372,6 @@ The exact source artifact for commit `fcb4508c474c188ef50ee5a96cf4298bfe3ab515` 
 
 
 - The durable execution admission gate, append-only audit log and workspace metadata store also reject direct database-file symlinks before opening SQLite. The execution gate fails closed with its stable `gate_unavailable` error.
+
+
+- Browser navigation policy validates every normalized DNS label (length, alphanumeric boundaries and hyphen placement) after IDNA conversion; malformed labels and repeated trailing dots are rejected even when the suffix would otherwise match the allowlist.

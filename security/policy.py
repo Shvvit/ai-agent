@@ -80,6 +80,14 @@ class SecurityPolicy:
             if not address.is_global:
                 raise PermissionError("Adresy IP niepubliczne są zabronione.")
             raise PermissionError("Nawigacja po adresach IP wymaga jawnego wpisu domenowego.")
+        if host.endswith(".."):
+            raise ValueError("URL zawiera nieprawidłową nazwę hosta.")
+        labels = host.split(".")
+        if any(
+            not re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", label)
+            for label in labels
+        ):
+            raise ValueError("URL zawiera nieprawidłową nazwę hosta.")
         if host in {"localhost", "localhost.localdomain"} or "." not in host:
             raise PermissionError("Lokalne i niekwalifikowane hosty są zabronione.")
         allowed = tuple(self._normalize_domain(item) for item in self.allowed_domains)
