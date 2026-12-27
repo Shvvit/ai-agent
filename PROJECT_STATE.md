@@ -778,3 +778,10 @@
 - Dodatkowo normalizowane są adresy IPv4/IPv6 przez `ipaddress.ip_address(...).compressed`; równoważne zapisy IPv6 współdzielą kubełek. Brak lub nieprawidłowy `REMOTE_ADDR` trafia do zachowawczego wspólnego kubełka `unknown`.
 - Dodano testy normalizacji IPv6 oraz zachowania dla brakującego/nieprawidłowego adresu źródłowego.
 - Limiter pozostaje lokalny dla procesu; przy wielu instancjach wymagany jest zaufany wspólny limiter na brzegu (proxy/gateway), co pozostaje zadaniem wdrożeniowym.
+
+
+## 2026-12-27 — Walidacja wejścia tokenów sesji Cloud
+- Utwardzono parsowanie cookie sesji: akceptowany jest wyłącznie 43-znakowy token base64url (32 losowe bajty bez paddingu); błędne wartości są odrzucane przed odpytywaniem PostgreSQL.
+- Utwardzono CSRF: brakujący, nie-ASCII lub źle sformatowany token daje kontrolowany błąd uprawnień zamiast nieobsłużonego błędu kodowania i odpowiedzi 503.
+- Dodano regresje dla błędnego cookie, pięciu wariantów błędnego CSRF i zgodności prawidłowego tokenu/cookie.
+- Weryfikacja CI dla nowego SHA oczekuje na uruchomienie; nie podnosić milestone przed PASS.
