@@ -820,3 +820,11 @@
 - Dodano 19 przypadków regresyjnych (negatywne hosty/porty oraz pozytywne publiczne domeny, globalny IPv6 i kotwice).
 - Zmiany kodu/testów: `54cbf3e`, `e1a4ea3`; dokumentacja bezpieczeństwa: `add4e1b`.
 - Wymagane: pełne Astra tests, macOS compatibility i Windows installer CI dla końcowego SHA. Brak lokalnego pytest w tej sesji; nie deklarować zaliczenia przed CI.
+
+
+## 2026-12-27 — Naprawa importu pytest w testach publicznych URL
+- CI dla wcześniejszego SHA `9acd8a70cd7f49a7c50e13924f207f7615aa6238` wykazało błąd kolekcji testów we wszystkich platformach: `tests/test_quality.py:230` używało `@pytest.mark.parametrize`, ale moduł nie importował `pytest` (`NameError: name 'pytest' is not defined`).
+- Poprawka: dodano jawny import `pytest` w `tests/test_quality.py`; nie zmieniano logiki walidatora ani asercji bezpieczeństwa.
+- Commit poprawki: `2bfc33faf4f09718972f424a256b22126d415bfa`. Pełne CI dla dokładnego SHA poprawki musi zakończyć się PASS; do tego czasu blok pozostaje niezaliczony i milestone bez zmian.
+- Następny krok: odebrać Astra tests, macOS compatibility i Windows installer dla SHA `2bfc33faf4f09718972f424a256b22126d415bfa`; w razie kolejnych błędów odczytać logi, poprawić przyczynę i ponowić pełny CI. Po PASS kontynuować następny blok kolejki.
+- Nie wykonano lokalnego pytest; weryfikacja poprawki wymaga CI. PR #4 pozostaje otwarty i niescalony; `master` nietknięty. Brak deployu, płatności, zewnętrznych usług i kontaktu z klientami.
