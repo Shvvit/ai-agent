@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import pytest
+
 from business.quality import inspect_static_html
 
 
