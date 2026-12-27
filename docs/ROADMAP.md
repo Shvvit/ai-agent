@@ -529,3 +529,10 @@ Uwaga: ostatni blok dodaje testy i dokumentację; nie jest dowodem ukończenia c
 - [x] Wymusić dokładny format tokenu sesji i CSRF (43 znaki base64url) przed hashowaniem i odczytem sesji.
 - [x] Dodać regresje dla wejść Unicode, złej długości i brakującego CSRF.
 - [ ] Potwierdzić nowy kod pełnym CI na końcowym SHA.
+
+
+### Cloud source-IP normalization — 2026-12-27
+- [x] Ujednolicić kanonikalizację REMOTE_ADDR w limiterach logowania/rejestracji i publicznych leadów.
+- [x] Zablokować obejście budżetu IP przez alternatywne zapisy IPv6 i IPv4-mapped IPv6.
+- [x] Dodać testy dla błędnego/brakującego adresu peer.
+- [ ] Potwierdzić nowy kod pełnym CI na końcowym SHA.
