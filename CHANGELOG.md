@@ -545,3 +545,7 @@
 - Odrzuca localhost, lokalne suffixy, prywatne/loopback/link-local i inne nieglobalne adresy IPv4/IPv6, niejednoznaczne hosty numeryczne oraz nieprawidłowe etykiety DNS.
 - Zachowano lokalne kotwice dokumentu; walidacja nadal nie wykonuje DNS lookup.
 - Dodano regresje dla negatywnych i pozytywnych przypadków URL. Pełne CI dla nowego HEAD jest wymagane przed uznaniem bloku za zaliczony.
+
+
+## 2026-12-27
+- Naprawiono błąd kolekcji testów statycznego HTML przez jawny import `pytest` wymagany przez parametryzowane regresje URL. Bez zmian w logice produkcyjnego walidatora.
