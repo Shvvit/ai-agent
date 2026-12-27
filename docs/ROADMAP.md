@@ -569,3 +569,10 @@ Aktualny kod ma zielony zestaw wymaganych workflow, ale produkt nie jest gotowy 
 - [x] Naprawić błąd importu `pytest` uniemożliwiający kolekcję parametryzowanych testów URL.
 - [ ] Potwierdzić Astra tests, macOS compatibility i Windows installer dla poprawionego SHA.
 - [ ] Po pełnym PASS kontynuować kolejkę testów bezpieczeństwa statycznych artefaktów.
+
+
+### Cloud public-origin hardening — 2026-12-27
+- [x] Współdzielić walidator publicznego originu dla `ASTRA_ALLOWED_ORIGIN` i `ASTRA_PUBLIC_BASE_URL`.
+- [x] Odrzucać localhost, prywatne/nieglobalne IP, błędne DNS, userinfo, ścieżki, query, fragmenty i porty inne niż 443.
+- [x] Dodać regresje pozytywne i negatywne; walidacja nie wykonuje DNS resolution.
+- [ ] Potwierdzić dokładny SHA pełnym CI na Linux, Windows, macOS i Windows installer.

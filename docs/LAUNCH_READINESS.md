@@ -32,3 +32,7 @@ Uzupełnij przed włączeniem publicznej rejestracji lub formularzy:
 Cloud panel i kolejka przyjmowania zamówień są zaimplementowane, ale obecny worker wykonuje tylko deterministyczną analizę formularza. Nie tworzy jeszcze gotowych aplikacji ani stron, nie wykonuje kodu klienta, nie korzysta z AI i nie wysyła wiadomości. Darmowy Render Web Service może zasypiać, a Neon Free ma limity i nie oferuje harmonogramu automatycznych backupów. Nie jest to jeszcze gwarantowana usługa produkcyjna 24/7.
 
 Weryfikacja prawna i podatkowa zależy od rzeczywistych danych właściciela, kraju i modelu działalności. Ten dokument jest checklistą techniczną, a nie poradą prawną.
+
+
+## Publiczny origin Cloud i adres powrotu PayPal
+Konfiguracja `ASTRA_ALLOWED_ORIGIN` oraz `ASTRA_PUBLIC_BASE_URL` wymaga HTTPS, portu 443, braku danych logowania, ścieżki aplikacji, query i fragmentu. Literalne IP muszą być globalnie routowalne; hosty lokalne i prywatne są odrzucane. Walidacja DNS jest syntaktyczna i nie wykonuje zapytania DNS, dlatego nadal wymagany jest zaufany publiczny hostname oraz kontrola DNS po stronie wdrożenia.

@@ -828,3 +828,12 @@
 - Commit poprawki: `2bfc33faf4f09718972f424a256b22126d415bfa`. Pełne CI dla dokładnego SHA poprawki musi zakończyć się PASS; do tego czasu blok pozostaje niezaliczony i milestone bez zmian.
 - Następny krok: odebrać Astra tests, macOS compatibility i Windows installer dla SHA `2bfc33faf4f09718972f424a256b22126d415bfa`; w razie kolejnych błędów odczytać logi, poprawić przyczynę i ponowić pełny CI. Po PASS kontynuować następny blok kolejki.
 - Nie wykonano lokalnego pytest; weryfikacja poprawki wymaga CI. PR #4 pozostaje otwarty i niescalony; `master` nietknięty. Brak deployu, płatności, zewnętrznych usług i kontaktu z klientami.
+
+
+## 2026-12-27 — Public-origin validation for Cloud and PayPal return URLs
+
+- Audyt dokładnego HEAD `2c9c203cfc06bd72ab958a6e1c137089fdf9ca74` wykazał, że walidacja `ASTRA_ALLOWED_ORIGIN` i `ASTRA_PUBLIC_BASE_URL` sprawdzała HTTPS, ale dopuszczała literalne adresy lokalne/prywatne i niestandardowe porty.
+- Dodano wspólny walidator originu: HTTPS, brak credentials/query/fragment/ścieżki aplikacji, port domyślny 443, globalne literalne IP oraz składniowo poprawne hosty DNS; localhost i suffixy lokalne są odrzucane.
+- Walidator jest używany przy starcie Cloud oraz przed utworzeniem rekordu płatności PayPal, więc błędna konfiguracja nie tworzy osieroconego pending payment request.
+- Dodano 20 regresji pozytywnych/negatywnych. Walidacja nie wykonuje DNS lookup; publiczny DNS nadal wymaga kontroli wdrożeniowej.
+- Weryfikacja zmian wymaga pełnego CI dla nowego SHA. Nie wykonano lokalnego pytest; nie zmieniono master, nie scalono PR i nie wykonano deployu ani płatności.

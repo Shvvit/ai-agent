@@ -549,3 +549,11 @@
 
 ## 2026-12-27
 - Naprawiono błąd kolekcji testów statycznego HTML przez jawny import `pytest` wymagany przez parametryzowane regresje URL. Bez zmian w logice produkcyjnego walidatora.
+
+
+## 2026-12-27 — Cloud public-origin hardening
+
+- Shared strict HTTPS-origin validation between Cloud CORS configuration and PayPal return/cancel URLs.
+- Rejects localhost, private/non-global IP literals, malformed DNS labels, credentials, application paths, query/fragment components and non-default ports.
+- Checkout configuration is rejected before creating a payment-request row; added positive and negative regression cases.
+- DNS is not resolved at validation time; exact-head CI is required before acceptance.

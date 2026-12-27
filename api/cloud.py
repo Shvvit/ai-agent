@@ -10,6 +10,41 @@ EMAIL_RE = re.compile(r"^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$")
 
 class CloudConfigError(RuntimeError): pass
 
+def is_public_https_origin(value):
+    """Validate a syntactic public HTTPS origin without performing DNS resolution."""
+    if not isinstance(value, str) or not value or len(value) > 2048 or value != value.strip():
+        return False
+    try:
+        parsed = urlsplit(value)
+        port = parsed.port
+        hostname = parsed.hostname
+    except ValueError:
+        return False
+    if (parsed.scheme != "https" or not hostname or parsed.username is not None
+            or parsed.password is not None or port not in (None, 443)
+            or parsed.path not in ("", "/") or parsed.query or parsed.fragment):
+        return False
+    host = hostname.rstrip(".").lower()
+    if not host or len(host) > 253 or not host.isascii() or "%" in host:
+        return False
+    try:
+        address = ipaddress.ip_address(host)
+    except ValueError:
+        if ":" in host or host in {"localhost", "local"} or host.endswith((
+                ".localhost", ".local", ".internal", ".lan", ".home.arpa")):
+            return False
+        labels = host.split(".")
+        if len(labels) < 2:
+            return False
+        label_re = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$")
+        if any(not label_re.fullmatch(label) for label in labels):
+            return False
+        if not re.fullmatch(r"[a-z][a-z0-9-]{0,61}[a-z0-9]|[a-z]{2,63}", labels[-1]):
+            return False
+        return True
+    return address.is_global
+
+
 def valid_email(value):
     if not isinstance(value, str): raise ValueError("invalid_email")
     value = value.strip().lower()
@@ -575,8 +610,7 @@ class CloudApp:
                     return self.response(start,"429 Too Many Requests",{"error":"rate_limited"})
                 order_id=path.split("/")[-2]
                 base=os.environ.get("ASTRA_PUBLIC_BASE_URL","").rstrip("/")
-                parsed_base=urlsplit(base)
-                if parsed_base.scheme!="https" or not parsed_base.hostname or parsed_base.username or parsed_base.password or parsed_base.path not in ("","/") or parsed_base.query or parsed_base.fragment:
+                if not is_public_https_origin(base):
                     return self.response(start,"503 Service Unavailable",{"error":"checkout_not_configured"})
                 payment_request=self.store.create_payment_request(user,order_id,data.get("amount_minor"))
                 from api.paypal_gateway import create_order

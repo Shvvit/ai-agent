@@ -687,3 +687,37 @@ def test_auth_ip_rate_limit_uses_one_fallback_bucket_for_invalid_peer_addresses(
     assert app.allow_auth({}, "first@example.test") is True
     assert app.allow_auth({"REMOTE_ADDR": "not-an-ip"}, "second@example.test") is False
     assert app.allow_auth({"REMOTE_ADDR": None}, "third@example.test") is False
+
+
+@pytest.mark.parametrize("origin", [
+    "http://astra.example",
+    "https://localhost",
+    "https://admin.local",
+    "https://127.0.0.1",
+    "https://10.0.0.8",
+    "https://192.168.1.10",
+    "https://169.254.1.1",
+    "https://[::1]",
+    "https://[fc00::1]",
+    "https://astra.example:8443",
+    "https://user@astra.example",
+    "https://astra.example/path",
+    "https://bad_host.example",
+    "https://singlelabel",
+    "https://astra.example?next=/panel",
+])
+def test_public_https_origin_rejects_non_public_or_malformed_destinations(origin):
+    from api.cloud import is_public_https_origin
+    assert is_public_https_origin(origin) is False
+
+
+@pytest.mark.parametrize("origin", [
+    "https://astra.example",
+    "https://astra.example/",
+    "https://shop.example.co.uk",
+    "https://8.8.8.8",
+    "https://[2606:4700:4700::1111]",
+])
+def test_public_https_origin_accepts_public_default_port_destinations(origin):
+    from api.cloud import is_public_https_origin
+    assert is_public_https_origin(origin) is True

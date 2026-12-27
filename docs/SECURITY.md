@@ -320,3 +320,10 @@ The exact source artifact for commit `fcb4508c474c188ef50ee5a96cf4298bfe3ab515` 
 ### Weryfikacja regresji URL — stan 2026-12-27
 - Testy parametrów publicznych URL wymagają `pytest`; brak importu w module testowym spowodował błąd kolekcji, a nie błąd logiki walidatora.
 - Dodano import frameworka w `tests/test_quality.py`. Wynik bezpieczeństwa nie jest zaliczony, dopóki pełne CI dla dokładnego SHA poprawki nie przejdzie na Linux, Windows i macOS.
+
+
+## Cloud public origin and PayPal return URL
+- `ASTRA_ALLOWED_ORIGIN` and `ASTRA_PUBLIC_BASE_URL` use one shared syntactic validator: HTTPS only, no credentials, no query/fragment or application path, and default port 443 only.
+- Literal IP hosts must be globally routable. DNS names must have valid public-style labels; localhost and local/private suffixes are rejected.
+- Validation deliberately does not resolve DNS. DNS rebinding or later DNS changes must still be addressed by deployment controls and a trusted public hostname.
+- Invalid checkout base URLs are rejected before a payment-request row is created, avoiding both private-network return destinations and orphan pending records.
