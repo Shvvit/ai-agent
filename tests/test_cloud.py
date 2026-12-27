@@ -662,3 +662,28 @@ def test_valid_base64url_session_and_csrf_tokens_keep_existing_contract():
     app.csrf({"HTTP_X_CSRF_TOKEN": csrf}, {"csrf_hash": token_hash(csrf)})
     assert app.cookie(token)[1].startswith("astra_session=" + token + ";")
     assert "; HttpOnly; SameSite=Lax; Secure" in app.cookie(token)[1]
+
+
+@pytest.mark.parametrize("first,second", [
+    ("2001:0db8:0000:0000:0000:0000:0000:0001", "2001:db8::1"),
+    ("192.0.2.50", "::ffff:192.0.2.50"),
+])
+def test_auth_ip_rate_limit_canonicalizes_equivalent_peer_addresses(first, second):
+    from security.rate_limiter import SlidingWindowRateLimiter
+
+    app = CloudApp(object(), allowed_origin=None, secure_cookie=False)
+    app._auth_limiter = SlidingWindowRateLimiter(limit=100, window_seconds=900, max_keys=20)
+    app._auth_ip_limiter = SlidingWindowRateLimiter(limit=1, window_seconds=900, max_keys=20)
+    assert app.allow_auth({"REMOTE_ADDR": first}, "first@example.test") is True
+    assert app.allow_auth({"REMOTE_ADDR": second}, "second@example.test") is False
+
+
+def test_auth_ip_rate_limit_uses_one_fallback_bucket_for_invalid_peer_addresses():
+    from security.rate_limiter import SlidingWindowRateLimiter
+
+    app = CloudApp(object(), allowed_origin=None, secure_cookie=False)
+    app._auth_limiter = SlidingWindowRateLimiter(limit=100, window_seconds=900, max_keys=20)
+    app._auth_ip_limiter = SlidingWindowRateLimiter(limit=1, window_seconds=900, max_keys=20)
+    assert app.allow_auth({}, "first@example.test") is True
+    assert app.allow_auth({"REMOTE_ADDR": "not-an-ip"}, "second@example.test") is False
+    assert app.allow_auth({"REMOTE_ADDR": None}, "third@example.test") is False
