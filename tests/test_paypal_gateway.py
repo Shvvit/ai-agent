@@ -535,3 +535,23 @@ def test_create_order_rejects_untrusted_return_urls_before_network(bad_url):
             client_id=CLIENT_ID, client_secret=CLIENT_SECRET,
             opener=lambda *args, **kwargs: pytest.fail("network must not be called"),
         )
+
+
+def test_paypal_rejects_malformed_provider_approval_url():
+    calls = 0
+    def opener(request, timeout):
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            return Response({"access_token": "a" * 32})
+        return Response({
+            "id": "5O190127TN364715T",
+            "links": [{"rel": "payer-action", "href": "https://[malformed/checkoutnow"}],
+        })
+    with pytest.raises(PayPalGatewayError, match="invalid approval link"):
+        create_order(
+            payment_request_id=REQUEST_ID, order_id=ORDER_ID, amount_minor=12500,
+            currency="PLN", customer_email="client@example.test", product_name="Astra",
+            return_url="https://astra.example/success", cancel_url="https://astra.example/cancel",
+            client_id=CLIENT_ID, client_secret=CLIENT_SECRET, opener=opener,
+        )
