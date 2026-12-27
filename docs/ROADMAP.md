@@ -562,7 +562,7 @@ Aktualny kod ma zielony zestaw wymaganych workflow, ale produkt nie jest gotowy 
 - [x] Odrzucać hosty lokalne/prywatne, nieglobalne IPv4/IPv6, nieprawidłowe hosty DNS i porty inne niż 443.
 - [x] Zachować kotwice lokalne i zewnętrzną nawigację do publicznych HTTPS.
 - [x] Dodać regresje pozytywne i negatywne oraz udokumentować brak DNS resolution.
-- [ ] Potwierdzić pełne CI dla końcowego zintegrowanego SHA.
+- [x] Potwierdzić pełne CI dla kodowego SHA `1b1102eb192bc063480f18c8826b3c1f03dcab77` (Astra tests, macOS compatibility, Windows installer — PASS).
 
 
 ### Static HTML navigation URL test harness — 2026-12-27
@@ -576,3 +576,10 @@ Aktualny kod ma zielony zestaw wymaganych workflow, ale produkt nie jest gotowy 
 - [x] Odrzucać localhost, prywatne/nieglobalne IP, błędne DNS, userinfo, ścieżki, query, fragmenty i porty inne niż 443.
 - [x] Dodać regresje pozytywne i negatywne; walidacja nie wykonuje DNS resolution.
 - [ ] Potwierdzić dokładny SHA pełnym CI na Linux, Windows, macOS i Windows installer.
+
+
+### Odbiór Cloud public-origin hardening — 2026-12-27
+- [x] Astra tests: Linux/Windows Python 3.12/3.13 — PASS; PostgreSQL/cloud integration — PASS; demo package — PASS.
+- [x] macOS compatibility Python 3.12/3.13 — PASS.
+- [x] Windows installer build, install/start/uninstall smoke-test i zachowanie danych użytkownika — PASS.
+- [x] Dependency audit: brak zgłoszonych znanych podatności (lokalny pakiet Astra nie jest w PyPI).

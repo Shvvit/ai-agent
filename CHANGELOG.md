@@ -557,3 +557,10 @@
 - Rejects localhost, private/non-global IP literals, malformed DNS labels, credentials, application paths, query/fragment components and non-default ports.
 - Checkout configuration is rejected before creating a payment-request row; added positive and negative regression cases.
 - DNS is not resolved at validation time; exact-head CI is required before acceptance.
+
+
+## 2026-12-27 — Cloud public-origin hardening accepted
+
+- Exact code SHA `1b1102eb192bc063480f18c8826b3c1f03dcab77` passed Astra tests, macOS compatibility and Windows installer workflows.
+- Linux: 1190 passed / 20 skipped per Python version; Windows: 1168 passed / 42 skipped per version; macOS: 1185 passed / 25 skipped per version.
+- PostgreSQL/cloud integration, customer demo package, dependency audit and Windows installer smoke tests passed. No known dependency vulnerabilities were reported; the unpublished local Astra package is not covered by PyPI audit.

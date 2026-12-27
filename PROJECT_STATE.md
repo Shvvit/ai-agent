@@ -837,3 +837,12 @@
 - Walidator jest używany przy starcie Cloud oraz przed utworzeniem rekordu płatności PayPal, więc błędna konfiguracja nie tworzy osieroconego pending payment request.
 - Dodano 20 regresji pozytywnych/negatywnych. Walidacja nie wykonuje DNS lookup; publiczny DNS nadal wymaga kontroli wdrożeniowej.
 - Weryfikacja zmian wymaga pełnego CI dla nowego SHA. Nie wykonano lokalnego pytest; nie zmieniono master, nie scalono PR i nie wykonano deployu ani płatności.
+
+
+## 2026-12-27 — Odbiór Cloud public-origin hardening
+
+- Dokładny kodowy SHA `1b1102eb192bc063480f18c8826b3c1f03dcab77` przeszedł wszystkie wymagane workflow: Astra tests run `52178387548`, macOS compatibility run `52178387615` i Windows installer run `52178387574` — wszystkie completed/success.
+- Astra tests: Linux Python 3.12/3.13 po 1190 passed / 20 skipped; Windows Python 3.12/3.13 po 1168 passed / 42 skipped. macOS Python 3.12/3.13 po 1185 passed / 25 skipped. PostgreSQL/cloud integration i customer demo package — PASS.
+- pip-audit nie zgłosił znanych podatności. Pakiet lokalny `astra-ai` nie jest opublikowany w PyPI i nie mógł zostać sprawdzony przez pip-audit.
+- Windows installer: build, smoke-test instalacji/uruchomienia/deinstalacji i ochrona danych użytkownika — PASS; artefakt został przesłany.
+- Zmiany Cloud origin / PayPal return URL uznane za zaliczone na tym kodowym SHA. PR #4 nadal otwarty i niescalony; master bez zmian; bez deployu i płatności.
