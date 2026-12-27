@@ -405,13 +405,21 @@ class CloudApp:
             raise PermissionError("csrf")
         if not hmac.compare_digest(token_hash(value),user["csrf_hash"]):
             raise PermissionError("csrf")
+    @staticmethod
+    def _peer_ip_key(env):
+        remote=env.get("REMOTE_ADDR")
+        try:
+            address=ipaddress.ip_address(remote) if isinstance(remote,str) else None
+            # Treat IPv4-mapped IPv6 peers as the same source as native IPv4.
+            if isinstance(address,ipaddress.IPv6Address) and address.ipv4_mapped:
+                address=address.ipv4_mapped
+            normalized=address.compressed if address is not None else "unknown"
+        except ValueError:
+            normalized="unknown"
+        return hashlib.sha256(normalized.encode("ascii")).hexdigest()
     def allow_auth(self,env,email):
-        remote=env.get("REMOTE_ADDR") or "unknown"
-        if not isinstance(remote,str):
-            remote="unknown"
-        remote=remote[:64]
         account_key=hashlib.sha256(str(email).strip().casefold().encode("utf-8","replace")).hexdigest()
-        ip_key=hashlib.sha256(remote.encode("utf-8","replace")).hexdigest()
+        ip_key=self._peer_ip_key(env)
         # Apply independent account and source-IP budgets. A composite-only
         # key lets an attacker bypass throttling by rotating email addresses.
         # Check the source-IP budget first. Once an IP is blocked, do not
@@ -421,15 +429,9 @@ class CloudApp:
             return False
         return self._auth_limiter.allow(account_key).allowed
     def allow_public_lead(self,env):
-        remote=env.get("REMOTE_ADDR")
-        try:
-            # WSGI REMOTE_ADDR is the peer address, not a forwarded header.
-            # Canonicalize IP literals so equivalent IPv6 spellings share a bucket.
-            normalized=ipaddress.ip_address(remote).compressed if isinstance(remote,str) else "unknown"
-        except ValueError:
-            normalized="unknown"
-        ip_key=hashlib.sha256(normalized.encode("ascii")).hexdigest()
-        return self._public_lead_ip_limiter.allow(ip_key).allowed
+        # Use the same canonical peer identity as login/registration throttling.
+        # WSGI REMOTE_ADDR is the peer address, never an untrusted forwarded header.
+        return self._public_lead_ip_limiter.allow(self._peer_ip_key(env)).allowed
     def raw_body(self,env):
         try: size=int(env.get("CONTENT_LENGTH") or "0")
         except ValueError: raise ValueError("bad_length")
