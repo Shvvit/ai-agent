@@ -639,3 +639,10 @@
 - Expanded the common database-path regression coverage to 18 persistence entry points, including the existing AgentRunStore and EventBus guards.
 - Aligned cloud public-origin, SecurityPolicy allowlist and static HTML URL hostname validation: malformed DNS labels, numeric top-level labels, repeated trailing dots and hyphen-boundary violations are rejected.
 - Added URL/origin and database-symlink regression cases; exact-SHA CI is required before this block is accepted.
+
+
+## 2026-12-27 — Remote model endpoint egress hardening
+
+- Hardened `ModelConfig` so API credentials cannot be sent to localhost, private/link-local IPs, local DNS suffixes, malformed hostnames or non-default HTTPS ports through a misconfigured `AI_BASE_URL`.
+- Kept redirect following disabled in the HTTP client; documented the remaining DNS resolution/egress boundary.
+- Added regression coverage for private IPv4/IPv6, local DNS, malformed labels and custom ports.

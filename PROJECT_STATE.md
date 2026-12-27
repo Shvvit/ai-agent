@@ -924,5 +924,13 @@
 
 - Audyt wszystkich wywołań SQLite wykazał siedem dodatkowych lokalnych magazynów bez odrzucania bezpośredniego symlinka: BudgetLedger, OrderNotificationStore, OutreachManager, ProjectStore, ProposalManager, OrderStore i BusinessPipeline. Dodano sprawdzenie przed `Path.resolve()`.
 - Test parametryczny obejmuje teraz 18 wejść persystencji SQLite (w tym wcześniej chronione EventBus i AgentRunStore). Nadal nie jest to gwarancja ochrony przed równoległą podmianą katalogu nadrzędnego.
-- Ujednolicono DNS w publicznym origin Cloud, SecurityPolicy i walidatorze linków statycznego HTML: odrzucanie pustych/niepoprawnych etykiet, podkreśleń, myślników na brzegach, podwójnego końcowego TLD oraz wielokrotnych końcowych kropek.
+- Ujednolicono DNS w publicznym origin Cloud, SecurityPolicy i walidatorze linków statycznego HTML: odrzucanie pustych/niepoprawnych etykiet, podkreśleń, myślników na brzegach, numerycznego TLD oraz wielokrotnych końcowych kropek.
 - Dodano regresje dla hostów/origin i wszystkich nowych magazynów. Zmiany oczekują na pełne CI dokładnego SHA.
+
+
+## 2026-12-27 — Ochrona endpointu zdalnego modelu
+
+- Audyt `ModelConfig` wykazał, że wymagano HTTPS, ale nadal dopuszczano prywatne IP, localhost, lokalne suffixy DNS i niestandardowe porty. Ponieważ klient dołącza klucz API w nagłówku Authorization, błędna konfiguracja mogła skierować sekret do lokalnego lub niezamierzonego endpointu.
+- Dodano walidację globalnie routowalnych adresów IP, etykiet DNS, suffixów lokalnych, portu 443 i końcowych kropek. Klient HTTP nadal nie podąża za redirectami.
+- Dodano regresje dla prywatnych IPv4/IPv6, link-local, localhost, malformed DNS i portów niestandardowych. DNS resolution/rebinding nadal wymaga ochrony egress po stronie hostingu.
+- Zmiana oczekuje na pełne CI dokładnego SHA.

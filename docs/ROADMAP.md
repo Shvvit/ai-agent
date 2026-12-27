@@ -646,3 +646,11 @@ Szczegółowy tracker 54 podetapów znajduje się w [WORKSTREAMS_18.md](WORKSTRE
 - [x] Expand database-path regression coverage to 18 entry points (including existing EventBus and AgentRunStore guards).
 - [x] Align cloud origin, SecurityPolicy allowlist and static HTML DNS-label validation.
 - [ ] Verify exact resulting SHA through Astra, macOS and Windows installer workflows.
+
+
+## Remote model endpoint egress hardening — 2026-12-27
+
+- [x] Reject private/local IPs and local DNS suffixes in `AI_BASE_URL`.
+- [x] Require syntactically valid DNS labels and HTTPS port 443.
+- [x] Add regression coverage and document the DNS-rebinding/egress boundary.
+- [ ] Verify exact resulting SHA through Astra, macOS and Windows installer workflows.

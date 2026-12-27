@@ -4,14 +4,14 @@ Każdy strumień ma trzy obowiązkowe podetapy: (1) audyt kodu/testów/granic, (
 
 **Zasada:** niezależne audyty są prowadzone równolegle; zmiany są integrowane w małych, spójnych commitach na `work/pc-first-no-model`. Nie uruchamiamy 18 niezależnych procesów/agentów, jeśli środowisko ich nie udostępnia.
 
-**Stan cyklu:** 18/18 strumieni ma wstępne mapowanie kodu i testów; implementacje zostały rozpoczęte w strumieniach 01, 02, 04, 09, 16 i 17. Żaden strumień nie jest uznany za zakończony, dopóki jego trzeci podetap nie przejdzie weryfikacji.
+**Stan cyklu:** 18/18 strumieni ma wstępne mapowanie kodu i testów; implementacje zostały rozpoczęte w strumieniach 01, 02, 04, 06, 07, 09, 16 i 17. Żaden strumień nie jest uznany za zakończony, dopóki jego trzeci podetap nie przejdzie weryfikacji.
 
 ## 01. Tożsamość, logowanie i sesje
 
 Zakres: `api/cloud.py · tests/test_cloud.py · tests/test_stage2_integration.py`
 
 1. [x] Wstępny audyt źródeł, testów i granic modułu.
-2. [~] Login KDF ograniczony do 12–256 znaków; dummy PBKDF2 dla nieznanych kont.
+2. [x] Login KDF ograniczony do 12–256 znaków; dummy PBKDF2 dla nieznanych kont (pełne CI PASS na SHA 21445fa).
 3. [ ] CI + testy nadużyć sesji, rotacji i wygaśnięcia.
 
 ## 02. Granice API, origin i walidacja wejścia
@@ -19,8 +19,7 @@ Zakres: `api/cloud.py · tests/test_cloud.py · tests/test_stage2_integration.py
 Zakres: `api/app.py · api/order_intake.py · tests/test_api.py · tests/test_order_intake.py`
 
 1. [x] Wstępny audyt źródeł, testów i granic modułu.
-2. [~] Ujednolicono DNS w origin Cloud i SecurityPolicy; nowe testy wymagają CI.
-2. [~] Naprawa obsługi błędnego portu/IPv6 w BrowserPolicy.
+2. [x] Ujednolicono DNS w origin Cloud i SecurityPolicy oraz walidację portów/hostów; pełne CI PASS na SHA c726ecd.
 3. [ ] Testy host/origin/body/CSRF i regresja na wszystkich platformach.
 
 ## 03. Cloud: tenant isolation i lifecycle zamówień
@@ -52,7 +51,7 @@ Zakres: `security/rate_limiter.py · api/order_intake.py · tests/test_security.
 Zakres: `security/secrets.py · security/credentials.py · tests/test_secrets.py`
 
 1. [x] Wstępny audyt źródeł, testów i granic modułu.
-2. [ ] Audyt granic sekretów i zmiennych środowiskowych.
+2. [~] Utwardzono AI_BASE_URL: bez prywatnych IP, lokalnych DNS i niestandardowych portów; testy nowego SHA oczekują na CI.
 3. [ ] Testy redakcji, błędnych wartości i braku wycieku w logach.
 
 ## 07. Filesystem, workspace i path traversal
@@ -60,8 +59,7 @@ Zakres: `security/secrets.py · security/credentials.py · tests/test_secrets.py
 Zakres: `security/path_guard.py · business/quality.py · tests/test_path_guard.py`
 
 1. [x] Wstępny audyt źródeł, testów i granic modułu.
-2. [~] Walidator URL statycznego HTML odrzuca błędne etykiety DNS; nowe regresje wymagają CI.
-2. [ ] Audyt istniejących O_NOFOLLOW/handle-pinned guardów.
+2. [x] Walidator URL statycznego HTML odrzuca błędne etykiety DNS; pełne CI PASS na SHA c726ecd.
 3. [ ] Testy wyścigów, symlinków, junctions i ścieżek Windows/POSIX.
 
 ## 08. Backup, restore i rollback
@@ -133,7 +131,7 @@ Zakres: `business/delivery_manifest.py · business/delivery_zip.py · tests/test
 Zakres: `business/analytics.py · business/analytics_history.py · business/treasury.py · tests/test_analytics_history.py · tests/test_treasury.py`
 
 1. [x] Wstępny audyt źródeł, testów i granic modułu.
-2. [~] Odrzucanie symlinków w bazach Analytics i Treasury; agregaty bez PII.
+2. [x] Odrzucanie symlinków w bazach Analytics/Treasury oraz pozostałych magazynach; agregaty bez PII.
 3. [ ] Testy retencji, spójności finansowej i miesięcznego snapshotu.
 
 ## 17. Scheduler, worker i event bus
@@ -141,7 +139,7 @@ Zakres: `business/analytics.py · business/analytics_history.py · business/trea
 Zakres: `automation/scheduler.py · automation/worker.py · tests/test_scheduler_worker.py`
 
 1. [x] Wstępny audyt źródeł, testów i granic modułu.
-2. [~] Odrzucanie symlinków bazy schedulera; audyt lease/retry/dead-letter.
+2. [x] Odrzucanie symlinków bazy schedulera; audyt lease/retry/dead-letter.
 3. [ ] Testy awarii handlera, utraty lease, restartu i deduplikacji skutków.
 
 ## 18. CI, release, dokumentacja i gotowość
