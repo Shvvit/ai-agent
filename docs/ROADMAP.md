@@ -662,3 +662,11 @@ Szczegółowy tracker 54 podetapów znajduje się w [WORKSTREAMS_18.md](WORKSTRE
 - [x] Reject `localhost.localdomain` and `.localdomain` aliases across URL validators.
 - [x] Add adversarial tests for local/private destinations, malformed DNS labels and non-default ports.
 - [ ] Verify exact resulting SHA through Astra, macOS and Windows installer workflows.
+
+
+## Payment checkout return URL validation — 2026-12-27
+
+- [x] Add shared public HTTPS URL validator for payment return destinations.
+- [x] Apply it to PayPal and Stripe success/cancel URLs before network access.
+- [x] Add unit and adapter regressions for local/private destinations, malformed DNS and custom ports.
+- [ ] Verify exact resulting SHA through Astra, macOS and Windows installer workflows.

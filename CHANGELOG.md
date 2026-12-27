@@ -653,3 +653,10 @@
 - Aligned both static-site CTA validators (legacy BusinessPipeline and v2 static-application specs) with final HTML QA: only public-style DNS hosts or globally routable IPs over HTTPS/443 are accepted.
 - Rejected malformed trailing-dot/numeric-TLD hostnames and the legacy `localhost.localdomain` / `.localdomain` aliases across URL policy, Cloud origin, model endpoint and static-site validation.
 - Added adversarial regression cases for private IPs, malformed DNS labels, localdomain aliases and non-default ports.
+
+
+## 2026-12-27 — PayPal/Stripe checkout return URL hardening
+
+- Added shared `security.public_url.is_public_https_url` validation for payment success/cancel destinations.
+- Both payment gateways now reject private/local IPs, local DNS aliases, malformed DNS labels, credentials, fragments and non-default ports before any provider request.
+- Added direct helper and adapter regressions; DNS resolution remains an infrastructure-level control.

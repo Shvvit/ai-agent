@@ -35,7 +35,7 @@ Zakres: `api/cloud.py · tests/test_cloud_postgres.py · docs/CLOUD_HOSTING.md`
 Zakres: `api/paypal_gateway.py · api/stripe_gateway.py · tests/test_cloud_postgres.py`
 
 1. [x] Wstępny audyt źródeł, testów i granic modułu.
-2. [~] Idempotencja capture/PaymentIntent; ścisłe URL checkout; walidacja referencji i portów.
+2. [~] Idempotencja capture/PaymentIntent; publiczne URL powrotu PayPal/Stripe walidowane wspólnym helperem; testy nowego SHA oczekują na CI.
 3. [ ] PostgreSQL E2E i pełne CI; bez transakcji Live.
 
 ## 05. Rate limiting i ochrona przed nadużyciami

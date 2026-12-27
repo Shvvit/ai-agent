@@ -222,3 +222,23 @@ def test_cloud_checkout_endpoint_requires_admin_csrf_and_https(monkeypatch):
     assert result["checkout_url"].startswith("https://www.sandbox.paypal.com/")
     assert result["provider"] == "paypal"
     assert store.attached[0] == payment_request_id
+
+
+@pytest.mark.parametrize("bad_url", [
+    "http://astra.example/success", "https://localhost/success",
+    "https://localhost.localdomain/success", "https://127.0.0.1/success",
+    "https://10.0.0.8/success", "https://169.254.169.254/success",
+    "https://[::1]/success", "https://astra.example:8443/success",
+    "https://user@astra.example/success", "https://astra.example../success",
+    "https://bad_label.astra.example/success", "https://astra.example.123/success",
+    "https://astra.example/success#fragment",
+])
+def test_stripe_checkout_rejects_untrusted_return_urls_before_network(bad_url):
+    with pytest.raises(StripeGatewayError):
+        create_checkout_session(
+            payment_request_id=REQUEST_ID, order_id=ORDER_ID, amount_minor=12500,
+            currency="PLN", customer_email="client@example.test", product_name="Astra",
+            success_url=bad_url, cancel_url="https://astra.example/cancel",
+            secret_key="sk_test_unit_test_key",
+            opener=lambda *args, **kwargs: pytest.fail("network must not be called"),
+        )

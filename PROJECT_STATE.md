@@ -941,3 +941,11 @@
 - Wykryto rozbieżność: walidator CTA v2 i końcowy inspektor HTML odrzucały część prywatnych hostów, ale starszy `BusinessPipeline.build_static_site` dopuszczał dowolny host HTTPS, a oba generatory normalizowały wiele końcowych kropek.
 - Ujednolicono walidację CTA obu generatorów z kontrolą końcowego HTML: publiczny DNS lub globalny IP, HTTPS/443, poprawne etykiety, brak lokalnych suffixów, w tym `localhost.localdomain` i `.localdomain`.
 - Rozszerzono testy generatorów, Cloud origin, model endpoint i QA HTML. Zmiany oczekują na pełne CI dokładnego SHA.
+
+
+## 2026-12-27 — Walidacja URL powrotu PayPal/Stripe
+
+- Audyt adapterów wykazał, że walidacja URL powrotu wymagała tylko prefiksu HTTPS (Stripe) lub schematu/hosta (PayPal), dopuszczając m.in. porty niestandardowe i lokalne hosty.
+- Dodano wspólny helper `security.public_url.is_public_https_url` i podłączono go do obu adapterów. Walidacja obejmuje host publiczny, port 443, brak credentials/fragmentu oraz blokadę lokalnych/private IP i suffixów.
+- Dodano testy helpera oraz testy obu adapterów potwierdzające odrzucanie niebezpiecznych URL przed wywołaniem sieci.
+- Nowy SHA wymaga pełnego CI.

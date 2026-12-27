@@ -393,3 +393,10 @@ The exact source artifact for commit `fcb4508c474c188ef50ee5a96cf4298bfe3ab515` 
 
 - Hostname policy also rejects the legacy `localhost.localdomain` alias and the `.localdomain` suffix across Cloud origins, remote-model endpoints, browser navigation, static HTML QA and both static-site CTA validators.
 - The legacy BusinessPipeline landing-page builder and the v2 static-application specification validator now apply the same public-host checks as final HTML QA: HTTPS port 443 only, globally routable IP literals or syntactically valid public-style DNS names, no local suffixes, malformed labels or repeated trailing dots.
+
+
+### Payment provider return URL validation
+
+- PayPal and Stripe checkout adapters share `security.public_url.is_public_https_url` for customer-facing success/cancel destinations.
+- Return URLs require HTTPS on port 443, no credentials or fragments, a globally routable IP or syntactically valid public-style DNS name, and no localhost/private/link-local destinations or local suffixes. Query parameters remain allowed for payment state/session handoff.
+- Validation is syntactic and does not resolve DNS; production egress and trusted DNS remain deployment responsibilities.

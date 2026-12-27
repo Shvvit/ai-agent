@@ -11,6 +11,8 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, urlopen
 
+from security.public_url import is_public_https_url
+
 
 class StripeGatewayError(RuntimeError):
     """Safe error raised by the Stripe adapter."""
@@ -40,9 +42,8 @@ def create_checkout_session(*, payment_request_id: str, order_id: str, amount_mi
         raise StripeGatewayError("Invalid customer email.")
     if not isinstance(product_name, str) or not 1 <= len(product_name) <= 120:
         raise StripeGatewayError("Invalid product name.")
-    if any(not isinstance(value, str) or not value.startswith("https://") or len(value) > 500
-           for value in (success_url, cancel_url)):
-        raise StripeGatewayError("Checkout return URLs must use HTTPS.")
+    if any(not is_public_https_url(value, max_length=500) for value in (success_url, cancel_url)):
+        raise StripeGatewayError("Checkout return URLs must use a public HTTPS destination.")
     fields = {
         "mode": "payment", "success_url": success_url, "cancel_url": cancel_url,
         "customer_email": customer_email, "client_reference_id": order_id,

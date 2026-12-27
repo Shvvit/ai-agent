@@ -10,6 +10,8 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
+from security.public_url import is_public_https_url
+
 
 class _NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
@@ -121,9 +123,8 @@ def create_order(*, payment_request_id: str, order_id: str, amount_minor: int,
     if not isinstance(product_name, str) or not 1 <= len(product_name) <= 120:
         raise PayPalGatewayError("Invalid product name.")
     for value in (return_url, cancel_url):
-        parsed = urlsplit(value) if isinstance(value, str) else None
-        if parsed is None or parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password or len(value) > 500:
-            raise PayPalGatewayError("Checkout return URLs must use HTTPS.")
+        if not is_public_https_url(value, max_length=500):
+            raise PayPalGatewayError("Checkout return URLs must use a public HTTPS destination.")
     formatted_amount = _minor_to_major(amount_minor)
     config = _configuration(client_id=client_id, client_secret=client_secret, environment=environment)
     token = _access_token(config, opener=opener)
