@@ -1,7 +1,7 @@
 from __future__ import annotations
 import io,json
 import pytest
-from api.cloud import CloudApp,CloudConfigError,CloudStore,password_hash,password_verify,valid_email
+from api.cloud import CloudApp,CloudConfigError,CloudStore,password_hash,password_verify,token_hash,valid_email
 from api.cloud_client import AstraCloudClient
 
 def test_password_hash_and_verify():
