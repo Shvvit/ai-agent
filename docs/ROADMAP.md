@@ -536,3 +536,8 @@ Uwaga: ostatni blok dodaje testy i dokumentację; nie jest dowodem ukończenia c
 - [x] Zablokować obejście budżetu IP przez alternatywne zapisy IPv6 i IPv4-mapped IPv6.
 - [x] Dodać testy dla błędnego/brakującego adresu peer.
 - [ ] Potwierdzić nowy kod pełnym CI na końcowym SHA.
+
+
+### Korekta harnessu testowego Cloud — 2026-12-27
+- [x] Uzupełnić brakujący import token_hash w regresjach CSRF.
+- [ ] Ponowić pełne CI i zaakceptować blok dopiero po PASS.
