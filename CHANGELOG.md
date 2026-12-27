@@ -605,3 +605,10 @@
 - Normalized malformed port, bracketed-host and IDNA URL errors in the browser security policy.
 - Hardened PayPal approval URL persistence to handle malformed ports and reject non-provider hosts, non-default ports and credentials.
 - Added malformed URL regressions to browser policy and PostgreSQL payment tests.
+
+
+## 2026-12-27 — Cloud login KDF bounds and enumeration resistance
+
+- Bounded login password input before PBKDF2 to prevent oversized request bodies from multiplying expensive KDF work.
+- Added a fixed non-secret dummy PBKDF2 record so unknown-account login attempts execute the same verification path and return the same generic error.
+- Added regressions for oversized/short/non-string password inputs and dummy-hash use.

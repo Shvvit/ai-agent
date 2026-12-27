@@ -59,7 +59,13 @@ def password_hash(password):
         base64.urlsafe_b64encode(salt).decode().rstrip("="),
         base64.urlsafe_b64encode(digest).decode().rstrip("="))
 
+_DUMMY_PASSWORD_HASH = "pbkdf2_sha256$310000$TzwqGQjX5vWks5KBcGFeTQ$sc2hufjuOSV4eMLWh04DGBiO-u7-lM54uR2R8Wu6nr4"
+
+
 def password_verify(password, encoded):
+    # Bound attacker-controlled work before running the deliberately expensive KDF.
+    if not isinstance(password, str) or not 12 <= len(password) <= 256:
+        return False
     try:
         algorithm, rounds, salt, digest = encoded.split("$")
         if algorithm != "pbkdf2_sha256" or int(rounds) != 310000: return False
@@ -575,7 +581,9 @@ class CloudApp:
                 email=valid_email(data.get("email"))
                 if not self.allow_auth(env,email): return self.response(start,"429 Too Many Requests",{"error":"rate_limited"})
                 row=self.store.find_user(email)
-                if not row or not password_verify(data.get("password"),row["password_hash"]):
+                encoded = row["password_hash"] if row else _DUMMY_PASSWORD_HASH
+                password_ok = password_verify(data.get("password"), encoded)
+                if row is None or not password_ok:
                     return self.response(start,"401 Unauthorized",{"error":"invalid_credentials"})
                 token=base64.urlsafe_b64encode(secrets.token_bytes(32)).decode().rstrip("=")
                 csrf=base64.urlsafe_b64encode(secrets.token_bytes(32)).decode().rstrip("=")

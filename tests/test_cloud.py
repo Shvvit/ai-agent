@@ -8,6 +8,43 @@ def test_password_hash_and_verify():
     a=password_hash("strong-password-123"); b=password_hash("strong-password-123")
     assert a!=b and password_verify("strong-password-123",a)
     assert not password_verify("wrong-password",a)
+
+def test_password_verify_rejects_unbounded_inputs_before_running_pbkdf2(monkeypatch):
+    import api.cloud as cloud
+
+    encoded = password_hash("strong-password-123")
+    monkeypatch.setattr(cloud.hashlib, "pbkdf2_hmac",
+                        lambda *args, **kwargs: pytest.fail("KDF must not run for oversized input"))
+    assert not password_verify("x" * 257, encoded)
+    assert not password_verify("short", encoded)
+    assert not password_verify(None, encoded)
+
+
+def test_unknown_cloud_login_uses_dummy_password_hash(monkeypatch):
+    import api.cloud as cloud
+
+    class MissingUserStore:
+        def find_user(self, email):
+            return None
+
+    observed = []
+    monkeypatch.setattr(cloud, "password_verify",
+                        lambda password, encoded: observed.append((password, encoded)) or False)
+    app = CloudApp(MissingUserStore(), allowed_origin=None, secure_cookie=False)
+    payload = json.dumps({"email": "missing@example.test", "password": "valid-password-123"}).encode()
+    status = {}
+
+    def start(value, headers):
+        status["value"] = value
+
+    body = app({
+        "PATH_INFO": "/api/cloud/login", "REQUEST_METHOD": "POST",
+        "CONTENT_LENGTH": str(len(payload)), "CONTENT_TYPE": "application/json",
+        "REMOTE_ADDR": "192.0.2.40", "wsgi.input": io.BytesIO(payload),
+    }, start)[0]
+    assert status["value"].startswith("401")
+    assert json.loads(body)["error"] == "invalid_credentials"
+    assert observed and observed[0][1] == cloud._DUMMY_PASSWORD_HASH
 @pytest.mark.parametrize("value",["","x","a@b",None,"x"*255])
 def test_email_validation(value):
     with pytest.raises(ValueError): valid_email(value)

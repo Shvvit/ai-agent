@@ -890,3 +890,10 @@
 - W strumieniu Security/Browser wykryto, że `SecurityPolicy.validate_url` odczytywał `parsed.port` bez obsługi `ValueError` dla błędnego portu lub IPv6. Dodano kontrolowaną walidację authority i IDNA.
 - W strumieniu Payments analogiczny przypadek występował przy zapisie URL zatwierdzenia PayPal. Dodano kontrolowany błąd i testy dla hosta zewnętrznego, portu 444, niepoprawnego portu i user-info.
 - Weryfikacja wymaga pełnego CI dla nowego SHA. Nie wykonano żadnych połączeń płatniczych ani transakcji.
+
+
+## 2026-12-27 — Cloud login KDF bounds and account-enumeration resistance
+
+- Audyt auth wykazał, że `password_verify` uruchamiał PBKDF2 dla dowolnie długiego tekstu z ograniczonego, ale nadal dużego body JSON. Dodano ten sam zakres 12–256 znaków co przy rejestracji, przed kosztownym KDF.
+- Login dla nieistniejącego konta pomijał PBKDF2, co tworzyło różnicę czasową względem istniejącego konta. Dodano stały, niebędący sekretem dummy hash i wykonywanie weryfikacji również dla nieznanych adresów; odpowiedź HTTP pozostaje identyczna.
+- Dodano testy limitu wejścia i użycia dummy hash. Pełne CI na dokładnym SHA jest wymagane.

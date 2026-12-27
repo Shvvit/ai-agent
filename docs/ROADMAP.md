@@ -625,3 +625,11 @@ Aktualny kod ma zielony zestaw wymaganych workflow, ale produkt nie jest gotowy 
 - [x] Revalidate PayPal approval URLs at the persistence boundary and reject malformed/non-default ports and user-info.
 - [x] Add unit and PostgreSQL regression cases.
 - [ ] Verify full CI for the exact branch head.
+
+
+## Cloud authentication KDF hardening (2026-12-27)
+
+- [x] Bound password verification input to the registration contract before PBKDF2.
+- [x] Equalize the expensive verification path for unknown accounts with a non-secret dummy hash.
+- [x] Add unit and login-path regression coverage.
+- [ ] Verify the exact resulting SHA through all CI workflows.

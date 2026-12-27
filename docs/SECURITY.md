@@ -357,3 +357,9 @@ The exact source artifact for commit `fcb4508c474c188ef50ee5a96cf4298bfe3ab515` 
 
 - Browser navigation policy catches malformed authority/port/IPv6 URL parse errors and rejects malformed IDNA hostnames with a controlled validation error.
 - PayPal and Stripe provider redirect URLs are validated both at the adapter and persistence boundaries; malformed ports cannot bypass the allowlist or escape as unhandled parser exceptions.
+
+
+### Cloud login password-work bounds and account enumeration
+
+- Login verification rejects non-string passwords and passwords outside the same 12–256 character bound used at registration before invoking PBKDF2.
+- Unknown accounts run the same PBKDF2 verification against a fixed non-secret dummy hash, so account existence does not skip the expensive password-verification path. The response remains the same generic invalid-credentials error.
