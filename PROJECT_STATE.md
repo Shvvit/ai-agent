@@ -962,3 +962,9 @@
 
 - SecurityPolicy now blocks local/special-use DNS suffixes at both allowlist construction and URL validation; an explicit local suffix allowlist cannot bypass the restriction.
 - Regression tests cover localhost.localdomain, .local, .internal, .lan and .home.arpa.
+
+
+## Payment API redirect hardening — awaiting CI
+
+- Stripe no longer follows redirects automatically; Stripe and PayPal verify final API response host, TLS scheme, port, credentials and fragment before accepting a response.
+- Added regression tests with hostile final response URLs.

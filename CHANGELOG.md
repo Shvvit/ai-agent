@@ -672,3 +672,9 @@
 
 - Prevented local/special-use DNS suffixes from entering browser and SecurityPolicy allowlists or being navigated to, even if a suffix is explicitly configured.
 - Added regression tests for localdomain, mDNS, internal, LAN and home.arpa hostnames.
+
+
+## 2026-12-27 — Payment API redirect hardening
+
+- Disabled automatic redirects for Stripe API calls and restricted final response URLs for both payment providers to their exact HTTPS API hosts on the default port.
+- Added injected-opener regression tests for hostile redirect destinations and custom ports.

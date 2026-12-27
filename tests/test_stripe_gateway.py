@@ -242,3 +242,19 @@ def test_stripe_checkout_rejects_untrusted_return_urls_before_network(bad_url):
             secret_key="sk_test_unit_test_key",
             opener=lambda *args, **kwargs: pytest.fail("network must not be called"),
         )
+
+
+def test_stripe_checkout_rejects_untrusted_final_response_url():
+    class RedirectedResponse:
+        def read(self, size):
+            return b'{"id":"cs_test_123","url":"https://checkout.stripe.com/c/pay/cs_test_123"}'
+        def geturl(self):
+            return "https://attacker.example/collect"
+    with pytest.raises(StripeGatewayError, match="unexpected destination"):
+        create_checkout_session(
+            payment_request_id=REQUEST_ID, order_id=ORDER_ID, amount_minor=12500,
+            currency="PLN", customer_email="client@example.test", product_name="Astra",
+            success_url="https://astra.example/success", cancel_url="https://astra.example/cancel",
+            secret_key="sk_test_unit_test_key",
+            opener=lambda *args, **kwargs: RedirectedResponse(),
+        )

@@ -73,8 +73,14 @@ def _api_request(url, *, method, headers, body=None, opener=None):
         response = (opener(request, timeout=10) if opener is not None
                     else build_opener(_NoRedirect()).open(request, timeout=10))
         final_url = getattr(response, "geturl", lambda: url)()
-        final = urlsplit(final_url)
-        if final.scheme != "https" or final.hostname != parsed.hostname or final.username or final.password:
+        try:
+            final = urlsplit(final_url) if isinstance(final_url, str) else None
+            final_port = final.port if final is not None else None
+        except ValueError:
+            raise PayPalGatewayError("PayPal API redirected to an unexpected destination.") from None
+        if (final is None or final.scheme != "https" or final.hostname != parsed.hostname
+                or final.username is not None or final.password is not None
+                or final_port not in (None, 443) or final.fragment):
             raise PayPalGatewayError("PayPal API redirected to an unexpected destination.")
         return _read_json(response)
     except HTTPError as exc:

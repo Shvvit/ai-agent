@@ -407,3 +407,6 @@ The exact source artifact for commit `fcb4508c474c188ef50ee5a96cf4298bfe3ab515` 
 
 
 - Browser/SecurityPolicy allowlists reject local and special-use DNS suffixes (`.localhost`, `.localdomain`, `.local`, `.internal`, `.lan`, `.home.arpa`) both when configured and when validating a destination. An allowlist cannot re-enable a local hostname.
+
+
+- Stripe and PayPal API requests do not follow redirects by default. Adapter-level response URL checks additionally reject a changed host, credentials, fragments or non-default port, including when a custom opener is injected.

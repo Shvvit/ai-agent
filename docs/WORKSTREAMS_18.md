@@ -175,3 +175,11 @@ Zakres: `.github/workflows/* · docs/LAUNCH_READINESS.md · docs/ROADMAP.md`
 - [x] Prevent explicit allowlists from re-enabling local/special-use DNS destinations.
 - [x] Add policy-construction and navigation regression tests.
 - [ ] Verify final commit across platform CI.
+
+
+### Workstream 04 — Provider API redirect boundary
+
+- [x] Disable automatic Stripe API redirects.
+- [x] Enforce exact provider API response host and default HTTPS port for Stripe and PayPal.
+- [x] Add hostile final-URL regression tests.
+- [ ] Verify on the final CI SHA.

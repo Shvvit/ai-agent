@@ -9,9 +9,14 @@ import re
 import time
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlsplit
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from security.public_url import is_public_https_url
+
+
+class _NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
 
 
 class StripeGatewayError(RuntimeError):
@@ -61,7 +66,18 @@ def create_checkout_session(*, payment_request_id: str, order_id: str, amount_mi
                  "Idempotency-Key": "astra-payment-" + payment_request_id},
         method="POST")
     try:
-        response = (opener or urlopen)(request, timeout=10)
+        response = (opener(request, timeout=10) if opener is not None
+                    else build_opener(_NoRedirect()).open(request, timeout=10))
+        final_url = getattr(response, "geturl", lambda: "https://api.stripe.com/v1/checkout/sessions")()
+        try:
+            final = urlsplit(final_url) if isinstance(final_url, str) else None
+            final_port = final.port if final is not None else None
+        except ValueError:
+            raise StripeGatewayError("Stripe API redirected to an unexpected destination.") from None
+        if (final is None or final.scheme != "https" or final.hostname != "api.stripe.com"
+                or final.username is not None or final.password is not None
+                or final_port not in (None, 443) or final.fragment):
+            raise StripeGatewayError("Stripe API redirected to an unexpected destination.")
         raw = response.read(65537)
         if len(raw) > 65536:
             raise StripeGatewayError("Stripe response exceeded the size limit.")
