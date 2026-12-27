@@ -623,3 +623,42 @@ def test_public_lead_invalid_or_missing_peer_address_uses_safe_shared_bucket():
     assert app.allow_public_lead({"REMOTE_ADDR": "not-an-ip"}) is False
     assert app.allow_public_lead({"REMOTE_ADDR": None}) is False
 
+
+
+def test_malformed_session_cookie_is_rejected_without_database_lookup():
+    class Store:
+        called = False
+        def session_get(self, token):
+            self.called = True
+            raise AssertionError("malformed cookie must not reach the store")
+
+    store = Store()
+    app = CloudApp(store, allowed_origin=None, secure_cookie=True)
+    status = {}
+    body = app({
+        "PATH_INFO": "/api/cloud/me", "REQUEST_METHOD": "GET",
+        "HTTP_COOKIE": "astra_session=" + ("ą" * 43),
+    }, lambda value, headers: status.update(value=value))[0]
+    assert status["value"].startswith("401")
+    assert json.loads(body)["error"] == "authentication_required"
+    assert store.called is False
+
+
+@pytest.mark.parametrize("csrf_value", ["", "ą" * 43, "x" * 42, "x" * 44, "bad token"])
+def test_malformed_csrf_header_is_a_permission_failure(csrf_value):
+    from api.cloud import CloudApp
+
+    app = CloudApp(object(), allowed_origin=None, secure_cookie=True)
+    with pytest.raises(PermissionError):
+        app.csrf({"HTTP_X_CSRF_TOKEN": csrf_value}, {"csrf_hash": token_hash("b" * 43)})
+
+
+def test_valid_base64url_session_and_csrf_tokens_keep_existing_contract():
+    from api.cloud import CloudApp
+
+    app = CloudApp(object(), allowed_origin=None, secure_cookie=True)
+    token = "A" * 43
+    csrf = "b" * 43
+    app.csrf({"HTTP_X_CSRF_TOKEN": csrf}, {"csrf_hash": token_hash(csrf)})
+    assert app.cookie(token)[1].startswith("astra_session=" + token + ";")
+    assert "; HttpOnly; SameSite=Lax; Secure" in app.cookie(token)[1]
