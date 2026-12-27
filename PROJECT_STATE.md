@@ -968,3 +968,9 @@
 
 - Stripe no longer follows redirects automatically; Stripe and PayPal verify final API response host, TLS scheme, port, credentials and fragment before accepting a response.
 - Added regression tests with hostile final response URLs.
+
+
+## Rate limiter key-flood CPU bound — awaiting CI
+
+- Full-table global purges are throttled to at most once per `min(1 second, window)`; new keys remain denied while the table is full and cleanup is deferred.
+- Added deterministic tests for bounded purge frequency and recovery after expiry.

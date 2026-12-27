@@ -101,3 +101,36 @@ def test_clock_rejects_non_numeric_and_non_finite_values():
         limiter = SlidingWindowRateLimiter(clock=lambda value=value: value)
         with pytest.raises(RuntimeError, match="Zegar monotoniczny"):
             limiter.allow("client")
+
+
+def test_full_key_table_throttles_global_purge_work():
+    clock = FakeClock()
+    limiter = SlidingWindowRateLimiter(limit=2, window_seconds=10, max_keys=1, clock=clock)
+    assert limiter.allow("first").allowed
+    calls = 0
+    original = limiter._purge
+
+    def counted(now):
+        nonlocal calls
+        calls += 1
+        return original(now)
+
+    limiter._purge = counted
+    for index in range(50):
+        assert not limiter.allow(f"attacker-{index}").allowed
+    assert calls == 1
+    clock.advance(0.5)
+    assert not limiter.allow("another").allowed
+    assert calls == 1
+    clock.advance(0.6)
+    assert not limiter.allow("still-another").allowed
+    assert calls == 2
+
+
+def test_full_key_table_recovers_after_throttled_cleanup_interval():
+    clock = FakeClock()
+    limiter = SlidingWindowRateLimiter(limit=2, window_seconds=2, max_keys=1, clock=clock)
+    assert limiter.allow("first").allowed
+    assert not limiter.allow("second").allowed
+    clock.advance(2)
+    assert limiter.allow("second").allowed

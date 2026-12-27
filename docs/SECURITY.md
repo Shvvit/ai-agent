@@ -410,3 +410,6 @@ The exact source artifact for commit `fcb4508c474c188ef50ee5a96cf4298bfe3ab515` 
 
 
 - Stripe and PayPal API requests do not follow redirects by default. Adapter-level response URL checks additionally reject a changed host, credentials, fragments or non-default port, including when a custom opener is injected.
+
+
+- The in-memory sliding-window limiter throttles full-table global purges to at most once per `min(1 second, window)`. Unknown-key floods therefore cannot force an O(max_keys) cleanup on every request; while cleanup is throttled, new keys are denied closed.

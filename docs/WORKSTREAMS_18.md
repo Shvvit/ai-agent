@@ -183,3 +183,11 @@ Zakres: `.github/workflows/* · docs/LAUNCH_READINESS.md · docs/ROADMAP.md`
 - [x] Enforce exact provider API response host and default HTTPS port for Stripe and PayPal.
 - [x] Add hostile final-URL regression tests.
 - [ ] Verify on the final CI SHA.
+
+
+### Workstream 05 — Rate limiter key-flood resource bound
+
+- [x] Throttle global cleanup when the bounded key table is full.
+- [x] Keep admission fail-closed while cleanup is deferred.
+- [x] Add deterministic tests for purge frequency and expiry recovery.
+- [ ] Verify on the final CI SHA and review multi-instance limitations.

@@ -678,3 +678,9 @@
 
 - Disabled automatic redirects for Stripe API calls and restricted final response URLs for both payment providers to their exact HTTPS API hosts on the default port.
 - Added injected-opener regression tests for hostile redirect destinations and custom ports.
+
+
+## 2026-12-27 — Rate limiter key-flood CPU bound
+
+- Throttled global cleanup when the in-memory rate-limit key table is full, preventing attacker-controlled unknown keys from forcing a full-table scan on every denied request.
+- Preserved fail-closed admission and bounded cleanup recovery; added stress-style regression tests.

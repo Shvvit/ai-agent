@@ -38,6 +38,11 @@ class SlidingWindowRateLimiter:
         self.max_keys = max_keys
         self._clock = clock
         self._events: dict[str, deque[float]] = {}
+        # A full key table must not trigger an O(max_keys) purge for every
+        # attacker-controlled new key. Global cleanup is throttled; admission
+        # remains fail-closed during the short cleanup interval.
+        self._next_global_purge_at = 0.0
+        self._global_purge_interval = min(1.0, self.window_seconds)
         self._lock = threading.Lock()
 
     def _purge_key(self, key: str, now: float) -> deque[float] | None:
@@ -78,7 +83,9 @@ class SlidingWindowRateLimiter:
             events = self._purge_key(key, now)
             if events is None:
                 if len(self._events) >= self.max_keys:
-                    self._purge(now)
+                    if now >= self._next_global_purge_at:
+                        self._purge(now)
+                        self._next_global_purge_at = now + self._global_purge_interval
                     if len(self._events) >= self.max_keys:
                         return RateLimitDecision(False, self.limit, 0, self.window_seconds)
                 events = deque()
