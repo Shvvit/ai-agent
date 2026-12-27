@@ -68,7 +68,7 @@ class SecurityPolicy:
             not isinstance(url, str) or not 1 <= len(url) <= 2048
             or url != url.strip()
             or any(c.isspace() or ord(c) < 32 or ord(c) == 127 for c in url)
-            or "\\\\" in url
+            or "\\" in url
         ):
             raise ValueError("Nieprawidłowy adres URL.")
         try:

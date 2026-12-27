@@ -42,7 +42,7 @@ def test_security_policy_rejects_non_public_hosts_and_non_https():
     for url in (
         "http://example.com", "https://192.168.1.1", "https://127.0.0.1", "https://localhost",
         "https://example.com\\\\@evil.com", "https://example.com/a b",
-        "https://example.com/\\x7f", "https://example.com../path",
+        "https://example.com/\x7f", "https://example.com../path",
         "https://example.com.123/path",
     ):
         with pytest.raises((PermissionError, ValueError)):
