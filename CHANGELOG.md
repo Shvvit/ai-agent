@@ -612,3 +612,10 @@
 - Bounded login password input before PBKDF2 to prevent oversized request bodies from multiplying expensive KDF work.
 - Added a fixed non-secret dummy PBKDF2 record so unknown-account login attempts execute the same verification path and return the same generic error.
 - Added regressions for oversized/short/non-string password inputs and dummy-hash use.
+
+
+## 2026-12-27 — 18-stream execution cycle
+
+- Added an 18-stream execution tracker with three mandatory substeps per stream (54 tracked tasks).
+- Mapped source, test and integration boundaries across API/auth, Cloud, payments, security, storage, agents, Product Factory, business, analytics, automation and release.
+- Initial hardening is underway in authentication, URL policy, payment settlement, SQLite path safety, analytics/treasury and scheduler. No stream is declared complete before its CI/integration acceptance.

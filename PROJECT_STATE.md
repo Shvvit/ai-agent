@@ -897,3 +897,10 @@
 - Audyt auth wykazał, że `password_verify` uruchamiał PBKDF2 dla dowolnie długiego tekstu z ograniczonego, ale nadal dużego body JSON. Dodano ten sam zakres 12–256 znaków co przy rejestracji, przed kosztownym KDF.
 - Login dla nieistniejącego konta pomijał PBKDF2, co tworzyło różnicę czasową względem istniejącego konta. Dodano stały, niebędący sekretem dummy hash i wykonywanie weryfikacji również dla nieznanych adresów; odpowiedź HTTP pozostaje identyczna.
 - Dodano testy limitu wejścia i użycia dummy hash. Pełne CI na dokładnym SHA jest wymagane.
+
+
+## 2026-12-27 — 18-strumieniowy cykl realizacji
+
+- Dodano `docs/WORKSTREAMS_18.md`: 18 strumieni × 3 podetapy = 54 śledzone zadania.
+- Wstępne mapowanie kodu/testów wykonano dla wszystkich 18 obszarów. Implementacje rozpoczęto w strumieniach 01, 02, 04, 09, 16 i 17.
+- Nie oznaczono żadnego strumienia jako ukończonego bez trzeciego podetapu (integracja, dokumentacja i CI). Aktualny stan CI należy sprawdzić dla dokładnego HEAD.

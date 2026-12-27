@@ -633,3 +633,8 @@ Aktualny kod ma zielony zestaw wymaganych workflow, ale produkt nie jest gotowy 
 - [x] Equalize the expensive verification path for unknown accounts with a non-secret dummy hash.
 - [x] Add unit and login-path regression coverage.
 - [ ] Verify the exact resulting SHA through all CI workflows.
+
+
+## 18 równoległych strumieni realizacji — 2026-12-27
+
+Szczegółowy tracker 54 podetapów znajduje się w [WORKSTREAMS_18.md](WORKSTREAMS_18.md). Każdy z 18 strumieni wymaga audytu, implementacji z testami oraz integracji/dokumentacji/CI. Wstępne mapowanie 18/18 zakończone; implementacje są w toku. Nie podnosić statusu ukończenia przed odbiorem trzeciego podetapu.

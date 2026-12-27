@@ -1,0 +1,160 @@
+# Astra AI — 18 równoległych strumieni realizacji
+
+Każdy strumień ma trzy obowiązkowe podetapy: (1) audyt kodu/testów/granic, (2) implementacja i regresje, (3) integracja, dokumentacja i odbiór CI. To jest plan wykonawczy, nie deklaracja ukończenia.
+
+**Zasada:** niezależne audyty są prowadzone równolegle; zmiany są integrowane w małych, spójnych commitach na `work/pc-first-no-model`. Nie uruchamiamy 18 niezależnych procesów/agentów, jeśli środowisko ich nie udostępnia.
+
+**Stan cyklu:** 18/18 strumieni ma wstępne mapowanie kodu i testów; implementacje zostały rozpoczęte w strumieniach 01, 02, 04, 09, 16 i 17. Żaden strumień nie jest uznany za zakończony, dopóki jego trzeci podetap nie przejdzie weryfikacji.
+
+## 01. Tożsamość, logowanie i sesje
+
+Zakres: `api/cloud.py · tests/test_cloud.py · tests/test_stage2_integration.py`
+
+1. [x] Wstępny audyt źródeł, testów i granic modułu.
+2. [~] Login KDF ograniczony do 12–256 znaków; dummy PBKDF2 dla nieznanych kont.
+3. [ ] CI + testy nadużyć sesji, rotacji i wygaśnięcia.
+
+## 02. Granice API, origin i walidacja wejścia
+
+Zakres: `api/app.py · api/order_intake.py · tests/test_api.py · tests/test_order_intake.py`
+
+1. [x] Wstępny audyt źródeł, testów i granic modułu.
+2. [~] Naprawa obsługi błędnego portu/IPv6 w BrowserPolicy.
+3. [ ] Testy host/origin/body/CSRF i regresja na wszystkich platformach.
+
+## 03. Cloud: tenant isolation i lifecycle zamówień
+
+Zakres: `api/cloud.py · tests/test_cloud_postgres.py · docs/CLOUD_HOSTING.md`
+
+1. [x] Wstępny audyt źródeł, testów i granic modułu.
+2. [ ] Audyt wstępny; brak nowej zmiany izolacji w tym cyklu.
+3. [ ] Testy cross-tenant dla list, statusów, płatności i wiadomości.
+
+## 04. Płatności: PayPal, Stripe i ledger
+
+Zakres: `api/paypal_gateway.py · api/stripe_gateway.py · tests/test_cloud_postgres.py`
+
+1. [x] Wstępny audyt źródeł, testów i granic modułu.
+2. [~] Idempotencja capture/PaymentIntent; ścisłe URL checkout; walidacja referencji i portów.
+3. [ ] PostgreSQL E2E i pełne CI; bez transakcji Live.
+
+## 05. Rate limiting i ochrona przed nadużyciami
+
+Zakres: `security/rate_limiter.py · api/order_intake.py · tests/test_security.py`
+
+1. [x] Wstępny audyt źródeł, testów i granic modułu.
+2. [ ] Audyt limitów kluczy i per-IP/per-account.
+3. [ ] Testy współbieżności, key-cap i integracji multi-instance.
+
+## 06. Sekrety, konfiguracja i redakcja logów
+
+Zakres: `security/secrets.py · security/credentials.py · tests/test_secrets.py`
+
+1. [x] Wstępny audyt źródeł, testów i granic modułu.
+2. [ ] Audyt granic sekretów i zmiennych środowiskowych.
+3. [ ] Testy redakcji, błędnych wartości i braku wycieku w logach.
+
+## 07. Filesystem, workspace i path traversal
+
+Zakres: `security/path_guard.py · business/quality.py · tests/test_path_guard.py`
+
+1. [x] Wstępny audyt źródeł, testów i granic modułu.
+2. [ ] Audyt istniejących O_NOFOLLOW/handle-pinned guardów.
+3. [ ] Testy wyścigów, symlinków, junctions i ścieżek Windows/POSIX.
+
+## 08. Backup, restore i rollback
+
+Zakres: `storage/backup.py · tests/test_backup.py · docs/INSTALLATION.md`
+
+1. [x] Wstępny audyt źródeł, testów i granic modułu.
+2. [ ] Audyt limitów ZIP, sidecarów SQLite i atomowego restore.
+3. [ ] Drill odtworzenia na czystym środowisku i potwierdzenie RPO/RTO.
+
+## 09. SQLite stores, migracje i integralność
+
+Zakres: `storage/database.py · storage/migrations.py · tests/test_store_symlink_rejection.py`
+
+1. [x] Wstępny audyt źródeł, testów i granic modułu.
+2. [~] Odrzucanie bezpośrednich symlinków w sześciu lokalnych magazynach.
+3. [ ] Test migracji legacy, współbieżności i CI.
+
+## 10. Orkiestracja agentów i limity
+
+Zakres: `agents/orchestrator.py · agents/manager.py · tests/test_agent_orchestration.py`
+
+1. [x] Wstępny audyt źródeł, testów i granic modułu.
+2. [ ] Audyt limitu trzech specjalistów, błędów i heartbeat.
+3. [ ] Testy anulowania, częściowego sukcesu, timeoutów i budżetów per rola.
+
+## 11. Trwały stan agentów i wznowienia
+
+Zakres: `agents/run_store.py · tests/test_agent_run_store.py`
+
+1. [x] Wstępny audyt źródeł, testów i granic modułu.
+2. [ ] Audyt lease, checkpointów i limitu aktywnych runów.
+3. [ ] Testy restartu, wyścigów resume i integralności checkpointów.
+
+## 12. Sandbox, narzędzia i execution gate
+
+Zakres: `security/execution_gate.py · security/permissions.py · tests/test_execution_gate.py`
+
+1. [x] Wstępny audyt źródeł, testów i granic modułu.
+2. [ ] Audyt fail-closed i one-use approvals.
+3. [ ] Adversarial testy granic procesu, sieci, zasobów i OS.
+
+## 13. CRM, pipeline i proces klienta
+
+Zakres: `business/pipeline.py · business/projects.py · tests/test_customer_workflow.py`
+
+1. [x] Wstępny audyt źródeł, testów i granic modułu.
+2. [ ] Audyt przejścia lead → brief → oferta → produkt.
+3. [ ] Pełny scenariusz E2E na danych fikcyjnych i kontrola skutków zewnętrznych.
+
+## 14. Product Factory: generator i QA
+
+Zakres: `business/static_application.py · business/quality.py · tests/test_static_application.py`
+
+1. [x] Wstępny audyt źródeł, testów i granic modułu.
+2. [ ] Audyt schematu specyfikacji, HTML i walidacji CTA.
+3. [ ] Regresje HTML, dostępności, XSS i granic rozmiaru.
+
+## 15. Delivery ZIP, manifest i assets
+
+Zakres: `business/delivery_manifest.py · business/delivery_zip.py · tests/test_delivery_package.py`
+
+1. [x] Wstępny audyt źródeł, testów i granic modułu.
+2. [ ] Audyt snapshotów assets, hashów i bezpiecznych ścieżek.
+3. [ ] Odtworzenie paczki na czystym systemie i testy ZIP adversarial.
+
+## 16. Analityka, historia KPI i treasury
+
+Zakres: `business/analytics.py · business/analytics_history.py · business/treasury.py · tests/test_analytics_history.py · tests/test_treasury.py`
+
+1. [x] Wstępny audyt źródeł, testów i granic modułu.
+2. [~] Odrzucanie symlinków w bazach Analytics i Treasury; agregaty bez PII.
+3. [ ] Testy retencji, spójności finansowej i miesięcznego snapshotu.
+
+## 17. Scheduler, worker i event bus
+
+Zakres: `automation/scheduler.py · automation/worker.py · tests/test_scheduler_worker.py`
+
+1. [x] Wstępny audyt źródeł, testów i granic modułu.
+2. [~] Odrzucanie symlinków bazy schedulera; audyt lease/retry/dead-letter.
+3. [ ] Testy awarii handlera, utraty lease, restartu i deduplikacji skutków.
+
+## 18. CI, release, dokumentacja i gotowość
+
+Zakres: `.github/workflows/* · docs/LAUNCH_READINESS.md · docs/ROADMAP.md`
+
+1. [x] Wstępny audyt źródeł, testów i granic modułu.
+2. [ ] Audyt workflow i kryteriów odbioru; niezmieniony PR #4.
+3. [ ] Zielone CI na finalnym SHA, odbiór ręczny, release/rollback i checklisty.
+
+## Kryteria zakończenia cyklu
+
+- [ ] Wszystkie 54 podetapy mają status zakończony lub jawnie oznaczoną zewnętrzną blokadę.
+- [ ] Pełne Astra tests, macOS compatibility i Windows installer przechodzą na tym samym końcowym SHA.
+- [ ] Testy PostgreSQL/cloud, regresje bezpieczeństwa i audyt zależności przechodzą.
+- [ ] Dokumentacja stanu, changelog, roadmapa i launch readiness są zgodne z kodem.
+- [ ] Ręczne testy na komputerze właściciela i zewnętrzne bramki są odrębnie oznaczone; zielone CI nie zastępuje odbioru.
+- [ ] PR #4 pozostaje niescalony do osobnej zgody; `master` pozostaje nietknięty.
