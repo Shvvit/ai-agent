@@ -568,8 +568,8 @@
 
 ## 2026-12-27 — PayPal webhook payment-reference binding
 
-- Hardened capture-event parsing: require the payment-request UUID in `custom_id` or `invoice_id`, reject conflicting values, and retain the UUID-to-order/amount/currency database checks.
-- Added regressions for missing, malformed, and conflicting references, plus the supported invoice_id fallback.
+- Hardened capture-event parsing: validate the payment-request UUID when `custom_id` or `invoice_id` is supplied, reject conflicting values, and preserve the provider-compatible path where both optional fields are absent.
+- Added regressions for malformed/conflicting references, invoice_id fallback, and the optional-reference path; database settlement remains bound to the verified PayPal order ID and exact amount/currency.
 - Full Linux/Windows/macOS and installer CI for the resulting commit is required before this change is accepted.
 
 

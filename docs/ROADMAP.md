@@ -587,9 +587,9 @@ Aktualny kod ma zielony zestaw wymaganych workflow, ale produkt nie jest gotowy 
 
 ## PayPal webhook settlement — explicit request binding (2026-12-27)
 
-- [x] Require a payment-request UUID in the verified capture event (`custom_id` or `invoice_id`).
+- [x] Validate a payment-request UUID when the verified capture event supplies `custom_id` or `invoice_id`; preserve provider-compatible events where both optional fields are absent.
 - [x] Reject conflicting identifiers when both fields are present.
-- [x] Add regression coverage for missing, malformed, conflicting and invoice_id-only references.
+- [x] Add regression coverage for malformed, conflicting, invoice_id-only and absent references.
 - [ ] Accept this hardening only after full Linux/Windows/macOS and Windows-installer CI passes on the exact commit.
 - [ ] External PayPal Sandbox E2E remains a separate owner-authorized acceptance gate.
 

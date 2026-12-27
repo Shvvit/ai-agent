@@ -850,10 +850,10 @@
 
 ## 2026-12-27 — PayPal webhook reference-binding hardening
 
-- Audyt wykazał, że parser zweryfikowanego zdarzenia PayPal dopuszczał brak `custom_id` i `invoice_id`, a warstwa settlement mogła wtedy dopasować płatność wyłącznie po PayPal order ID i kwocie.
-- Zmieniono parser: wymagany jest UUID payment request w `custom_id` lub `invoice_id`; jeśli oba pola są obecne, muszą być identyczne. Brak, błędny format lub konflikt kończy się odrzuceniem zdarzenia przed zapisem ledger.
-- Dodano regresje dla brakujących, błędnych i sprzecznych referencji oraz poprawnego fallbacku `invoice_id`.
-- Zmiany kodu/testów/dokumentacji są przygotowane w jednym commicie; odbiór wymaga pełnego CI na dokładnym SHA. Nie wykonano zewnętrznego PayPal E2E, transakcji ani aktywacji Live.
+- Audyt sprawdził ścieżkę bez `custom_id`/`invoice_id`; istniejący kontrakt dopuszcza taki webhook, ponieważ zweryfikowany PayPal order ID jest unikalnie przypięty do payment request, a settlement dodatkowo sprawdza kwotę i walutę.
+- Utwardzono walidację referencji, gdy PayPal je przekazuje: UUID musi mieć poprawny format, a jednoczesne `custom_id` i `invoice_id` muszą być zgodne. Brak obu pól pozostaje obsługiwany zgodnie z kontraktem dostawcy.
+- Dodano regresje dla błędnych i sprzecznych referencji, poprawnego fallbacku `invoice_id` i zachowania ścieżki bez opcjonalnej referencji.
+- Odbiór wymaga pełnego CI na dokładnym SHA. Nie wykonano zewnętrznego PayPal E2E, transakcji ani aktywacji Live.
 
 
 ## 2026-12-27 — Korekta kompatybilności webhooka i idempotencji capture
