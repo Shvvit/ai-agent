@@ -564,3 +564,10 @@
 - Exact code SHA `1b1102eb192bc063480f18c8826b3c1f03dcab77` passed Astra tests, macOS compatibility and Windows installer workflows.
 - Linux: 1190 passed / 20 skipped per Python version; Windows: 1168 passed / 42 skipped per version; macOS: 1185 passed / 25 skipped per version.
 - PostgreSQL/cloud integration, customer demo package, dependency audit and Windows installer smoke tests passed. No known dependency vulnerabilities were reported; the unpublished local Astra package is not covered by PyPI audit.
+
+
+## 2026-12-27 — PayPal webhook payment-reference binding
+
+- Hardened capture-event parsing: require the payment-request UUID in `custom_id` or `invoice_id`, reject conflicting values, and retain the UUID-to-order/amount/currency database checks.
+- Added regressions for missing, malformed, and conflicting references, plus the supported invoice_id fallback.
+- Full Linux/Windows/macOS and installer CI for the resulting commit is required before this change is accepted.

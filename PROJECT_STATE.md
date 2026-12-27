@@ -846,3 +846,11 @@
 - pip-audit nie zgłosił znanych podatności. Pakiet lokalny `astra-ai` nie jest opublikowany w PyPI i nie mógł zostać sprawdzony przez pip-audit.
 - Windows installer: build, smoke-test instalacji/uruchomienia/deinstalacji i ochrona danych użytkownika — PASS; artefakt został przesłany.
 - Zmiany Cloud origin / PayPal return URL uznane za zaliczone na tym kodowym SHA. PR #4 nadal otwarty i niescalony; master bez zmian; bez deployu i płatności.
+
+
+## 2026-12-27 — PayPal webhook reference-binding hardening
+
+- Audyt wykazał, że parser zweryfikowanego zdarzenia PayPal dopuszczał brak `custom_id` i `invoice_id`, a warstwa settlement mogła wtedy dopasować płatność wyłącznie po PayPal order ID i kwocie.
+- Zmieniono parser: wymagany jest UUID payment request w `custom_id` lub `invoice_id`; jeśli oba pola są obecne, muszą być identyczne. Brak, błędny format lub konflikt kończy się odrzuceniem zdarzenia przed zapisem ledger.
+- Dodano regresje dla brakujących, błędnych i sprzecznych referencji oraz poprawnego fallbacku `invoice_id`.
+- Zmiany kodu/testów/dokumentacji są przygotowane w jednym commicie; odbiór wymaga pełnego CI na dokładnym SHA. Nie wykonano zewnętrznego PayPal E2E, transakcji ani aktywacji Live.

@@ -298,7 +298,12 @@ def settled_capture(event: dict) -> dict | None:
     if resource.get("status") != "COMPLETED":
         raise PayPalEventError("PayPal capture is not completed.")
     capture_id = resource.get("id")
-    custom_id = resource.get("custom_id") or resource.get("invoice_id")
+    custom_id = resource.get("custom_id")
+    invoice_id = resource.get("invoice_id")
+    if custom_id in (None, ""):
+        custom_id = invoice_id
+    elif invoice_id not in (None, "") and invoice_id != custom_id:
+        raise PayPalEventError("PayPal capture payment references do not match.")
     amount = resource.get("amount")
     related = resource.get("supplementary_data")
     related_ids = related.get("related_ids") if isinstance(related, dict) else None
@@ -307,10 +312,9 @@ def settled_capture(event: dict) -> dict | None:
             or not isinstance(capture_id, str) or not capture_id
             or not isinstance(paypal_order_id, str) or not paypal_order_id):
         raise PayPalEventError("PayPal capture is missing required identifiers.")
-    if custom_id is not None and (not isinstance(custom_id, str) or not re.fullmatch(r"[0-9a-f-]{36}", custom_id.lower())):
-        raise PayPalEventError("PayPal capture payment reference is invalid.")
-    if isinstance(custom_id, str):
-        custom_id = custom_id.lower()
+    if not isinstance(custom_id, str) or not re.fullmatch(r"[0-9a-f-]{36}", custom_id.lower()):
+        raise PayPalEventError("PayPal capture payment reference is required and must be a UUID.")
+    custom_id = custom_id.lower()
     if not re.fullmatch(r"[A-Z0-9]{10,32}", paypal_order_id):
         raise PayPalEventError("PayPal capture order identifier is invalid.")
     if not re.fullmatch(r"[A-Z0-9]{8,32}", capture_id):

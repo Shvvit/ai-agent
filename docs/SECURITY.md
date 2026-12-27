@@ -327,3 +327,9 @@ The exact source artifact for commit `fcb4508c474c188ef50ee5a96cf4298bfe3ab515` 
 - Literal IP hosts must be globally routable. DNS names must have valid public-style labels; localhost and local/private suffixes are rejected.
 - Validation deliberately does not resolve DNS. DNS rebinding or later DNS changes must still be addressed by deployment controls and a trusted public hostname.
 - Invalid checkout base URLs are rejected before a payment-request row is created, avoiding both private-network return destinations and orphan pending records.
+
+
+### PayPal capture reference binding
+
+- A verified `PAYMENT.CAPTURE.COMPLETED` event must carry the Astra payment-request UUID in `custom_id` or `invoice_id`. If both are present they must match; an absent, malformed, or conflicting reference is rejected before settlement.
+- The Cloud ledger still independently binds the verified PayPal order ID, amount, currency, and payment-request record inside one database transaction. A PayPal order ID and amount alone are not accepted as a substitute for the explicit request reference.

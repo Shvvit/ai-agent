@@ -583,3 +583,12 @@ Aktualny kod ma zielony zestaw wymaganych workflow, ale produkt nie jest gotowy 
 - [x] macOS compatibility Python 3.12/3.13 — PASS.
 - [x] Windows installer build, install/start/uninstall smoke-test i zachowanie danych użytkownika — PASS.
 - [x] Dependency audit: brak zgłoszonych znanych podatności (lokalny pakiet Astra nie jest w PyPI).
+
+
+## PayPal webhook settlement — explicit request binding (2026-12-27)
+
+- [x] Require a payment-request UUID in the verified capture event (`custom_id` or `invoice_id`).
+- [x] Reject conflicting identifiers when both fields are present.
+- [x] Add regression coverage for missing, malformed, conflicting and invoice_id-only references.
+- [ ] Accept this hardening only after full Linux/Windows/macOS and Windows-installer CI passes on the exact commit.
+- [ ] External PayPal Sandbox E2E remains a separate owner-authorized acceptance gate.

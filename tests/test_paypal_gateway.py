@@ -116,6 +116,32 @@ def test_settled_capture_accepts_only_completed_pln_capture():
     event["event_type"] = "CHECKOUT.ORDER.APPROVED"
     assert settled_capture(event) is None
 
+@pytest.mark.parametrize("mutate", [
+    lambda resource: resource.pop("custom_id"),
+    lambda resource: resource.pop("invoice_id", None),
+    lambda resource: resource.update(custom_id="", invoice_id=""),
+    lambda resource: resource.update(custom_id="not-a-uuid"),
+    lambda resource: resource.update(invoice_id="aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"),
+])
+def test_settled_capture_requires_matching_payment_request_reference(mutate):
+    event = _event()
+    mutate(event["resource"])
+    with pytest.raises(PayPalEventError):
+        settled_capture(event)
+
+
+def test_settled_capture_rejects_conflicting_custom_and_invoice_references():
+    event = _event()
+    event["resource"]["invoice_id"] = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+    with pytest.raises(PayPalEventError):
+        settled_capture(event)
+
+
+def test_settled_capture_accepts_invoice_id_when_custom_id_is_absent():
+    event = _event()
+    event["resource"].pop("custom_id")
+    assert settled_capture(event)["payment_request_id"] == REQUEST_ID
+
 
 @pytest.mark.parametrize("mutate", [
     lambda e: e["resource"]["amount"].update(value="125.001"),
