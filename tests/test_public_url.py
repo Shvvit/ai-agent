@@ -29,6 +29,7 @@ def test_public_https_url_accepts_public_destinations(url):
     "https://astra.example../return",
     "https://bad_label.astra.example/return",
     "https://astra.example.123/return",
+    "https://astra.c/return",
     "https://astra.example/return#fragment",
     "https://astra.example/return\\evil",
 ])
@@ -39,3 +40,5 @@ def test_public_https_url_rejects_unsafe_destinations(url):
 def test_public_https_url_enforces_length_and_input_type():
     assert not is_public_https_url("https://astra.example/" + "x" * 600, max_length=500)
     assert not is_public_https_url(None, max_length=500)
+    assert not is_public_https_url("https://astra.example/return", max_length=True)
+    assert not is_public_https_url("https://astra.example/return", max_length=0)

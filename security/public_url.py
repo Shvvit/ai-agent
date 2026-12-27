@@ -6,11 +6,13 @@ from urllib.parse import urlsplit
 
 _LOCAL_SUFFIXES = (".localhost", ".localdomain", ".local", ".internal", ".lan", ".home.arpa")
 _LABEL = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?")
-_TLD = re.compile(r"[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?|[a-z]{2,63}")
+_TLD = re.compile(r"[a-z][a-z0-9-]{0,61}[a-z0-9]|[a-z]{2,63}")
 
 
 def is_public_https_url(value: object, *, max_length: int = 2048) -> bool:
     """Validate a public HTTPS navigation URL without performing DNS resolution."""
+    if isinstance(max_length, bool) or not isinstance(max_length, int) or max_length < 1:
+        return False
     if (
         not isinstance(value, str) or not 1 <= len(value) <= max_length
         or value != value.strip()
