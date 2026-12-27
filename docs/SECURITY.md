@@ -363,3 +363,9 @@ The exact source artifact for commit `fcb4508c474c188ef50ee5a96cf4298bfe3ab515` 
 
 - Login verification rejects non-string passwords and passwords outside the same 12–256 character bound used at registration before invoking PBKDF2.
 - Unknown accounts run the same PBKDF2 verification against a fixed non-secret dummy hash, so account existence does not skip the expensive password-verification path. The response remains the same generic invalid-credentials error.
+
+
+### SQLite store database path integrity
+
+- Finance ledger, payment control, treasury, analytics history, task storage and the persistent scheduler reject a database path that is itself a symbolic link before resolving or opening it.
+- This is a direct-path check; it does not claim to defend against an attacker who can concurrently replace trusted parent directories. Workspace operations continue to use their separate descriptor/handle-based path guards.

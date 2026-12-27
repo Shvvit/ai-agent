@@ -48,7 +48,10 @@ class TaskStore:
     """SQLite task store with restart recovery and atomic worker claiming."""
 
     def __init__(self, database_path: str | Path = "data/astra.db") -> None:
-        self.database_path = Path(database_path).expanduser().resolve()
+        requested_path = Path(database_path).expanduser()
+        if requested_path.is_symlink():
+            raise ValueError("Ścieżka bazy zadań nie może być dowiązaniem symbolicznym.")
+        self.database_path = requested_path.resolve()
         self.database_path.parent.mkdir(parents=True, exist_ok=True)
         self._lock = threading.RLock()
         self._initialize()

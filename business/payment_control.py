@@ -29,7 +29,10 @@ class PaymentControlStore:
     """
 
     def __init__(self, database_path: str | Path = "data/astra.db") -> None:
-        self.path = Path(database_path).expanduser().resolve()
+        requested_path = Path(database_path).expanduser()
+        if requested_path.is_symlink():
+            raise PaymentControlError("Ścieżka bazy płatności nie może być dowiązaniem symbolicznym.")
+        self.path = requested_path.resolve()
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self._lock = threading.RLock()
         with self._connection() as db:
