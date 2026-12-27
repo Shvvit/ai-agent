@@ -392,12 +392,19 @@ class CloudApp:
         for item in env.get("HTTP_COOKIE","").split(";"):
             key,sep,val=item.strip().partition("=")
             if sep and key==COOKIE: token=val
-        if not token or len(token)!=43: return None,None
+        # Session tokens are 32 random bytes encoded as unpadded base64url.
+        # Reject malformed cookie input before hashing or touching the database.
+        if not isinstance(token,str) or not re.fullmatch(r"[A-Za-z0-9_-]{43}",token): return None,None
         row=self.store.session_get(token)
         return (row,token) if row else (None,None)
     def csrf(self,env,user):
         value=env.get("HTTP_X_CSRF_TOKEN","")
-        if not value or not hmac.compare_digest(token_hash(value),user["csrf_hash"]): raise PermissionError("csrf")
+        # Keep malformed/untrusted header values on the normal auth-failure path;
+        # token_hash() intentionally accepts only ASCII input.
+        if not isinstance(value,str) or not re.fullmatch(r"[A-Za-z0-9_-]{43}",value):
+            raise PermissionError("csrf")
+        if not hmac.compare_digest(token_hash(value),user["csrf_hash"]):
+            raise PermissionError("csrf")
     def allow_auth(self,env,email):
         remote=env.get("REMOTE_ADDR") or "unknown"
         if not isinstance(remote,str):
