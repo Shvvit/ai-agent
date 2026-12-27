@@ -592,3 +592,12 @@ Aktualny kod ma zielony zestaw wymaganych workflow, ale produkt nie jest gotowy 
 - [x] Add regression coverage for missing, malformed, conflicting and invoice_id-only references.
 - [ ] Accept this hardening only after full Linux/Windows/macOS and Windows-installer CI passes on the exact commit.
 - [ ] External PayPal Sandbox E2E remains a separate owner-authorized acceptance gate.
+
+
+## PayPal settlement retry integrity (2026-12-27)
+
+- [x] Preserve the provider-compatible path for verified events without optional custom_id.
+- [x] Validate any supplied payment-request reference and reject conflicting custom_id/invoice_id.
+- [x] Reject a different capture ID when a payment request is already settled; preserve exact duplicate delivery.
+- [x] Add parser and PostgreSQL regression tests.
+- [ ] Verify all cross-platform CI workflows on the exact resulting commit.

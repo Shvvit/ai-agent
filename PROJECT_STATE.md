@@ -854,3 +854,11 @@
 - Zmieniono parser: wymagany jest UUID payment request w `custom_id` lub `invoice_id`; jeśli oba pola są obecne, muszą być identyczne. Brak, błędny format lub konflikt kończy się odrzuceniem zdarzenia przed zapisem ledger.
 - Dodano regresje dla brakujących, błędnych i sprzecznych referencji oraz poprawnego fallbacku `invoice_id`.
 - Zmiany kodu/testów/dokumentacji są przygotowane w jednym commicie; odbiór wymaga pełnego CI na dokładnym SHA. Nie wykonano zewnętrznego PayPal E2E, transakcji ani aktywacji Live.
+
+
+## 2026-12-27 — Korekta kompatybilności webhooka i idempotencji capture
+
+- CI dla commita `8089261` wykryło trzy błędy testów parsera PayPal: wcześniejsze testy kontraktowe celowo dopuszczały brak opcjonalnego `custom_id`, ponieważ settlement koreluje wtedy po zweryfikowanym PayPal order ID i kwocie. Nie był to błąd składni ani kompilacji.
+- Przywrócono tę kompatybilność. Jeśli `custom_id` lub `invoice_id` są przekazane, ich format jest walidowany, a jednoczesne wartości muszą być zgodne.
+- Dodatkowy audyt settlement wykazał, że po wcześniejszym rozliczeniu drugi, inny capture ID był bezwarunkowo traktowany jako duplikat. Teraz retry jest duplikatem wyłącznie dla tego samego zapisanego capture ID i kwoty; inny capture jest odrzucany.
+- Dodano regresje parsera i test PostgreSQL. Odbiór wymaga pełnego CI na nowym SHA; wyników nie uznaje się przed zakończeniem workflow.

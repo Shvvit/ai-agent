@@ -333,3 +333,9 @@ The exact source artifact for commit `fcb4508c474c188ef50ee5a96cf4298bfe3ab515` 
 
 - A verified `PAYMENT.CAPTURE.COMPLETED` event must carry the Astra payment-request UUID in `custom_id` or `invoice_id`. If both are present they must match; an absent, malformed, or conflicting reference is rejected before settlement.
 - The Cloud ledger still independently binds the verified PayPal order ID, amount, currency, and payment-request record inside one database transaction. A PayPal order ID and amount alone are not accepted as a substitute for the explicit request reference.
+
+
+### PayPal settlement idempotency
+
+- PayPal's verified capture event may omit `custom_id`; when a reference is supplied, it must be a valid payment-request UUID, and simultaneous `custom_id`/`invoice_id` values must agree.
+- If the reference is absent, settlement is still bound to the exact persisted PayPal order ID, amount and currency. A repeated settlement is considered idempotent only when the recorded capture ID and amount match; a different capture for an already-settled request is rejected.

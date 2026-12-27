@@ -295,7 +295,16 @@ class CloudStore:
                     or request["currency"] != payment["currency"]
                     or request["paypal_order_id"] != payment["paypal_order_id"]):
                 raise ValueError("payment_details_mismatch")
-            if request["status"] == "succeeded": return {"recorded":False,"duplicate":True}
+            if request["status"] == "succeeded":
+                settled = db.execute(
+                    "SELECT paypal_capture_id,amount_minor,currency FROM cloud_payment_events WHERE payment_request_id=%s",
+                    (request["id"],),
+                ).fetchone()
+                if (not settled or settled["paypal_capture_id"] != payment["capture_id"]
+                        or int(settled["amount_minor"]) != payment["amount_minor"]
+                        or settled["currency"] != payment["currency"]):
+                    raise ValueError("payment_already_settled_with_different_capture")
+                return {"recorded":False,"duplicate":True}
             if request["status"] != "pending": raise ValueError("payment_request_not_pending")
             db.execute("INSERT INTO cloud_payment_events(event_id,payment_request_id,paypal_capture_id,amount_minor,currency) VALUES(%s,%s,%s,%s,'PLN')",(payment["event_id"],request["id"],payment["capture_id"],payment["amount_minor"]))
             db.execute("INSERT INTO cloud_finance_ledger(id,payment_request_id,kind,amount_minor,currency,category) VALUES(%s,%s,'income',%s,'PLN','paypal_capture_settled')",(uuid.uuid4(),request["id"],payment["amount_minor"]))

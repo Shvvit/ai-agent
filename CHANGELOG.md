@@ -571,3 +571,10 @@
 - Hardened capture-event parsing: require the payment-request UUID in `custom_id` or `invoice_id`, reject conflicting values, and retain the UUID-to-order/amount/currency database checks.
 - Added regressions for missing, malformed, and conflicting references, plus the supported invoice_id fallback.
 - Full Linux/Windows/macOS and installer CI for the resulting commit is required before this change is accepted.
+
+
+## 2026-12-27 — PayPal settlement compatibility and duplicate-capture integrity
+
+- Preserved the existing verified-webhook compatibility path where PayPal omits optional `custom_id`; a supplied `custom_id`/`invoice_id` is validated and conflicting values are rejected.
+- Hardened settled-request retries: only the already-recorded PayPal capture ID and amount are treated as an idempotent duplicate; a different capture ID for the same payment request is rejected.
+- Added parser and PostgreSQL regression coverage. Full cross-platform CI is required on the resulting commit.

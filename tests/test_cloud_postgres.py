@@ -239,6 +239,9 @@ def test_postgres_paypal_capture_is_tenant_bound_and_ledgered_once(store):
     second = store.complete_paypal_capture(event)
     assert first["recorded"] is True
     assert second["duplicate"] is True
+    different_capture = {**event, "capture_id": "4D679366HH908993F"}
+    with pytest.raises(ValueError, match="payment_already_settled_with_different_capture"):
+        store.complete_paypal_capture(different_capture)
     assert store.list_orders(customer)[0]["status"] == "won"
     assert store.list_orders(customer)[0]["payment"]["provider"] == "paypal"
     with store.connect() as db:
