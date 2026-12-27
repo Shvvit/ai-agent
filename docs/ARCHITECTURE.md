@@ -214,3 +214,7 @@ Administrative order status changes are serialized with a row lock and follow th
 Publiczny endpoint `/api/cloud/public-leads` korzysta z osobnego, ograniczonego pamięciowo limitera 10 żądań na 15 minut na `REMOTE_ADDR`. Nie używa wspólnego syntetycznego identyfikatora konta, aby aktywność jednego odwiedzającego nie blokowała wszystkich pozostałych. Limiter logowania pozostaje niezależny i nadal łączy budżet adresu IP z budżetem konta. Nie ufamy nagłówkom `X-Forwarded-For` na poziomie aplikacji; adres źródłowy musi być ustawiony przez zaufany serwer WSGI/proxy.
 
 Adres `REMOTE_ADDR` jest parsowany jako literał IPv4/IPv6 i kanonikalizowany przed hashowaniem, dzięki czemu równoważne zapisy IPv6 używają tego samego kubełka. Brakujący lub niepoprawny adres trafia do wspólnego kubełka `unknown`. Limiter jest w pamięci procesu i nie zapewnia globalnego budżetu przy wielu workerach/instancjach; wdrożenie wieloinstancyjne wymaga wspólnego limitera na zaufanym edge. Aplikacja nie ufa nagłówkom `X-Forwarded-For`.
+
+
+### Cloud session token input validation
+Session cookies and CSRF headers must match the exact 43-character unpadded base64url representation of 32 random bytes. Invalid cookie values are rejected before database access; malformed CSRF values become ordinary permission failures (403), not internal errors. Session tokens remain HttpOnly, SameSite=Lax, and Secure in the hosted configuration.
