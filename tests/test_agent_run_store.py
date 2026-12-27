@@ -207,3 +207,33 @@ def test_run_store_fences_stale_worker_after_resume(tmp_path):
     store.finish_step(run_id, "analyst", "fresh result", lease_token=new_token)
     store.finish_run(run_id, ("fresh result",), "fresh result", lease_token=new_token)
     assert store.get_run(run_id)["status"] == "succeeded"
+
+
+def test_run_store_adds_fencing_token_to_existing_database(tmp_path):
+    path = tmp_path / "legacy.db"
+    with sqlite3.connect(path) as db:
+        db.executescript("""
+            CREATE TABLE agent_orchestration_runs(
+                id TEXT PRIMARY KEY, mode TEXT NOT NULL, status TEXT NOT NULL,
+                task TEXT NOT NULL, task_sha256 TEXT NOT NULL, task_bytes INTEGER NOT NULL,
+                roles_json TEXT NOT NULL, error_code TEXT, output TEXT,
+                output_bytes INTEGER NOT NULL DEFAULT 0, lease_until TEXT,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE TABLE agent_orchestration_steps(
+                run_id TEXT NOT NULL, ordinal INTEGER NOT NULL, agent_key TEXT NOT NULL,
+                agent_name TEXT NOT NULL, status TEXT NOT NULL, output TEXT,
+                output_bytes INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(run_id, ordinal)
+            );
+        """)
+        db.execute(
+            """INSERT INTO agent_orchestration_runs
+               (id,mode,status,task,task_sha256,task_bytes,roles_json,lease_until)
+               VALUES('legacy-run','sequential','running','task','digest',4,'["analyst"]',
+                      datetime('now','+1 hour'))"""
+        )
+
+    store = AgentRunStore(path)
+    token = store.get_lease_token("legacy-run")
+    assert len(token) == 32
