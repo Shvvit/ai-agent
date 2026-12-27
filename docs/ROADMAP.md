@@ -541,3 +541,17 @@ Uwaga: ostatni blok dodaje testy i dokumentację; nie jest dowodem ukończenia c
 ### Korekta harnessu testowego Cloud — 2026-12-27
 - [x] Uzupełnić brakujący import token_hash w regresjach CSRF.
 - [ ] Ponowić pełne CI i zaakceptować blok dopiero po PASS.
+
+
+## Odbiór aktualnego HEAD — 2026-12-27
+
+- [x] Dokładny HEAD `0dc9c2b9c4f086402295a053eee961dccc294b4d`: Astra tests, macOS compatibility i Windows installer — wszystkie trzy workflow zakończone sukcesem (runy 52091189255, 52091189251, 52091189262).
+- [x] Potwierdzić, że otwarty PR #4 nie został scalony i że prace pozostają na `work/pc-first-no-model`.
+- [ ] Ręczny odbiór desktopu, instalacji, restartu i przeglądarki na docelowym komputerze.
+- [ ] Wykonać backup/restore/rollback drill i udokumentować RPO/RTO.
+- [ ] Przeprowadzić live cloud verification na zatwierdzonym koncie, z trwałym storage, monitoringiem i kontrolą kosztów.
+- [ ] Wdrożyć wspólny limiter na zaufanym edge/proxy przed skalowaniem do wielu instancji.
+- [ ] Zakończyć niezależny audyt bezpieczeństwa, prywatności i zgodności prawnej przed przyjmowaniem prawdziwych danych.
+- [ ] Dokończyć otwarte pozycje funkcjonalne z priorytetów 1–8; nie utożsamiać zielonego CI z ukończeniem całego produktu.
+
+Aktualny kod ma zielony zestaw wymaganych workflow, ale produkt nie jest gotowy do publicznego przyjmowania danych klientów ani do deklaracji 100% ukończenia. Pozycje wymagające fizycznego urządzenia, danych właściciela, zatwierdzonego konta lub decyzji prawnej pozostają bramkami zewnętrznymi.
