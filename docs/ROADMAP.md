@@ -514,3 +514,9 @@ Uwaga: ostatni blok dodaje testy i dokumentację; nie jest dowodem ukończenia c
 - [x] Windows installer build, checksum, install/start/uninstall and user-data preservation: pass.
 - [x] Customer demo package generation: pass.
 - [x] Acceptance applies to source checkpoint e25a8be9540846a17ee9eb407115b4bf890f25c6.
+
+### Publiczny formularz leadów — izolacja limitu (2026-12-27)
+- [x] Oddzielić limit formularza od globalnego limitu syntetycznego konta.
+- [x] Ograniczyć publiczne zgłoszenia do 10 prób na 15 minut na adres źródłowy IP, z twardym limitem liczby kluczy.
+- [x] Dodać regresję potwierdzającą, że wyczerpanie limitu przez jeden adres nie blokuje innego odwiedzającego.
+- [ ] Potwierdzić końcowy kod i test przez Astra tests, macOS compatibility oraz Windows installer CI.
