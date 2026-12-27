@@ -538,3 +538,10 @@
 - Dla `0dc9c2b9c4f086402295a053eee961dccc294b4d` na `work/pc-first-no-model` wszystkie trzy wymagane workflow zakończyły się sukcesem: Astra tests (52091189255), macOS compatibility (52091189251) i Windows installer (52091189262).
 - PR #4 pozostaje otwarty; brak merge do `master` i brak wdrożenia produkcyjnego.
 - Potwierdzenie CI nie zamyka ręcznych bramek PC, backup/restore, live cloud, audytu bezpieczeństwa ani wymagań prawnych/prywatnościowych.
+
+
+## 2026-12-27 — Utwardzenie nawigacyjnych URL statycznych artefaktów
+- Inspektor statycznego HTML dopuszcza zewnętrzną nawigację wyłącznie do publicznych hostów HTTPS na porcie domyślnym 443.
+- Odrzuca localhost, lokalne suffixy, prywatne/loopback/link-local i inne nieglobalne adresy IPv4/IPv6, niejednoznaczne hosty numeryczne oraz nieprawidłowe etykiety DNS.
+- Zachowano lokalne kotwice dokumentu; walidacja nadal nie wykonuje DNS lookup.
+- Dodano regresje dla negatywnych i pozytywnych przypadków URL. Pełne CI dla nowego HEAD jest wymagane przed uznaniem bloku za zaliczony.
