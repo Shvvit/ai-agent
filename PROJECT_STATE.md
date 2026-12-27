@@ -992,3 +992,5 @@
 ## 2026-12-27 — Utwardzenie granicy nawigacji Browser
 - SecurityPolicy odrzuca teraz whitespace, znaki sterujące/DEL i backslash przed parsowaniem URL; zachowuje HTTPS, brak credentials/query/fragmentów, port 443, public DNS i allowlist.
 - Dodano regresje na backslash host-confusion, whitespace w ścieżce, DEL i błędne suffixy hosta. Pełne CI nowego SHA oczekuje.
+
+- Dodatkowo odrzucono jednoliterowe suffixy DNS oraz nieprawidłowe typy/wartości limitu długości we wspólnym walidatorze URL.

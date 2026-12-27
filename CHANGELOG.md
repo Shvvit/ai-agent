@@ -701,3 +701,5 @@
 ## 2026-12-27 — Browser URL parser hardening
 - Hardened SecurityPolicy URL input validation against whitespace, DEL/control characters and backslashes that browsers may normalize differently from Python URL parsers.
 - Added regression cases for host-confusion backslashes, embedded path whitespace, DEL and malformed host suffixes.
+
+- Follow-up: reject one-character DNS suffixes and invalid max-length configuration in the shared payment URL validator.

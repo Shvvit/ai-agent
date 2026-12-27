@@ -427,3 +427,5 @@ The exact source artifact for commit `fcb4508c474c188ef50ee5a96cf4298bfe3ab515` 
 
 ## Local browser navigation URL parsing
 - The explicit SecurityPolicy navigation boundary rejects all whitespace, ASCII control/DEL characters and backslashes before URL parsing, in addition to its HTTPS, no-credentials, no-query/fragment, default-port, public DNS and exact allowlist requirements. The policy validates intent only; it does not itself fetch URLs.
+
+- The shared payment URL validator also rejects one-character DNS suffixes and invalid max-length configuration values.

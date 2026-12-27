@@ -705,3 +705,5 @@ Szczegółowy tracker 54 podetapów znajduje się w [WORKSTREAMS_18.md](WORKSTRE
 - [x] Reject whitespace, control/DEL characters and backslashes before URL parsing.
 - [x] Add adversarial URL parser regression cases.
 - [ ] Verify full platform CI for the exact resulting SHA.
+
+- [x] Require syntactically valid public DNS suffixes (minimum two characters) and validate the helper's length bound.
