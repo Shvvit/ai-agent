@@ -797,3 +797,17 @@
 ## 2026-12-27 — Korekta regresji testów Cloud
 - Pierwsze uruchomienie CI na SHA 74e268bdc5cd0c27a7d8a1fa83d843dc9a0f0999 ujawniło sześć błędów NameError w nowych testach CSRF (brak importu token_hash); logika testowanych ścieżek nie została jeszcze uznana za zaliczoną.
 - Wspólny import testowy został uzupełniony. Wymagane jest ponowne pełne CI dla nowego SHA; poprzednie wyniki 1145 passed / 20 skipped nie są wynikiem końcowym z powodu sześciu błędów test harness.
+
+
+## 2026-12-27 — Odbiór dokładnego HEAD i granice ukończenia
+
+- Zweryfikowany branch: `work/pc-first-no-model`; dokładny HEAD: `0dc9c2b9c4f086402295a053eee961dccc294b4d`.
+- Dla dokładnego HEAD zakończyły się sukcesem wszystkie trzy wymagane workflow:
+  - Astra tests: run `52091189255` — success.
+  - Astra macOS compatibility tests: run `52091189251` — success.
+  - Astra Windows installer: run `52091189262` — success.
+- Dodatkowe równoległe próby workflow dla tego samego SHA zawierały anulowany run; nie zmienia to wyniku trzech kompletnych, zakończonych sukcesem workflow wymienionych wyżej.
+- PR #4 pozostaje otwarty i nie został scalony. Nie zmieniano `master`, nie wdrażano usług i nie wykonywano płatności.
+- Odbiór CI dla aktualnego HEAD jest zaliczony. Nie oznacza to 100% gotowości całego produktu: nadal wymagane są manualny odbiór desktopu/przeglądarki na docelowym PC, test backup/restore/rollback, zatwierdzone i zweryfikowane środowisko cloud, wspólny limiter dla wielu instancji, niezależny audyt bezpieczeństwa oraz prawne/prywatnościowe dane właściciela.
+- Cloud pozostaje `NOT READY FOR PUBLIC CUSTOMER DATA`; rejestracja publiczna i płatności pozostają wyłączone. Brak potwierdzonego wdrożenia live, rzeczywistego klienta i przychodu.
+- Następny krok techniczny: kontynuować implementację otwartych pozycji roadmapy wyłącznie na branchu roboczym, grupować niezależne zadania, a po każdym większym bloku ponawiać pełne CI. Ręczne i zewnętrzne bramki muszą być raportowane oddzielnie od ukończenia kodu.
