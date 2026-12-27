@@ -318,7 +318,17 @@ class CloudStore:
             if not request: raise ValueError("payment_request_not_found")
             if request["provider"] != "stripe_legacy" or str(request["order_id"]) != payment["order_id"] or int(request["amount_minor"]) != payment["amount_minor"] or request["currency"] != payment["currency"] or request["stripe_session_id"] != payment["session_id"]:
                 raise ValueError("payment_details_mismatch")
-            if request["status"] == "succeeded": return {"recorded":False,"duplicate":True}
+            if request["status"] == "succeeded":
+                settled = db.execute(
+                    "SELECT stripe_session_id,payment_intent_id,amount_minor,currency FROM cloud_payment_events WHERE payment_request_id=%s",
+                    (request["id"],),
+                ).fetchone()
+                if (not settled or settled["stripe_session_id"] != payment["session_id"]
+                        or settled["payment_intent_id"] != payment["payment_intent_id"]
+                        or int(settled["amount_minor"]) != payment["amount_minor"]
+                        or settled["currency"] != payment["currency"]):
+                    raise ValueError("payment_already_settled_with_different_checkout")
+                return {"recorded":False,"duplicate":True}
             if request["status"] != "pending": raise ValueError("payment_request_not_pending")
             db.execute("INSERT INTO cloud_payment_events(event_id,payment_request_id,stripe_session_id,payment_intent_id,amount_minor,currency) VALUES(%s,%s,%s,%s,%s,'PLN')",(payment["event_id"],request["id"],payment["session_id"],payment["payment_intent_id"],payment["amount_minor"]))
             db.execute("INSERT INTO cloud_finance_ledger(id,payment_request_id,kind,amount_minor,currency,category) VALUES(%s,%s,'income',%s,'PLN','stripe_checkout_settled')",(uuid.uuid4(),request["id"],payment["amount_minor"]))

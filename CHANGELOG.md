@@ -591,3 +591,10 @@
 - Hardened local payment-ledger idempotency: repeated provider event/payment identifiers are accepted as duplicates only when order, amount, currency and payment identity remain consistent.
 - Reuse of an identifier with conflicting normalized payment data is rejected; added regression coverage.
 - This ledger remains a local record and does not initiate transfers.
+
+
+## 2026-12-27 — Stripe legacy capture replay integrity
+
+- Hardened the legacy Stripe settlement duplicate path to compare the persisted Checkout Session, PaymentIntent, amount and currency before accepting a replay as idempotent.
+- Added PostgreSQL regression coverage for a conflicting PaymentIntent after settlement.
+- No payment or provider API call was performed; full CI on the resulting commit is required.

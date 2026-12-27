@@ -345,3 +345,9 @@ The exact source artifact for commit `fcb4508c474c188ef50ee5a96cf4298bfe3ab515` 
 
 - A repeated provider event ID or payment ID is idempotent only when the stored payment ID, order ID, amount and currency agree with the replayed normalized event.
 - Reusing either identifier with conflicting payment details is rejected instead of being silently classified as a duplicate.
+
+
+### Stripe legacy settlement replay integrity
+
+- A repeated Stripe Checkout settlement is idempotent only when the persisted Checkout Session ID, PaymentIntent ID, amount and currency all match the verified replay.
+- Reusing an already-settled payment request with a different PaymentIntent is rejected; the legacy Stripe path remains separate from the current PayPal payment-request provider configuration.

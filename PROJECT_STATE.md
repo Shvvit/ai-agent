@@ -876,3 +876,10 @@
 - Audyt `PaymentControlStore.record_signed_payment_event` wykazał, że ponowne użycie istniejącego provider event ID lub payment ID było bezwarunkowo traktowane jako duplikat, bez porównania zamówienia, kwoty i waluty.
 - Zmieniono zachowanie: duplikat jest akceptowany tylko przy zgodnej tożsamości płatności, order ID, kwocie i walucie. Konflikt identyfikatora kończy się kontrolowanym `PaymentControlError`.
 - Dodano regresje dla ponownego użycia event ID i payment ID z innymi danymi. Wymagane pełne CI na dokładnym SHA.
+
+
+## 2026-12-27 — Stripe legacy settlement replay integrity
+
+- Audyt równoległej ścieżki Stripe legacy ujawnił, że po statusie `succeeded` każda kolejna zweryfikowana sesja dla tego samego payment request była zwracana jako duplikat bez porównania zapisanego PaymentIntent.
+- Zmieniono warunek duplikatu: porównywane są zapisane Checkout Session ID, PaymentIntent ID, kwota i waluta. Konflikt jest odrzucany kontrolowanym błędem.
+- Dodano regresję PostgreSQL dla ponownego użycia payment request z innym PaymentIntent. Wymagane pełne CI dla nowego SHA.

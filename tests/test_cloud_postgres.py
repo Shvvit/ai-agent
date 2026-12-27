@@ -152,6 +152,9 @@ def test_postgres_stripe_payment_request_is_idempotent_and_ledgered_once(store):
     second = store.complete_stripe_checkout(event)
     assert first["recorded"] is True
     assert second["duplicate"] is True
+    different_intent = {**event, "payment_intent_id": "pi_" + uuid.uuid4().hex}
+    with pytest.raises(ValueError, match="payment_already_settled_with_different_checkout"):
+        store.complete_stripe_checkout(different_intent)
     assert store.list_orders(customer)[0]["status"] == "won"
     with store.connect() as db:
         ledger = db.execute("SELECT COUNT(*) AS count FROM cloud_finance_ledger WHERE payment_request_id=%s", (uuid.UUID(payment["id"]),)).fetchone()

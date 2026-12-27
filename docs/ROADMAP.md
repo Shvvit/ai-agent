@@ -609,3 +609,11 @@ Aktualny kod ma zielony zestaw wymaganych workflow, ale produkt nie jest gotowy 
 - [x] Reject conflicting replays for both provider event IDs and payment IDs.
 - [x] Add regression coverage proving no extra ledger income is recorded.
 - [ ] Verify the change through the full CI matrix on the exact branch head.
+
+
+## Legacy Stripe settlement replay integrity (2026-12-27)
+
+- [x] Compare the stored Checkout Session and PaymentIntent on settled-request retries.
+- [x] Verify amount and currency before treating the replay as idempotent.
+- [x] Add PostgreSQL regression coverage for a conflicting PaymentIntent.
+- [ ] Verify the exact resulting SHA through the full CI matrix.
