@@ -563,3 +563,9 @@ Aktualny kod ma zielony zestaw wymaganych workflow, ale produkt nie jest gotowy 
 - [x] Zachować kotwice lokalne i zewnętrzną nawigację do publicznych HTTPS.
 - [x] Dodać regresje pozytywne i negatywne oraz udokumentować brak DNS resolution.
 - [ ] Potwierdzić pełne CI dla końcowego zintegrowanego SHA.
+
+
+### Static HTML navigation URL test harness — 2026-12-27
+- [x] Naprawić błąd importu `pytest` uniemożliwiający kolekcję parametryzowanych testów URL.
+- [ ] Potwierdzić Astra tests, macOS compatibility i Windows installer dla poprawionego SHA.
+- [ ] Po pełnym PASS kontynuować kolejkę testów bezpieczeństwa statycznych artefaktów.
