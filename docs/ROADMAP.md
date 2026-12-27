@@ -699,3 +699,9 @@ Szczegółowy tracker 54 podetapów znajduje się w [WORKSTREAMS_18.md](WORKSTRE
 - [x] Require that token for completion/failure; update the worker to carry it through.
 - [x] Add a PostgreSQL regression for same-worker reclaim and stale-token rejection.
 - [ ] Verify PostgreSQL integration and all platform workflows for the exact final SHA.
+
+
+## Browser URL parsing hardening — 2026-12-27
+- [x] Reject whitespace, control/DEL characters and backslashes before URL parsing.
+- [x] Add adversarial URL parser regression cases.
+- [ ] Verify full platform CI for the exact resulting SHA.

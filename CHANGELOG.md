@@ -696,3 +696,8 @@
 - Replaced reusable worker identity as the Cloud job lease authority with a fresh opaque token per claim, without a schema migration (reuses the existing lease_owner column).
 - Worker completion/failure now requires the claim token; added PostgreSQL regression coverage for reclaim by the same worker identity and stale-token rejection.
 - PostgreSQL integration CI is required to verify the concurrency path on the resulting SHA.
+
+
+## 2026-12-27 — Browser URL parser hardening
+- Hardened SecurityPolicy URL input validation against whitespace, DEL/control characters and backslashes that browsers may normalize differently from Python URL parsers.
+- Added regression cases for host-confusion backslashes, embedded path whitespace, DEL and malformed host suffixes.

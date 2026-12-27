@@ -987,3 +987,8 @@
 - Każde przejęcie zadania Cloud otrzymuje nowy losowy token zapisany w istniejącym polu `lease_owner`; zakończenie i błąd wymagają tokenu konkretnego przejęcia, a nie stałego identyfikatora procesu.
 - Worker przekazuje token zwrócony wraz z zadaniem. Dodano regresję PostgreSQL: ten sam worker ponownie przejmuje wygasłe zadanie, stary token jest odrzucany, nowy może zakończyć zadanie.
 - Bez migracji schematu. Wynik integracji PostgreSQL i pełne CI dla nowego SHA oczekują.
+
+
+## 2026-12-27 — Utwardzenie granicy nawigacji Browser
+- SecurityPolicy odrzuca teraz whitespace, znaki sterujące/DEL i backslash przed parsowaniem URL; zachowuje HTTPS, brak credentials/query/fragmentów, port 443, public DNS i allowlist.
+- Dodano regresje na backslash host-confusion, whitespace w ścieżce, DEL i błędne suffixy hosta. Pełne CI nowego SHA oczekuje.

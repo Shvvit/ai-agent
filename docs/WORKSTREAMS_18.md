@@ -99,7 +99,7 @@ Zakres: `agents/run_store.py · tests/test_agent_run_store.py`
 Zakres: `security/execution_gate.py · security/permissions.py · tests/test_execution_gate.py`
 
 1. [x] Wstępny audyt źródeł, testów i granic modułu.
-2. [ ] Audyt fail-closed i one-use approvals.
+2. [~] SecurityPolicy odrzuca whitespace/control/DEL/backslash w URL i wymaga HTTPS + jawnej allowlist; regresje oczekują na CI.
 3. [ ] Adversarial testy granic procesu, sieci, zasobów i OS.
 
 ## 13. CRM, pipeline i proces klienta
@@ -197,3 +197,10 @@ Zakres: `.github/workflows/* · docs/LAUNCH_READINESS.md · docs/ROADMAP.md`
 - [x] Worker carries the claim token to completion/failure; stale executions cannot reuse a stable worker ID.
 - [x] Added a PostgreSQL same-worker reclaim regression.
 - [ ] Await PostgreSQL integration and full platform CI.
+
+
+### Workstream 12 — URL parser boundary
+
+- [x] Reject parser-differential characters before URL parsing.
+- [x] Add regression tests for backslash, whitespace and DEL.
+- [ ] Await cross-platform CI.

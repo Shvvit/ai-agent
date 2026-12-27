@@ -39,7 +39,12 @@ def test_browser_policy_rejects_unsafe_urls(url):
 
 def test_security_policy_rejects_non_public_hosts_and_non_https():
     policy = SecurityPolicy(".", network_enabled=True, allowed_domains=("example.com",))
-    for url in ("http://example.com", "https://192.168.1.1", "https://127.0.0.1", "https://localhost"):
+    for url in (
+        "http://example.com", "https://192.168.1.1", "https://127.0.0.1", "https://localhost",
+        "https://example.com\\\\@evil.com", "https://example.com/a b",
+        "https://example.com/\\x7f", "https://example.com../path",
+        "https://example.com.123/path",
+    ):
         with pytest.raises((PermissionError, ValueError)):
             policy.validate_url(url)
 

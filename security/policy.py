@@ -64,7 +64,12 @@ class SecurityPolicy:
     def validate_url(self, url: str) -> str:
         if not self.network_enabled:
             raise PermissionError("Dostęp sieciowy jest domyślnie wyłączony.")
-        if not isinstance(url, str) or len(url) > 2048 or any(ord(c) < 32 for c in url):
+        if (
+            not isinstance(url, str) or not 1 <= len(url) <= 2048
+            or url != url.strip()
+            or any(c.isspace() or ord(c) < 32 or ord(c) == 127 for c in url)
+            or "\\\\" in url
+        ):
             raise ValueError("Nieprawidłowy adres URL.")
         try:
             parsed = urlsplit(url)
