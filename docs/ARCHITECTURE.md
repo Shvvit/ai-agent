@@ -222,3 +222,7 @@ Session cookies and CSRF headers must match the exact 43-character unpadded base
 
 ### Cloud peer IP canonicalization
 Login, registration, and public lead throttles derive their source identity only from WSGI REMOTE_ADDR. IPv4 and IPv6 literals are canonicalized; IPv4-mapped IPv6 addresses share the native IPv4 bucket. Missing or malformed peer values share a fail-closed fallback bucket. Forwarded headers are deliberately ignored unless a separately trusted edge is configured outside this application.
+
+
+### Static HTML quality tests
+Regresje publicznych celów nawigacyjnych w `tests/test_quality.py` są parametryzowane przez `pytest`; moduł testowy importuje framework jawnie. Walidator produkcyjny pozostaje niezależny od frameworka testowego. CI dokładnego SHA jest wymagane przed uznaniem bloku za odebrany.
