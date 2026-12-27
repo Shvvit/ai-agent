@@ -34,5 +34,10 @@ Cloud panel i kolejka przyjmowania zamówień są zaimplementowane, ale obecny w
 Weryfikacja prawna i podatkowa zależy od rzeczywistych danych właściciela, kraju i modelu działalności. Ten dokument jest checklistą techniczną, a nie poradą prawną.
 
 
-## Publiczny origin Cloud i adres powrotu PayPal
-Konfiguracja `ASTRA_ALLOWED_ORIGIN` oraz `ASTRA_PUBLIC_BASE_URL` wymaga HTTPS, portu 443, braku danych logowania, ścieżki aplikacji, query i fragmentu. Literalne IP muszą być globalnie routowalne; hosty lokalne i prywatne są odrzucane. Walidacja DNS jest syntaktyczna i nie wykonuje zapytania DNS, dlatego nadal wymagany jest zaufany publiczny hostname oraz kontrola DNS po stronie wdrożenia.
+## Publiczny origin Cloud i adresy płatności PayPal/Stripe
+Konfiguracja `ASTRA_ALLOWED_ORIGIN` oraz `ASTRA_PUBLIC_BASE_URL` wymaga HTTPS, portu 443, braku danych logowania, ścieżki aplikacji, query i fragmentu. Adresy return/cancel PayPal i Stripe przechodzą wspólną walidację publicznego HTTPS; odrzucane są prywatne/loopback/link-local IP, lokalne suffixy DNS, malformed hosty, dane logowania, niestandardowe porty i fragmenty. Linki checkout/approval zwrócone przez providerów są dodatkowo ograniczone do ich oczekiwanych hostów i ścieżek.
+
+Walidacja DNS jest syntaktyczna i nie wykonuje zapytania DNS. Nie chroni przed zmianami rekordów DNS ani DNS rebinding; konfiguracja produkcyjna nadal wymaga zaufanego publicznego hostname, kontroli DNS po stronie wdrożenia i oddzielnego audytu sieci. Nie jest to potwierdzenie gotowości do przyjmowania prawdziwych płatności.
+
+## Cloud worker lease fencing
+Każde przejęcie zadania otrzymuje nowy losowy token dzierżawy. Worker musi przekazać token konkretnego przejęcia przy zapisie wyniku/błędu; sam identyfikator procesu nie wystarcza. Chroni to przed spóźnionym workerem po wygaśnięciu i ponownym przejęciu zadania. Nadal obowiązuje semantyka at-least-once dla skutków zewnętrznych; worker nie wykonuje kodu klienta ani kontaktu z klientem.
