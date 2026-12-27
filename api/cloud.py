@@ -364,6 +364,9 @@ class CloudApp:
         self.registration_enabled=registration_enabled
         self._auth_limiter=SlidingWindowRateLimiter(limit=10,window_seconds=900,max_keys=4096)
         self._auth_ip_limiter=SlidingWindowRateLimiter(limit=30,window_seconds=900,max_keys=4096)
+        # Public lead intake is limited per source IP, not through the shared
+        # synthetic "public-lead" account bucket (which throttled every visitor).
+        self._public_lead_ip_limiter=SlidingWindowRateLimiter(limit=10,window_seconds=900,max_keys=4096)
     def response(self,start,status,data,headers=()):
         body=json.dumps(data,ensure_ascii=False,separators=(",",":"),default=str).encode()
         base=[("Content-Type","application/json; charset=utf-8"),("Content-Length",str(len(body))),("Cache-Control","no-store"),("X-Content-Type-Options","nosniff"),("Referrer-Policy","no-referrer"),("X-Frame-Options","DENY"),("Content-Security-Policy","default-src 'none'; frame-ancestors 'none'"),("Vary","Cookie, Origin")]
@@ -410,6 +413,13 @@ class CloudApp:
         if not ip_allowed:
             return False
         return self._auth_limiter.allow(account_key).allowed
+    def allow_public_lead(self,env):
+        remote=env.get("REMOTE_ADDR") or "unknown"
+        if not isinstance(remote,str):
+            remote="unknown"
+        remote=remote[:64]
+        ip_key=hashlib.sha256(remote.encode("utf-8","replace")).hexdigest()
+        return self._public_lead_ip_limiter.allow(ip_key).allowed
     def raw_body(self,env):
         try: size=int(env.get("CONTENT_LENGTH") or "0")
         except ValueError: raise ValueError("bad_length")
@@ -497,7 +507,7 @@ class CloudApp:
                 if method!="POST": return self.response(start,"405 Method Not Allowed",{"error":"method_not_allowed"})
                 if not self.origin or origin!=self.origin:
                     return self.response(start,"403 Forbidden",{"error":"origin_rejected"})
-                if not self.allow_auth(env,"public-lead"):
+                if not self.allow_public_lead(env):
                     return self.response(start,"429 Too Many Requests",{"error":"rate_limited"})
                 from api.order_intake import validate_order
                 from business.pricing import estimate_project
