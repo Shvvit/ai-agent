@@ -520,3 +520,6 @@ Uwaga: ostatni blok dodaje testy i dokumentację; nie jest dowodem ukończenia c
 - [x] Ograniczyć publiczne zgłoszenia do 10 prób na 15 minut na adres źródłowy IP, z twardym limitem liczby kluczy.
 - [x] Dodać regresję potwierdzającą, że wyczerpanie limitu przez jeden adres nie blokuje innego odwiedzającego.
 - [ ] Potwierdzić końcowy kod i test przez Astra tests, macOS compatibility oraz Windows installer CI.
+
+- [x] Kanonikalizować IPv4/IPv6 i bezpiecznie obsłużyć brakujący lub błędny `REMOTE_ADDR`.
+- [ ] Dla wielu instancji wdrożyć wspólny limiter na zaufanym edge/proxy; limiter aplikacyjny jest per-process.
