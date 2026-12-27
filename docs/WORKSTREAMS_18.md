@@ -91,8 +91,8 @@ Zakres: `agents/orchestrator.py · agents/manager.py · tests/test_agent_orchest
 Zakres: `agents/run_store.py · tests/test_agent_run_store.py`
 
 1. [x] Wstępny audyt źródeł, testów i granic modułu.
-2. [ ] Audyt lease, checkpointów i limitu aktywnych runów.
-3. [ ] Testy restartu, wyścigów resume i integralności checkpointów.
+2. [~] Dodano per-run fencing token; heartbeat/checkpoint/finish/fail wymagają aktualnego tokenu, a resume go rotuje.
+3. [~] Regresja stale-worker po resume dodana; testy migracji SQLite i pełne CI oczekują.
 
 ## 12. Sandbox, narzędzia i execution gate
 
@@ -204,3 +204,11 @@ Zakres: `.github/workflows/* · docs/LAUNCH_READINESS.md · docs/ROADMAP.md`
 - [x] Reject parser-differential characters before URL parsing.
 - [x] Add regression tests for backslash, whitespace and DEL.
 - [ ] Await cross-platform CI.
+
+
+### Workstream 11 — Durable orchestration fencing
+
+- [x] Persist a fresh opaque lease token for each run.
+- [x] Require the token for heartbeat, step checkpoints, completion and failure.
+- [x] Rotate the token on resume and reject stale worker writes.
+- [ ] Verify migration and cross-platform CI.

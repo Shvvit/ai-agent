@@ -47,7 +47,7 @@ class AgentOrchestrator:
         self.store = store
 
     def _execute_roles(
-        self, run_id: str, roles: tuple[str, ...], task: str, *, parallel: bool
+        self, run_id: str, lease_token: str, roles: tuple[str, ...], task: str, *, parallel: bool
     ) -> tuple[str, ...]:
         """Run roles with durable step checkpoints and a periodic local lease heartbeat."""
         persistence_failed = threading.Event()
@@ -55,14 +55,14 @@ class AgentOrchestrator:
 
         def on_step_start(role: str) -> None:
             try:
-                self.store.start_step(run_id, role)
+                self.store.start_step(run_id, role, lease_token=lease_token)
             except Exception:
                 persistence_failed.set()
                 raise
 
         def on_step_complete(role: str, output: str) -> None:
             try:
-                self.store.finish_step(run_id, role, output)
+                self.store.finish_step(run_id, role, output, lease_token=lease_token)
             except Exception:
                 persistence_failed.set()
                 raise
@@ -70,7 +70,7 @@ class AgentOrchestrator:
         def heartbeat() -> None:
             while not stop_heartbeat.wait(60):
                 try:
-                    self.store.heartbeat_run(run_id)
+                    self.store.heartbeat_run(run_id, lease_token=lease_token)
                 except Exception:
                     persistence_failed.set()
                     return
@@ -113,26 +113,29 @@ class AgentOrchestrator:
 
         infos = tuple(self.manager.get(role) for role in roles)
         mode = "parallel" if parallel else "sequential"
+        lease_token = None
         try:
             run_id = self.store.start_run(
                 task, roles, mode, tuple(info.name for info in infos)
             ) if self.store is not None else None
+            if run_id is not None:
+                lease_token = self.store.get_lease_token(run_id)
         except Exception:
             raise AgentOrchestrationError("persistence_failed") from None
         try:
-            outputs = self._execute_roles(run_id, roles, task, parallel=parallel) if run_id is not None else (
+            outputs = self._execute_roles(run_id, lease_token, roles, task, parallel=parallel) if run_id is not None else (
                 self.manager.run_parallel(roles, task)
                 if parallel else self.manager.run_sequence(roles, task)
             )
         except AgentOrchestrationError as exc:
             code = exc.code
             if run_id is not None:
-                self.store.fail_run(run_id, code)
+                self.store.fail_run(run_id, code, lease_token=lease_token)
             raise
         except Exception:
             code = "agent_parallel_failed" if parallel else "agent_sequence_failed"
             if run_id is not None:
-                self.store.fail_run(run_id, code)
+                self.store.fail_run(run_id, code, lease_token=lease_token)
             raise AgentOrchestrationError(code) from None
 
         steps = []
@@ -142,7 +145,7 @@ class AgentOrchestrator:
             total_bytes += output_bytes
             if total_bytes > self.MAX_TOTAL_OUTPUT_BYTES:
                 if run_id is not None:
-                    self.store.fail_run(run_id, "aggregate_output_limit")
+                    self.store.fail_run(run_id, "aggregate_output_limit", lease_token=lease_token)
                 raise AgentOrchestrationError("aggregate_output_limit")
             steps.append(AgentOrchestrationStep(
                 agent_key=info.key,
@@ -155,13 +158,13 @@ class AgentOrchestrator:
         )
         if len(rendered.encode("utf-8")) > self.MAX_TOTAL_OUTPUT_BYTES:
             if run_id is not None:
-                self.store.fail_run(run_id, "aggregate_output_limit")
+                self.store.fail_run(run_id, "aggregate_output_limit", lease_token=lease_token)
             raise AgentOrchestrationError("aggregate_output_limit")
         if run_id is not None:
             try:
-                self.store.finish_run(run_id, tuple(step.output for step in steps), rendered)
+                self.store.finish_run(run_id, tuple(step.output for step in steps), rendered, lease_token=lease_token)
             except Exception:
-                self.store.fail_run(run_id, "persistence_failed")
+                self.store.fail_run(run_id, "persistence_failed", lease_token=lease_token)
                 raise AgentOrchestrationError("persistence_failed") from None
         return AgentOrchestrationResult(tuple(steps), rendered, run_id)
 
@@ -177,20 +180,22 @@ class AgentOrchestrator:
         """Retry an interrupted/failed specialist run from its stored local task."""
         if self.store is None:
             raise ValueError("Persistent orchestration storage is not configured.")
+        lease_token = None
         try:
             record = self.store.prepare_resume(run_id)
+            lease_token = record["lease_token"]
             roles = record["roles"]
             infos = tuple(self.manager.get(role) for role in roles)
         except KeyError:
-            self.store.fail_run(run_id, "agent_unavailable")
+            self.store.fail_run(run_id, "agent_unavailable", lease_token=lease_token)
             raise AgentOrchestrationError("agent_unavailable") from None
         except ValueError:
             raise
         except Exception:
-            self.store.fail_run(run_id, "persistence_or_registry_error")
+            self.store.fail_run(run_id, "persistence_or_registry_error", lease_token=lease_token)
             raise AgentOrchestrationError("persistence_or_registry_error") from None
         if any(info.key in {"general", "planner"} or info.capabilities for info in infos):
-            self.store.fail_run(run_id, "resume_not_safe")
+            self.store.fail_run(run_id, "resume_not_safe", lease_token=lease_token)
             raise AgentOrchestrationError("resume_not_safe")
         parallel = record["mode"] == "parallel"
         stored_steps = record["steps"]
@@ -206,37 +211,37 @@ class AgentOrchestrator:
         try:
             if pending_roles:
                 pending_outputs = self._execute_roles(
-                    run_id, pending_roles, record["task"], parallel=parallel
+                    run_id, lease_token, pending_roles, record["task"], parallel=parallel
                 )
                 output_by_role.update(zip(pending_roles, pending_outputs))
         except AgentOrchestrationError as exc:
-            self.store.fail_run(run_id, exc.code)
+            self.store.fail_run(run_id, exc.code, lease_token=lease_token)
             raise
         except Exception:
             code = "agent_parallel_failed" if parallel else "agent_sequence_failed"
-            self.store.fail_run(run_id, code)
+            self.store.fail_run(run_id, code, lease_token=lease_token)
             raise AgentOrchestrationError(code) from None
         steps = []
         total_bytes = 0
         for info in infos:
             output = output_by_role.get(info.key)
             if not isinstance(output, str):
-                self.store.fail_run(run_id, "checkpoint_missing")
+                self.store.fail_run(run_id, "checkpoint_missing", lease_token=lease_token)
                 raise AgentOrchestrationError("checkpoint_missing")
             output_bytes = len(output.encode("utf-8"))
             total_bytes += output_bytes
             if output_bytes > self.manager._MAX_RESULT_BYTES or total_bytes > self.MAX_TOTAL_OUTPUT_BYTES:
-                self.store.fail_run(run_id, "aggregate_output_limit")
+                self.store.fail_run(run_id, "aggregate_output_limit", lease_token=lease_token)
                 raise AgentOrchestrationError("aggregate_output_limit")
             steps.append(AgentOrchestrationStep(info.key, info.name, output, output_bytes))
         rendered = "\n\n".join(f"## {step.agent_name}\n{step.output}" for step in steps)
         if len(rendered.encode("utf-8")) > self.MAX_TOTAL_OUTPUT_BYTES:
-            self.store.fail_run(run_id, "aggregate_output_limit")
+            self.store.fail_run(run_id, "aggregate_output_limit", lease_token=lease_token)
             raise AgentOrchestrationError("aggregate_output_limit")
         try:
-            self.store.finish_run(run_id, tuple(step.output for step in steps), rendered)
+            self.store.finish_run(run_id, tuple(step.output for step in steps), rendered, lease_token=lease_token)
         except Exception:
-            self.store.fail_run(run_id, "persistence_failed")
+            self.store.fail_run(run_id, "persistence_failed", lease_token=lease_token)
             raise AgentOrchestrationError("persistence_failed") from None
         return AgentOrchestrationResult(tuple(steps), rendered, run_id)
 

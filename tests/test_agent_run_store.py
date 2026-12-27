@@ -17,7 +17,8 @@ def test_run_store_persists_bounded_local_metadata_and_outputs(tmp_path):
         "parallel",
         ("Analityk", "Recenzent"),
     )
-    store.finish_run(run_id, ("Analiza A", "Analiza B"), "## Analityk\nAnaliza A\n\n## Recenzent\nAnaliza B")
+    token = store.get_lease_token(run_id)
+    store.finish_run(run_id, ("Analiza A", "Analiza B"), "## Analityk\nAnaliza A\n\n## Recenzent\nAnaliza B", lease_token=token)
     run = store.get_run(run_id)
     assert run["status"] == "succeeded"
     assert run["roles"] == ["analyst", "reviewer"]
@@ -45,7 +46,9 @@ def test_run_store_recovers_interrupted_run_for_retry(tmp_path):
     run_id = store.start_run("task", ("analyst",), "parallel", ("Analityk",))
     with sqlite3.connect(tmp_path / "astra.db") as db:
         db.execute("UPDATE agent_orchestration_runs SET lease_until=datetime('now','-1 second') WHERE id=?", (run_id,))
+    old_token = store.get_lease_token(run_id)
     recovered = store.prepare_resume(run_id)
+    assert recovered["lease_token"] != old_token
     assert recovered["task"] == "task"
     assert recovered["roles"] == ("analyst",)
     assert store.get_run(run_id)["status"] == "running"
@@ -76,10 +79,11 @@ def test_run_store_checkpoints_steps_and_preserves_success_on_resume(tmp_path):
     run_id = store.start_run(
         "task", ("analyst", "reviewer"), "sequential", ("Analityk", "Recenzent")
     )
-    store.start_step(run_id, "analyst")
-    store.finish_step(run_id, "analyst", "Wynik zapisany")
-    store.start_step(run_id, "reviewer")
-    store.fail_run(run_id, "simulated_interruption")
+    token = store.get_lease_token(run_id)
+    store.start_step(run_id, "analyst", lease_token=token)
+    store.finish_step(run_id, "analyst", "Wynik zapisany", lease_token=token)
+    store.start_step(run_id, "reviewer", lease_token=token)
+    store.fail_run(run_id, "simulated_interruption", lease_token=token)
 
     with sqlite3.connect(tmp_path / "astra.db") as db:
         db.execute(
@@ -98,23 +102,25 @@ def test_run_store_checkpoints_steps_and_preserves_success_on_resume(tmp_path):
 def test_run_store_rejects_checkpoint_for_wrong_state_or_oversized_output(tmp_path):
     store = AgentRunStore(tmp_path / "astra.db")
     run_id = store.start_run("task", ("analyst",), "sequential", ("Analityk",))
+    token = store.get_lease_token(run_id)
     with pytest.raises(ValueError, match="not active"):
-        store.finish_step(run_id, "analyst", "premature")
-    store.start_step(run_id, "analyst")
+        store.finish_step(run_id, "analyst", "premature", lease_token=token)
+    store.start_step(run_id, "analyst", lease_token=token)
     with pytest.raises(ValueError, match="persistence limit"):
-        store.finish_step(run_id, "analyst", "x" * (store.MAX_STEP_BYTES + 1))
-    store.finish_step(run_id, "analyst", "ok")
+        store.finish_step(run_id, "analyst", "x" * (store.MAX_STEP_BYTES + 1), lease_token=token)
+    store.finish_step(run_id, "analyst", "ok", lease_token=token)
     with pytest.raises(ValueError, match="not queued"):
-        store.start_step(run_id, "analyst")
+        store.start_step(run_id, "analyst", lease_token=token)
 
 
 def test_run_store_heartbeat_only_renews_active_runs(tmp_path):
     store = AgentRunStore(tmp_path / "astra.db")
     run_id = store.start_run("task", ("analyst",), "sequential", ("Analityk",))
-    store.heartbeat_run(run_id)
-    store.fail_run(run_id, "done")
-    with pytest.raises(ValueError, match="not active"):
-        store.heartbeat_run(run_id)
+    token = store.get_lease_token(run_id)
+    store.heartbeat_run(run_id, lease_token=token)
+    store.fail_run(run_id, "done", lease_token=token)
+    with pytest.raises(ValueError, match="lease was lost"):
+        store.heartbeat_run(run_id, lease_token=token)
 
 def test_run_store_enforces_global_active_run_bound_and_releases_slots(tmp_path):
     store = AgentRunStore(tmp_path / "astra.db")
@@ -125,7 +131,7 @@ def test_run_store_enforces_global_active_run_bound_and_releases_slots(tmp_path)
     with pytest.raises(ValueError, match="Active orchestration run limit"):
         store.start_run("overflow", ("analyst",), "sequential", ("Analityk",))
 
-    store.fail_run(run_ids[0], "completed_for_test")
+    store.fail_run(run_ids[0], "completed_for_test", lease_token=store.get_lease_token(run_ids[0]))
     replacement = store.start_run("replacement", ("analyst",), "sequential", ("Analityk",))
     assert store.get_run(replacement)["status"] == "running"
     assert len(store.list_runs(100)) == store.MAX_ACTIVE_RUNS + 1
@@ -155,7 +161,7 @@ def test_run_store_reclaims_expired_lease_and_resume_obeys_active_run_bound(tmp_
     store = AgentRunStore(tmp_path / "astra.db")
     store.MAX_ACTIVE_RUNS = 1
     expired_id = store.start_run("expired", ("analyst",), "sequential", ("Analityk",))
-    store.start_step(expired_id, "analyst")
+    store.start_step(expired_id, "analyst", lease_token=store.get_lease_token(expired_id))
     with sqlite3.connect(tmp_path / "astra.db") as db:
         db.execute(
             "UPDATE agent_orchestration_runs SET lease_until=datetime('now','-1 second') WHERE id=?",
@@ -171,8 +177,33 @@ def test_run_store_reclaims_expired_lease_and_resume_obeys_active_run_bound(tmp_
     with pytest.raises(ValueError, match="Active orchestration run limit"):
         store.prepare_resume(expired_id)
 
-    store.fail_run(active_id, "finished_for_test")
+    store.fail_run(active_id, "finished_for_test", lease_token=store.get_lease_token(active_id))
     recovered = store.prepare_resume(expired_id)
     assert recovered["steps"][0]["status"] == "failed"
     assert store.get_run(expired_id)["steps"][0]["status"] == "queued"
 
+
+
+def test_run_store_fences_stale_worker_after_resume(tmp_path):
+    store = AgentRunStore(tmp_path / "astra.db")
+    run_id = store.start_run("task", ("analyst",), "sequential", ("Analityk",))
+    old_token = store.get_lease_token(run_id)
+    with sqlite3.connect(tmp_path / "astra.db") as db:
+        db.execute(
+            "UPDATE agent_orchestration_runs SET lease_until=datetime('now','-1 second') WHERE id=?",
+            (run_id,),
+        )
+
+    resumed = store.prepare_resume(run_id)
+    new_token = resumed["lease_token"]
+    assert new_token != old_token
+    with pytest.raises(ValueError, match="lease was lost"):
+        store.heartbeat_run(run_id, lease_token=old_token)
+    with pytest.raises(ValueError, match="lease was lost"):
+        store.start_step(run_id, "analyst", lease_token=old_token)
+    assert store.fail_run(run_id, "stale_failure", lease_token=old_token) is False
+
+    store.start_step(run_id, "analyst", lease_token=new_token)
+    store.finish_step(run_id, "analyst", "fresh result", lease_token=new_token)
+    store.finish_run(run_id, ("fresh result",), "fresh result", lease_token=new_token)
+    assert store.get_run(run_id)["status"] == "succeeded"

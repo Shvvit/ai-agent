@@ -49,6 +49,7 @@ class AgentRunStore:
                     output TEXT,
                     output_bytes INTEGER NOT NULL DEFAULT 0 CHECK(output_bytes>=0),
                     lease_until TEXT,
+                    lease_token TEXT,
                     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
                     updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
                 );
@@ -71,6 +72,12 @@ class AgentRunStore:
             columns = {row["name"] for row in db.execute("PRAGMA table_info(agent_orchestration_runs)")}
             if "lease_until" not in columns:
                 db.execute("ALTER TABLE agent_orchestration_runs ADD COLUMN lease_until TEXT")
+            if "lease_token" not in columns:
+                db.execute("ALTER TABLE agent_orchestration_runs ADD COLUMN lease_token TEXT")
+            db.execute(
+                """UPDATE agent_orchestration_runs SET lease_token=lower(hex(randomblob(16)))
+                   WHERE status='running' AND lease_token IS NULL"""
+            )
         if os.name == "posix":
             try:
                 self.database.chmod(0o600)
@@ -102,6 +109,7 @@ class AgentRunStore:
                 or any(not isinstance(name, str) or not name.strip() or len(name) > 80 for name in agent_names)):
             raise ValueError("Invalid orchestration agent names.")
         run_id = str(uuid.uuid4())
+        lease_token = uuid.uuid4().hex
         roles_json = json.dumps(list(roles), separators=(",", ":"), ensure_ascii=True)
         with self._connect() as db:
             # Serialize admission checks across processes so concurrent callers
@@ -121,7 +129,7 @@ class AgentRunStore:
                 )
                 db.execute(
                     """UPDATE agent_orchestration_runs
-                       SET status='failed',error_code='lease_expired',lease_until=NULL,updated_at=CURRENT_TIMESTAMP
+                       SET status='failed',error_code='lease_expired',lease_until=NULL,lease_token=NULL,updated_at=CURRENT_TIMESTAMP
                        WHERE status='running' AND (lease_until IS NULL OR lease_until<=datetime('now'))"""
                 )
             active_runs = db.execute(
@@ -132,9 +140,9 @@ class AgentRunStore:
                 raise ValueError("Active orchestration run limit reached.")
             db.execute(
                 """INSERT INTO agent_orchestration_runs
-                   (id,mode,status,task,task_sha256,task_bytes,roles_json,lease_until)
-                   VALUES(?,?,'running',?,?,?,?,datetime('now','+1 hour'))""",
-                (run_id, mode, task, hashlib.sha256(task.encode("utf-8")).hexdigest(), task_bytes, roles_json),
+                   (id,mode,status,task,task_sha256,task_bytes,roles_json,lease_until,lease_token)
+                   VALUES(?,?,'running',?,?,?,?,datetime('now','+1 hour'),?)""",
+                (run_id, mode, task, hashlib.sha256(task.encode("utf-8")).hexdigest(), task_bytes, roles_json, lease_token),
             )
             db.executemany(
                 """INSERT INTO agent_orchestration_steps
@@ -154,21 +162,46 @@ class AgentRunStore:
             )
         return run_id
 
-    def heartbeat_run(self, run_id: str) -> None:
-        """Extend the active run lease; expired or terminal runs cannot be revived."""
+    def get_lease_token(self, run_id: str) -> str:
+        """Return the active opaque fencing token to the process that created the run."""
+        with self._connect() as db:
+            row = db.execute(
+                """SELECT lease_token FROM agent_orchestration_runs
+                   WHERE id=? AND status='running' AND lease_until>datetime('now')""",
+                (run_id,),
+            ).fetchone()
+        if row is None or not isinstance(row["lease_token"], str) or not row["lease_token"]:
+            raise ValueError("Orchestration run lease is not active.")
+        return row["lease_token"]
+
+    @staticmethod
+    def _assert_active_lease(db, run_id: str, lease_token: str) -> None:
+        if not isinstance(lease_token, str) or not lease_token:
+            raise ValueError("Orchestration lease token is invalid.")
+        row = db.execute(
+            """SELECT 1 FROM agent_orchestration_runs
+               WHERE id=? AND status='running' AND lease_token=? AND lease_until>datetime('now')""",
+            (run_id, lease_token),
+        ).fetchone()
+        if row is None:
+            raise ValueError("Orchestration run lease was lost.")
+
+    def heartbeat_run(self, run_id: str, *, lease_token: str) -> None:
+        """Renew only the exact active claim; expired or superseded workers cannot revive it."""
         with self._connect() as db:
             changed = db.execute(
                 """UPDATE agent_orchestration_runs
                    SET lease_until=datetime('now','+1 hour'),updated_at=CURRENT_TIMESTAMP
-                   WHERE id=? AND status='running'""",
-                (run_id,),
+                   WHERE id=? AND status='running' AND lease_token=? AND lease_until>datetime('now')""",
+                (run_id, lease_token),
             ).rowcount
             if changed != 1:
-                raise ValueError("Orchestration run is not active.")
+                raise ValueError("Orchestration run lease was lost.")
 
-    def start_step(self, run_id: str, agent_key: str) -> None:
-        """Mark one queued specialist as active and renew the run lease."""
+    def start_step(self, run_id: str, agent_key: str, *, lease_token: str) -> None:
+        """Mark one queued specialist active only while holding the current run lease."""
         with self._connect() as db:
+            self._assert_active_lease(db, run_id, lease_token)
             changed = db.execute(
                 """UPDATE agent_orchestration_steps SET status='running'
                    WHERE run_id=? AND agent_key=? AND status='queued'""",
@@ -179,13 +212,13 @@ class AgentRunStore:
             renewed = db.execute(
                 """UPDATE agent_orchestration_runs
                    SET lease_until=datetime('now','+1 hour'),updated_at=CURRENT_TIMESTAMP
-                   WHERE id=? AND status='running'""",
-                (run_id,),
+                   WHERE id=? AND status='running' AND lease_token=? AND lease_until>datetime('now')""",
+                (run_id, lease_token),
             ).rowcount
             if renewed != 1:
-                raise ValueError("Orchestration run is not active.")
+                raise ValueError("Orchestration run lease was lost.")
 
-    def finish_step(self, run_id: str, agent_key: str, output: str) -> None:
+    def finish_step(self, run_id: str, agent_key: str, output: str, *, lease_token: str) -> None:
         """Persist a bounded completed step before another role starts."""
         if not isinstance(output, str):
             raise ValueError("Invalid orchestration step output.")
@@ -196,6 +229,7 @@ class AgentRunStore:
         if len(encoded) > self.MAX_STEP_BYTES:
             raise ValueError("Orchestration step exceeds the persistence limit.")
         with self._connect() as db:
+            self._assert_active_lease(db, run_id, lease_token)
             changed = db.execute(
                 """UPDATE agent_orchestration_steps
                    SET status='succeeded',output=?,output_bytes=?
@@ -207,13 +241,13 @@ class AgentRunStore:
             renewed = db.execute(
                 """UPDATE agent_orchestration_runs
                    SET lease_until=datetime('now','+1 hour'),updated_at=CURRENT_TIMESTAMP
-                   WHERE id=? AND status='running'""",
-                (run_id,),
+                   WHERE id=? AND status='running' AND lease_token=? AND lease_until>datetime('now')""",
+                (run_id, lease_token),
             ).rowcount
             if renewed != 1:
-                raise ValueError("Orchestration run is not active.")
+                raise ValueError("Orchestration run lease was lost.")
 
-    def finish_run(self, run_id: str, outputs: tuple[str, ...], rendered: str) -> None:
+    def finish_run(self, run_id: str, outputs: tuple[str, ...], rendered: str, *, lease_token: str) -> None:
         if not isinstance(outputs, tuple) or not all(isinstance(item, str) for item in outputs):
             raise ValueError("Invalid orchestration outputs.")
         if not isinstance(rendered, str):
@@ -225,6 +259,7 @@ class AgentRunStore:
             if len(item.encode("utf-8")) > self.MAX_STEP_BYTES:
                 raise ValueError("Orchestration step exceeds the persistence limit.")
         with self._connect() as db:
+            self._assert_active_lease(db, run_id, lease_token)
             rows = db.execute(
                 "SELECT ordinal FROM agent_orchestration_steps WHERE run_id=? ORDER BY ordinal",
                 (run_id,),
@@ -240,27 +275,30 @@ class AgentRunStore:
                 )
             changed = db.execute(
                 """UPDATE agent_orchestration_runs
-                   SET status='succeeded',error_code=NULL,output=?,output_bytes=?,lease_until=NULL,updated_at=CURRENT_TIMESTAMP
-                   WHERE id=? AND status='running'""",
-                (rendered, len(encoded), run_id),
+                   SET status='succeeded',error_code=NULL,output=?,output_bytes=?,lease_until=NULL,lease_token=NULL,updated_at=CURRENT_TIMESTAMP
+                   WHERE id=? AND status='running' AND lease_token=? AND lease_until>datetime('now')""",
+                (rendered, len(encoded), run_id, lease_token),
             ).rowcount
             if changed != 1:
-                raise ValueError("Orchestration run is not active.")
+                raise ValueError("Orchestration run lease was lost.")
 
-    def fail_run(self, run_id: str, error_code: str) -> None:
+    def fail_run(self, run_id: str, error_code: str, *, lease_token: str) -> bool:
         safe_code = re.sub(r"[^a-zA-Z0-9_.-]", "_", str(error_code))[:80] or "orchestration_failed"
         with self._connect() as db:
             db.execute(
                 """UPDATE agent_orchestration_steps SET status='failed'
-                   WHERE run_id=? AND status='running'""",
-                (run_id,),
+                   WHERE run_id=? AND status='running'
+                     AND EXISTS (SELECT 1 FROM agent_orchestration_runs
+                                 WHERE id=? AND status='running' AND lease_token=? AND lease_until>datetime('now'))""",
+                (run_id, run_id, lease_token),
             )
-            db.execute(
+            changed = db.execute(
                 """UPDATE agent_orchestration_runs
-                   SET status='failed',error_code=?,lease_until=NULL,updated_at=CURRENT_TIMESTAMP
-                   WHERE id=? AND status='running'""",
-                (safe_code, run_id),
-            )
+                   SET status='failed',error_code=?,lease_until=NULL,lease_token=NULL,updated_at=CURRENT_TIMESTAMP
+                   WHERE id=? AND status='running' AND lease_token=? AND lease_until>datetime('now')""",
+                (safe_code, run_id, lease_token),
+            ).rowcount
+            return changed == 1
 
     def prepare_resume(self, run_id: str) -> dict:
         with self._connect() as db:
@@ -291,12 +329,13 @@ class AgentRunStore:
                 "SELECT * FROM agent_orchestration_steps WHERE run_id=? ORDER BY ordinal",
                 (run_id,),
             ).fetchall()
+            lease_token = uuid.uuid4().hex
             changed = db.execute(
                 """UPDATE agent_orchestration_runs
                    SET status='running',error_code=NULL,output=NULL,output_bytes=0,
-                       lease_until=datetime('now','+1 hour'),updated_at=CURRENT_TIMESTAMP
+                       lease_until=datetime('now','+1 hour'),lease_token=?,updated_at=CURRENT_TIMESTAMP
                    WHERE id=? AND (status='failed' OR (status='running' AND (lease_until IS NULL OR lease_until<=datetime('now'))))""",
-                (run_id,),
+                (lease_token, run_id),
             ).rowcount
             if changed != 1:
                 raise ValueError("Orchestration run is already being resumed.")
@@ -308,6 +347,7 @@ class AgentRunStore:
             )
         return {
             "id": row["id"],
+            "lease_token": lease_token,
             "mode": row["mode"],
             "task": row["task"],
             "roles": tuple(json.loads(row["roles_json"])),

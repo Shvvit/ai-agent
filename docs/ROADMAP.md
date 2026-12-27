@@ -707,3 +707,10 @@ Szczegółowy tracker 54 podetapów znajduje się w [WORKSTREAMS_18.md](WORKSTRE
 - [ ] Verify full platform CI for the exact resulting SHA.
 
 - [x] Require syntactically valid public DNS suffixes (minimum two characters) and validate the helper's length bound.
+
+
+## Agent orchestration lease fencing — 2026-12-27
+- [x] Add an opaque token to each durable orchestration run with an additive SQLite migration.
+- [x] Bind heartbeat, checkpoint, finish and failure writes to the current unexpired token.
+- [x] Rotate the token on resume and add stale-worker regression tests.
+- [ ] Verify SQLite migration, orchestration tests and all platform CI for the exact SHA.

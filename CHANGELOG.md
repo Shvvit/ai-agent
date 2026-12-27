@@ -703,3 +703,9 @@
 - Added regression cases for host-confusion backslashes, embedded path whitespace, DEL and malformed host suffixes.
 
 - Follow-up: reject one-character DNS suffixes and invalid max-length configuration in the shared payment URL validator.
+
+
+## 2026-12-27 — Agent orchestration lease fencing
+- Added per-run opaque lease tokens to durable agent orchestration, including an additive SQLite schema migration for existing databases.
+- Bound heartbeats, step transitions, finalization and failure updates to the current unexpired token; resume rotates the token.
+- Added regression coverage for stale-worker attempts after resume. Full CI is required for the exact resulting SHA.

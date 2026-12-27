@@ -994,3 +994,9 @@
 - Dodano regresje na backslash host-confusion, whitespace w ścieżce, DEL i błędne suffixy hosta. Pełne CI nowego SHA oczekuje.
 
 - Dodatkowo odrzucono jednoliterowe suffixy DNS oraz nieprawidłowe typy/wartości limitu długości we wspólnym walidatorze URL.
+
+
+## 2026-12-27 — Fencing token trwałej orkiestracji agentów
+- Każdy run orkiestracji otrzymuje niejawny token dzierżawy; heartbeat, checkpointy kroków, zakończenie i błąd wymagają aktualnego tokenu oraz niewygasłej dzierżawy.
+- Resume atomowo rotuje token, blokując staremu procesowi odnowienie, zapis checkpointu, zakończenie lub oznaczenie wznowionego runu jako failed. Dodano migrację SQLite bez resetu danych.
+- Dodano regresję stale-worker po resume. Pełne CI dokładnego SHA oczekuje.
