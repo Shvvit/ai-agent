@@ -168,3 +168,10 @@ Zakres: `.github/workflows/* · docs/LAUNCH_READINESS.md · docs/ROADMAP.md`
 - [x] Integrated it into both PayPal and Stripe checkout creation.
 - [x] Added direct policy tests and provider-level tests proving rejected URLs never reach network openers.
 - [ ] Await full CI for the resulting commit.
+
+
+### Workstream 12 — Browser/sandbox network boundary follow-up
+
+- [x] Prevent explicit allowlists from re-enabling local/special-use DNS destinations.
+- [x] Add policy-construction and navigation regression tests.
+- [ ] Verify final commit across platform CI.

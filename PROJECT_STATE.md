@@ -956,3 +956,9 @@
 - Stripe and PayPal now reject local/private/malformed return destinations before provider network calls using a shared security helper.
 - The helper deliberately does not resolve DNS; network egress policy remains a separate production control.
 - Added unit and gateway regression tests; exact-commit CI is required before marking this workstream complete.
+
+
+## Browser allowlist local-host hardening — awaiting CI
+
+- SecurityPolicy now blocks local/special-use DNS suffixes at both allowlist construction and URL validation; an explicit local suffix allowlist cannot bypass the restriction.
+- Regression tests cover localhost.localdomain, .local, .internal, .lan and .home.arpa.

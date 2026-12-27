@@ -666,3 +666,9 @@
 
 - Added a shared public HTTPS destination validator for Stripe and PayPal checkout return/cancel URLs.
 - Added regression coverage for loopback/private/link-local IPs, localdomain aliases, malformed DNS labels, credentials, fragments and non-default ports.
+
+
+## 2026-12-27 — Browser allowlist local-host hardening
+
+- Prevented local/special-use DNS suffixes from entering browser and SecurityPolicy allowlists or being navigated to, even if a suffix is explicitly configured.
+- Added regression tests for localdomain, mDNS, internal, LAN and home.arpa hostnames.

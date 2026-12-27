@@ -404,3 +404,6 @@ The exact source artifact for commit `fcb4508c474c188ef50ee5a96cf4298bfe3ab515` 
 
 - Payment provider return URLs now share a fail-closed public HTTPS validator. It rejects loopback/private/link-local/reserved IP literals, local DNS suffixes (including `localhost.localdomain`), malformed DNS labels, credentials, fragments, non-default ports, control characters and oversized input before contacting a provider. Query strings remain allowed for payment state.
 - The check does not perform DNS resolution; it is a defensive syntax/IP-literal policy and does not replace outbound egress controls or DNS-rebinding protections at the network layer.
+
+
+- Browser/SecurityPolicy allowlists reject local and special-use DNS suffixes (`.localhost`, `.localdomain`, `.local`, `.internal`, `.lan`, `.home.arpa`) both when configured and when validating a destination. An allowlist cannot re-enable a local hostname.

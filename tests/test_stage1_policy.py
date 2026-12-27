@@ -79,3 +79,23 @@ def test_process_manager_uses_managed_computer_contract():
 def test_security_policy_rejects_malformed_allowlist_domains(domain):
     with pytest.raises(ValueError):
         SecurityPolicy(".", network_enabled=True, allowed_domains=(domain,))
+
+
+@pytest.mark.parametrize("domain", [
+    "localhost", "localhost.localdomain", "db.localdomain",
+    "printer.local", "service.internal", "nas.lan", "router.home.arpa",
+])
+def test_security_policy_rejects_local_domain_allowlists(domain):
+    with pytest.raises(ValueError):
+        SecurityPolicy(".", network_enabled=True, allowed_domains=(domain,))
+
+
+@pytest.mark.parametrize("url", [
+    "https://db.localdomain/", "https://printer.local/",
+    "https://service.internal/", "https://nas.lan/",
+    "https://router.home.arpa/",
+])
+def test_security_policy_rejects_local_domain_targets(url):
+    policy = SecurityPolicy(".", network_enabled=True, allowed_domains=("example.com",))
+    with pytest.raises(PermissionError):
+        policy.validate_url(url)
