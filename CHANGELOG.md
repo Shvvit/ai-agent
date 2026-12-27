@@ -619,3 +619,9 @@
 - Added an 18-stream execution tracker with three mandatory substeps per stream (54 tracked tasks).
 - Mapped source, test and integration boundaries across API/auth, Cloud, payments, security, storage, agents, Product Factory, business, analytics, automation and release.
 - Initial hardening is underway in authentication, URL policy, payment settlement, SQLite path safety, analytics/treasury and scheduler. No stream is declared complete before its CI/integration acceptance.
+
+
+## 2026-12-27 — Critical SQLite gate/audit/workspace symlink protection
+
+- Extended direct database-symlink rejection to the durable execution gate, hash-chained audit log and workspace metadata store.
+- Expanded the shared regression suite from six to nine SQLite store constructors; the execution gate uses its fail-closed stable error.

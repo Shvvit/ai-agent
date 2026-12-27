@@ -904,3 +904,10 @@
 - Dodano `docs/WORKSTREAMS_18.md`: 18 strumieni × 3 podetapy = 54 śledzone zadania.
 - Wstępne mapowanie kodu/testów wykonano dla wszystkich 18 obszarów. Implementacje rozpoczęto w strumieniach 01, 02, 04, 09, 16 i 17.
 - Nie oznaczono żadnego strumienia jako ukończonego bez trzeciego podetapu (integracja, dokumentacja i CI). Aktualny stan CI należy sprawdzić dla dokładnego HEAD.
+
+
+## 2026-12-27 — Ochrona baz execution gate, audit i workspace
+
+- Rozszerzono kontrolę symlinków na trzy krytyczne magazyny: ExecutionGate (fail-closed `gate_unavailable`), AuditLog i WorkspaceStore.
+- Wspólny test parametryczny obejmuje teraz dziewięć konstruktorów SQLite: finanse, płatności, treasury, analytics, scheduler, task store, execution gate, audit log i workspace store.
+- Nadal jest to ochrona przed bezpośrednim symlinkiem pliku bazy, nie pełna obrona przed wyścigiem w katalogu nadrzędnym.

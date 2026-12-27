@@ -369,3 +369,6 @@ The exact source artifact for commit `fcb4508c474c188ef50ee5a96cf4298bfe3ab515` 
 
 - Finance ledger, payment control, treasury, analytics history, task storage and the persistent scheduler reject a database path that is itself a symbolic link before resolving or opening it.
 - This is a direct-path check; it does not claim to defend against an attacker who can concurrently replace trusted parent directories. Workspace operations continue to use their separate descriptor/handle-based path guards.
+
+
+- The durable execution admission gate, append-only audit log and workspace metadata store also reject direct database-file symlinks before opening SQLite. The execution gate fails closed with its stable `gate_unavailable` error.

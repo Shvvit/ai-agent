@@ -39,7 +39,10 @@ class WorkspaceStore:
     """Small SQLite store for project metadata and explicit project-scoped memory."""
 
     def __init__(self, database_path: str | Path = "data/astra.db") -> None:
-        self.path = Path(database_path).expanduser().resolve()
+        requested_path = Path(database_path).expanduser()
+        if requested_path.is_symlink():
+            raise ValueError("Ścieżka bazy workspace nie może być dowiązaniem symbolicznym.")
+        self.path = requested_path.resolve()
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self._lock = threading.RLock()
         with self._connection() as db:
