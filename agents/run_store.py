@@ -285,20 +285,20 @@ class AgentRunStore:
     def fail_run(self, run_id: str, error_code: str, *, lease_token: str) -> bool:
         safe_code = re.sub(r"[^a-zA-Z0-9_.-]", "_", str(error_code))[:80] or "orchestration_failed"
         with self._connect() as db:
-            db.execute(
-                """UPDATE agent_orchestration_steps SET status='failed'
-                   WHERE run_id=? AND status='running'
-                     AND EXISTS (SELECT 1 FROM agent_orchestration_runs
-                                 WHERE id=? AND status='running' AND lease_token=? AND lease_until>datetime('now'))""",
-                (run_id, run_id, lease_token),
-            )
             changed = db.execute(
                 """UPDATE agent_orchestration_runs
                    SET status='failed',error_code=?,lease_until=NULL,lease_token=NULL,updated_at=CURRENT_TIMESTAMP
                    WHERE id=? AND status='running' AND lease_token=? AND lease_until>datetime('now')""",
                 (safe_code, run_id, lease_token),
             ).rowcount
-            return changed == 1
+            if changed != 1:
+                return False
+            db.execute(
+                """UPDATE agent_orchestration_steps SET status='failed'
+                   WHERE run_id=? AND status='running'""",
+                (run_id,),
+            )
+            return True
 
     def prepare_resume(self, run_id: str) -> dict:
         with self._connect() as db:
