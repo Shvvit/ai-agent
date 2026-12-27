@@ -520,3 +520,5 @@
 - Usunięto wspólny globalny kubełek limitu `public-lead`, który mógł blokować wszystkich odwiedzających po osiągnięciu limitu przez łączny ruch.
 - Dodano osobny limiter 10 prób / 15 minut na źródłowy adres IP oraz test regresyjny niezależności limitów między odwiedzającymi.
 - CI dla końcowego commita testowego oczekuje; zmiana nie jest jeszcze oznaczona jako zaakceptowana.
+
+- Znormalizowano adresy IPv4/IPv6 przed wyliczeniem klucza limitu; równoważne zapisy IPv6 nie pozwalają tworzyć osobnych kubełków. Nieprawidłowy/brakujący adres używa wspólnego kubełka awaryjnego.
