@@ -224,3 +224,42 @@ def test_static_html_quality_rejects_legacy_css_properties_in_inline_styles(tmp_
         report = inspect_static_html(page)
         assert report["passed"] is False
         assert any("unsafe inline CSS" in item for item in report["failures"])
+
+
+
+@pytest.mark.parametrize("href", [
+    "https://example.com:8443/contact",
+    "https://localhost/contact",
+    "https://printer.local/contact",
+    "https://service.internal/contact",
+    "https://127.0.0.1/contact",
+    "https://10.0.0.8/contact",
+    "https://192.168.1.1/contact",
+    "https://169.254.1.2/contact",
+    "https://[::1]/contact",
+    "https://[fc00::1]/contact",
+    "https://[fe80::1]/contact",
+    "https://singlelabel/contact",
+    "https://bad_label.example/contact",
+    "https://127.0.0.01/contact",
+])
+def test_static_html_quality_rejects_non_public_or_non_default_https_destinations(tmp_path, href):
+    page = tmp_path / "index.html"
+    page.write_text(_page(f'<a href="{href}">Not public</a>'), encoding="utf-8")
+    report = inspect_static_html(page)
+    assert report["passed"] is False
+    assert any("unsafe URL" in item for item in report["failures"])
+
+
+@pytest.mark.parametrize("href", [
+    "https://example.com/contact",
+    "https://example.com:443/contact",
+    "https://www.example.co.uk/contact",
+    "https://[2606:4700:4700::1111]/contact",
+    "#contact",
+])
+def test_static_html_quality_accepts_public_https_and_local_anchors(tmp_path, href):
+    page = tmp_path / "index.html"
+    page.write_text(_page(f'<a href="{href}">Contact</a>'), encoding="utf-8")
+    report = inspect_static_html(page)
+    assert report["passed"] is True, report["failures"]
