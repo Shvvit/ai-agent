@@ -148,12 +148,6 @@ def test_settled_capture_rejects_conflicting_custom_and_invoice_references():
         settled_capture(event)
 
 
-def test_settled_capture_accepts_invoice_id_when_custom_id_is_absent():
-    event = _event()
-    event["resource"].pop("custom_id")
-    assert settled_capture(event)["payment_request_id"] == REQUEST_ID
-
-
 @pytest.mark.parametrize("mutate", [
     lambda e: e["resource"]["amount"].update(value="125.001"),
     lambda e: e["resource"]["amount"].update(currency_code="EUR"),

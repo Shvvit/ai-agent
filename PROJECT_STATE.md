@@ -862,3 +862,10 @@
 - Przywrócono tę kompatybilność. Jeśli `custom_id` lub `invoice_id` są przekazane, ich format jest walidowany, a jednoczesne wartości muszą być zgodne.
 - Dodatkowy audyt settlement wykazał, że po wcześniejszym rozliczeniu drugi, inny capture ID był bezwarunkowo traktowany jako duplikat. Teraz retry jest duplikatem wyłącznie dla tego samego zapisanego capture ID i kwoty; inny capture jest odrzucany.
 - Dodano regresje parsera i test PostgreSQL. Odbiór wymaga pełnego CI na nowym SHA; wyników nie uznaje się przed zakończeniem workflow.
+
+
+## 2026-12-27 — Korekta duplikatu testu PayPal
+
+- CI dla SHA `5bab77a` wykazało jeden pozostały błąd testu parsera na Ubuntu Python 3.13: w module testowym pozostawała starsza funkcja o tej samej nazwie, która nadpisywała nowy test fallbacku `invoice_id` i nie ustawiała pola w fixture.
+- Usunięto zduplikowaną definicję. Osobne testy pokrywają teraz: prawidłowy fallback `invoice_id`, brak obu opcjonalnych referencji oraz odrzucanie wartości błędnych/sprzecznych.
+- Nie zmieniono logiki produkcyjnej w tej korekcie. Wymagane ponowne pełne CI dla nowego HEAD.
