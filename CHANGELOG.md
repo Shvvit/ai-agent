@@ -531,3 +531,10 @@
 - Cloud: wspólna kanonikalizacja adresu peer dla limiterów logowania/rejestracji i publicznych leadów, w tym IPv4-mapped IPv6 oraz bezpieczny kubełek fallback.
 
 - Tests: naprawiono brakujący import helpera token_hash w nowych regresjach sesji/CSRF wykryty przez CI.
+
+
+## 2026-12-27 — Pełne CI dokładnego HEAD
+
+- Dla `0dc9c2b9c4f086402295a053eee961dccc294b4d` na `work/pc-first-no-model` wszystkie trzy wymagane workflow zakończyły się sukcesem: Astra tests (52091189255), macOS compatibility (52091189251) i Windows installer (52091189262).
+- PR #4 pozostaje otwarty; brak merge do `master` i brak wdrożenia produkcyjnego.
+- Potwierdzenie CI nie zamyka ręcznych bramek PC, backup/restore, live cloud, audytu bezpieczeństwa ani wymagań prawnych/prywatnościowych.
