@@ -130,7 +130,7 @@ def test_orchestrator_resume_rejects_roles_with_workspace_capabilities(tmp_path)
     manager = AgentManager(BaseAgent(model=Model()))
     store = AgentRunStore(tmp_path / "astra.db")
     run_id = store.start_run("task", ("general",), "sequential", ("Agent ogólny",))
-    store.fail_run(run_id, "simulated_interruption")
+    store.fail_run(run_id, "simulated_interruption", lease_token=store.get_lease_token(run_id))
     orchestrator = AgentOrchestrator(manager, store)
     with pytest.raises(AgentOrchestrationError) as error:
         orchestrator.resume(run_id)

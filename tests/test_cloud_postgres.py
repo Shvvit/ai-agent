@@ -114,6 +114,8 @@ def test_postgres_expired_worker_cannot_complete_job(store):
         db.execute("UPDATE cloud_jobs SET lease_until=now()-interval '1 second' WHERE id=%s", (job["id"],))
     assert store.complete_job(job["id"], job["lease_owner"], {"kind": "late"}) is False
     store.recover_expired_jobs()
+    with store.connect() as db:
+        db.execute("UPDATE cloud_jobs SET available_at=now()-interval '1 second' WHERE id=%s", (job["id"],))
     reclaimed = store.claim_job("expired-worker", lease_seconds=60, order_id=order_id)
     assert reclaimed is not None
     assert reclaimed["lease_owner"] != job["lease_owner"]

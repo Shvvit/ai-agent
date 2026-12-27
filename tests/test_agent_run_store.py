@@ -44,9 +44,9 @@ def test_run_store_rejects_oversized_and_invalid_runs(tmp_path):
 def test_run_store_recovers_interrupted_run_for_retry(tmp_path):
     store = AgentRunStore(tmp_path / "astra.db")
     run_id = store.start_run("task", ("analyst",), "parallel", ("Analityk",))
+    old_token = store.get_lease_token(run_id)
     with sqlite3.connect(tmp_path / "astra.db") as db:
         db.execute("UPDATE agent_orchestration_runs SET lease_until=datetime('now','-1 second') WHERE id=?", (run_id,))
-    old_token = store.get_lease_token(run_id)
     recovered = store.prepare_resume(run_id)
     assert recovered["lease_token"] != old_token
     assert recovered["task"] == "task"
