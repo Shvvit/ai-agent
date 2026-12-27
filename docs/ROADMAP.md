@@ -523,3 +523,9 @@ Uwaga: ostatni blok dodaje testy i dokumentację; nie jest dowodem ukończenia c
 
 - [x] Kanonikalizować IPv4/IPv6 i bezpiecznie obsłużyć brakujący lub błędny `REMOTE_ADDR`.
 - [ ] Dla wielu instancji wdrożyć wspólny limiter na zaufanym edge/proxy; limiter aplikacyjny jest per-process.
+
+
+### Cloud session parsing hardening — 2026-12-27
+- [x] Wymusić dokładny format tokenu sesji i CSRF (43 znaki base64url) przed hashowaniem i odczytem sesji.
+- [x] Dodać regresje dla wejść Unicode, złej długości i brakującego CSRF.
+- [ ] Potwierdzić nowy kod pełnym CI na końcowym SHA.
