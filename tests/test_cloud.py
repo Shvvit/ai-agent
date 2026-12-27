@@ -602,3 +602,24 @@ def test_public_lead_rate_limit_is_per_source_ip_not_global():
     assert result["status"] == "received"
     assert store.created == 11
 
+def test_public_lead_rate_limit_canonicalizes_ipv6_source_addresses():
+    from api.cloud import CloudApp
+    from security.rate_limiter import SlidingWindowRateLimiter
+
+    app = CloudApp(object(), allowed_origin=None, secure_cookie=False)
+    app._public_lead_ip_limiter = SlidingWindowRateLimiter(limit=1, window_seconds=900, max_keys=10)
+    assert app.allow_public_lead({"REMOTE_ADDR": "2001:0db8:0000:0000:0000:0000:0000:0001"}) is True
+    # The compressed spelling is the same IPv6 peer and cannot obtain a fresh bucket.
+    assert app.allow_public_lead({"REMOTE_ADDR": "2001:db8::1"}) is False
+
+
+def test_public_lead_invalid_or_missing_peer_address_uses_safe_shared_bucket():
+    from api.cloud import CloudApp
+    from security.rate_limiter import SlidingWindowRateLimiter
+
+    app = CloudApp(object(), allowed_origin=None, secure_cookie=False)
+    app._public_lead_ip_limiter = SlidingWindowRateLimiter(limit=1, window_seconds=900, max_keys=10)
+    assert app.allow_public_lead({}) is True
+    assert app.allow_public_lead({"REMOTE_ADDR": "not-an-ip"}) is False
+    assert app.allow_public_lead({"REMOTE_ADDR": None}) is False
+
