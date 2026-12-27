@@ -974,3 +974,10 @@
 
 - Full-table global purges are throttled to at most once per `min(1 second, window)`; new keys remain denied while the table is full and cleanup is deferred.
 - Added deterministic tests for bounded purge frequency and recovery after expiry.
+
+
+## 2026-12-27 — Walidacja URL płatności PayPal/Stripe
+- Dodano wspólny moduł `security.public_url` do walidacji publicznych adresów HTTPS dla checkout return/cancel.
+- Walidacja odrzuca loopback/private/link-local IP, lokalne suffixy DNS (w tym `.localdomain`), malformed DNS, credentials, niestandardowe porty, fragmenty i zbyt długie wartości.
+- Tą samą kontrolą objęto linki checkout/approval zwracane przez providerów przed udostępnieniem ich wywołującym.
+- Dodano testy jednostkowe i regresje obu adapterów. Pełne CI dokładnego SHA oczekuje; nie deklarować PASS przed zakończeniem workflow.

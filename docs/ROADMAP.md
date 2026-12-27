@@ -684,3 +684,11 @@ Szczegółowy tracker 54 podetapów znajduje się w [WORKSTREAMS_18.md](WORKSTRE
 - [x] Reject local/special-use DNS suffixes in configured browser allowlists and target URLs.
 - [x] Add adversarial tests for localdomain, mDNS, internal, LAN and home.arpa aliases.
 - [ ] Verify on all supported CI platforms.
+
+
+## Payment URL destination hardening — 2026-12-27
+- [x] Add shared public HTTPS URL validator for payment navigation.
+- [x] Validate PayPal and Stripe return/cancel destinations before provider requests.
+- [x] Validate provider-returned checkout/approval URLs before exposing them.
+- [x] Add adversarial tests for local/private destinations and malformed URL forms.
+- [ ] Verify all workflows for the exact resulting SHA.

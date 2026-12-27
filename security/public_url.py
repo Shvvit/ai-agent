@@ -4,19 +4,13 @@ import ipaddress
 import re
 from urllib.parse import urlsplit
 
-
 _LOCAL_SUFFIXES = (".localhost", ".localdomain", ".local", ".internal", ".lan", ".home.arpa")
-_LABEL = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$")
-_TLD = re.compile(r"^(?:[a-z][a-z0-9-]{0,61}[a-z0-9]|[a-z]{2,63})$")
+_LABEL = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?")
+_TLD = re.compile(r"[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?|[a-z]{2,63}")
 
 
 def is_public_https_url(value: object, *, max_length: int = 2048) -> bool:
-    """Fail closed on payment return URLs that point at local or private hosts.
-
-    This is syntax/address classification, not DNS resolution. Query strings are
-    permitted for provider state; credentials, fragments and non-default ports
-    are rejected.
-    """
+    """Validate a public HTTPS navigation URL without performing DNS resolution."""
     if (
         not isinstance(value, str) or not 1 <= len(value) <= max_length
         or value != value.strip()

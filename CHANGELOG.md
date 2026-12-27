@@ -684,3 +684,9 @@
 
 - Throttled global cleanup when the in-memory rate-limit key table is full, preventing attacker-controlled unknown keys from forcing a full-table scan on every denied request.
 - Preserved fail-closed admission and bounded cleanup recovery; added stress-style regression tests.
+
+
+## 2026-12-27 — Payment URL destination hardening
+- Added shared public HTTPS URL validation for PayPal and Stripe checkout return/cancel URLs, including local/private IP, local DNS, malformed host, fragment and non-default-port rejection.
+- Applied the same checks to provider-returned PayPal approval and Stripe checkout links before returning them to callers.
+- Added adversarial unit tests that assert unsafe destinations are rejected before any network call.

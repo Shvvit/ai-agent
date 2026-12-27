@@ -177,10 +177,8 @@ def create_order(*, payment_request_id: str, order_id: str, amount_minor: int,
         approval = next((item.get("href") for item in links if isinstance(item, dict) and item.get("rel") == "approve" and isinstance(item.get("href"), str)), None)
     parsed = urlsplit(approval) if isinstance(approval, str) else None
     if (not isinstance(order_ref, str) or not re.fullmatch(r"[A-Z0-9]{10,32}", order_ref)
-            or parsed is None or parsed.scheme != "https" or parsed.hostname != checkout_host
-            or parsed.path not in {"/checkoutnow", "/checkoutnow/"}
-            or parsed.username or parsed.password or parsed.port not in (None, 443)
-            or parsed.fragment):
+            or parsed is None or not is_public_https_url(approval, max_length=2048)
+            or parsed.hostname != checkout_host or parsed.path not in {"/checkoutnow", "/checkoutnow/"}):
         raise PayPalGatewayError("PayPal returned an invalid approval link.")
     return {"id": order_ref, "url": approval}
 

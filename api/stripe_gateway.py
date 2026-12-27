@@ -94,9 +94,8 @@ def create_checkout_session(*, payment_request_id: str, order_id: str, amount_mi
         raise StripeGatewayError("Stripe returned an invalid checkout session.") from exc
     if (not isinstance(payload, dict) or not isinstance(payload.get("id"), str)
             or not payload["id"].startswith("cs_") or parsed_checkout is None
-            or parsed_checkout.scheme != "https" or parsed_checkout.hostname != "checkout.stripe.com"
-            or parsed_checkout.username or parsed_checkout.password
-            or checkout_port not in (None, 443) or parsed_checkout.fragment):
+            or not is_public_https_url(checkout_url, max_length=2048)
+            or parsed_checkout.hostname != "checkout.stripe.com"):
         raise StripeGatewayError("Stripe returned an invalid checkout session.")
     return {"id": payload["id"], "url": payload["url"]}
 
