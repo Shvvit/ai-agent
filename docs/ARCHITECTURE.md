@@ -208,3 +208,7 @@ The local SQLite run store serializes new-run admission with BEGIN IMMEDIATE and
 ## Cloud order status transitions
 
 Administrative order status changes are serialized with a row lock and follow the same guarded progression as the local CRM: new → reviewed → proposal → won, with lost available from each open state. Repeating the current status is idempotent; terminal won/lost states cannot be reopened through the ordinary status endpoint. Payment settlement remains a separate verified webhook path.
+
+### Publiczny intake i rate limiting
+
+Publiczny endpoint `/api/cloud/public-leads` korzysta z osobnego, ograniczonego pamięciowo limitera 10 żądań na 15 minut na `REMOTE_ADDR`. Nie używa wspólnego syntetycznego identyfikatora konta, aby aktywność jednego odwiedzającego nie blokowała wszystkich pozostałych. Limiter logowania pozostaje niezależny i nadal łączy budżet adresu IP z budżetem konta. Nie ufamy nagłówkom `X-Forwarded-For` na poziomie aplikacji; adres źródłowy musi być ustawiony przez zaufany serwer WSGI/proxy.
