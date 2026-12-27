@@ -515,3 +515,8 @@
 - Counts: Linux 1138 passed / 20 skipped per Python version; Windows 1116 passed / 42 skipped per Python version; macOS 1133 passed / 25 skipped per Python version; PostgreSQL integration 12 passed.
 - All package smoke tests passed; pip-audit reported no known vulnerabilities. Windows installer build, SHA-256 check, install/start/uninstall and user-data preservation passed. Customer demo package passed.
 - The accepted source checkpoint is e25a8be9540846a17ee9eb407115b4bf890f25c6.
+
+## 2026-12-27 — Izolacja limitu publicznych zapytań
+- Usunięto wspólny globalny kubełek limitu `public-lead`, który mógł blokować wszystkich odwiedzających po osiągnięciu limitu przez łączny ruch.
+- Dodano osobny limiter 10 prób / 15 minut na źródłowy adres IP oraz test regresyjny niezależności limitów między odwiedzającymi.
+- CI dla końcowego commita testowego oczekuje; zmiana nie jest jeszcze oznaczona jako zaakceptowana.
