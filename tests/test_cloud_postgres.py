@@ -228,8 +228,16 @@ def test_postgres_paypal_capture_is_tenant_bound_and_ledgered_once(store):
     payment = store.create_payment_request(admin, order_id, 12500)
     assert payment["provider"] == "paypal"
     paypal_order_id = "5O" + uuid.uuid4().hex[:15].upper()
-    store.attach_paypal_order(payment["id"], paypal_order_id,
-                              "https://www.sandbox.paypal.com/checkoutnow?token=" + paypal_order_id)
+    valid_approval_url = "https://www.sandbox.paypal.com/checkoutnow?token=" + paypal_order_id
+    for invalid_url in (
+        "https://evil.example/checkoutnow?token=" + paypal_order_id,
+        "https://www.sandbox.paypal.com:444/checkoutnow?token=" + paypal_order_id,
+        "https://www.sandbox.paypal.com:bad/checkoutnow?token=" + paypal_order_id,
+        "https://user@www.sandbox.paypal.com/checkoutnow?token=" + paypal_order_id,
+    ):
+        with pytest.raises(ValueError, match="invalid_paypal_order"):
+            store.attach_paypal_order(payment["id"], paypal_order_id, invalid_url)
+    store.attach_paypal_order(payment["id"], paypal_order_id, valid_approval_url)
 
     owned = store.get_paypal_capture_request(customer, order_id, paypal_order_id)
     assert owned is not None

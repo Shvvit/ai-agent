@@ -883,3 +883,10 @@
 - Audyt równoległej ścieżki Stripe legacy ujawnił, że po statusie `succeeded` każda kolejna zweryfikowana sesja dla tego samego payment request była zwracana jako duplikat bez porównania zapisanego PaymentIntent.
 - Zmieniono warunek duplikatu: porównywane są zapisane Checkout Session ID, PaymentIntent ID, kwota i waluta. Konflikt jest odrzucany kontrolowanym błędem.
 - Dodano regresję PostgreSQL dla ponownego użycia payment request z innym PaymentIntent. Wymagane pełne CI dla nowego SHA.
+
+
+## 2026-12-27 — URL parser boundary validation
+
+- W strumieniu Security/Browser wykryto, że `SecurityPolicy.validate_url` odczytywał `parsed.port` bez obsługi `ValueError` dla błędnego portu lub IPv6. Dodano kontrolowaną walidację authority i IDNA.
+- W strumieniu Payments analogiczny przypadek występował przy zapisie URL zatwierdzenia PayPal. Dodano kontrolowany błąd i testy dla hosta zewnętrznego, portu 444, niepoprawnego portu i user-info.
+- Weryfikacja wymaga pełnego CI dla nowego SHA. Nie wykonano żadnych połączeń płatniczych ani transakcji.

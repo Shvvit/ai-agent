@@ -351,3 +351,9 @@ The exact source artifact for commit `fcb4508c474c188ef50ee5a96cf4298bfe3ab515` 
 
 - A repeated Stripe Checkout settlement is idempotent only when the persisted Checkout Session ID, PaymentIntent ID, amount and currency all match the verified replay.
 - Reusing an already-settled payment request with a different PaymentIntent is rejected; the legacy Stripe path remains separate from the current PayPal payment-request provider configuration.
+
+
+### URL parser error handling at security boundaries
+
+- Browser navigation policy catches malformed authority/port/IPv6 URL parse errors and rejects malformed IDNA hostnames with a controlled validation error.
+- PayPal and Stripe provider redirect URLs are validated both at the adapter and persistence boundaries; malformed ports cannot bypass the allowlist or escape as unhandled parser exceptions.

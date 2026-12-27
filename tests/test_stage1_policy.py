@@ -26,7 +26,8 @@ def test_browser_policy_requires_exact_or_subdomain_allowlist():
 @pytest.mark.parametrize("url", [
     "http://example.com", "https://user:pass@example.com",
     "https://127.0.0.1/", "https://[::1]/", "https://localhost/",
-    "https://example.com:8443/", "https://example.com/?q=x",
+    "https://example.com:8443/", "https://example.com:bad/", "https://example.com:99999/",
+    "https://[invalid-ipv6]/", "https://example.com/?q=x",
 ])
 def test_browser_policy_rejects_unsafe_urls(url):
     browser = BrowserPolicy(network_enabled=True, allowed_domains=("example.com",))

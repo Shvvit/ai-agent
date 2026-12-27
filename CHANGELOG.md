@@ -598,3 +598,10 @@
 - Hardened the legacy Stripe settlement duplicate path to compare the persisted Checkout Session, PaymentIntent, amount and currency before accepting a replay as idempotent.
 - Added PostgreSQL regression coverage for a conflicting PaymentIntent after settlement.
 - No payment or provider API call was performed; full CI on the resulting commit is required.
+
+
+## 2026-12-27 — URL parser boundary validation
+
+- Normalized malformed port, bracketed-host and IDNA URL errors in the browser security policy.
+- Hardened PayPal approval URL persistence to handle malformed ports and reject non-provider hosts, non-default ports and credentials.
+- Added malformed URL regressions to browser policy and PostgreSQL payment tests.

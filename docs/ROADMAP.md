@@ -617,3 +617,11 @@ Aktualny kod ma zielony zestaw wymaganych workflow, ale produkt nie jest gotowy 
 - [x] Verify amount and currency before treating the replay as idempotent.
 - [x] Add PostgreSQL regression coverage for a conflicting PaymentIntent.
 - [ ] Verify the exact resulting SHA through the full CI matrix.
+
+
+## Browser and provider URL parser edge cases (2026-12-27)
+
+- [x] Normalize malformed URL port, IPv6 authority and IDNA parsing errors in browser policy.
+- [x] Revalidate PayPal approval URLs at the persistence boundary and reject malformed/non-default ports and user-info.
+- [x] Add unit and PostgreSQL regression cases.
+- [ ] Verify full CI for the exact branch head.

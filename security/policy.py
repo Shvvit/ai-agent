@@ -52,18 +52,26 @@ class SecurityPolicy:
             raise PermissionError("Dostęp sieciowy jest domyślnie wyłączony.")
         if not isinstance(url, str) or len(url) > 2048 or any(ord(c) < 32 for c in url):
             raise ValueError("Nieprawidłowy adres URL.")
-        parsed = urlsplit(url)
+        try:
+            parsed = urlsplit(url)
+            port = parsed.port
+            hostname = parsed.hostname
+        except ValueError as exc:
+            raise ValueError("Nieprawidłowy adres URL.") from exc
         if parsed.scheme.lower() != "https":
             raise PermissionError("Dozwolone są wyłącznie adresy HTTPS.")
         if parsed.username is not None or parsed.password is not None:
             raise PermissionError("Dane logowania w URL są zabronione.")
         if parsed.query or parsed.fragment:
             raise PermissionError("Parametry query i fragmenty URL wymagają osobnej, jawnej obsługi.")
-        if parsed.port not in (None, 443):
+        if port not in (None, 443):
             raise PermissionError("Niestandardowe porty są zabronione.")
-        if not parsed.hostname:
+        if not hostname:
             raise ValueError("URL nie zawiera hosta.")
-        host = parsed.hostname.rstrip(".").encode("idna").decode("ascii").lower()
+        try:
+            host = hostname.rstrip(".").encode("idna").decode("ascii").lower()
+        except UnicodeError as exc:
+            raise ValueError("URL zawiera nieprawidłową nazwę hosta.") from exc
         try:
             address = ipaddress.ip_address(host)
         except ValueError:
