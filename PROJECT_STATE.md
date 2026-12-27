@@ -811,3 +811,12 @@
 - Odbiór CI dla aktualnego HEAD jest zaliczony. Nie oznacza to 100% gotowości całego produktu: nadal wymagane są manualny odbiór desktopu/przeglądarki na docelowym PC, test backup/restore/rollback, zatwierdzone i zweryfikowane środowisko cloud, wspólny limiter dla wielu instancji, niezależny audyt bezpieczeństwa oraz prawne/prywatnościowe dane właściciela.
 - Cloud pozostaje `NOT READY FOR PUBLIC CUSTOMER DATA`; rejestracja publiczna i płatności pozostają wyłączone. Brak potwierdzonego wdrożenia live, rzeczywistego klienta i przychodu.
 - Następny krok techniczny: kontynuować implementację otwartych pozycji roadmapy wyłącznie na branchu roboczym, grupować niezależne zadania, a po każdym większym bloku ponawiać pełne CI. Ręczne i zewnętrzne bramki muszą być raportowane oddzielnie od ukończenia kodu.
+
+
+## 2026-12-27 — Walidacja publicznych celów nawigacji statycznego HTML
+- Zidentyfikowano rozbieżność: walidator CTA generatora statycznych aplikacji odrzucał hosty lokalne/prywatne i niestandardowe porty, natomiast ogólny inspektor jakości HTML dopuszczał je jako linki nawigacyjne.
+- Ujednolicono politykę inspektora: HTTPS, port 443/default, publiczna nazwa DNS albo globalny adres IP; odrzucono localhost, lokalne suffixy, prywatne/loopback/link-local i inne nieglobalne adresy, niejednoznaczne hosty numeryczne oraz błędne etykiety DNS.
+- Lokalne kotwice pozostają dozwolone. Walidator nie wykonuje DNS resolution; ograniczenie jest opisane w SECURITY.md.
+- Dodano 19 przypadków regresyjnych (negatywne hosty/porty oraz pozytywne publiczne domeny, globalny IPv6 i kotwice).
+- Zmiany kodu/testów: `54cbf3e`, `e1a4ea3`; dokumentacja bezpieczeństwa: `add4e1b`.
+- Wymagane: pełne Astra tests, macOS compatibility i Windows installer CI dla końcowego SHA. Brak lokalnego pytest w tej sesji; nie deklarować zaliczenia przed CI.
