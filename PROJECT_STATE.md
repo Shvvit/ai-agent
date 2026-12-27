@@ -774,3 +774,7 @@
 - Commity kodu/testu: `6e94b84842baffd8a54c98fb2b51080c190d1eb0`, `4d533faacfaab40bd05aedef3c7f209319ddaf9b`.
 - CI dla commita kodowego jest w toku; workflow dla commita testowego są oczekujące. Nie zaliczać bloku ani nie podnosić procentu do czasu PASS wszystkich trzech workflow (Astra tests, macOS compatibility, Windows installer) na końcowym SHA.
 - Brak lokalnego uruchomienia pytest w tej sesji. Bez zmian `master`, bez merge/deploy, bez aktywacji usług i płatności.
+
+- Dodatkowo normalizowane są adresy IPv4/IPv6 przez `ipaddress.ip_address(...).compressed`; równoważne zapisy IPv6 współdzielą kubełek. Brak lub nieprawidłowy `REMOTE_ADDR` trafia do zachowawczego wspólnego kubełka `unknown`.
+- Dodano testy normalizacji IPv6 oraz zachowania dla brakującego/nieprawidłowego adresu źródłowego.
+- Limiter pozostaje lokalny dla procesu; przy wielu instancjach wymagany jest zaufany wspólny limiter na brzegu (proxy/gateway), co pozostaje zadaniem wdrożeniowym.
