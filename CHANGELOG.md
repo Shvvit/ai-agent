@@ -529,3 +529,5 @@
 - Tests: regresje dla wadliwych cookie/CSRF oraz zgodności poprawnych tokenów base64url.
 
 - Cloud: wspólna kanonikalizacja adresu peer dla limiterów logowania/rejestracji i publicznych leadów, w tym IPv4-mapped IPv6 oraz bezpieczny kubełek fallback.
+
+- Tests: naprawiono brakujący import helpera token_hash w nowych regresjach sesji/CSRF wykryty przez CI.
