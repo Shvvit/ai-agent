@@ -315,3 +315,8 @@ The exact source artifact for commit `fcb4508c474c188ef50ee5a96cf4298bfe3ab515` 
 - Wewnętrzne kotwice dokumentu (href="#...") pozostają dozwolone. Zasoby zewnętrzne, formularze i endpointy raportowania nadal są blokowane niezależnie od walidacji nawigacji.
 - Walidacja jest syntaktyczna i nie wykonuje DNS lookup; publiczna nazwa DNS może później zmienić routing. To nie zastępuje CSP ani testów w przeglądarce.
 - Regresje obejmują prywatne IPv4/IPv6, localhost, lokalne suffixy, porty niestandardowe, niepoprawne etykiety DNS oraz poprawne publiczne hosty.
+
+
+### Weryfikacja regresji URL — stan 2026-12-27
+- Testy parametrów publicznych URL wymagają `pytest`; brak importu w module testowym spowodował błąd kolekcji, a nie błąd logiki walidatora.
+- Dodano import frameworka w `tests/test_quality.py`. Wynik bezpieczeństwa nie jest zaliczony, dopóki pełne CI dla dokładnego SHA poprawki nie przejdzie na Linux, Windows i macOS.
