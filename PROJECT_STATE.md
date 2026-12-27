@@ -765,3 +765,12 @@
 - Windows installer PASS: build, SHA-256 verification, silent install, application startup, silent uninstall and preservation of user data all passed. Installer artifact uploaded.
 - Customer demo package job PASS.
 - These results apply to code SHA e25a8be9540846a17ee9eb407115b4bf890f25c6. Subsequent documentation-only commits do not change the tested source code.
+
+## 2026-12-27 — Public lead rate-limit isolation
+
+- Naprawiono globalny limit formularza publicznych zapytań: limit jest teraz niezależny dla źródłowego adresu IP, zamiast używać wspólnego syntetycznego konta `public-lead`.
+- Dodano osobny, ograniczony pamięciowo limiter: 10 prób na 15 minut na IP; brak `REMOTE_ADDR` działa zachowawczo jako wspólny klucz `unknown`.
+- Dodano test integracyjny potwierdzający limit 10/15 min oraz to, że wyczerpanie limitu przez jednego odwiedzającego nie blokuje drugiego.
+- Commity kodu/testu: `6e94b84842baffd8a54c98fb2b51080c190d1eb0`, `4d533faacfaab40bd05aedef3c7f209319ddaf9b`.
+- CI dla commita kodowego jest w toku; workflow dla commita testowego są oczekujące. Nie zaliczać bloku ani nie podnosić procentu do czasu PASS wszystkich trzech workflow (Astra tests, macOS compatibility, Windows installer) na końcowym SHA.
+- Brak lokalnego uruchomienia pytest w tej sesji. Bez zmian `master`, bez merge/deploy, bez aktywacji usług i płatności.
