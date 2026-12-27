@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from html.parser import HTMLParser
 from pathlib import Path
+import ipaddress
 import os
 import re
 import stat
@@ -59,12 +60,41 @@ class _StaticHTMLInspector(HTMLParser):
                 return False
             if allow_anchor and parsed.scheme == "" and parsed.netloc == "" and value.startswith("#"):
                 return True
-            return (
-                parsed.scheme.lower() == "https"
-                and bool(parsed.hostname)
-                and parsed.username is None
-                and parsed.password is None
+            if parsed.scheme.lower() != "https" or parsed.username is not None or parsed.password is not None:
+                return False
+            if parsed.port not in (None, 443) or not parsed.hostname:
+                return False
+            hostname = parsed.hostname.lower().rstrip(".")
+            try:
+                ascii_hostname = hostname.encode("idna").decode("ascii").lower()
+            except UnicodeError:
+                return False
+            labels = ascii_hostname.split(".")
+            local_name = (
+                ascii_hostname == "localhost"
+                or ascii_hostname.endswith((".localhost", ".local", ".internal", ".lan", ".home.arpa"))
             )
+            try:
+                address = ipaddress.ip_address(ascii_hostname)
+            except ValueError:
+                address = None
+            valid_dns_name = (
+                0 < len(ascii_hostname) <= 253
+                and len(labels) >= 2
+                and not all(label.isdigit() for label in labels)
+                and all(
+                    0 < len(label) <= 63
+                    and label[0] != "-"
+                    and label[-1] != "-"
+                    and re.fullmatch(r"[a-z0-9-]+", label)
+                    for label in labels
+                )
+            )
+            public_host = (
+                (valid_dns_name and address is None and not local_name)
+                or (address is not None and address.is_global)
+            )
+            return public_host
         except ValueError:
             return False
 
