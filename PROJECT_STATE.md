@@ -785,3 +785,10 @@
 - Utwardzono CSRF: brakujący, nie-ASCII lub źle sformatowany token daje kontrolowany błąd uprawnień zamiast nieobsłużonego błędu kodowania i odpowiedzi 503.
 - Dodano regresje dla błędnego cookie, pięciu wariantów błędnego CSRF i zgodności prawidłowego tokenu/cookie.
 - Weryfikacja CI dla nowego SHA oczekuje na uruchomienie; nie podnosić milestone przed PASS.
+
+
+## 2026-12-27 — Wspólna kanonikalizacja adresu peer Cloud
+- Ujednolicono identyfikację adresu źródłowego dla limitów logowania/rejestracji i publicznego formularza leadów.
+- Kanonikalizacja obejmuje równoważne zapisy IPv6 oraz IPv4-mapped IPv6, które współdzielą kubełek z natywnym IPv4.
+- Brakujące i błędne REMOTE_ADDR trafiają do wspólnego kubełka awaryjnego; nagłówki X-Forwarded-For nadal nie są zaufane.
+- Dodano testy obejścia limitu przez alternatywny zapis IPv6, IPv4-mapped IPv6 oraz błędne/brakujące IP. CI dla końcowego SHA pozostaje warunkiem zaliczenia.
