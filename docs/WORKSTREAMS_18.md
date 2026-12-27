@@ -107,8 +107,7 @@ Zakres: `security/execution_gate.py · security/permissions.py · tests/test_exe
 Zakres: `business/pipeline.py · business/projects.py · tests/test_customer_workflow.py`
 
 1. [x] Wstępny audyt źródeł, testów i granic modułu.
-2. [~] Walidacja CTA legacy pipeline ograniczona do publicznych hostów HTTPS; nowe regresje oczekują na CI.
-2. [ ] Audyt przejścia lead → brief → oferta → produkt.
+2. [~] Walidacja CTA legacy pipeline ograniczona do publicznych hostów HTTPS; równolegle audyt przejścia lead → brief → oferta → produkt.
 3. [ ] Pełny scenariusz E2E na danych fikcyjnych i kontrola skutków zewnętrznych.
 
 ## 14. Product Factory: generator i QA
@@ -116,8 +115,7 @@ Zakres: `business/pipeline.py · business/projects.py · tests/test_customer_wor
 Zakres: `business/static_application.py · business/quality.py · tests/test_static_application.py`
 
 1. [x] Wstępny audyt źródeł, testów i granic modułu.
-2. [~] CTA v2 i legacy generator odrzucają lokalne/private hosty i malformed DNS; nowe regresje oczekują na CI.
-2. [ ] Audyt schematu specyfikacji, HTML i walidacji CTA.
+2. [~] CTA v2 i legacy generator odrzucają lokalne/private hosty i malformed DNS; audyt schematu specyfikacji, HTML i walidacji CTA.
 3. [ ] Regresje HTML, dostępności, XSS i granic rozmiaru.
 
 ## 15. Delivery ZIP, manifest i assets
@@ -191,3 +189,11 @@ Zakres: `.github/workflows/* · docs/LAUNCH_READINESS.md · docs/ROADMAP.md`
 - [x] Keep admission fail-closed while cleanup is deferred.
 - [x] Add deterministic tests for purge frequency and expiry recovery.
 - [ ] Verify on the final CI SHA and review multi-instance limitations.
+
+
+### Workstream 03/17 — Cloud worker lease fencing
+
+- [x] Unique per-claim lease token, reusing the existing lease_owner field.
+- [x] Worker carries the claim token to completion/failure; stale executions cannot reuse a stable worker ID.
+- [x] Added a PostgreSQL same-worker reclaim regression.
+- [ ] Await PostgreSQL integration and full platform CI.

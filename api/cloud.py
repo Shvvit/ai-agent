@@ -362,6 +362,7 @@ class CloudStore:
         if not isinstance(worker_id,str) or not worker_id or len(worker_id)>120: raise ValueError("invalid_worker_id")
         lease_seconds=max(30,min(900,int(lease_seconds)))
         target_order=uuid.UUID(str(order_id)) if order_id is not None else None
+        lease_token=uuid.uuid4().hex
         with self.connect() as db:
             row=db.execute("""WITH candidate AS (
                 SELECT id FROM cloud_jobs
@@ -371,7 +372,7 @@ class CloudStore:
             UPDATE cloud_jobs AS j SET status='running',attempts=j.attempts+1,
                 lease_owner=%s,lease_until=now()+(%s * interval '1 second'),updated_at=now()
             FROM candidate WHERE j.id=candidate.id
-            RETURNING j.id,j.tenant_id,j.order_id,j.job_type,j.payload,j.attempts""",(target_order,target_order,worker_id,lease_seconds)).fetchone()
+            RETURNING j.id,j.tenant_id,j.order_id,j.job_type,j.payload,j.attempts,j.lease_owner""",(target_order,target_order,lease_token,lease_seconds)).fetchone()
         return dict(row) if row else None
 
     def recover_expired_jobs(self):

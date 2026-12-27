@@ -78,12 +78,12 @@ def test_postgres_order_enqueues_and_worker_completes_review(store):
     assert job["job_type"] == "order_intake_review"
     assert str(job["order_id"]) == order_id
     result = review_order(job["payload"])
-    assert store.complete_job(job["id"], worker_id, result) is True
+    assert store.complete_job(job["id"], job["lease_owner"], result) is True
     reviewed_order = store.list_orders(customer)[0]
     assert reviewed_order["status"] == "reviewed"
     assert reviewed_order["intake_review"]["kind"] == "order_intake_review"
     assert reviewed_order["intake_review"]["next_action"] == "prepare_human_approved_proposal"
-    assert store.complete_job(job["id"], worker_id, result) is False
+    assert store.complete_job(job["id"], job["lease_owner"], result) is False
 
 
 def test_postgres_cloud_job_claim_is_exclusive(store):
@@ -112,7 +112,13 @@ def test_postgres_expired_worker_cannot_complete_job(store):
     assert job is not None
     with store.connect() as db:
         db.execute("UPDATE cloud_jobs SET lease_until=now()-interval '1 second' WHERE id=%s", (job["id"],))
-    assert store.complete_job(job["id"], "expired-worker", {"kind": "late"}) is False
+    assert store.complete_job(job["id"], job["lease_owner"], {"kind": "late"}) is False
+    store.recover_expired_jobs()
+    reclaimed = store.claim_job("expired-worker", lease_seconds=60, order_id=order_id)
+    assert reclaimed is not None
+    assert reclaimed["lease_owner"] != job["lease_owner"]
+    assert store.complete_job(job["id"], job["lease_owner"], {"kind": "stale"}) is False
+    assert store.complete_job(reclaimed["id"], reclaimed["lease_owner"], {"kind": "fresh"}) is True
 
 
 

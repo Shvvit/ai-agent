@@ -981,3 +981,9 @@
 - Walidacja odrzuca loopback/private/link-local IP, lokalne suffixy DNS (w tym `.localdomain`), malformed DNS, credentials, niestandardowe porty, fragmenty i zbyt długie wartości.
 - Tą samą kontrolą objęto linki checkout/approval zwracane przez providerów przed udostępnieniem ich wywołującym.
 - Dodano testy jednostkowe i regresje obu adapterów. Pełne CI dokładnego SHA oczekuje; nie deklarować PASS przed zakończeniem workflow.
+
+
+## 2026-12-27 — Fencing token dla Cloud workerów
+- Każde przejęcie zadania Cloud otrzymuje nowy losowy token zapisany w istniejącym polu `lease_owner`; zakończenie i błąd wymagają tokenu konkretnego przejęcia, a nie stałego identyfikatora procesu.
+- Worker przekazuje token zwrócony wraz z zadaniem. Dodano regresję PostgreSQL: ten sam worker ponownie przejmuje wygasłe zadanie, stary token jest odrzucany, nowy może zakończyć zadanie.
+- Bez migracji schematu. Wynik integracji PostgreSQL i pełne CI dla nowego SHA oczekują.

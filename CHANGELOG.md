@@ -690,3 +690,9 @@
 - Added shared public HTTPS URL validation for PayPal and Stripe checkout return/cancel URLs, including local/private IP, local DNS, malformed host, fragment and non-default-port rejection.
 - Applied the same checks to provider-returned PayPal approval and Stripe checkout links before returning them to callers.
 - Added adversarial unit tests that assert unsafe destinations are rejected before any network call.
+
+
+## 2026-12-27 — Cloud worker per-claim fencing
+- Replaced reusable worker identity as the Cloud job lease authority with a fresh opaque token per claim, without a schema migration (reuses the existing lease_owner column).
+- Worker completion/failure now requires the claim token; added PostgreSQL regression coverage for reclaim by the same worker identity and stale-token rejection.
+- PostgreSQL integration CI is required to verify the concurrency path on the resulting SHA.

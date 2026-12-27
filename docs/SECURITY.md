@@ -418,3 +418,8 @@ The exact source artifact for commit `fcb4508c474c188ef50ee5a96cf4298bfe3ab515` 
 ## Payment navigation URL validation
 - PayPal and Stripe checkout return/cancel URLs share `security.public_url.is_public_https_url`: HTTPS only, default port 443, no credentials or fragments, globally routable IP literals or syntactically valid public DNS names, bounded length, and rejection of loopback/private/link-local IPs and local DNS suffixes.
 - Provider-returned checkout/approval links are validated with the same public-host rules before being exposed to the client. This check is syntactic and does not resolve DNS; it is not a substitute for provider-host allowlisting (which remains separately enforced) or browser-side navigation controls.
+
+
+## Cloud worker lease fencing
+- Every successful Cloud job claim receives a fresh opaque lease token stored in the existing `lease_owner` field. Completion and failure writes must present that exact claim token, so a stale execution cannot commit after the same worker identity reclaims an expired job.
+- The token is returned only to the worker that claimed the job; the worker process identifier is not used as the authorization token. This is a per-claim fencing guard, not a distributed worker identity or external side-effect exactly-once guarantee.

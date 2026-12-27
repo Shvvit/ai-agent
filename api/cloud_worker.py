@@ -88,15 +88,16 @@ def run_once(store: CloudStore, worker_id: str, order_id: str | None = None) -> 
     job = store.claim_job(worker_id, order_id=order_id) if order_id is not None else store.claim_job(worker_id)
     if not job:
         return False
+    lease_token = job.get("lease_owner", worker_id)
     try:
         if job["job_type"] != "order_intake_review":
             raise ValueError("unsupported_job_type")
         result = review_order(job["payload"])
-        if not store.complete_job(job["id"], worker_id, result):
+        if not store.complete_job(job["id"], lease_token, result):
             raise RuntimeError("job_lease_lost")
         return True
     except Exception as exc:
-        store.fail_job(job["id"], worker_id, type(exc).__name__)
+        store.fail_job(job["id"], lease_token, type(exc).__name__)
         _LOG.warning("Cloud job failed; job_id=%s error_type=%s", job["id"], type(exc).__name__)
         return False
 
