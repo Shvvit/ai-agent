@@ -64,7 +64,10 @@ class _StaticHTMLInspector(HTMLParser):
                 return False
             if parsed.port not in (None, 443) or not parsed.hostname:
                 return False
-            hostname = parsed.hostname.lower().rstrip(".")
+            raw_hostname = parsed.hostname.lower()
+            if raw_hostname.endswith(".."):
+                return False
+            hostname = raw_hostname[:-1] if raw_hostname.endswith(".") else raw_hostname
             try:
                 ascii_hostname = hostname.encode("idna").decode("ascii").lower()
             except UnicodeError:
@@ -84,11 +87,10 @@ class _StaticHTMLInspector(HTMLParser):
                 and not all(label.isdigit() for label in labels)
                 and all(
                     0 < len(label) <= 63
-                    and label[0] != "-"
-                    and label[-1] != "-"
-                    and re.fullmatch(r"[a-z0-9-]+", label)
+                    and re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", label)
                     for label in labels
                 )
+                and re.fullmatch(r"[a-z][a-z0-9-]{0,61}[a-z0-9]|[a-z]{2,63}", labels[-1])
             )
             public_host = (
                 (valid_dns_name and address is None and not local_name)

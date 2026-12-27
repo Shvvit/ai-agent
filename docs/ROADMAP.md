@@ -638,3 +638,11 @@ Aktualny kod ma zielony zestaw wymaganych workflow, ale produkt nie jest gotowy 
 ## 18 równoległych strumieni realizacji — 2026-12-27
 
 Szczegółowy tracker 54 podetapów znajduje się w [WORKSTREAMS_18.md](WORKSTREAMS_18.md). Każdy z 18 strumieni wymaga audytu, implementacji z testami oraz integracji/dokumentacji/CI. Wstępne mapowanie 18/18 zakończone; implementacje są w toku. Nie podnosić statusu ukończenia przed odbiorem trzeciego podetapu.
+
+
+## SQLite symlink coverage and URL hostname consistency — 2026-12-27
+
+- [x] Add pre-resolution direct-symlink checks to seven remaining local SQLite persistence entry points.
+- [x] Expand database-path regression coverage to 18 entry points (including existing EventBus and AgentRunStore guards).
+- [x] Align cloud origin, SecurityPolicy allowlist and static HTML DNS-label validation.
+- [ ] Verify exact resulting SHA through Astra, macOS and Windows installer workflows.

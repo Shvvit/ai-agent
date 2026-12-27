@@ -24,7 +24,10 @@ def is_public_https_origin(value):
             or parsed.password is not None or port not in (None, 443)
             or parsed.path not in ("", "/") or parsed.query or parsed.fragment):
         return False
-    host = hostname.rstrip(".").lower()
+    raw_host = hostname.lower()
+    if raw_host.endswith(".."):
+        return False
+    host = raw_host[:-1] if raw_host.endswith(".") else raw_host
     if not host or len(host) > 253 or not host.isascii() or "%" in host:
         return False
     try:

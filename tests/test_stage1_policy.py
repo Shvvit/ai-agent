@@ -70,3 +70,12 @@ def test_resource_limits_validate_types_and_bounds():
 
 def test_process_manager_uses_managed_computer_contract():
     assert issubclass(ProcessManager, __import__("tools.managed_computer", fromlist=["ManagedComputer"]).ManagedComputer)
+
+
+@pytest.mark.parametrize("domain", [
+    "example.com..", "bad_label.example", "-bad.example",
+    "bad-.example", "example.123", "example..com",
+])
+def test_security_policy_rejects_malformed_allowlist_domains(domain):
+    with pytest.raises(ValueError):
+        SecurityPolicy(".", network_enabled=True, allowed_domains=(domain,))

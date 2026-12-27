@@ -1,7 +1,7 @@
 from __future__ import annotations
 import io,json
 import pytest
-from api.cloud import CloudApp,CloudConfigError,CloudStore,password_hash,password_verify,token_hash,valid_email
+from api.cloud import CloudApp,CloudConfigError,CloudStore,password_hash,password_verify,token_hash,valid_email,is_public_https_origin
 from api.cloud_client import AstraCloudClient
 
 def test_password_hash_and_verify():
@@ -758,3 +758,19 @@ def test_public_https_origin_rejects_non_public_or_malformed_destinations(origin
 def test_public_https_origin_accepts_public_default_port_destinations(origin):
     from api.cloud import is_public_https_origin
     assert is_public_https_origin(origin) is True
+
+
+@pytest.mark.parametrize("origin", [
+    "https://astra.example..", "https://bad_label.astra.example",
+    "https://-bad.astra.example", "https://bad-.astra.example",
+    "https://astra.example.123", "https://astra..example",
+])
+def test_public_https_origin_rejects_malformed_dns_labels(origin):
+    assert not is_public_https_origin(origin)
+
+
+@pytest.mark.parametrize("origin", [
+    "https://astra.example", "https://app.astra.example:443", "https://astra.example/",
+])
+def test_public_https_origin_accepts_valid_public_origins(origin):
+    assert is_public_https_origin(origin)

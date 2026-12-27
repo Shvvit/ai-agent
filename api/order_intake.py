@@ -129,7 +129,10 @@ class OrderStore:
     """Small SQLite intake store. It deliberately exposes no public read endpoint."""
 
     def __init__(self, path: str | Path) -> None:
-        self.path = Path(path).expanduser().resolve()
+        requested_path = Path(path).expanduser()
+        if requested_path.is_symlink():
+            raise ValueError("Ścieżka bazy intake nie może być dowiązaniem symbolicznym.")
+        self.path = requested_path.resolve()
         self.path.parent.mkdir(parents=True, exist_ok=True)
         requested_upload_dir = self.path.parent / "order_uploads"
         if requested_upload_dir.is_symlink():

@@ -918,3 +918,11 @@
 - Przegląd nowej regresji wykazał, że wcześniejsze `rstrip(".")` usuwało również wielokrotne końcowe kropki, zanim nowa kontrola mogła je wykryć.
 - Zmieniono normalizację: dopuszczona jest pojedyncza końcowa kropka FQDN; dwie lub więcej są odrzucane przed IDNA. Test `example.com..` pozostaje regresją.
 - Wymagane CI na aktualnym SHA.
+
+
+## 2026-12-27 — Rozszerzenie ochrony SQLite i wspólna walidacja DNS
+
+- Audyt wszystkich wywołań SQLite wykazał siedem dodatkowych lokalnych magazynów bez odrzucania bezpośredniego symlinka: BudgetLedger, OrderNotificationStore, OutreachManager, ProjectStore, ProposalManager, OrderStore i BusinessPipeline. Dodano sprawdzenie przed `Path.resolve()`.
+- Test parametryczny obejmuje teraz 18 wejść persystencji SQLite (w tym wcześniej chronione EventBus i AgentRunStore). Nadal nie jest to gwarancja ochrony przed równoległą podmianą katalogu nadrzędnego.
+- Ujednolicono DNS w publicznym origin Cloud, SecurityPolicy i walidatorze linków statycznego HTML: odrzucanie pustych/niepoprawnych etykiet, podkreśleń, myślników na brzegach, podwójnego końcowego TLD oraz wielokrotnych końcowych kropek.
+- Dodano regresje dla hostów/origin i wszystkich nowych magazynów. Zmiany oczekują na pełne CI dokładnego SHA.

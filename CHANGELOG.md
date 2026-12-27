@@ -631,3 +631,11 @@
 
 - Tightened BrowserPolicy host validation after IDNA normalization: reject underscores, empty labels, leading/trailing hyphens, overlong labels and repeated trailing dots before allowlist matching.
 - Added regression cases for malformed labels that previously could match an allowed domain suffix.
+
+
+## 2026-12-27 — SQLite entry-point coverage and DNS hostname consistency
+
+- Added pre-resolution symlink rejection to seven additional local SQLite stores: model budget, order notifications, outreach, project registry, proposals, order intake and business pipeline.
+- Expanded the common database-path regression coverage to 18 persistence entry points, including the existing AgentRunStore and EventBus guards.
+- Aligned cloud public-origin, SecurityPolicy allowlist and static HTML URL hostname validation: malformed DNS labels, numeric top-level labels, repeated trailing dots and hyphen-boundary violations are rejected.
+- Added URL/origin and database-symlink regression cases; exact-SHA CI is required before this block is accepted.

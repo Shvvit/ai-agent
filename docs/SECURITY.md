@@ -375,3 +375,10 @@ The exact source artifact for commit `fcb4508c474c188ef50ee5a96cf4298bfe3ab515` 
 
 
 - Browser navigation policy validates every normalized DNS label (length, alphanumeric boundaries and hyphen placement) after IDNA conversion; malformed labels and repeated trailing dots are rejected even when the suffix would otherwise match the allowlist.
+
+
+### SQLite direct-path symlink coverage and DNS normalization
+
+- The direct database-file symlink guard now covers the local budget ledger, order notifications, outreach drafts, project registry, proposal manager, order intake and CRM/product pipeline in addition to the previously guarded stores.
+- The regression suite exercises 18 SQLite persistence entry points, including the already-guarded agent run store and event journal. These checks reject a database path that is itself a symlink before resolving/opening it; they do not claim to eliminate concurrent parent-directory replacement races.
+- Public HTTPS origin, allowlist and generated-HTML URL validation now reject malformed DNS labels, numeric top-level labels, repeated trailing dots and leading/trailing hyphens consistently. A single terminal DNS root dot is normalized once rather than stripped arbitrarily.

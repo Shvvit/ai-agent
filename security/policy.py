@@ -39,8 +39,20 @@ class SecurityPolicy:
     def _normalize_domain(domain: str) -> str:
         if not isinstance(domain, str) or not domain or len(domain) > 253:
             raise ValueError("Nieprawidłowa domena.")
-        value = domain.rstrip(".").encode("idna").decode("ascii").lower()
-        if not value or value.startswith(".") or ".." in value or any(not re.fullmatch(r"[a-z0-9-]+", label) or label.startswith("-") or label.endswith("-") for label in value.split(".")):
+        if domain.endswith(".."):
+            raise ValueError("Nieprawidłowa domena.")
+        normalized = domain[:-1] if domain.endswith(".") else domain
+        value = normalized.encode("idna").decode("ascii").lower()
+        labels = value.split(".")
+        if (
+            not value or len(value) > 253 or len(labels) < 2
+            or any(
+                not 1 <= len(label) <= 63
+                or not re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", label)
+                for label in labels
+            )
+            or not re.fullmatch(r"[a-z][a-z0-9-]{0,61}[a-z0-9]|[a-z]{2,63}", labels[-1])
+        ):
             raise ValueError("Nieprawidłowa domena.")
         return value
 

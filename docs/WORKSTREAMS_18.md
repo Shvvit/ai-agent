@@ -19,6 +19,7 @@ Zakres: `api/cloud.py · tests/test_cloud.py · tests/test_stage2_integration.py
 Zakres: `api/app.py · api/order_intake.py · tests/test_api.py · tests/test_order_intake.py`
 
 1. [x] Wstępny audyt źródeł, testów i granic modułu.
+2. [~] Ujednolicono DNS w origin Cloud i SecurityPolicy; nowe testy wymagają CI.
 2. [~] Naprawa obsługi błędnego portu/IPv6 w BrowserPolicy.
 3. [ ] Testy host/origin/body/CSRF i regresja na wszystkich platformach.
 
@@ -59,6 +60,7 @@ Zakres: `security/secrets.py · security/credentials.py · tests/test_secrets.py
 Zakres: `security/path_guard.py · business/quality.py · tests/test_path_guard.py`
 
 1. [x] Wstępny audyt źródeł, testów i granic modułu.
+2. [~] Walidator URL statycznego HTML odrzuca błędne etykiety DNS; nowe regresje wymagają CI.
 2. [ ] Audyt istniejących O_NOFOLLOW/handle-pinned guardów.
 3. [ ] Testy wyścigów, symlinków, junctions i ścieżek Windows/POSIX.
 

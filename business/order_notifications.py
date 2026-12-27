@@ -11,7 +11,10 @@ class OrderNotificationStore:
     """Durable, local-only deduplication for desktop alerts about newly received orders."""
 
     def __init__(self, database_path: str | Path) -> None:
-        self.path = Path(database_path).expanduser().resolve()
+        requested_path = Path(database_path).expanduser()
+        if requested_path.is_symlink():
+            raise ValueError("Ścieżka bazy powiadomień nie może być dowiązaniem symbolicznym.")
+        self.path = requested_path.resolve()
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self._lock = threading.RLock()
         db = self._connect()

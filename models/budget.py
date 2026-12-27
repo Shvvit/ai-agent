@@ -28,7 +28,10 @@ class BudgetLedger:
     """Persistent monthly pre-request budget reservations and provider-cost accounting."""
 
     def __init__(self, path: str | Path = "data/astra.db", *, monthly_limit_pln: str = "30") -> None:
-        self.path = Path(path).expanduser().resolve()
+        requested_path = Path(path).expanduser()
+        if requested_path.is_symlink():
+            raise ValueError("Ścieżka bazy budżetu nie może być dowiązaniem symbolicznym.")
+        self.path = requested_path.resolve()
         self.path.parent.mkdir(parents=True, exist_ok=True)
         if isinstance(monthly_limit_pln, bool) or not isinstance(monthly_limit_pln, (str, int, Decimal)):
             raise ValueError("Miesięczny limit musi być tekstem, liczbą całkowitą lub Decimal.")

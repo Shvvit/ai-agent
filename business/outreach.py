@@ -17,7 +17,10 @@ class OutreachManager:
 
     def __init__(self, database: str | Path = "data/astra.db", *,
                  workspace: str | Path = "workspace") -> None:
-        self.database = Path(database).expanduser().resolve()
+        requested_path = Path(database).expanduser()
+        if requested_path.is_symlink():
+            raise ValueError("Ścieżka bazy outreach nie może być dowiązaniem symbolicznym.")
+        self.database = requested_path.resolve()
         self.database.parent.mkdir(parents=True, exist_ok=True)
         self.workspace = Path(workspace).expanduser().resolve()
         self.workspace.mkdir(parents=True, exist_ok=True)

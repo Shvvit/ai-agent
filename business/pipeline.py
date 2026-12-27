@@ -692,7 +692,10 @@ class BusinessPipeline:
     """Local product workflow and CRM tracker; never contacts leads or publishes work."""
 
     def __init__(self, path: str | Path = "data/astra.db", *, workspace: str | Path = "workspace") -> None:
-        self.path = Path(path).expanduser().resolve()
+        requested_path = Path(path).expanduser()
+        if requested_path.is_symlink():
+            raise ValueError("Ścieżka bazy pipeline nie może być dowiązaniem symbolicznym.")
+        self.path = requested_path.resolve()
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.workspace = Path(workspace).expanduser().resolve()
         self.workspace.mkdir(parents=True, exist_ok=True)

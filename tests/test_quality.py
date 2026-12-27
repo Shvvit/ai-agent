@@ -265,3 +265,16 @@ def test_static_html_quality_accepts_public_https_and_local_anchors(tmp_path, hr
     page.write_text(_page(f'<a href="{href}">Contact</a>'), encoding="utf-8")
     report = inspect_static_html(page)
     assert report["passed"] is True, report["failures"]
+
+
+@pytest.mark.parametrize("href", [
+    "https://example.com../contact", "https://bad_label.example.com/contact",
+    "https://-bad.example.com/contact", "https://bad-.example.com/contact",
+    "https://example.com.123/contact", "https://example..com/contact",
+])
+def test_static_html_quality_rejects_malformed_dns_labels(tmp_path, href):
+    page = tmp_path / "index.html"
+    page.write_text(_page(f'<a href="{href}">Not public</a>'), encoding="utf-8")
+    report = inspect_static_html(page)
+    assert report["passed"] is False
+    assert any("unsafe URL" in item for item in report["failures"])
