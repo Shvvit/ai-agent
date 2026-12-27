@@ -218,3 +218,7 @@ Adres `REMOTE_ADDR` jest parsowany jako literał IPv4/IPv6 i kanonikalizowany pr
 
 ### Cloud session token input validation
 Session cookies and CSRF headers must match the exact 43-character unpadded base64url representation of 32 random bytes. Invalid cookie values are rejected before database access; malformed CSRF values become ordinary permission failures (403), not internal errors. Session tokens remain HttpOnly, SameSite=Lax, and Secure in the hosted configuration.
+
+
+### Cloud peer IP canonicalization
+Login, registration, and public lead throttles derive their source identity only from WSGI REMOTE_ADDR. IPv4 and IPv6 literals are canonicalized; IPv4-mapped IPv6 addresses share the native IPv4 bucket. Missing or malformed peer values share a fail-closed fallback bucket. Forwarded headers are deliberately ignored unless a separately trusted edge is configured outside this application.
