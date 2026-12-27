@@ -307,3 +307,11 @@ The exact source artifact for commit `fcb4508c474c188ef50ee5a96cf4298bfe3ab515` 
 - The lexical symlink/junction checks and final containment check reject known escaping path components, but a pathname resolver alone is not a race-free file access primitive.
 - Callers that can race with an untrusted writer must still use descriptor-relative or pinned-handle open/read operations and validate the opened object. Do not treat `resolve_confined_path` by itself as a substitute for safe file opening.
 - Windows junction regression and full push/PR Windows CI passed for code SHA `491b3ce`; this does not remove the need for safe open primitives at call sites.
+
+
+## Publiczny cel nawigacyjny w statycznych artefaktach
+- Zewnętrzne odnośniki nawigacyjne w HTML muszą używać HTTPS, bez danych logowania w URL i wyłącznie portu domyślnego 443.
+- Host musi być poprawną publiczną nazwą DNS lub globalnie routowalnym adresem IP. Odrzucane są localhost, nazwy lokalne/prywatne, adresy loopback, prywatne, link-local, nieokreślone i inne adresy nieglobalne, a także niejednoznaczne hosty numeryczne.
+- Wewnętrzne kotwice dokumentu (href="#...") pozostają dozwolone. Zasoby zewnętrzne, formularze i endpointy raportowania nadal są blokowane niezależnie od walidacji nawigacji.
+- Walidacja jest syntaktyczna i nie wykonuje DNS lookup; publiczna nazwa DNS może później zmienić routing. To nie zastępuje CSP ani testów w przeglądarce.
+- Regresje obejmują prywatne IPv4/IPv6, localhost, lokalne suffixy, porty niestandardowe, niepoprawne etykiety DNS oraz poprawne publiczne hosty.
