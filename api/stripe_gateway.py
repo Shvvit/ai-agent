@@ -70,11 +70,16 @@ def create_checkout_session(*, payment_request_id: str, order_id: str, amount_mi
     except (URLError, TimeoutError, OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise StripeGatewayError("Stripe checkout is temporarily unavailable.") from exc
     checkout_url = payload.get("url") if isinstance(payload, dict) else None
-    parsed_checkout = urlsplit(checkout_url) if isinstance(checkout_url, str) else None
+    try:
+        parsed_checkout = urlsplit(checkout_url) if isinstance(checkout_url, str) else None
+        checkout_port = parsed_checkout.port if parsed_checkout is not None else None
+    except ValueError as exc:
+        raise StripeGatewayError("Stripe returned an invalid checkout session.") from exc
     if (not isinstance(payload, dict) or not isinstance(payload.get("id"), str)
             or not payload["id"].startswith("cs_") or parsed_checkout is None
             or parsed_checkout.scheme != "https" or parsed_checkout.hostname != "checkout.stripe.com"
-            or parsed_checkout.username or parsed_checkout.password):
+            or parsed_checkout.username or parsed_checkout.password
+            or checkout_port not in (None, 443) or parsed_checkout.fragment):
         raise StripeGatewayError("Stripe returned an invalid checkout session.")
     return {"id": payload["id"], "url": payload["url"]}
 

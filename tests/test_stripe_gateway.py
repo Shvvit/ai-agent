@@ -74,6 +74,26 @@ def test_stripe_checkout_uses_test_key_and_idempotency(monkeypatch):
     assert captured["headers"]["Idempotency-key"] == "astra-payment-" + REQUEST_ID
 
 
+@pytest.mark.parametrize("checkout_url", [
+    "https://checkout.stripe.com:444/c/pay/cs_test_123",
+    "https://user@checkout.stripe.com/c/pay/cs_test_123",
+    "https://checkout.stripe.com:bad/c/pay/cs_test_123",
+    "http://checkout.stripe.com/c/pay/cs_test_123",
+    "https://evil.example/c/pay/cs_test_123",
+])
+def test_stripe_checkout_rejects_untrusted_provider_return_urls(checkout_url):
+    class Response:
+        def read(self, size):
+            return json.dumps({"id": "cs_test_123", "url": checkout_url}).encode()
+    with pytest.raises(StripeGatewayError, match="invalid checkout session"):
+        create_checkout_session(
+            payment_request_id=REQUEST_ID, order_id=ORDER_ID, amount_minor=12500,
+            currency="PLN", customer_email="client@example.test", product_name="Astra",
+            success_url="https://astra.example/success", cancel_url="https://astra.example/cancel",
+            secret_key="sk_test_unit_test_key", opener=lambda *args, **kwargs: Response(),
+        )
+
+
 def test_stripe_live_mode_is_disabled_by_default(monkeypatch):
     monkeypatch.delenv("ASTRA_STRIPE_LIVE_ENABLED", raising=False)
     with pytest.raises(StripeGatewayError):

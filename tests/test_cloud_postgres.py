@@ -138,6 +138,14 @@ def test_postgres_stripe_payment_request_is_idempotent_and_ledgered_once(store):
         store.create_payment_request(admin, order_id, 15000)
     session_id = "cs_test_" + uuid.uuid4().hex
     checkout_url = "https://checkout.stripe.com/c/pay/" + session_id
+    for invalid_url in (
+        "https://evil.example/c/pay/" + session_id,
+        "https://checkout.stripe.com:444/c/pay/" + session_id,
+        "https://checkout.stripe.com/c/pay/another-session",
+        "https://user@checkout.stripe.com/c/pay/" + session_id,
+    ):
+        with pytest.raises(ValueError, match="invalid_checkout_session"):
+            store.attach_checkout_session(payment["id"], session_id, invalid_url)
     store.attach_checkout_session(payment["id"], session_id, checkout_url)
     event = {
         "event_id": "evt_" + uuid.uuid4().hex,

@@ -245,7 +245,16 @@ class CloudStore:
         return {"id":str(payment_id),"order_id":str(oid),"amount_minor":amount_minor,"currency":"PLN","provider":"paypal","stripe_session_id":None,"paypal_order_id":None,"checkout_url":None,"status":"pending","email":order["email"],"service":order["service"]}
 
     def attach_checkout_session(self, payment_request_id, session_id, checkout_url):
-        if not isinstance(session_id,str) or not session_id.startswith("cs_") or not isinstance(checkout_url,str) or not checkout_url.startswith("https://"):
+        try:
+            parsed = urlsplit(checkout_url) if isinstance(checkout_url, str) else None
+            port = parsed.port if parsed is not None else None
+        except ValueError as exc:
+            raise ValueError("invalid_checkout_session") from exc
+        if (not isinstance(session_id, str) or not re.fullmatch(r"cs_[A-Za-z0-9_]{8,128}", session_id)
+                or parsed is None or parsed.scheme != "https" or parsed.hostname != "checkout.stripe.com"
+                or parsed.username or parsed.password or port not in (None, 443)
+                or parsed.fragment or parsed.query
+                or not parsed.path.rstrip("/").endswith("/" + session_id)):
             raise ValueError("invalid_checkout_session")
         with self.connect() as db:
             row=db.execute("UPDATE cloud_payment_requests SET stripe_session_id=%s,provider='stripe_legacy',checkout_url=%s,updated_at=now() WHERE id=%s AND status='pending' AND paypal_order_id IS NULL AND (stripe_session_id IS NULL OR stripe_session_id=%s) RETURNING id",(session_id,checkout_url,uuid.UUID(str(payment_request_id)),session_id)).fetchone()
