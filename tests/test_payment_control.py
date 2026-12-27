@@ -50,6 +50,15 @@ def test_payment_idempotency_also_blocks_second_event_for_same_payment(tmp_path)
     assert result == {"recorded": False, "duplicate": True, "reason": "payment"}
     assert store.balance()["income_minor"] == 25000
 
+def test_payment_idempotency_rejects_reused_identifiers_with_conflicting_data(tmp_path):
+    store = PaymentControlStore(tmp_path / "money.db")
+    _settled(store)
+    with pytest.raises(PaymentControlError, match="zdarzenia"):
+        _settled(store, event_id="evt-1", payment_id="pay-other")
+    with pytest.raises(PaymentControlError, match="płatności"):
+        _settled(store, event_id="evt-2", payment_id="pay-1", amount=25001)
+    assert store.balance()["income_minor"] == 25000
+
 
 def test_payout_reserves_funds_and_requires_manual_approval(tmp_path, monkeypatch):
     store = PaymentControlStore(tmp_path / "money.db")

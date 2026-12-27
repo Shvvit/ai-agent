@@ -130,16 +130,27 @@ class PaymentControlStore:
         now = datetime.now(timezone.utc).isoformat()
         with self._lock, self._connection() as db:
             existing = db.execute(
-                "SELECT provider_payment_id FROM payment_events WHERE provider_event_id=?",
+                """SELECT provider_payment_id,order_id,amount_minor,currency
+                   FROM payment_events WHERE provider_event_id=?""",
                 (event_id,),
             ).fetchone()
             if existing:
+                if (existing["provider_payment_id"] != payment_id
+                        or existing["order_id"] != order
+                        or int(existing["amount_minor"]) != amount
+                        or existing["currency"] != code):
+                    raise PaymentControlError("Identyfikator zdarzenia jest już powiązany z inną płatnością.")
                 return {"recorded": False, "duplicate": True, "reason": "event"}
             existing_payment = db.execute(
-                "SELECT provider_event_id FROM payment_events WHERE provider_payment_id=?",
+                """SELECT provider_event_id,order_id,amount_minor,currency
+                   FROM payment_events WHERE provider_payment_id=?""",
                 (payment_id,),
             ).fetchone()
             if existing_payment:
+                if (existing_payment["order_id"] != order
+                        or int(existing_payment["amount_minor"]) != amount
+                        or existing_payment["currency"] != code):
+                    raise PaymentControlError("Identyfikator płatności jest już powiązany z innymi danymi.")
                 return {"recorded": False, "duplicate": True, "reason": "payment"}
             db.execute(
                 """INSERT INTO payment_events

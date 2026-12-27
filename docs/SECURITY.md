@@ -339,3 +339,9 @@ The exact source artifact for commit `fcb4508c474c188ef50ee5a96cf4298bfe3ab515` 
 
 - PayPal's verified capture event may omit `custom_id`; when a reference is supplied, it must be a valid payment-request UUID, and simultaneous `custom_id`/`invoice_id` values must agree.
 - If the reference is absent, settlement is still bound to the exact persisted PayPal order ID, amount and currency. A repeated settlement is considered idempotent only when the recorded capture ID and amount match; a different capture for an already-settled request is rejected.
+
+
+### Provider-neutral ledger replay integrity
+
+- A repeated provider event ID or payment ID is idempotent only when the stored payment ID, order ID, amount and currency agree with the replayed normalized event.
+- Reusing either identifier with conflicting payment details is rejected instead of being silently classified as a duplicate.

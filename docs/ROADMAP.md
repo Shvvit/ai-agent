@@ -601,3 +601,11 @@ Aktualny kod ma zielony zestaw wymaganych workflow, ale produkt nie jest gotowy 
 - [x] Reject a different capture ID when a payment request is already settled; preserve exact duplicate delivery.
 - [x] Add parser and PostgreSQL regression tests.
 - [ ] Verify all cross-platform CI workflows on the exact resulting commit.
+
+
+## Local finance ledger replay integrity (2026-12-27)
+
+- [x] Compare normalized order, amount, currency and payment identity before treating reused provider identifiers as duplicates.
+- [x] Reject conflicting replays for both provider event IDs and payment IDs.
+- [x] Add regression coverage proving no extra ledger income is recorded.
+- [ ] Verify the change through the full CI matrix on the exact branch head.

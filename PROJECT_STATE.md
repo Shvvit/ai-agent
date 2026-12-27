@@ -869,3 +869,10 @@
 - CI dla SHA `5bab77a` wykazało jeden pozostały błąd testu parsera na Ubuntu Python 3.13: w module testowym pozostawała starsza funkcja o tej samej nazwie, która nadpisywała nowy test fallbacku `invoice_id` i nie ustawiała pola w fixture.
 - Usunięto zduplikowaną definicję. Osobne testy pokrywają teraz: prawidłowy fallback `invoice_id`, brak obu opcjonalnych referencji oraz odrzucanie wartości błędnych/sprzecznych.
 - Nie zmieniono logiki produkcyjnej w tej korekcie. Wymagane ponowne pełne CI dla nowego HEAD.
+
+
+## 2026-12-27 — Idempotencja lokalnego ledgeru płatności
+
+- Audyt `PaymentControlStore.record_signed_payment_event` wykazał, że ponowne użycie istniejącego provider event ID lub payment ID było bezwarunkowo traktowane jako duplikat, bez porównania zamówienia, kwoty i waluty.
+- Zmieniono zachowanie: duplikat jest akceptowany tylko przy zgodnej tożsamości płatności, order ID, kwocie i walucie. Konflikt identyfikatora kończy się kontrolowanym `PaymentControlError`.
+- Dodano regresje dla ponownego użycia event ID i payment ID z innymi danymi. Wymagane pełne CI na dokładnym SHA.

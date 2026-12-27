@@ -584,3 +584,10 @@
 
 - Removed a duplicate test function definition that shadowed the explicit invoice_id fallback regression and left its fixture incomplete.
 - No production behavior changed in this test-only correction; full CI on the latest branch head remains required.
+
+
+## 2026-12-27 — Provider-neutral payment ledger replay integrity
+
+- Hardened local payment-ledger idempotency: repeated provider event/payment identifiers are accepted as duplicates only when order, amount, currency and payment identity remain consistent.
+- Reuse of an identifier with conflicting normalized payment data is rejected; added regression coverage.
+- This ledger remains a local record and does not initiate transfers.
