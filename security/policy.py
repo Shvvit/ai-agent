@@ -68,8 +68,11 @@ class SecurityPolicy:
             raise PermissionError("Niestandardowe porty są zabronione.")
         if not hostname:
             raise ValueError("URL nie zawiera hosta.")
+        if hostname.endswith(".."):
+            raise ValueError("URL zawiera nieprawidłową nazwę hosta.")
+        normalized_hostname = hostname[:-1] if hostname.endswith(".") else hostname
         try:
-            host = hostname.rstrip(".").encode("idna").decode("ascii").lower()
+            host = normalized_hostname.encode("idna").decode("ascii").lower()
         except UnicodeError as exc:
             raise ValueError("URL zawiera nieprawidłową nazwę hosta.") from exc
         try:

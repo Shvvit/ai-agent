@@ -911,3 +911,10 @@
 - Rozszerzono kontrolę symlinków na trzy krytyczne magazyny: ExecutionGate (fail-closed `gate_unavailable`), AuditLog i WorkspaceStore.
 - Wspólny test parametryczny obejmuje teraz dziewięć konstruktorów SQLite: finanse, płatności, treasury, analytics, scheduler, task store, execution gate, audit log i workspace store.
 - Nadal jest to ochrona przed bezpośrednim symlinkiem pliku bazy, nie pełna obrona przed wyścigiem w katalogu nadrzędnym.
+
+
+## 2026-12-27 — Korekta walidacji końcowej kropki DNS
+
+- Przegląd nowej regresji wykazał, że wcześniejsze `rstrip(".")` usuwało również wielokrotne końcowe kropki, zanim nowa kontrola mogła je wykryć.
+- Zmieniono normalizację: dopuszczona jest pojedyncza końcowa kropka FQDN; dwie lub więcej są odrzucane przed IDNA. Test `example.com..` pozostaje regresją.
+- Wymagane CI na aktualnym SHA.
