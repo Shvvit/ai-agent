@@ -5,9 +5,9 @@ Roadmapa odzwierciedla rzeczywisty stan kodu i wymagań, a nie samą obecność 
 ## Bieżący stan
 
 - Aktywny branch integracyjny: `work/pc-first-no-model`.
-- Ostatni w pełni zweryfikowany kodowy SHA: `7574ddfb4ff2faf33d3b7bf56030fa1b224d5ce9`; artefakt audytu kodu i testów pobrano dla SHA `57f9832371f21bbc8ab9c3c7562297ef428c63dc`. Dokumentacja została następnie zsynchronizowana na branchu do checkpointu `601f7634193c35c22929d2d537b180048d203cea`; końcowe CI dla aktualnego HEAD należy sprawdzić osobno.
-- Artefakt źródłowy dokładnego kodowego SHA `7574ddf`: **1050 passed, 9 skipped, 0 failed**; 9 pominiętych testów wymagają lokalnego `DATABASE_URL`, a osobny job CI z PostgreSQL 16 zakończył się PASS.
-- Dla kodowego SHA `7574ddf` wymagane workflow Astra tests (Linux/Windows Python 3.12/3.13), macOS compatibility (Python 3.12/3.13), Windows installer, PostgreSQL/cloud integration, package smoke, dependency audit i demo Product Factory zakończyły się sukcesem.
+- Ostatni w pełni zweryfikowany kodowy SHA: `afe7a9e303c7ea418bf5a1f43fe82d5d9f37b5a3` (2026-12-27). Astra tests, Cloud/PostgreSQL integration, macOS compatibility i Windows installer — PASS dla tego samego SHA.
+- Artefakt źródłowy SHA `afe7a9e`: **1348 passed, 20 skipped, 0 failed** na Ubuntu Python 3.12 i 3.13; osobny Cloud/PostgreSQL integration job PASS.
+- Dla kodowego SHA `afe7a9e` wymagane workflow Astra tests (Linux/Windows Python 3.12/3.13), macOS compatibility (Python 3.12/3.13), Windows installer, PostgreSQL/cloud integration, package smoke, dependency audit i demo Product Factory zakończyły się sukcesem.
 - Dla dokumentacyjnego SHA `57f9832` lokalny pełny zestaw również wyniósł **1050 passed, 9 skipped, 0 failed**; PR checks są PASS, a push workflows Astra tests i Windows installer zakończyły się sukcesem. MacOS push workflow pozostaje w kolejce GitHub Actions w chwili tego wpisu.
 - CI potwierdziło Linux/Windows Python 3.12/3.13, macOS Python 3.12/3.13, PostgreSQL integration, dependency audit, demo package generation/verification oraz Windows installer build/smoke test.
 - Dependency audit: brak znanych podatności; własny pakiet `astra-ai` został pominięty przez pip-audit, ponieważ nie istnieje w PyPI.

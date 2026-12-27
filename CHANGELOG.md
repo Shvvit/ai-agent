@@ -709,3 +709,8 @@
 - Added per-run opaque lease tokens to durable agent orchestration, including an additive SQLite schema migration for existing databases.
 - Bound heartbeats, step transitions, finalization and failure updates to the current unexpired token; resume rotates the token.
 - Added regression coverage for stale-worker attempts after resume. Full CI is required for the exact resulting SHA.
+
+
+## 2026-12-27 — Verified security/orchestration checkpoint
+- Verified code SHA `afe7a9e303c7ea418bf5a1f43fe82d5d9f37b5a3`: Astra tests PASS (1348 passed, 20 skipped on Ubuntu Python 3.12 and 3.13), Cloud/PostgreSQL integration PASS, macOS compatibility PASS on Python 3.12/3.13, Windows installer build and smoke tests PASS.
+- Added shared payment navigation URL validation, Cloud job per-claim fencing, durable agent-run fencing with additive SQLite migration, and browser URL parser hardening. No production deployment or live payment was performed.

@@ -35,7 +35,7 @@ Zakres: `api/cloud.py · tests/test_cloud_postgres.py · docs/CLOUD_HOSTING.md`
 Zakres: `api/paypal_gateway.py · api/stripe_gateway.py · tests/test_cloud_postgres.py`
 
 1. [x] Wstępny audyt źródeł, testów i granic modułu.
-2. [~] Idempotencja capture/PaymentIntent; publiczne URL powrotu PayPal/Stripe walidowane wspólnym helperem; testy nowego SHA oczekują na CI.
+2. [x] Idempotencja capture/PaymentIntent; publiczne URL powrotu PayPal/Stripe i linki providerów walidowane wspólnym helperem; testy CI PASS na SHA afe7a9e.
 3. [ ] PostgreSQL E2E i pełne CI; bez transakcji Live.
 
 ## 05. Rate limiting i ochrona przed nadużyciami
@@ -91,15 +91,15 @@ Zakres: `agents/orchestrator.py · agents/manager.py · tests/test_agent_orchest
 Zakres: `agents/run_store.py · tests/test_agent_run_store.py`
 
 1. [x] Wstępny audyt źródeł, testów i granic modułu.
-2. [~] Dodano per-run fencing token; heartbeat/checkpoint/finish/fail wymagają aktualnego tokenu, a resume go rotuje.
-3. [~] Regresja stale-worker po resume dodana; testy migracji SQLite i pełne CI oczekują.
+2. [x] Dodano per-run fencing token; heartbeat/checkpoint/finish/fail wymagają aktualnego tokenu, a resume go rotuje.
+3. [x] Regresja stale-worker i migracji istniejącej bazy SQLite PASS w pełnym CI na SHA afe7a9e.
 
 ## 12. Sandbox, narzędzia i execution gate
 
 Zakres: `security/execution_gate.py · security/permissions.py · tests/test_execution_gate.py`
 
 1. [x] Wstępny audyt źródeł, testów i granic modułu.
-2. [~] SecurityPolicy odrzuca whitespace/control/DEL/backslash w URL i wymaga HTTPS + jawnej allowlist; regresje oczekują na CI.
+2. [x] SecurityPolicy odrzuca whitespace/control/DEL/backslash w URL i wymaga HTTPS + jawnej allowlist; regresje PASS na SHA afe7a9e.
 3. [ ] Adversarial testy granic procesu, sieci, zasobów i OS.
 
 ## 13. CRM, pipeline i proces klienta
@@ -115,7 +115,7 @@ Zakres: `business/pipeline.py · business/projects.py · tests/test_customer_wor
 Zakres: `business/static_application.py · business/quality.py · tests/test_static_application.py`
 
 1. [x] Wstępny audyt źródeł, testów i granic modułu.
-2. [~] CTA v2 i legacy generator odrzucają lokalne/private hosty i malformed DNS; audyt schematu specyfikacji, HTML i walidacji CTA.
+2. [x] CTA v2 i legacy generator odrzucają lokalne/private hosty i malformed DNS; regresje i pełne CI PASS na SHA afe7a9e.
 3. [ ] Regresje HTML, dostępności, XSS i granic rozmiaru.
 
 ## 15. Delivery ZIP, manifest i assets
@@ -212,3 +212,11 @@ Zakres: `.github/workflows/* · docs/LAUNCH_READINESS.md · docs/ROADMAP.md`
 - [x] Require the token for heartbeat, step checkpoints, completion and failure.
 - [x] Rotate the token on resume and reject stale worker writes.
 - [ ] Verify migration and cross-platform CI.
+
+
+### Verified CI checkpoint — 2026-12-27
+
+- [x] Astra tests: Linux/Windows Python 3.12/3.13, Cloud/PostgreSQL integration and demo package verification PASS on `afe7a9e303c7ea418bf5a1f43fe82d5d9f37b5a3`.
+- [x] macOS compatibility Python 3.12/3.13 PASS on the same SHA.
+- [x] Windows installer build and smoke-test workflow PASS on the same SHA.
+- [ ] Manual owner-PC acceptance, backup/restore/rollback drill, independent security review and legal/privacy readiness remain external gates.

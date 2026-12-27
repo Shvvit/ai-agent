@@ -1000,3 +1000,14 @@
 - Każdy run orkiestracji otrzymuje niejawny token dzierżawy; heartbeat, checkpointy kroków, zakończenie i błąd wymagają aktualnego tokenu oraz niewygasłej dzierżawy.
 - Resume atomowo rotuje token, blokując staremu procesowi odnowienie, zapis checkpointu, zakończenie lub oznaczenie wznowionego runu jako failed. Dodano migrację SQLite bez resetu danych.
 - Dodano regresję stale-worker po resume. Pełne CI dokładnego SHA oczekuje.
+
+
+## 2026-12-27 — Zweryfikowany checkpoint bezpieczeństwa i orkiestracji
+
+- Kodowy SHA: `afe7a9e303c7ea418bf5a1f43fe82d5d9f37b5a3` na `work/pc-first-no-model`.
+- Astra tests run `52188418962`: PASS; Linux/Windows Python 3.12 i 3.13, Cloud/PostgreSQL integration oraz generowanie/weryfikacja demo Product Factory PASS. Linux Python 3.12 i 3.13: po `1348 passed, 20 skipped`.
+- macOS compatibility run `52188411110`: PASS dla Python 3.12 i 3.13.
+- Windows installer run `52188411154`: PASS; build, executable/installer smoke test i kontrola bezpieczeństwa uninstall PASS.
+- Dependency audit: brak znanych podatności w audytowanych zależnościach; własny pakiet `astra-ai` pominięty, ponieważ nie istnieje w PyPI.
+- Zweryfikowane bloki: publiczne URL płatności PayPal/Stripe i linki providerów; fencing tokenów Cloud workerów; fencing trwałych runów agentów i migracja SQLite; granica parsera URL Browser; walidacja CTA statycznych stron.
+- Ten checkpoint potwierdza CI, nie gotowość produkcyjną. Nadal wymagane są ręczny odbiór na PC, drill backup/restore/rollback, niezależny audyt bezpieczeństwa, formalności prawne/prywatnościowe i zatwierdzenie konfiguracji usług.
