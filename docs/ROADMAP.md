@@ -670,3 +670,10 @@ Szczegółowy tracker 54 podetapów znajduje się w [WORKSTREAMS_18.md](WORKSTRE
 - [x] Apply it to PayPal and Stripe success/cancel URLs before network access.
 - [x] Add unit and adapter regressions for local/private destinations, malformed DNS and custom ports.
 - [ ] Verify exact resulting SHA through Astra, macOS and Windows installer workflows.
+
+
+## Payment return URL hardening
+
+- [x] Add a shared public HTTPS URL policy for PayPal and Stripe return/cancel URLs.
+- [x] Cover private/local IPs, local DNS aliases, malformed hosts, credentials, fragments and non-default ports.
+- [ ] Verify exact commit on Linux, Windows, macOS and Cloud integration workflows.

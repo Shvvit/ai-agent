@@ -949,3 +949,10 @@
 - Dodano wspólny helper `security.public_url.is_public_https_url` i podłączono go do obu adapterów. Walidacja obejmuje host publiczny, port 443, brak credentials/fragmentu oraz blokadę lokalnych/private IP i suffixów.
 - Dodano testy helpera oraz testy obu adapterów potwierdzające odrzucanie niebezpiecznych URL przed wywołaniem sieci.
 - Nowy SHA wymaga pełnego CI.
+
+
+## Payment return URL hardening — awaiting CI
+
+- Stripe and PayPal now reject local/private/malformed return destinations before provider network calls using a shared security helper.
+- The helper deliberately does not resolve DNS; network egress policy remains a separate production control.
+- Added unit and gateway regression tests; exact-commit CI is required before marking this workstream complete.

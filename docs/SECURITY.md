@@ -400,3 +400,7 @@ The exact source artifact for commit `fcb4508c474c188ef50ee5a96cf4298bfe3ab515` 
 - PayPal and Stripe checkout adapters share `security.public_url.is_public_https_url` for customer-facing success/cancel destinations.
 - Return URLs require HTTPS on port 443, no credentials or fragments, a globally routable IP or syntactically valid public-style DNS name, and no localhost/private/link-local destinations or local suffixes. Query parameters remain allowed for payment state/session handoff.
 - Validation is syntactic and does not resolve DNS; production egress and trusted DNS remain deployment responsibilities.
+
+
+- Payment provider return URLs now share a fail-closed public HTTPS validator. It rejects loopback/private/link-local/reserved IP literals, local DNS suffixes (including `localhost.localdomain`), malformed DNS labels, credentials, fragments, non-default ports, control characters and oversized input before contacting a provider. Query strings remain allowed for payment state.
+- The check does not perform DNS resolution; it is a defensive syntax/IP-literal policy and does not replace outbound egress controls or DNS-rebinding protections at the network layer.

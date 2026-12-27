@@ -160,3 +160,11 @@ Zakres: `.github/workflows/* · docs/LAUNCH_READINESS.md · docs/ROADMAP.md`
 - [ ] Dokumentacja stanu, changelog, roadmapa i launch readiness są zgodne z kodem.
 - [ ] Ręczne testy na komputerze właściciela i zewnętrzne bramki są odrębnie oznaczone; zielone CI nie zastępuje odbioru.
 - [ ] PR #4 pozostaje niescalony do osobnej zgody; `master` pozostaje nietknięty.
+
+
+### Additional cross-workstream security pass — payment redirect targets
+
+- [x] Introduced a shared fail-closed URL policy for payment-provider return destinations.
+- [x] Integrated it into both PayPal and Stripe checkout creation.
+- [x] Added direct policy tests and provider-level tests proving rejected URLs never reach network openers.
+- [ ] Await full CI for the resulting commit.

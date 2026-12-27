@@ -30,7 +30,7 @@ def test_public_https_url_accepts_public_destinations(url):
     "https://bad_label.astra.example/return",
     "https://astra.example.123/return",
     "https://astra.example/return#fragment",
-    "https://astra.example/return\\\\evil",
+    "https://astra.example/return\\evil",
 ])
 def test_public_https_url_rejects_unsafe_destinations(url):
     assert not is_public_https_url(url, max_length=500)

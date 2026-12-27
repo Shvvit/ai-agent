@@ -7,14 +7,15 @@ from urllib.parse import urlsplit
 
 _LOCAL_SUFFIXES = (".localhost", ".localdomain", ".local", ".internal", ".lan", ".home.arpa")
 _LABEL = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$")
-_TLD = re.compile(r"^[a-z][a-z0-9-]{0,61}[a-z0-9]|[a-z]{2,63}$")
+_TLD = re.compile(r"^(?:[a-z][a-z0-9-]{0,61}[a-z0-9]|[a-z]{2,63})$")
 
 
 def is_public_https_url(value: object, *, max_length: int = 2048) -> bool:
-    """Validate a public HTTPS navigation URL without performing DNS resolution.
+    """Fail closed on payment return URLs that point at local or private hosts.
 
-    Query strings are allowed for payment return URLs; fragments, credentials,
-    non-default ports, private IPs and local/malformed DNS names are rejected.
+    This is syntax/address classification, not DNS resolution. Query strings are
+    permitted for provider state; credentials, fragments and non-default ports
+    are rejected.
     """
     if (
         not isinstance(value, str) or not 1 <= len(value) <= max_length

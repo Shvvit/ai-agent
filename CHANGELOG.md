@@ -660,3 +660,9 @@
 - Added shared `security.public_url.is_public_https_url` validation for payment success/cancel destinations.
 - Both payment gateways now reject private/local IPs, local DNS aliases, malformed DNS labels, credentials, fragments and non-default ports before any provider request.
 - Added direct helper and adapter regressions; DNS resolution remains an infrastructure-level control.
+
+
+## 2026-12-27 — Payment return URL hardening
+
+- Added a shared public HTTPS destination validator for Stripe and PayPal checkout return/cancel URLs.
+- Added regression coverage for loopback/private/link-local IPs, localdomain aliases, malformed DNS labels, credentials, fragments and non-default ports.
