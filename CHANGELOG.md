@@ -522,3 +522,8 @@
 - CI dla końcowego commita testowego oczekuje; zmiana nie jest jeszcze oznaczona jako zaakceptowana.
 
 - Znormalizowano adresy IPv4/IPv6 przed wyliczeniem klucza limitu; równoważne zapisy IPv6 nie pozwalają tworzyć osobnych kubełków. Nieprawidłowy/brakujący adres używa wspólnego kubełka awaryjnego.
+
+
+## 2026-12-27
+- Cloud: odrzucanie niepoprawnych tokenów sesji przed dostępem do bazy oraz kontrolowana obsługa niepoprawnych nagłówków CSRF.
+- Tests: regresje dla wadliwych cookie/CSRF oraz zgodności poprawnych tokenów base64url.
