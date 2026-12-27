@@ -560,3 +560,45 @@ def test_paypal_checkout_validates_public_base_url_before_creating_payment_reque
     assert json.loads(body)["error"] == "checkout_not_configured"
     assert store.created is False
 
+def test_public_lead_rate_limit_is_per_source_ip_not_global():
+    from api.cloud import CloudApp
+
+    class FakeStore:
+        created = 0
+        def create_public_lead(self, payload, estimate):
+            self.created += 1
+            return f"00000000-0000-4000-8000-{self.created:012d}"
+
+    store = FakeStore()
+    app = CloudApp(store, allowed_origin="https://astra.example", secure_cookie=True)
+    payload = {
+        "name": "Guest Customer", "email": "guest@example.test", "service": "website",
+        "detail": "landing", "style": "modern", "description": "A landing page",
+        "complexity": "simple", "requirements": {"pages": "Start", "features": "Contact form"},
+        "consent": True,
+    }
+
+    def submit(remote_addr):
+        raw = json.dumps(payload).encode()
+        status = {}
+        body = app({
+            "PATH_INFO": "/api/cloud/public-leads", "REQUEST_METHOD": "POST",
+            "CONTENT_LENGTH": str(len(raw)), "CONTENT_TYPE": "application/json",
+            "HTTP_ORIGIN": "https://astra.example", "REMOTE_ADDR": remote_addr,
+            "wsgi.input": io.BytesIO(raw),
+        }, lambda value, headers: status.update(value=value))
+        return status["value"], json.loads(body[0])
+
+    for _ in range(10):
+        status, _ = submit("192.0.2.100")
+        assert status.startswith("201")
+    status, result = submit("192.0.2.100")
+    assert status.startswith("429")
+    assert result["error"] == "rate_limited"
+
+    # One visitor reaching their per-IP budget must not block another visitor.
+    status, result = submit("192.0.2.101")
+    assert status.startswith("201")
+    assert result["status"] == "received"
+    assert store.created == 11
+
