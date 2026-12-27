@@ -1,5 +1,5 @@
 from __future__ import annotations
-import base64, hashlib, hmac, json, os, re, secrets, time, uuid
+import base64, hashlib, hmac, ipaddress, json, os, re, secrets, time, uuid
 from security.rate_limiter import SlidingWindowRateLimiter
 from typing import Any
 from urllib.parse import urlsplit, parse_qs
@@ -414,11 +414,14 @@ class CloudApp:
             return False
         return self._auth_limiter.allow(account_key).allowed
     def allow_public_lead(self,env):
-        remote=env.get("REMOTE_ADDR") or "unknown"
-        if not isinstance(remote,str):
-            remote="unknown"
-        remote=remote[:64]
-        ip_key=hashlib.sha256(remote.encode("utf-8","replace")).hexdigest()
+        remote=env.get("REMOTE_ADDR")
+        try:
+            # WSGI REMOTE_ADDR is the peer address, not a forwarded header.
+            # Canonicalize IP literals so equivalent IPv6 spellings share a bucket.
+            normalized=ipaddress.ip_address(remote).compressed if isinstance(remote,str) else "unknown"
+        except ValueError:
+            normalized="unknown"
+        ip_key=hashlib.sha256(normalized.encode("ascii")).hexdigest()
         return self._public_lead_ip_limiter.allow(ip_key).allowed
     def raw_body(self,env):
         try: size=int(env.get("CONTENT_LENGTH") or "0")
