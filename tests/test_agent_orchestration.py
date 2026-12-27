@@ -6,6 +6,7 @@ from agents.base import BaseAgent, UnconfiguredModel
 from agents.errors import AgentUnavailableError
 from agents.manager import AgentManager
 from agents.orchestrator import AgentOrchestrationError, AgentOrchestrator
+from agents.run_store import AgentRunStore
 
 
 class FakeModel:
@@ -122,3 +123,35 @@ def test_enabled_specialist_descriptions_reflect_implemented_scope():
         assert info.status == "ready"
         assert "planowana" not in info.description
         assert info.description
+
+
+def test_orchestrator_persists_run_with_current_lease_token(tmp_path):
+    manager = AgentManager(BaseAgent(model=UnconfiguredModel()), include_planned_roles=False)
+    manager.register("analyst", "Analityk", lambda task: "analysis")
+    store = AgentRunStore(tmp_path / "astra.db")
+
+    result = AgentOrchestrator(manager, store).run("task", ("analyst",))
+
+    assert result.run_id is not None
+    assert store.get_run(result.run_id)["status"] == "succeeded"
+
+
+def test_orchestrator_resume_uses_rotated_lease_token_and_preserves_checkpoint(tmp_path):
+    calls = []
+    manager = AgentManager(BaseAgent(model=UnconfiguredModel()), include_planned_roles=False)
+    manager.register("analyst", "Analityk", lambda task: calls.append("analyst") or "unexpected")
+    manager.register("reviewer", "Recenzent", lambda task: calls.append("reviewer") or "reviewed")
+    store = AgentRunStore(tmp_path / "astra.db")
+    run_id = store.start_run(
+        "task", ("analyst", "reviewer"), "sequential", ("Analityk", "Recenzent")
+    )
+    old_token = store.get_lease_token(run_id)
+    store.start_step(run_id, "analyst", lease_token=old_token)
+    store.finish_step(run_id, "analyst", "checkpointed", lease_token=old_token)
+    store.fail_run(run_id, "simulated_interruption", lease_token=old_token)
+
+    result = AgentOrchestrator(manager, store).resume(run_id)
+
+    assert calls == ["reviewer"]
+    assert [step.output for step in result.steps] == ["checkpointed", "reviewed"]
+    assert store.get_run(run_id)["status"] == "succeeded"
