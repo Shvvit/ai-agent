@@ -11,6 +11,7 @@ from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from security.public_url import is_public_https_url
+from security.secrets import EnvironmentSecretProvider
 
 
 class _NoRedirect(HTTPRedirectHandler):
@@ -35,8 +36,12 @@ class PayPalEventError(ValueError):
 
 
 def _configuration(*, client_id=None, client_secret=None, environment=None):
-    client_id = os.environ.get("PAYPAL_CLIENT_ID", "") if client_id is None else client_id
-    client_secret = os.environ.get("PAYPAL_CLIENT_SECRET", "") if client_secret is None else client_secret
+    provider = EnvironmentSecretProvider()
+    try:
+        client_id = (provider.get("PAYPAL_CLIENT_ID") or "") if client_id is None else client_id
+        client_secret = (provider.get("PAYPAL_CLIENT_SECRET") or "") if client_secret is None else client_secret
+    except ValueError:
+        raise PayPalGatewayError("PayPal is not configured.") from None
     environment = os.environ.get("PAYPAL_ENVIRONMENT", "sandbox") if environment is None else environment
     if not isinstance(client_id, str) or not 8 <= len(client_id) <= 256 or any(c.isspace() for c in client_id):
         raise PayPalGatewayError("PayPal is not configured.")
@@ -191,7 +196,11 @@ def verify_webhook_event(event: dict, headers: dict[str, str], *, webhook_id=Non
                          opener=None) -> bool:
     if not isinstance(event, dict) or not isinstance(event.get("id"), str) or not isinstance(event.get("event_type"), str):
         raise PayPalWebhookVerificationError("Invalid PayPal webhook event.")
-    webhook_id = os.environ.get("PAYPAL_WEBHOOK_ID", "") if webhook_id is None else webhook_id
+    if webhook_id is None:
+        try:
+            webhook_id = EnvironmentSecretProvider().get("PAYPAL_WEBHOOK_ID") or ""
+        except ValueError:
+            raise PayPalWebhookVerificationError("PayPal webhook verification is not configured.") from None
     if not isinstance(webhook_id, str) or not 8 <= len(webhook_id) <= 256 or any(c.isspace() for c in webhook_id):
         raise PayPalWebhookVerificationError("PayPal webhook verification is not configured.")
     if not isinstance(headers, dict):

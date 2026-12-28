@@ -278,3 +278,15 @@ def test_stripe_checkout_rejects_untrusted_return_urls_before_network(bad_url):
             secret_key="sk_test_unit_test_key",
             opener=lambda *args, **kwargs: pytest.fail("network must not be called"),
         )
+
+
+
+def test_stripe_environment_secret_rejects_control_characters(monkeypatch):
+    monkeypatch.setenv("STRIPE_SECRET_KEY", "sk_test_valid\nforged")
+    with pytest.raises(StripeGatewayError, match="not configured"):
+        create_checkout_session(
+            payment_request_id=REQUEST_ID, order_id=ORDER_ID, amount_minor=12500,
+            currency="PLN", customer_email="client@example.test", product_name="Astra",
+            success_url="https://astra.example/ok", cancel_url="https://astra.example/cancel",
+            opener=lambda *args, **kwargs: pytest.fail("invalid credentials must not reach network"),
+        )

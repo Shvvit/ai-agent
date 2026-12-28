@@ -37,8 +37,15 @@ class EnvironmentSecretProvider:
     def redact(value: str, secrets: Iterable[str]) -> str:
         if not isinstance(value, str):
             raise TypeError("Tekst do redakcji musi być tekstem.")
-        result = value
+        if isinstance(secrets, (str, bytes)):
+            raise ValueError("Sekrety do redakcji muszą być iterowalną kolekcją wartości.")
+        candidates = set()
         for secret in secrets:
             if isinstance(secret, str) and len(secret) >= 4:
-                result = result.replace(secret, "[REDACTED]")
+                candidates.add(secret)
+        # Replace longest values first so overlapping credentials do not leave
+        # recognizable suffixes behind (e.g. "abcd" before "abcdefgh").
+        result = value
+        for secret in sorted(candidates, key=lambda item: (-len(item), item)):
+            result = result.replace(secret, "[REDACTED]")
         return result

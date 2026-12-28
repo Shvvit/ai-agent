@@ -12,6 +12,7 @@ from urllib.parse import urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from security.public_url import is_public_https_url
+from security.secrets import EnvironmentSecretProvider
 
 
 class _NoRedirect(HTTPRedirectHandler):
@@ -24,7 +25,13 @@ class StripeGatewayError(RuntimeError):
 
 
 def _required_secret(secret_key: str | None = None) -> str:
-    key = secret_key if secret_key is not None else os.environ.get("STRIPE_SECRET_KEY", "")
+    if secret_key is None:
+        try:
+            key = EnvironmentSecretProvider().get("STRIPE_SECRET_KEY") or ""
+        except ValueError:
+            raise StripeGatewayError("Stripe is not configured.") from None
+    else:
+        key = secret_key
     if not isinstance(key, str) or not key.startswith(("sk_test_", "sk_live_")):
         raise StripeGatewayError("Stripe is not configured.")
     if key.startswith("sk_live_") and os.environ.get("ASTRA_STRIPE_LIVE_ENABLED", "").lower() != "true":

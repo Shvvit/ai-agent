@@ -1,6 +1,7 @@
 from __future__ import annotations
 import base64, hashlib, hmac, ipaddress, json, os, re, secrets, time, uuid
 from security.rate_limiter import SlidingWindowRateLimiter
+from security.secrets import EnvironmentSecretProvider
 from typing import Any
 from urllib.parse import urlsplit, parse_qs
 
@@ -530,7 +531,12 @@ class CloudApp:
         if path == "/api/cloud/paypal/webhook":
             if method != "POST": return self.response(start,"405 Method Not Allowed",{"error":"method_not_allowed"})
             required=("PAYPAL_CLIENT_ID","PAYPAL_CLIENT_SECRET","PAYPAL_WEBHOOK_ID")
-            if any(not os.environ.get(key) for key in required):
+            try:
+                secret_provider = EnvironmentSecretProvider()
+                missing = any(not secret_provider.get(key) for key in required)
+            except ValueError:
+                missing = True
+            if missing:
                 return self.response(start,"503 Service Unavailable",{"error":"payments_not_configured"})
             try:
                 from api.paypal_gateway import PayPalGatewayError, PayPalWebhookVerificationError, verify_webhook_event, settled_capture
@@ -555,7 +561,10 @@ class CloudApp:
                 return self.response(start,"503 Service Unavailable",{"error":"payment_event_temporarily_unavailable"})
         if path == "/api/cloud/stripe/webhook":
             if method != "POST": return self.response(start,"405 Method Not Allowed",{"error":"method_not_allowed"})
-            webhook_secret=os.environ.get("STRIPE_WEBHOOK_SECRET","")
+            try:
+                webhook_secret=EnvironmentSecretProvider().get("STRIPE_WEBHOOK_SECRET") or ""
+            except ValueError:
+                webhook_secret=""
             if not webhook_secret: return self.response(start,"503 Service Unavailable",{"error":"payments_not_configured"})
             try:
                 from api.stripe_gateway import StripeGatewayError, verify_webhook_signature, settled_checkout

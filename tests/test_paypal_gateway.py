@@ -555,3 +555,24 @@ def test_paypal_rejects_malformed_provider_approval_url():
             return_url="https://astra.example/success", cancel_url="https://astra.example/cancel",
             client_id=CLIENT_ID, client_secret=CLIENT_SECRET, opener=opener,
         )
+
+
+
+def test_paypal_environment_credentials_reject_control_characters(monkeypatch):
+    monkeypatch.setenv("PAYPAL_CLIENT_ID", "sandbox-client-id\nforged")
+    monkeypatch.setenv("PAYPAL_CLIENT_SECRET", CLIENT_SECRET)
+    with pytest.raises(PayPalGatewayError, match="not configured"):
+        create_order(
+            payment_request_id=REQUEST_ID, order_id=ORDER_ID, amount_minor=12500,
+            currency="PLN", customer_email="client@example.test", product_name="Astra",
+            return_url="https://astra.example/ok", cancel_url="https://astra.example/cancel",
+            opener=lambda *args, **kwargs: pytest.fail("invalid credentials must not reach network"),
+        )
+
+
+def test_paypal_environment_webhook_id_rejects_control_characters(monkeypatch):
+    from api.paypal_gateway import verify_webhook_event
+
+    monkeypatch.setenv("PAYPAL_WEBHOOK_ID", "webhook-id\nforged")
+    with pytest.raises(PayPalWebhookVerificationError, match="not configured"):
+        verify_webhook_event({"id": "evt", "event_type": "PAYMENT.CAPTURE.COMPLETED"}, {})
