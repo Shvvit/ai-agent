@@ -450,3 +450,21 @@ def test_postgres_session_expiry_and_revocation_are_enforced(store):
             (token_hash(token),),
         ).fetchone()
     assert remaining is None
+
+
+
+def test_postgres_shared_rate_limit_resets_only_after_window_expiry(store):
+    subject = "synthetic-window-" + uuid.uuid4().hex
+    assert store.allow_rate_limit("test_window", subject, limit=1, window_seconds=60) is True
+    assert store.allow_rate_limit("test_window", subject, limit=1, window_seconds=60) is False
+
+    with store.connect() as db:
+        db.execute(
+            """UPDATE cloud_rate_limits
+               SET window_started_at=now()-interval '61 seconds'
+               WHERE scope=%s AND subject_hash=%s""",
+            ("test_window", hashlib.sha256(subject.encode("utf-8")).hexdigest()),
+        )
+
+    assert store.allow_rate_limit("test_window", subject, limit=1, window_seconds=60) is True
+    assert store.allow_rate_limit("test_window", subject, limit=1, window_seconds=60) is False
