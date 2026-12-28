@@ -138,7 +138,11 @@ class RemoteModelClient:
                         # Content-Length is an ASCII decimal byte count. Reject signs,
                         # whitespace, Unicode digits and negative values instead of
                         # relying on int(), which accepts several non-wire formats.
-                        if not declared_length.isascii() or not declared_length.isdigit():
+                        if (
+                            not declared_length.isascii()
+                            or not declared_length.isdigit()
+                            or len(declared_length) > 20
+                        ):
                             raise RuntimeError("Provider zwrócił nieprawidłowy Content-Length.")
                         if int(declared_length) > _MAX_RESPONSE_BYTES:
                             raise RuntimeError("Odpowiedź modelu przekracza limit 2 MiB.")
