@@ -27,8 +27,8 @@ Zakres: `api/app.py · api/order_intake.py · tests/test_api.py · tests/test_or
 Zakres: `api/cloud.py · tests/test_cloud_postgres.py · docs/CLOUD_HOSTING.md`
 
 1. [x] Wstępny audyt źródeł, testów i granic modułu.
-2. [ ] Audyt wstępny; brak nowej zmiany izolacji w tym cyklu.
-3. [~] Dodano PostgreSQL regresję: klient drugiego tenanta nie może odczytać płatności PayPal ani zamówienia pierwszego klienta; test lokalnie skipped bez DATABASE_URL, oczekuje na Cloud CI. Wiadomości nie mają jeszcze API/E2E.
+2. [x] Dodano API wątków wiadomości GET/POST dla zamówienia; sprawdzanie właściciela/tenanta, admin access, CSRF, rate limit, limit 4000 znaków i 100 wiadomości na odczyt. Regresje tras lokalnie PASS; PostgreSQL E2E oczekuje na CI.
+3. [~] Dodano PostgreSQL regresje cross-tenant dla PayPal capture i wiadomości oraz lokalny test sesji/CSRF/404. PostgreSQL E2E skipped lokalnie bez DATABASE_URL i oczekuje na Cloud CI; desktop UI i powiadomienia wiadomości nadal nie istnieją.
 
 ## 04. Płatności: PayPal, Stripe i ledger
 
@@ -239,4 +239,5 @@ Zakres: `.github/workflows/* · docs/LAUNCH_READINESS.md · docs/ROADMAP.md`
 
 - [x] Add a PostgreSQL test proving a second customer cannot retrieve another tenant's PayPal capture request or order list entry.
 - [ ] Execute the regression in the Cloud/PostgreSQL CI job; local environment has no DATABASE_URL.
-- [ ] Implement and test customer/admin message endpoints before claiming message isolation.
+- [x] Implement customer/admin message endpoints with parent-order authorization, CSRF, per-user rate limit and bounded message content.
+- [ ] Execute PostgreSQL cross-tenant message tests in Cloud CI; desktop UI and notifications remain out of scope.

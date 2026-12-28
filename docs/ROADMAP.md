@@ -733,5 +733,6 @@ Szczegółowy tracker 54 podetapów znajduje się w [WORKSTREAMS_18.md](WORKSTRE
 
 - [x] Add a PostgreSQL regression for cross-tenant PayPal capture lookup and order-list isolation.
 - [~] Await execution in Cloud/PostgreSQL CI; local DATABASE_URL is unavailable.
-- [ ] Implement customer/admin message APIs and cross-tenant E2E.
+- [x] Implement customer/admin message API with CSRF, rate limiting, bounded payload and order ownership checks.
+- [~] Execute cross-tenant message E2E in PostgreSQL CI; desktop/web UI and notifications remain open.
 - [ ] Replace or augment process-local Cloud rate limiting with a shared multi-instance backend and concurrency tests.

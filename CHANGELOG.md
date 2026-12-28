@@ -746,4 +746,4 @@
 
 - Added a PostgreSQL regression proving PayPal capture lookup is tenant/customer-bound and that another customer cannot see the order in their list.
 - Local execution skipped because DATABASE_URL is not configured; Cloud/PostgreSQL CI must execute this test.
-- Recorded two product gaps: Cloud rate limiting is process-local (not shared across multiple instances), and the cloud_messages table has no complete customer/admin messaging API or E2E coverage.
+- Recorded two remaining Cloud gaps: rate limiting is process-local (not shared across multiple instances), and the new message API still needs PostgreSQL E2E, desktop/web UI and notification delivery.

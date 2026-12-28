@@ -1050,4 +1050,4 @@
 - Dodano PostgreSQL regresję izolacji odczytu PayPal capture request: właściciel zamówienia widzi własne żądanie, inny tenant otrzymuje brak wyniku; drugi tenant nie widzi zamówienia na liście.
 - Test został dodany do `tests/test_cloud_postgres.py`; lokalnie pominięty, ponieważ brak `DATABASE_URL`. Wymagany odbiór przez Cloud/PostgreSQL CI dla SHA `8b178d30223126e7f4b851faea2c3724d7711ba2`.
 - Audyt wykazał, że rate limitery Cloud są pamięciowe i per-process; nie zapewniają wspólnego budżetu przy wielu instancjach.
-- Tabela `cloud_messages` istnieje w schemacie, ale nie znaleziono kompletnego API wiadomości ani testów E2E. Nie deklarować gotowości komunikacji klient-admin.
+- Dodano podstawowe API wiadomości dla zamówień: GET/POST, kontrola właściciela i tenanta, admin access, CSRF, rate limit, limit 4 000 znaków i 100 wiadomości na odczyt. Lokalny test tras PASS; PostgreSQL cross-tenant E2E oczekuje na CI. Brak jeszcze UI desktop/web i powiadomień.

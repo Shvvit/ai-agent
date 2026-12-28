@@ -48,5 +48,5 @@ Każde przejęcie zadania otrzymuje nowy losowy token dzierżawy. Worker musi pr
 
 - Customer order listing and PayPal capture lookup are scoped to both tenant and customer identifiers. A new PostgreSQL regression covers the PayPal capture lookup boundary; it must still pass in Cloud/PostgreSQL CI.
 - Cloud authentication and public-lead rate limiters currently use in-memory per-process buckets. They are bounded and fail closed at capacity, but quotas are not shared across multiple Cloud instances. Do not treat this as multi-instance abuse protection.
-- The `cloud_messages` table exists in the schema, but a complete customer/admin message API and end-to-end authorization tests are not present. Do not advertise customer messaging as available.
+- A basic customer/admin message API now exists: authenticated GET/POST under `/api/cloud/orders/{order_id}/messages`, parent-order ownership checks, admin access, CSRF for writes, per-user rate limiting, 4,000-character body cap and a 100-message read cap. Local route tests pass; PostgreSQL cross-tenant E2E is awaiting CI. There is no desktop/web UI or notification delivery yet.
 - These gaps keep the Cloud product from being considered production-ready for public customer data.

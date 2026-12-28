@@ -153,3 +153,13 @@ These are CI results, not a live Render deployment, browser end-to-end acceptanc
 - `web/cloud-index.html` shares the visual design and links to `/zamowienie/` and `/panel/`, which are served only by the separate cloud Web Service when deployed.
 - No fabricated customer testimonials, client names, completed case studies, business address, email address or performance claims are included. Add a real contact channel and legal/business identity before enabling real customer intake.
 - The existing Render Static Site is connected to `work/pc-first-no-model`; commits to this branch may automatically publish `web/index.html`. This is the owner-approved visual refresh only; it does not deploy the cloud API or enable paid services.
+
+
+
+## Order message API (initial backend)
+
+- Authenticated customers can read and post messages only on orders they own; administrators can read and post on orders across tenants.
+- Routes: `GET /api/cloud/orders/{order_id}/messages` and `POST /api/cloud/orders/{order_id}/messages` with JSON body `{"body":"..."}`.
+- POST requires the existing session cookie and CSRF header. Requests are rate-limited per user; message bodies are trimmed, must contain 1–4,000 characters, and reject NUL bytes.
+- Reads return at most 100 messages in chronological order. Missing and unauthorized parent orders share the same 404 response.
+- Local WSGI route/session/CSRF tests pass. PostgreSQL cross-tenant tests require Cloud CI. No panel UI, desktop UI, email/push notification, attachments or message retention policy is included yet.
