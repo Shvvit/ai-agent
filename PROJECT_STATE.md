@@ -1108,3 +1108,12 @@
 - Naprawa testu UUID została zweryfikowana przez Cloud/PostgreSQL CI dla SHA `6c6b98fc53f43fafe11c99e831fcf66c7a170402`: job `cloud-integration` PASS; Linux Python 3.12/3.13 PASS. Windows Python 3.12/3.13 oraz instalator były w toku w ostatnim odczycie; macOS workflow pozostawał w kolejce.
 - Nowy HEAD dokumentacyjny: `64ac66c1ab6c2a7724562ace3cd9308de4e22ce4`; CI dla tego dokładnego SHA zostało uruchomione i oczekuje. Nie przenosić wyników poprzedniego SHA na nowy commit.
 - Nie zwiększono wskaźnika realizacji: odbiór PC, zmierzone RPO/RTO, OS-level sandbox i dane operatora wymagają rzeczywistej czynności właściciela. Public customer-data readiness pozostaje NOT READY.
+
+
+## 2026-12-28 — Final audit checkpoint d8b0059 / documentation sync
+- Audyt: `docs/FINAL_AUDIT_2026-12-28.md`.
+- Na źródłach pobranych z checkpointu d8b005927d9ccddfde95a0e4548135baaddec772: 1 368 passed, 25 skipped, 0 failed; compileall, module catalog, JS syntax i shell syntax PASS.
+- Astra tests run 52317281720 PASS; Windows installer run 52317281671 PASS; macOS 3.13 PASS, macOS 3.12 nadal QUEUED (job 161959415107). Nie oznaczać całego macOS workflow jako PASS.
+- Tracker: 36 ukończonych, 17 częściowych, 1 otwarty (82,4% ważonego trackera); nie jest to gotowość produkcyjna.
+- Public customer-data readiness: NOT READY. Owner-PC acceptance, real restore/RPO/RTO, OS sandbox, subprocess cancellation, TOCTOU hardening i legal/privacy inputs pozostają otwarte.
+- Dokumentacyjny checkpoint: `bcba5d28f4ba32cc856d262906e92a9e5341dc9f` (gałąź `work/pc-first-no-model`). Nie zmieniano master, PR #4 nie scalono, brak deploy/release/live payments.
