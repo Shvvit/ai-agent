@@ -214,4 +214,4 @@ def test_parallel_failure_waits_for_sibling_and_releases_manager_lock():
     assert error.value.code == "agent_parallel_failed"
     assert sibling_finished.is_set()
     # The manager remains usable; no orphaned worker can overlap the next run.
-    assert manager.run_parallel("retry", ("reviewer",)) == ("sibling finished",)
+    assert manager.run_parallel(("reviewer",), "retry") == ("sibling finished",)
