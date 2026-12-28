@@ -1203,3 +1203,10 @@
 - Backend zwraca najnowsze 100 wiadomości chronologicznie; test PostgreSQL sprawdza limit i kolejność.
 - Nie zaliczono zmian jako TESTED: brak lokalnego checkoutu/runtime, a kolejne commity w krótkiej serii powodowały anulowanie lub brak przypisanych runów CI. Ostateczny SHA kodu wymaga uruchomienia workflow po stronie GitHub.
 - Nadal brak powiadomień push/e-mail, paginacji starszych wiadomości oraz pełnych E2E przeglądarki.
+
+
+## Integrated checkpoint after Cloud messaging UI work
+- Branch checkpoint: `a7c7c06ec750a6cbcac7299aef8394ac33adc842` (includes the latest source, tests, workflow and documentation changes).
+- The Cloud messaging feature spans `api/cloud.py`, `api/cloud_client.py`, `apps/desktop/main.py`, `web/panel.js`, and `web/panel.html`; regression coverage includes `tests/test_cloud_client.py`, existing `tests/test_cloud.py` route/CSRF checks, and the new bounded-history test in `tests/test_cloud_postgres.py`.
+- GitHub Actions runs created for intermediate code commits were cancelled while subsequent commits were pushed. No successful workflow run is available for the integrated checkpoint. Attempting to retry a cancelled run returned HTTP 403 (workflow run cannot be retried); no local repository checkout/runtime is available in this session. Treat all changes after the green code SHA `5cdac0260a8e3a48e0a6f9e58a0dd8075ffda052` as NOT TESTED until a new push/dispatch from an authorized GitHub actor runs CI on the integrated branch head.
+- The current stage tracker therefore keeps stage 17 IN PROGRESS; no new whole-project percentage is claimed. Public customer data remains NOT READY.
