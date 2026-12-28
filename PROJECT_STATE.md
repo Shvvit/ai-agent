@@ -1178,3 +1178,11 @@
 - Wstępny audyt katalogu modułów nadal wskazuje 1 moduł `ready_local`, 12 `partial` i 1 `disabled`. Publiczne dane klientów pozostają NOT READY.
 - Wszystkie 18 etapów zostały sklasyfikowane; żaden nie jest COMPLETE. Etap 17 ma status TESTED wyłącznie w granicach udokumentowanego CI dla kodowego SHA `5cdac0260a8e3a48e0a6f9e58a0dd8075ffda052`.
 - PR #4 pozostaje otwarty i niescalony; master bez zmian; brak deploy/release/płatności. Kolejny krok: ponownie pobrać dokładny branch HEAD, odczytać wszystkie workflow dla kodu i kontynuować implementację braków poza dokumentacją.
+
+
+## 2026-12-28 — Astra Cloud messaging UI integration
+- Dodano w kliencie `api/cloud_client.py` uwierzytelnione pobieranie i wysyłanie wiadomości do wątku zamówienia; walidacja UUID, treści 1–4000 znaków, CSRF, mapowanie błędów 401/403/404/429 i walidacja odpowiedzi.
+- Dodano w desktopowej zakładce Astra Cloud listę wątku, ręczne odświeżanie i wysyłanie po jawnym kliknięciu; wylogowanie czyści treść i pole wiadomości. Brak automatycznego outreachu.
+- Dodano `tests/test_cloud_client.py` z testami ścieżek sukcesu, CSRF, błędnych danych, niedostępnego zamówienia, rate limit i niepoprawnej odpowiedzi.
+- Zaktualizowano architekturę i tracker etapów 8/9. Nie zaliczono ich jako TESTED przed CI na dokładnym SHA. Nadal brak UI wiadomości po stronie przeglądarki klienta i kanałów powiadomień.
+- Kodowy checkpoint do weryfikacji CI: `14b37463a3caa5065d55645fd6aa8a86a4dc0e48`; workflow Astra tests, macOS i Windows installer zostały uruchomione i oczekują.
