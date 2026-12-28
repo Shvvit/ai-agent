@@ -212,7 +212,7 @@ def test_model_client_enforces_total_wall_clock_deadline(monkeypatch, tmp_path):
     ledger = BudgetLedger(tmp_path / "budget.db")
     client = RemoteModelClient(ModelConfig(model="test"), ledger)
 
-    with pytest.raises(TimeoutError, match="całkowity limit czasu"):
+    with pytest.raises(TimeoutError, match="limit czasu strumieniowania"):
         client.generate_with_tools([{"role": "user", "content": "hello"}], [])
 
     # An unknown/failed provider outcome is conservatively charged at the reservation.
