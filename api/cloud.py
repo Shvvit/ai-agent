@@ -572,6 +572,7 @@ class CloudApp:
         # Public lead intake is limited per source IP, not through the shared
         # synthetic "public-lead" account bucket (which throttled every visitor).
         self._public_lead_ip_limiter=SlidingWindowRateLimiter(limit=10,window_seconds=900,max_keys=4096)
+        self._message_read_limiter=SlidingWindowRateLimiter(limit=120,window_seconds=60,max_keys=4096)
     def response(self,start,status,data,headers=()):
         body=json.dumps(data,ensure_ascii=False,separators=(",",":"),default=str).encode()
         base=[("Content-Type","application/json; charset=utf-8"),("Content-Length",str(len(body))),("Cache-Control","no-store"),("X-Content-Type-Options","nosniff"),("Referrer-Policy","no-referrer"),("X-Frame-Options","DENY"),("Content-Security-Policy","default-src 'none'; frame-ancestors 'none'"),("Vary","Cookie, Origin")]
@@ -660,6 +661,15 @@ class CloudApp:
         key = self._peer_ip_key(env)
         return (self._public_lead_ip_limiter.allow(key).allowed
                 and self._shared_rate_limit("public_lead_ip", key, limit=10, window_seconds=900))
+    def allow_message_read(self,user):
+        # Thread reads are bounded per authenticated identity and shared across
+        # Cloud instances; a database outage fails closed through _shared_rate_limit.
+        try:
+            key=hashlib.sha256(str(user["id"]).encode("ascii")).hexdigest()
+        except (KeyError,UnicodeEncodeError,TypeError):
+            return False
+        return (self._message_read_limiter.allow(key).allowed
+                and self._shared_rate_limit("messages_read",key,limit=120,window_seconds=60))
     def raw_body(self,env):
         try: size=int(env.get("CONTENT_LENGTH") or "0")
         except ValueError: raise ValueError("bad_length")
@@ -799,6 +809,8 @@ class CloudApp:
             if message_match:
                 order_id = message_match.group(1)
                 if method == "GET":
+                    if not self.allow_message_read(user):
+                        return self.response(start, "429 Too Many Requests", {"error": "rate_limited"})
                     messages = self.store.list_messages(user, order_id)
                     if messages is None:
                         return self.response(start, "404 Not Found", {"error": "order_not_found"})
