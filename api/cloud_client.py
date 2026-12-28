@@ -53,7 +53,7 @@ class AstraCloudClient:
             raise CloudClientError("Invalid cloud message response")
         return messages
     def create_message(self, order_id: str, body: str) -> dict[str, Any]:
-        if not isinstance(body, str) or not 1 <= len(body.strip()) <= 4000 or "\\x00" in body:
+        if not isinstance(body, str) or not 1 <= len(body.strip()) <= 4000 or "\x00" in body:
             raise ValueError("Message must contain 1–4000 characters")
         r = self.http.post(
             self._order_path(order_id),
