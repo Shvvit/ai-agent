@@ -74,7 +74,7 @@ def test_cloud_client_sends_message_with_csrf_and_trimmed_body(monkeypatch):
     assert kwargs["headers"]["X-CSRF-Token"] == "a" * 43
 
 
-@pytest.mark.parametrize("body", ["", "  ", "x" * 4001, "bad\\x00body", None])
+@pytest.mark.parametrize("body", ["", "  ", "x" * 4001, "bad\x00body", None])
 def test_cloud_client_rejects_invalid_message_before_network(monkeypatch, body):
     client = _client(monkeypatch)
     call_count = len(client.http.calls)
