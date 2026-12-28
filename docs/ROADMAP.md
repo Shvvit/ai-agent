@@ -4,23 +4,22 @@ Roadmapa odzwierciedla rzeczywisty stan kodu i wymagań, a nie samą obecność 
 
 ## Bieżący stan
 
-- Aktywny branch integracyjny: `work/pc-first-no-model`.
-- Audytowany dokumentacyjny HEAD: `9ed3d46416229978321433375abc48a82fee1e75` (2026-12-28); szczegółowy raport: [AUDIT_2026-12-28.md](AUDIT_2026-12-28.md).
-- CI dokładnego HEAD: Astra tests, macOS compatibility i Windows installer — PASS; PostgreSQL/cloud integration, package smoke, demo Product Factory i dependency audit — PASS.
-- Testy: Linux Python 3.12/3.13 po 1348 passed, 20 skipped; Windows Python 3.12/3.13 po 1326 passed, 42 skipped; macOS Python 3.12/3.13 po 1343 passed, 25 skipped.
-- Tracker 18 × 3: 29 ukończonych, 2 częściowe, 23 otwarte; ważony postęp śledzonego zakresu 55,6% (nie procent LOC). Katalog modułów: 1/14 ready_local (7,1%), 12 partial, 1 disabled. Public launch: NOT READY.
-- Dla dokumentacyjnego SHA `57f9832` lokalny pełny zestaw również wyniósł **1050 passed, 9 skipped, 0 failed**; PR checks są PASS, a push workflows Astra tests i Windows installer zakończyły się sukcesem. MacOS push workflow pozostaje w kolejce GitHub Actions w chwili tego wpisu.
-- CI potwierdziło Linux/Windows Python 3.12/3.13, macOS Python 3.12/3.13, PostgreSQL integration, dependency audit, demo package generation/verification oraz Windows installer build/smoke test.
-- Dependency audit: brak znanych podatności; własny pakiet `astra-ai` został pominięty przez pip-audit, ponieważ nie istnieje w PyPI.
-- Katalog modułów: 14 obszarów; 1 `ready_local`, 12 `partial`, 1 `disabled`. Produkcyjne wdrożenie i publiczne przyjmowanie danych klientów: NOT READY.
+- Aktywna gałąź: `work/pc-first-no-model`; PR #4 pozostaje otwarty i niescalony.
+- Aktywny tracker: [18 pełnych etapów](WORKSTREAMS_18.md); dawny tracker 54 podetapów zachowano w [archiwum](WORKSTREAMS_18_ARCHIVE_54.md).
+- Historyczne 92,6% dotyczyło wyłącznie starej checklisty i nie jest bieżącym procentem całego produktu. Nie publikujemy nowego agregatu bez zatwierdzonego modelu ważenia.
+- Katalog modułów: 1/14 `ready_local`, 12/14 `partial`, 1/14 `disabled`. Public launch: NOT READY FOR PUBLIC CUSTOMER DATA.
+- Ostatni wcześniej w pełni zielony kodowy checkpoint: `5cdac0260a8e3a48e0a6f9e58a0dd8075ffda052` (Astra tests, Cloud/PostgreSQL, Windows installer i macOS Python 3.12/3.13 PASS).
+- Nowsza poprawka `models/client.py` waliduje nagłówek Content-Length jako ograniczoną długość ASCII cyfr i ma regresje dla błędnych/ujemnych/znakowanych/Unicode/ogromnych wartości. Na najnowszym checkpointcie `c91be4114f8470e4a50fdd88bba6a2245d0723b0` workflow Astra tests i macOS są w kolejce; Windows installer został uruchomiony na kodowo równoważnym commicie `ec113e8b09dcc0902f455560dc3eaaf11cdbeaac`. Wyniki końcowe są wymagane przed zaliczeniem.
+- Dodano `scripts/check_project_stages.py`, testy regresji i krok CI, który pilnuje dokładnie 18 etapów i obecności archiwum. Weryfikacja CI dla najnowszego trackera jest w toku.
+- Nie wykonano deploymentu, release ani aktywacji płatności. Odbiór PC, restore/RPO/RTO, legal/privacy i decyzja właściciela pozostają odrębnymi bramkami.
 
 ## Priorytet 0 — stabilny zintegrowany baseline
 
 - [x] Zachować branch historyczny i odseparować prace w feature branch.
 - [x] Dodać ochronę case-insensitive dla automatycznie zbieranych assets i podglądu assets.
 - [x] Dodać POSIX descriptor-relative traversal z `O_NOFOLLOW`, kontrolą tożsamości katalogów/plików i testami wyścigów.
-- [x] Dodać Windows handle-pinned odczyt plików przez CreateFileW/OPEN_REPARSE_POINT, przypięcie uchwytów workspace i produktu, kontrolę final path oraz identity przed/po odczycie; testy Windows 3.12/3.13 PASS.
-- [x] Zastąpić path-based directory enumeration handle-relative traversal; dodać deterministyczny Windows test, który potwierdza blokadę rename katalogu podczas enumeracji (CI SHA `1db3bff0bcd3422dd0960a08a69247ece20985e4` — PASS).
+- [ ] Dodać Windows handle-pinned odczyt/zapis przez CreateFileW/OPEN_REPARSE_POINT, przypięcie uchwytów workspace i produktu oraz kontrolę final path i identity. Aktualny FileManager używa na Windows przenośnego fallbacku path-based; TOCTOU nie jest zamknięte.
+- [ ] Zastąpić Windows path-based directory enumeration handle-relative traversal i dodać deterministyczny test wyścigu rename. Obecny kod nie potwierdza takiej ochrony.
 - [x] Potwierdzić pełnym CI commit `45e5028`: Astra tests, macOS compatibility i Windows installer — PASS.
 - [x] Potwierdzić pełnym CI nową równoległą orkiestrację na HEAD `33b29f1a` (Astra tests, macOS, Windows installer; push i PR).
 - [x] Przeprowadzić przegląd zmian i zintegrować zweryfikowaną linię Astra City do `master` (PR #3, merge commit `dbb30c79`).
