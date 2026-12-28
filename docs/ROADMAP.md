@@ -5,9 +5,10 @@ Roadmapa odzwierciedla rzeczywisty stan kodu i wymagań, a nie samą obecność 
 ## Bieżący stan
 
 - Aktywny branch integracyjny: `work/pc-first-no-model`.
-- Ostatni w pełni zweryfikowany kodowy SHA: `afe7a9e303c7ea418bf5a1f43fe82d5d9f37b5a3` (2026-12-27). Astra tests, Cloud/PostgreSQL integration, macOS compatibility i Windows installer — PASS dla tego samego SHA.
-- Artefakt źródłowy SHA `afe7a9e`: **1348 passed, 20 skipped, 0 failed** na Ubuntu Python 3.12 i 3.13; osobny Cloud/PostgreSQL integration job PASS.
-- Dla kodowego SHA `afe7a9e` wymagane workflow Astra tests (Linux/Windows Python 3.12/3.13), macOS compatibility (Python 3.12/3.13), Windows installer, PostgreSQL/cloud integration, package smoke, dependency audit i demo Product Factory zakończyły się sukcesem.
+- Audytowany dokumentacyjny HEAD: `9ed3d46416229978321433375abc48a82fee1e75` (2026-12-28); szczegółowy raport: [AUDIT_2026-12-28.md](AUDIT_2026-12-28.md).
+- CI dokładnego HEAD: Astra tests, macOS compatibility i Windows installer — PASS; PostgreSQL/cloud integration, package smoke, demo Product Factory i dependency audit — PASS.
+- Testy: Linux Python 3.12/3.13 po 1348 passed, 20 skipped; Windows Python 3.12/3.13 po 1326 passed, 42 skipped; macOS Python 3.12/3.13 po 1343 passed, 25 skipped.
+- Tracker 18 × 3: 29 ukończonych, 2 częściowe, 23 otwarte; ważony postęp śledzonego zakresu 55,6% (nie procent LOC). Katalog modułów: 1/14 ready_local (7,1%), 12 partial, 1 disabled. Public launch: NOT READY.
 - Dla dokumentacyjnego SHA `57f9832` lokalny pełny zestaw również wyniósł **1050 passed, 9 skipped, 0 failed**; PR checks są PASS, a push workflows Astra tests i Windows installer zakończyły się sukcesem. MacOS push workflow pozostaje w kolejce GitHub Actions w chwili tego wpisu.
 - CI potwierdziło Linux/Windows Python 3.12/3.13, macOS Python 3.12/3.13, PostgreSQL integration, dependency audit, demo package generation/verification oraz Windows installer build/smoke test.
 - Dependency audit: brak znanych podatności; własny pakiet `astra-ai` został pominięty przez pip-audit, ponieważ nie istnieje w PyPI.
