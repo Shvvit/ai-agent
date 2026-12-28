@@ -12,7 +12,7 @@ Zakres: `api/cloud.py · tests/test_cloud.py · tests/test_stage2_integration.py
 
 1. [x] Wstępny audyt źródeł, testów i granic modułu.
 2. [x] Login KDF ograniczony do 12–256 znaków; dummy PBKDF2 dla nieznanych kont (pełne CI PASS na SHA 21445fa).
-3. [~] Dodano test login/logout z rotacją sesji i CSRF oraz PostgreSQL E2E wygaśnięcia, hashowania i odwołania sesji. Pełny lokalny zestaw PASS; PostgreSQL test wymaga CI (lokalnie brak DATABASE_URL), Windows/macOS CI dla bieżącego kodu jeszcze trwa.
+3. [x] Test login/logout z rotacją sesji i CSRF oraz PostgreSQL E2E wygaśnięcia, hashowania i odwołania sesji. Pełne Astra tests/Cloud PostgreSQL/Linux/Windows/macOS PASS na kodowym SHA 5cdac02.
 
 ## 02. Granice API, origin i walidacja wejścia
 
@@ -20,7 +20,7 @@ Zakres: `api/app.py · api/order_intake.py · tests/test_api.py · tests/test_or
 
 1. [x] Wstępny audyt źródeł, testów i granic modułu.
 2. [x] Ujednolicono DNS w origin Cloud i SecurityPolicy oraz walidację portów/hostów; pełne CI PASS na SHA c726ecd.
-3. [~] Dodano fail-closed odrzucanie zduplikowanych kluczy JSON na każdym poziomie obiektu; istnieją regresje origin/host, limitu body i CSRF. Pełny lokalny zestaw PASS; finalne CI platformowe w toku.
+3. [x] Fail-closed odrzucanie zduplikowanych kluczy JSON na każdym poziomie obiektu oraz regresje origin/host, limitu body i CSRF. Pełne Astra tests i macOS CI PASS na kodowym SHA 5cdac02.
 
 ## 03. Cloud: tenant isolation i lifecycle zamówień
 
@@ -28,7 +28,7 @@ Zakres: `api/cloud.py · tests/test_cloud_postgres.py · docs/CLOUD_HOSTING.md`
 
 1. [x] Wstępny audyt źródeł, testów i granic modułu.
 2. [x] Dodano API wątków wiadomości GET/POST dla zamówienia; sprawdzanie właściciela/tenanta, admin access, CSRF, rate limit, limit 4000 znaków i 100 wiadomości na odczyt. Regresje tras lokalnie PASS; PostgreSQL E2E oczekuje na CI.
-3. [~] Dodano PostgreSQL regresje cross-tenant dla PayPal capture i wiadomości oraz lokalny test sesji/CSRF/404. PostgreSQL E2E skipped lokalnie bez DATABASE_URL i oczekuje na Cloud CI; desktop UI i powiadomienia wiadomości nadal nie istnieją.
+3. [~] PostgreSQL regresje cross-tenant dla PayPal capture i wiadomości oraz test sesji/CSRF/404 przechodzą w Cloud/PostgreSQL CI na SHA 5cdac02. Desktop UI i powiadomienia wiadomości nadal nie istnieją.
 
 ## 04. Płatności: PayPal, Stripe i ledger
 
@@ -36,7 +36,7 @@ Zakres: `api/paypal_gateway.py · api/stripe_gateway.py · tests/test_cloud_post
 
 1. [x] Wstępny audyt źródeł, testów i granic modułu.
 2. [x] Idempotencja capture/PaymentIntent; publiczne URL powrotu PayPal/Stripe i linki providerów walidowane wspólnym helperem; testy CI PASS na SHA afe7a9e.
-3. [~] PostgreSQL integration job PASS na poprzednim SHA 1ad143ce; dla zmian testowych 608e2e02 CI Linux i Cloud PASS, Windows/macOS jeszcze nie zakończone. Nie uruchamiano transakcji Live.
+3. [x] Idempotencja capture/PaymentIntent, walidacja publicznych URL i regresje PostgreSQL przechodzą pełne Astra tests/Cloud/PostgreSQL/Linux/Windows/macOS CI na SHA 5cdac02. Live payments pozostają celowo nieaktywne i nie są wymagane do zaliczenia testów.
 
 ## 05. Rate limiting i ochrona przed nadużyciami
 
@@ -44,7 +44,7 @@ Zakres: `security/rate_limiter.py · api/order_intake.py · tests/test_security.
 
 1. [x] Wstępny audyt źródeł, testów i granic modułu.
 2. [x] Dodano współdzielone fixed-window limity PostgreSQL dla auth IP, konta i publicznych leadów; identyfikatory są hashowane, liczniki atomowe i fail-closed, a lokalny limiter sliding-window nadal ogranicza pamięć i ruch.
-3. [~] Dodano PostgreSQL regresję dwóch instancji CloudStore, brak surowego identyfikatora i reset fixed-window dopiero po upływie okna; lokalnie skipped bez DATABASE_URL, oczekuje na Cloud CI. Lokalny key-cap 4096 pozostaje warstwą dodatkową.
+3. [x] PostgreSQL regresja dwóch instancji CloudStore, brak surowego identyfikatora i reset fixed-window po upływie okna przechodzą Cloud/PostgreSQL CI na SHA 5cdac02. Lokalny key-cap 4096 pozostaje warstwą dodatkową.
 
 ## 06. Sekrety, konfiguracja i redakcja logów
 
@@ -76,7 +76,7 @@ Zakres: `storage/database.py · storage/migrations.py · tests/test_store_symlin
 
 1. [x] Wstępny audyt źródeł, testów i granic modułu.
 2. [x] Bezpośrednie symlinki odrzucane w 18 wejściach SQLite; regresje i pełne CI PASS na SHA c726ecd.
-3. [~] Migracje istniejących baz są testowane dla AgentRunStore (fencing token) i PersistentScheduler; dodano również test współbieżnej alokacji Treasury. Pełny lokalny zestaw PASS; cross-platform CI dla aktualnego SHA jeszcze trwa. Puste legacy moduły storage/database.py i storage/migrations.py nie są używane przez aktywne ścieżki.
+3. [x] Migracje AgentRunStore (fencing token) i PersistentScheduler oraz współbieżna alokacja Treasury przechodzą pełne CI na SHA 5cdac02. Puste legacy moduły storage/database.py i storage/migrations.py nie są używane przez aktywne ścieżki.
 
 ## 10. Orkiestracja agentów i limity
 
@@ -108,7 +108,7 @@ Zakres: `business/pipeline.py · business/projects.py · tests/test_customer_wor
 
 1. [x] Wstępny audyt źródeł, testów i granic modułu.
 2. [~] Walidacja CTA legacy pipeline ograniczona do publicznych hostów HTTPS; równolegle audyt przejścia lead → brief → oferta → produkt.
-3. [~] Istnieje E2E lead → brief → oferta → produkt → ZIP → odbiór na danych testowych; test nie wysyła ofert ani nie inicjuje płatności. Pełny lokalny zestaw PASS; finalne CI w toku.
+3. [x] E2E lead → brief → oferta → produkt → ZIP → odbiór na danych testowych przechodzi pełne Astra tests/Cloud CI na SHA 5cdac02. Test nie wysyła ofert ani nie inicjuje płatności.
 
 ## 14. Product Factory: generator i QA
 
@@ -116,7 +116,7 @@ Zakres: `business/static_application.py · business/quality.py · tests/test_sta
 
 1. [x] Wstępny audyt źródeł, testów i granic modułu.
 2. [x] CTA v2 i legacy generator odrzucają lokalne/private hosty i malformed DNS; regresje i pełne CI PASS na SHA afe7a9e.
-3. [~] Istnieją testy renderer escaping, statycznego QA, semantyki/dostępności, aktywnego HTML, URL, CSS, duplicate IDs i limitu 2 MiB. Pełny lokalny zestaw PASS; finalne CI w toku.
+3. [x] Testy renderer escaping, statycznego QA, semantyki/dostępności, aktywnego HTML, URL, CSS, duplicate IDs i limitu 2 MiB przechodzą pełne CI na SHA 5cdac02.
 
 ## 15. Delivery ZIP, manifest i assets
 
@@ -124,7 +124,7 @@ Zakres: `business/delivery_manifest.py · business/delivery_zip.py · tests/test
 
 1. [x] Wstępny audyt źródeł, testów i granic modułu.
 2. [x] Audyt potwierdził deterministyczny manifest SHA-256, limity, kolizje Unicode/casefold i walidację ścieżek POSIX/Windows.
-3. [~] Testy ZIP adversarial i testy pakietu PASS lokalnie; czysty system i pełne CI dla nowego SHA nadal wymagane.
+3. [x] Testy ZIP adversarial i testy pakietu przechodzą pełne Astra tests oraz build/smoke CI na SHA 5cdac02.
 
 ## 16. Analityka, historia KPI i treasury
 
@@ -132,7 +132,7 @@ Zakres: `business/analytics.py · business/analytics_history.py · business/trea
 
 1. [x] Wstępny audyt źródeł, testów i granic modułu.
 2. [x] Odrzucanie symlinków w bazach Analytics/Treasury oraz pozostałych magazynach; agregaty bez PII.
-3. [~] Retencja Analytics, agregaty bez PII, spójność ledger i niezmienność alokacji mają regresje; dodano test konkurencyjnych alokacji z dwóch instancji oraz zachowania każdego grosza przy wielu splitach. Pełny lokalny zestaw PASS; finalne CI w toku.
+3. [x] Retencja Analytics, agregaty bez PII, spójność ledger, niezmienność alokacji i konkurencyjne alokacje z wielu instancji przechodzą pełne CI na SHA 5cdac02.
 
 ## 17. Scheduler, worker i event bus
 
@@ -140,7 +140,7 @@ Zakres: `automation/scheduler.py · automation/worker.py · tests/test_scheduler
 
 1. [x] Wstępny audyt źródeł, testów i granic modułu.
 2. [x] Odrzucanie symlinków bazy schedulera; audyt lease/retry/dead-letter.
-3. [~] Testy awarii handlera, retry/backoff, wygaśnięcia lease, restartu, dead-letter i odporności event bus PASS lokalnie; pełne CI dla nowego SHA oczekuje.
+3. [x] Testy awarii handlera, retry/backoff, wygaśnięcia lease, restartu, dead-letter i odporności event bus przechodzą pełne CI na SHA 5cdac02.
 
 ## 18. CI, release, dokumentacja i gotowość
 
@@ -337,3 +337,12 @@ Zakres: `.github/workflows/* · docs/LAUNCH_READINESS.md · docs/ROADMAP.md`
 - Oba joby wykonały kompilację, walidację skryptów instalatora, kontrolę składni JavaScript, pełny pytest, build/smoke pakietów oraz pip-audit.
 - Wniosek: wszystkie trzy główne workflow na kodowym SHA `5cdac0260a8e3a48e0a6f9e58a0dd8075ffda052` są zielone: Astra tests `52369392324`, Windows installer `52369392311`, macOS `52369392341`.
 - Dokumentacyjny HEAD po zapisaniu korekty nie zmienia kodu. Nie oznacza to zamknięcia bramek właścicielskich ani produkcyjnej gotowości.
+
+
+## 2026-12-28 — Ponowna kalkulacja pierwotnego trackera po pełnym CI
+- Podstawa: dokładnie 54 podetapy w 18 głównych strumieniach; liczymy wyłącznie ich trzy numerowane pozycje, nie dodatkowe checklisty i notatki poniżej.
+- Astra tests `52369392324`, Windows installer `52369392311` i macOS compatibility `52369392341` zakończone `completed/success` dla kodowego SHA `5cdac0260a8e3a48e0a6f9e58a0dd8075ffda052`. macOS Python 3.12 i 3.13 oba PASS.
+- Po potwierdzeniu Cloud/PostgreSQL, regresji JSON/origin, migracji, Product Factory, ZIP, Analytics/Treasury i schedulera zamknięto 10 wcześniej częściowych podetapów w strumieniach 01, 02, 04, 05, 09, 13, 14, 15, 16 i 17.
+- Nowy licznik: 46 ukończonych, 7 częściowych, 1 otwarty. Ważony wskaźnik `(46 + 0.5 × 7) / 54 = 91.67%`, raportowany jako **91,7%**.
+- Pozostałe częściowe: strumień 03 (brak desktop UI/powiadomień), 06 (odbiór logów na realnym hostingu), 07 (TOCTOU dla ogólnego FileManager), 08 (właścicielski restore/RPO/RTO), 10 (twarda anulacja i budżety per rola), 12 (izolacja OS dla niezaufanego kodu), oraz 18 (odbiór/rollback i decyzje właściciela). Strumień 18 pozostaje otwarty, ponieważ wymaga także odbioru na docelowym PC i autoryzacji release.
+- Wynik 91,7% jest postępem technicznym pierwotnego trackera, a nie gotowością produkcyjną ani zgodą na dane klientów. Zewnętrzne bramki nie są symulowane.
