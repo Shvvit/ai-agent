@@ -736,3 +736,12 @@ Szczegółowy tracker 54 podetapów znajduje się w [WORKSTREAMS_18.md](WORKSTRE
 - [x] Implement customer/admin message API with CSRF, rate limiting, bounded payload and order ownership checks.
 - [~] Execute cross-tenant message E2E in PostgreSQL CI; desktop/web UI and notifications remain open.
 - [ ] Replace or augment process-local Cloud rate limiting with a shared multi-instance backend and concurrency tests.
+
+
+
+## Orchestration validation — 2026-12-28
+
+- [x] Verify bounded three-role preflight and tool-free specialist-only parallel execution.
+- [x] Add concurrency and invalid-role regressions.
+- [~] Resume/checkpoint paths are covered; timeout/cancellation and per-role budgets remain open.
+- [~] Full local suite: 1,358 passed, 22 skipped; final cross-platform CI awaits.

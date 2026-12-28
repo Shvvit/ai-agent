@@ -747,3 +747,13 @@
 - Added a PostgreSQL regression proving PayPal capture lookup is tenant/customer-bound and that another customer cannot see the order in their list.
 - Local execution skipped because DATABASE_URL is not configured; Cloud/PostgreSQL CI must execute this test.
 - Recorded two remaining Cloud gaps: rate limiting is process-local (not shared across multiple instances), and the new message API still needs PostgreSQL E2E, desktop/web UI and notification delivery.
+
+
+
+## 2026-12-28 — Parallel orchestration regression coverage
+
+- Added barrier-based coverage proving two independent tool-free specialist agents run concurrently and preserve stable output ordering.
+- Added a regression proving the general agent is rejected from specialist parallel mode before execution.
+- Confirmed existing three-role cap, task/result bounds, durable lease heartbeat and resume fencing.
+- Full local suite after Cloud messaging and orchestration tests: 1,358 passed, 22 skipped; compileall, module catalog and JavaScript syntax checks passed.
+- CI for code SHA 32975b0aebf4ebc0cbeeb161934829ac9f43c718 was queued/running at the last observation.

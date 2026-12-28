@@ -1051,3 +1051,13 @@
 - Test został dodany do `tests/test_cloud_postgres.py`; lokalnie pominięty, ponieważ brak `DATABASE_URL`. Wymagany odbiór przez Cloud/PostgreSQL CI dla SHA `8b178d30223126e7f4b851faea2c3724d7711ba2`.
 - Audyt wykazał, że rate limitery Cloud są pamięciowe i per-process; nie zapewniają wspólnego budżetu przy wielu instancjach.
 - Dodano podstawowe API wiadomości dla zamówień: GET/POST, kontrola właściciela i tenanta, admin access, CSRF, rate limit, limit 4 000 znaków i 100 wiadomości na odczyt. Lokalny test tras PASS; PostgreSQL cross-tenant E2E oczekuje na CI. Brak jeszcze UI desktop/web i powiadomień.
+
+
+
+## 2026-12-28 — Orkiestracja specjalistów i końcowy lokalny zestaw
+
+- Dodano test współbieżnego wykonania dwóch niezależnych specjalistów z barierą synchronizacyjną oraz test odrzucenia agenta ogólnego w trybie parallel.
+- Audyt potwierdził limit 3 ról, preflight, brak narzędzi dla równoległych specjalistów, limity wejścia/wyjścia i heartbeat trwałej orkiestracji.
+- Pełny lokalny zestaw po zmianach: 1 358 passed, 22 skipped; compileall, katalog modułów i oba node --check PASS.
+- Aktualny kodowy commit: 32975b0aebf4ebc0cbeeb161934829ac9f43c718; Astra tests, macOS compatibility i Windows installer uruchomione/oczekujące na wynik. Cloud/PostgreSQL testy są częścią CI, lokalnie skipped bez DATABASE_URL.
+- Otwarta luka orkiestracji: brak bezpiecznego anulowania już uruchomionego wątku Pythona, timeoutów per rola i budżetów per rola; nie deklarować tej funkcji jako gotowej.

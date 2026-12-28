@@ -83,8 +83,8 @@ Zakres: `storage/database.py · storage/migrations.py · tests/test_store_symlin
 Zakres: `agents/orchestrator.py · agents/manager.py · tests/test_agent_orchestration.py`
 
 1. [x] Wstępny audyt źródeł, testów i granic modułu.
-2. [ ] Audyt limitu trzech specjalistów, błędów i heartbeat.
-3. [ ] Testy anulowania, częściowego sukcesu, timeoutów i budżetów per rola.
+2. [x] Audyt potwierdził limit trzech ról, preflight wszystkich agentów, bounded task/result/output, heartbeat i fencing token trwałego runu.
+3. [~] Dodano test współbieżnego wykonania dwóch niezależnych specjalistów i odrzucenia agenta ogólnego; istnieją regresje resume/checkpoint. Timeouty, anulowanie aktywnych wątków i budżety per rola pozostają otwarte.
 
 ## 11. Trwały stan agentów i wznowienia
 
@@ -241,3 +241,12 @@ Zakres: `.github/workflows/* · docs/LAUNCH_READINESS.md · docs/ROADMAP.md`
 - [ ] Execute the regression in the Cloud/PostgreSQL CI job; local environment has no DATABASE_URL.
 - [x] Implement customer/admin message endpoints with parent-order authorization, CSRF, per-user rate limit and bounded message content.
 - [ ] Execute PostgreSQL cross-tenant message tests in Cloud CI; desktop UI and notifications remain out of scope.
+
+
+
+### Workstream 10 — parallel specialist validation
+
+- [x] Verify the three-role cap, preflight checks, tool-free specialist requirement, bounded task/result sizes and durable lease heartbeat.
+- [x] Add a barrier-based test proving two independent specialists execute concurrently and preserve result order.
+- [x] Add a regression rejecting the general agent from specialist parallel mode.
+- [ ] Add cooperative cancellation/timeouts and per-role budget enforcement; running Python threads cannot be safely force-killed.
