@@ -102,7 +102,7 @@ Zakres: API lokalne i cloud, sesje, CSRF, tenant isolation, walidacja, limity, w
 
 Dowody i braki:
 - Istnieją API, auth, walidacja wejścia, ograniczenia body i część testów PostgreSQL.
-- Wątki wiadomości mają endpointy, ale brak desktopowego UI i powiadomień.
+- API Cloud udostępnia uwierzytelnione endpointy wątków wiadomości z kontrolą dostępu przez zamówienie, CSRF dla POST, limitem treści i rate limit. Klient PC oraz desktopowa zakładka Astra Cloud obsługują ręczne pobieranie i wysyłanie wiadomości; testy klienta dodano, lecz wymagają zielonego CI dokładnego SHA. Nadal brak browser UI po stronie klienta i kanałów powiadomień.
 - Wymagane są pełne E2E wszystkich głównych przepływów i ponowna weryfikacja aktualnego SHA.
 
 ### 9. Interfejs użytkownika i panel zarządzania
@@ -113,7 +113,7 @@ Zakres: desktop, web panel, chat, ustawienia, zarządzanie zadaniami, monitoring
 Dowody i braki:
 - Istnieją aplikacja desktopowa, panel i interfejsy web.
 - Brak pełnego browser/desktop E2E i odbioru na docelowym PC.
-- Brakuje UI dla wiadomości Cloud i powiadomień oraz pełnego panelu zdarzeń bezpieczeństwa.
+- Dodano desktopowy widok wątku wiadomości Cloud z ręcznym odświeżaniem i wysyłaniem po kliknięciu. Nadal brakuje browser UI wiadomości, powiadomień i pełnego panelu zdarzeń bezpieczeństwa.
 
 ### 10. Astra Cloud i synchronizacja
 **Status: IN PROGRESS**
