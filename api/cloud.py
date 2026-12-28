@@ -587,7 +587,14 @@ class CloudApp:
         if len(raw)!=size: raise ValueError("truncated_body")
         if not raw: return {}
         if env.get("CONTENT_TYPE","").split(";",1)[0].strip().lower()!="application/json": raise ValueError("json_required")
-        data=json.loads(raw.decode("utf-8"))
+        def unique_object(pairs):
+            result = {}
+            for key, value in pairs:
+                if key in result:
+                    raise ValueError("duplicate_json_key")
+                result[key] = value
+            return result
+        data=json.loads(raw.decode("utf-8"), object_pairs_hook=unique_object)
         if not isinstance(data,dict): raise ValueError("object_required")
         return data
     def user(self,env):

@@ -98,3 +98,43 @@ def test_treasury_net_profit_uses_separately_bounded_income_and_expense_sums(tmp
     assert treasury.preview("2026-12")["net_profit_minor"] == 0
     with pytest.raises(ValueError, match="dodatniego zysku"):
         treasury.allocate("2026-12")
+
+
+
+def test_treasury_allocation_concurrent_attempts_create_exactly_one_immutable_record(tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+
+    database = tmp_path / "treasury-concurrent.db"
+    FinanceStore(database).add_entry("income", "1234.56", "PLN", "client_payment")
+    stores = [TreasuryStore(database), TreasuryStore(database)]
+
+    def allocate(store):
+        try:
+            return ("created", store.allocate("2026-12"))
+        except ValueError as exc:
+            return ("rejected", str(exc))
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(allocate, stores))
+
+    assert sorted(result[0] for result in results) == ["created", "rejected"]
+    records = TreasuryStore(database).list_allocations()
+    assert len(records) == 1
+    assert sum(records[0].shares_minor.values()) == records[0].net_profit_minor
+    assert records[0].net_profit_minor == 123456
+
+
+def test_treasury_largest_remainder_conserves_cents_for_many_valid_splits(tmp_path):
+    treasury = TreasuryStore(tmp_path / "treasury-rounding.db")
+    splits = [
+        {"owner": 3333, "reserve": 3333, "growth": 3333, "operations": 1},
+        {"owner": 1, "reserve": 4999, "growth": 2500, "operations": 2500},
+        {"owner": 2500, "reserve": 2500, "growth": 2500, "operations": 2500},
+        {"owner": 0, "reserve": 0, "growth": 0, "operations": 10000},
+    ]
+    for split in splits:
+        validated = treasury._validate_split(split)
+        for profit in (1, 2, 3, 7, 99, 101, 10001, 99999999):
+            shares = treasury._shares(profit, validated)
+            assert all(isinstance(value, int) and value >= 0 for value in shares.values())
+            assert sum(shares.values()) == profit

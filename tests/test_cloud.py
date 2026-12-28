@@ -902,3 +902,86 @@ def test_cloud_auth_and_public_leads_use_distinct_shared_budgets():
         ("auth_account", 10, 900),
         ("public_lead_ip", 10, 900),
     ]
+
+
+
+def test_cloud_login_rotates_session_and_csrf_tokens_and_logout_revokes_only_one_session():
+    from api.cloud import CloudApp, password_hash
+
+    user_id = "11111111-1111-4111-8111-111111111111"
+    tenant_id = "22222222-2222-4222-8222-222222222222"
+
+    class SessionStore:
+        def __init__(self):
+            self.sessions = {}
+            self.user = {
+                "id": user_id, "tenant_id": tenant_id, "email": "customer@example.test",
+                "role": "customer", "password_hash": password_hash("strong-password-123"),
+            }
+        def find_user(self, email):
+            return self.user if email == self.user["email"] else None
+        def session_create(self, token, csrf, current_user_id):
+            assert current_user_id == user_id
+            self.sessions[token] = {
+                "id": user_id, "tenant_id": tenant_id, "email": self.user["email"],
+                "role": "customer", "csrf_hash": token_hash(csrf),
+            }
+        def session_get(self, token):
+            return self.sessions.get(token)
+        def session_delete(self, token):
+            self.sessions.pop(token, None)
+
+    store = SessionStore()
+    app = CloudApp(store, allowed_origin=None, secure_cookie=True)
+
+    def call(path, method, *, payload=None, token=None, csrf=None):
+        status, response_headers = {}, {}
+        raw = json.dumps(payload or {}).encode()
+        env = {
+            "PATH_INFO": path, "REQUEST_METHOD": method,
+            "CONTENT_TYPE": "application/json", "CONTENT_LENGTH": str(len(raw)),
+            "wsgi.input": io.BytesIO(raw),
+        }
+        if token:
+            env["HTTP_COOKIE"] = "astra_session=" + token
+        if csrf:
+            env["HTTP_X_CSRF_TOKEN"] = csrf
+        body = app(env, lambda value, headers: (status.update(value=value), response_headers.update(headers)))[0]
+        return status["value"], response_headers, json.loads(body)
+
+    login_payload = {"email": "customer@example.test", "password": "strong-password-123"}
+    status1, headers1, body1 = call("/api/cloud/login", "POST", payload=login_payload)
+    status2, headers2, body2 = call("/api/cloud/login", "POST", payload=login_payload)
+    assert status1.startswith("200") and status2.startswith("200")
+    token1 = next(value.split(";", 1)[0].split("=", 1)[1] for key, value in headers1.items() if key.lower() == "set-cookie")
+    token2 = next(value.split(";", 1)[0].split("=", 1)[1] for key, value in headers2.items() if key.lower() == "set-cookie")
+    assert token1 != token2
+    assert body1["csrf"] != body2["csrf"]
+    assert len(store.sessions) == 2
+
+    status, headers, body = call(
+        "/api/cloud/logout", "POST", token=token1, csrf=body1["csrf"]
+    )
+    assert status.startswith("200") and body == {"ok": True}
+    cleared = next(value for key, value in headers.items() if key.lower() == "set-cookie")
+    assert "Max-Age=0" in cleared and "Secure" in cleared
+    assert token1 not in store.sessions and token2 in store.sessions
+
+    status, _, body = call("/api/cloud/me", "GET", token=token1)
+    assert status.startswith("401") and body["error"] == "authentication_required"
+    status, _, body = call("/api/cloud/me", "GET", token=token2)
+    assert status.startswith("200") and body["user"]["id"] == user_id
+
+
+@pytest.mark.parametrize("raw", [
+    b'{"name":"first","name":"second"}',
+    b'{"outer":{"role":"customer","role":"admin"}}',
+])
+def test_cloud_json_body_rejects_duplicate_keys_at_any_depth(raw):
+    app = CloudApp(object(), allowed_origin=None, secure_cookie=False)
+    with pytest.raises(ValueError, match="duplicate_json_key"):
+        app.body({
+            "CONTENT_LENGTH": str(len(raw)),
+            "CONTENT_TYPE": "application/json",
+            "wsgi.input": io.BytesIO(raw),
+        })
