@@ -10,6 +10,11 @@ on:
         description: Existing version tag to build and publish
         required: true
         type: string
+      confirm_publish:
+        description: Explicitly approve publishing this release to GitHub
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -66,6 +71,9 @@ jobs:
   publish:
     name: Build and publish installable Python packages
     needs: verify
+    # Tag pushes only verify. Publishing is an explicit manual action with a
+    # separate confirmation checkbox; no release is published automatically.
+    if: github.event_name == 'workflow_dispatch' && inputs.confirm_publish == true
     runs-on: ubuntu-latest
     permissions:
       contents: write
