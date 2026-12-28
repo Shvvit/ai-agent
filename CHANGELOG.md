@@ -797,3 +797,10 @@
 - Potwierdzono lokalnie 1 368 passed / 25 skipped / 0 failed oraz compileall, module catalog, JavaScript i shell syntax PASS.
 - Astra tests i Windows installer PASS na kodowym SHA d8b0059; macOS Python 3.13 PASS, Python 3.12 nadal QUEUED.
 - Nie podniesiono 82,4% trackera i nie zmieniono statusu NOT READY FOR PUBLIC CUSTOMER DATA.
+
+
+## 2026-12-28 — Latest CI checkpoint
+- Astra tests run 52363676009: PASS across Ubuntu/Windows Python 3.12/3.13, Cloud/PostgreSQL integration, package build/smoke, dependency audit and demo artifact.
+- Windows installer run 52363675980: PASS, including install/uninstall safety smoke test.
+- macOS run 52363676003: Python 3.12 PASS; Python 3.13 remains queued, so the complete macOS workflow is not yet green.
+- No tracker increase: 82.4% weighted checklist remains unchanged; public customer-data readiness remains NOT READY.
