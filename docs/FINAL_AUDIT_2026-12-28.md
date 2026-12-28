@@ -87,3 +87,11 @@ Wyniki CI nie zmieniają ważonego trackera 82,4% (36 done, 17 partial, 1 open) 
 - Oba joby wykonały kompilację, walidację skryptów instalatora, kontrolę składni JavaScript, pełny pytest, build/smoke pakietów oraz pip-audit.
 - Wniosek: wszystkie trzy główne workflow na kodowym SHA `5cdac0260a8e3a48e0a6f9e58a0dd8075ffda052` są zielone: Astra tests `52369392324`, Windows installer `52369392311`, macOS `52369392341`.
 - Dokumentacyjny HEAD po zapisaniu korekty nie zmienia kodu. Nie oznacza to zamknięcia bramek właścicielskich ani produkcyjnej gotowości.
+
+
+## Tracker update — 2026-12-28 (after exact-SHA CI)
+- Pierwotny tracker 18 × 3 został przeliczony po pełnym zielonym CI dla kodowego SHA `5cdac0260a8e3a48e0a6f9e58a0dd8075ffda052`: Astra tests, Cloud/PostgreSQL, Windows installer i macOS Python 3.12/3.13 PASS.
+- Aktualny wynik: **46/54 ukończone, 7/54 częściowe, 1/54 otwarty = 91,7% ważonego trackera**. Metoda: `(46 + 0.5 × 7) / 54`.
+- Jest to postęp pierwotnego trackera, nie produkcyjna gotowość. Nadal obowiązuje `NOT READY FOR PUBLIC CUSTOMER DATA`.
+- Pozostałe bramki: Cloud desktop UI/powiadomienia, odbiór logów na realnym hostingu, ogólny FileManager TOCTOU, właścicielski backup/restore i RPO/RTO, hard cancellation/per-role budgets, OS sandbox dla niezaufanego kodu, ręczny odbiór PC, legal/privacy inputs oraz świadoma decyzja o release/deploy.
+- Dokumentacyjny HEAD po aktualizacji trackera nie zmienia kodu. PR #4 pozostaje open/unmerged; master bez zmian; brak deploymentu, release i aktywacji płatności.
