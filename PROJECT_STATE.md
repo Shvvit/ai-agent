@@ -1215,3 +1215,9 @@
 ## Checkpoint correction — latest Cloud client hardening
 - Po poprzednim checkpointcie dodano w `api/cloud_client.py` wczesny limit `len(body) <= 4000` przed `strip()`, aby nie alokować kopii ogromnego wejścia przed odrzuceniem. Najnowszy kodowy commit tej poprawki: `d23c91fa7c4bcbd36971a80e416bc5b43752efdd`.
 - Dla tego SHA nie ma przypisanego runu CI. Poprzednie próby CI dla pośrednich commitów były anulowane; nie twierdzimy, że nowa funkcja przeszła testy. Stage 17 pozostaje IN PROGRESS.
+
+
+## Cloud thread query performance hardening
+- Dodano indeks PostgreSQL `cloud_messages_thread_idx(order_id, created_at DESC, id DESC)`, dopasowany do zapytania pobierającego najnowsze 100 wiadomości.
+- Dodano test integracyjny sprawdzający obecność indeksu oraz istniejący test okna 100/105 rekordów i chronologicznej kolejności.
+- Kodowy commit: `cea755f71801910162bb5012e27e0bebca638a65`. Brak zielonego CI dla aktualnego kodu; etap 17 nadal IN PROGRESS.
