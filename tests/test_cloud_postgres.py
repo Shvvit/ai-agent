@@ -3,7 +3,7 @@ import os
 import hashlib
 import uuid
 import pytest
-from api.cloud import CloudConfigError, CloudStore
+from api.cloud import CloudConfigError, CloudStore, token_hash
 
 @pytest.fixture(scope="module")
 def store():
@@ -416,3 +416,37 @@ def test_postgres_rate_limit_is_shared_between_cloud_store_instances(store):
         ).fetchone()
     assert row is not None
     assert subject not in row["subject_hash"]
+
+
+
+def test_postgres_session_expiry_and_revocation_are_enforced(store):
+    user = _customer(store)
+    token = "S" * 43
+    csrf = "C" * 43
+    store.session_create(token, csrf, user["id"])
+
+    row = store.session_get(token)
+    assert row is not None
+    assert row["id"] == user["id"]
+    assert row["csrf_hash"] == token_hash(csrf)
+
+    with store.connect() as db:
+        stored = db.execute(
+            "SELECT token_hash FROM cloud_sessions WHERE token_hash=%s",
+            (token_hash(token),),
+        ).fetchone()
+        assert stored is not None
+        assert stored["token_hash"] != token
+        db.execute(
+            "UPDATE cloud_sessions SET expires_at=now()-interval '1 second' WHERE token_hash=%s",
+            (token_hash(token),),
+        )
+
+    assert store.session_get(token) is None
+    store.session_delete(token)
+    with store.connect() as db:
+        remaining = db.execute(
+            "SELECT 1 FROM cloud_sessions WHERE token_hash=%s",
+            (token_hash(token),),
+        ).fetchone()
+    assert remaining is None
