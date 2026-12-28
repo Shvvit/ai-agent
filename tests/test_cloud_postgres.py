@@ -339,3 +339,32 @@ def test_postgres_order_status_transitions_are_guarded_and_idempotent(store):
         store.update_status(admin, order_id, "won")
     assert store.list_orders(customer)[0]["status"] == "lost"
 
+
+
+
+def test_postgres_paypal_capture_lookup_isolated_between_customer_tenants(store):
+    first = _customer(store)
+    second = _customer(store)
+    payload = {
+        "name": "Tenant isolation", "service": "website", "detail": "landing",
+        "style": "modern", "description": "synthetic cross-tenant test",
+        "requirements": {"pages": "Start", "features": "Form"}, "complexity": "simple",
+    }
+    order_id = store.create_order(first, payload, (10000, 20000))
+    admin_email = f"tenant-payment-admin-{uuid.uuid4().hex}@example.test"
+    store.bootstrap_admin(admin_email, "a-very-strong-admin-password")
+    admin_row = store.find_user(admin_email)
+    admin = {key: admin_row[key] for key in ("id", "tenant_id", "email", "role")}
+
+    assert store.update_status(admin, order_id, "reviewed") is True
+    assert store.update_status(admin, order_id, "proposal") is True
+    payment = store.create_payment_request(admin, order_id, 12500)
+    paypal_order_id = "5O190127TN364715A"
+    store.attach_paypal_order(
+        payment["id"], paypal_order_id,
+        "https://www.sandbox.paypal.com/checkoutnow?token=" + paypal_order_id,
+    )
+
+    assert store.get_paypal_capture_request(first, order_id, paypal_order_id) is not None
+    assert store.get_paypal_capture_request(second, order_id, paypal_order_id) is None
+    assert [str(row["id"]) for row in store.list_orders(second)] == []
