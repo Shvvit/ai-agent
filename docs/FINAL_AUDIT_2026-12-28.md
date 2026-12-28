@@ -67,3 +67,14 @@ Wyniki CI nie zmieniają ważonego trackera 82,4% (36 done, 17 partial, 1 open) 
 - Granica bezpieczeństwa: deadline obejmuje body stream, a faza nagłówków korzysta z timeoutów bezczynności HTTPX. Nie jest to twarde przerwanie wątku ani natychmiastowe anulowanie żądania.
 - Dokładny HEAD `6dfc8f428238df03ee1f8e5f80deba4f1130b9ee`: workflow Astra tests, macOS i Windows installer w ostatnim odczycie pending/queued; brak jeszcze pełnego wyniku CI dla tego SHA. Na poprzednim SHA `cd9f47b` Ubuntu Python 3.12/3.13 i Cloud/PostgreSQL PASS, Windows matrix pozostawał w toku.
 - Wskaźnik trackera bez zmiany: 82,4%. Public customer-data readiness: NOT READY.
+
+
+## 2026-12-28 — Weryfikacja CI dokładnego HEAD 5cdac02
+- Potwierdzony HEAD gałęzi `work/pc-first-no-model`: `5cdac0260a8e3a48e0a6f9e58a0dd8075ffda052`.
+- Astra tests: run `52369392324` — completed/success; Linux i Windows Python 3.12/3.13, Cloud/PostgreSQL integration, source bundle oraz demo package — PASS.
+- Windows installer: run `52369392311` — completed/success; verify, build i smoke-test — PASS.
+- macOS compatibility: run `52369392341` zakończony jako failure, ponieważ job Python 3.12 został anulowany; Python 3.13 PASS. Dodatkowy PR run `52369386311` ma oba joby anulowane. Próba ponownego uruchomienia anulowanych jobów zwróciła HTTP 403, ponieważ GitHub raportował, że workflow run jest już uruchomiony. Nie oznaczać macOS jako PASS.
+- Wniosek: główne testy, Cloud/PostgreSQL i instalator są zielone na dokładnym HEAD; pełny zestaw platformowy nie jest zielony z powodu anulowanego macOS. Wymaga ręcznego wznowienia workflow z GitHub Actions lub usunięcia blokady runu.
+- Ważony tracker pozostaje 82,4% (36 ukończonych, 17 częściowych, 1 otwarty); samo CI nie zamyka podetapów ani bramek właścicielskich.
+- Nadal otwarte: hard cancellation i per-role budgets dla agentów, twarda izolacja OS/sieci/zasobów na Windows/macOS, filesystem TOCTOU hardening, odbiór na PC właściciela, rzeczywisty restore/RPO/RTO, legal/privacy owner input oraz decyzja o release/deploy.
+- PR #4 pozostaje otwarty i niescalony; master bez zmian; brak deploy/release/aktywacji płatności.
