@@ -321,10 +321,11 @@ class CloudStore:
             rows = db.execute(
                 """SELECT id,order_id,author_id,body,created_at
                    FROM cloud_messages WHERE order_id=%s
-                   ORDER BY created_at ASC,id ASC LIMIT 100""",
+                   ORDER BY created_at DESC,id DESC LIMIT 100""",
                 (oid,),
             ).fetchall()
-        return [dict(row) for row in rows]
+        # Fetch newest messages under the bounded query, then render oldest-first.
+        return [dict(row) for row in reversed(rows)]
 
     def create_message(self, user, order_id, body):
         """Append a bounded message after checking access to the parent order."""
