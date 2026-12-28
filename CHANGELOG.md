@@ -869,3 +869,7 @@
 ## 2026-12-28
 - Added authenticated Cloud order conversations to the browser customer panel, with lazy thread loading, manual refresh, safe text-only rendering and explicit CSRF-protected message submission.
 - Desktop Cloud messaging remains available with a scrollable thread view and explicit send action. Notifications and older-message pagination remain outstanding.
+
+
+## 2026-12-28
+- Added a PostgreSQL composite index for bounded Cloud message-thread reads and regression coverage for index presence and newest-100 chronological retrieval.
