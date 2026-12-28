@@ -1210,3 +1210,8 @@
 - The Cloud messaging feature spans `api/cloud.py`, `api/cloud_client.py`, `apps/desktop/main.py`, `web/panel.js`, and `web/panel.html`; regression coverage includes `tests/test_cloud_client.py`, existing `tests/test_cloud.py` route/CSRF checks, and the new bounded-history test in `tests/test_cloud_postgres.py`.
 - GitHub Actions runs created for intermediate code commits were cancelled while subsequent commits were pushed. No successful workflow run is available for the integrated checkpoint. Attempting to retry a cancelled run returned HTTP 403 (workflow run cannot be retried); no local repository checkout/runtime is available in this session. Treat all changes after the green code SHA `5cdac0260a8e3a48e0a6f9e58a0dd8075ffda052` as NOT TESTED until a new push/dispatch from an authorized GitHub actor runs CI on the integrated branch head.
 - The current stage tracker therefore keeps stage 17 IN PROGRESS; no new whole-project percentage is claimed. Public customer data remains NOT READY.
+
+
+## Checkpoint correction — latest Cloud client hardening
+- Po poprzednim checkpointcie dodano w `api/cloud_client.py` wczesny limit `len(body) <= 4000` przed `strip()`, aby nie alokować kopii ogromnego wejścia przed odrzuceniem. Najnowszy kodowy commit tej poprawki: `d23c91fa7c4bcbd36971a80e416bc5b43752efdd`.
+- Dla tego SHA nie ma przypisanego runu CI. Poprzednie próby CI dla pośrednich commitów były anulowane; nie twierdzimy, że nowa funkcja przeszła testy. Stage 17 pozostaje IN PROGRESS.
