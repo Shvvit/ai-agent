@@ -859,3 +859,8 @@
 ## 2026-12-28
 - Added authenticated Astra Cloud order message retrieval and sending to the PC client, including UUID/body validation, CSRF handling, bounded thread rendering and explicit send action.
 - Added regression coverage for success, authorization/session errors, rate limiting, invalid input and malformed responses. CI is pending for the exact checkpoint; browser messaging and notifications remain outstanding.
+
+
+## 2026-12-28
+- Astra Cloud desktop now supports manually reading and sending order-thread messages. Message history is bounded to the newest 100 entries and rendered chronologically; malformed JSON envelopes and NUL-containing bodies are rejected.
+- Added PostgreSQL coverage for the bounded chronological window and focused Cloud client tests in CI. CI must pass on the consolidated final checkpoint before this work is considered tested.
