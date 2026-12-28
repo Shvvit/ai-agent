@@ -106,6 +106,7 @@ CREATE TABLE IF NOT EXISTS cloud_public_leads(
 );
 CREATE INDEX IF NOT EXISTS cloud_public_leads_created_idx ON cloud_public_leads(created_at DESC);
 CREATE TABLE IF NOT EXISTS cloud_messages(id UUID PRIMARY KEY,tenant_id UUID NOT NULL REFERENCES cloud_tenants(id) ON DELETE CASCADE,order_id UUID NOT NULL REFERENCES cloud_orders(id) ON DELETE CASCADE,author_id UUID NOT NULL REFERENCES cloud_users(id) ON DELETE CASCADE,body TEXT NOT NULL CHECK(length(body) BETWEEN 1 AND 4000),created_at TIMESTAMPTZ NOT NULL DEFAULT now());
+CREATE INDEX IF NOT EXISTS cloud_messages_thread_idx ON cloud_messages(order_id,created_at DESC,id DESC);
 CREATE TABLE IF NOT EXISTS cloud_jobs(id UUID PRIMARY KEY,tenant_id UUID NOT NULL REFERENCES cloud_tenants(id) ON DELETE CASCADE,order_id UUID NOT NULL REFERENCES cloud_orders(id) ON DELETE CASCADE,job_type TEXT NOT NULL CHECK(job_type IN ('order_intake_review')),payload JSONB NOT NULL,status TEXT NOT NULL DEFAULT 'queued' CHECK(status IN ('queued','running','succeeded','failed')),attempts INTEGER NOT NULL DEFAULT 0 CHECK(attempts>=0 AND attempts<=10),available_at TIMESTAMPTZ NOT NULL DEFAULT now(),lease_owner TEXT,lease_until TIMESTAMPTZ,result JSONB,last_error TEXT,created_at TIMESTAMPTZ NOT NULL DEFAULT now(),updated_at TIMESTAMPTZ NOT NULL DEFAULT now());
 CREATE INDEX IF NOT EXISTS cloud_jobs_claim_idx ON cloud_jobs(status,available_at,created_at);
 CREATE INDEX IF NOT EXISTS cloud_jobs_order_idx ON cloud_jobs(order_id,created_at DESC); 
