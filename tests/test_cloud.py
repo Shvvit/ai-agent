@@ -841,3 +841,43 @@ def test_cloud_message_store_rejects_invalid_body_and_order_id_before_database_a
     assert store.list_messages(user, "not-a-uuid") is None
     with pytest.raises(LookupError, match="order_not_found"):
         store.create_message(user, "not-a-uuid", "valid message")
+
+
+
+def test_cloud_auth_uses_shared_rate_limit_after_local_admission():
+    class SharedStore:
+        def __init__(self):
+            self.calls = []
+        def allow_rate_limit(self, scope, subject, *, limit, window_seconds):
+            self.calls.append((scope, subject, limit, window_seconds))
+            return scope != "auth_ip"
+
+    store = SharedStore()
+    app = CloudApp(store, allowed_origin=None, secure_cookie=False)
+    assert app.allow_auth({"REMOTE_ADDR": "192.0.2.10"}, "customer@example.test") is False
+    assert len(store.calls) == 1
+    assert store.calls[0][0] == "auth_ip"
+
+
+def test_cloud_shared_rate_limit_failure_fails_closed():
+    class BrokenSharedStore:
+        def allow_rate_limit(self, *args, **kwargs):
+            raise OSError("private database details")
+
+    app = CloudApp(BrokenSharedStore(), allowed_origin=None, secure_cookie=False)
+    assert app.allow_auth({"REMOTE_ADDR": "192.0.2.11"}, "customer@example.test") is False
+    assert app.allow_public_lead({"REMOTE_ADDR": "192.0.2.11"}) is False
+
+
+def test_cloud_store_rate_limit_validates_input_before_database_access():
+    store = object.__new__(CloudStore)
+    invalid = [
+        ("bad scope", "subject", 1, 60),
+        ("login", "", 1, 60),
+        ("login", "subject", True, 60),
+        ("login", "subject", 1, True),
+        ("login", "subject", 1, 0),
+    ]
+    for scope, subject, limit, window in invalid:
+        with pytest.raises(ValueError):
+            store.allow_rate_limit(scope, subject, limit=limit, window_seconds=window)

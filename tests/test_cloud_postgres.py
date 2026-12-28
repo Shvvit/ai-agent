@@ -1,5 +1,6 @@
 from __future__ import annotations
 import os
+import hashlib
 import uuid
 import pytest
 from api.cloud import CloudConfigError, CloudStore
@@ -398,3 +399,20 @@ def test_postgres_messages_are_scoped_to_order_owner_and_tenant(store):
     for invalid in ("", "   ", "x" * 4001, "nul\x00byte", None):
         with pytest.raises(ValueError, match="invalid_message"):
             store.create_message(first, order_id, invalid)
+
+
+
+def test_postgres_rate_limit_is_shared_between_cloud_store_instances(store):
+    other_instance = CloudStore(store.url)
+    subject = "synthetic-rate-limit-" + uuid.uuid4().hex
+    assert store.allow_rate_limit("test_shared", subject, limit=1, window_seconds=60) is True
+    assert other_instance.allow_rate_limit("test_shared", subject, limit=1, window_seconds=60) is False
+
+    digest = hashlib.sha256(subject.encode("utf-8")).hexdigest()
+    with store.connect() as db:
+        row = db.execute(
+            "SELECT subject_hash FROM cloud_rate_limits WHERE scope=%s AND subject_hash=%s",
+            ("test_shared", digest),
+        ).fetchone()
+    assert row is not None
+    assert subject not in row["subject_hash"]

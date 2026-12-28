@@ -86,6 +86,15 @@ CREATE TABLE IF NOT EXISTS cloud_tenants(id UUID PRIMARY KEY,name TEXT NOT NULL,
 CREATE TABLE IF NOT EXISTS cloud_users(id UUID PRIMARY KEY,tenant_id UUID NOT NULL REFERENCES cloud_tenants(id) ON DELETE CASCADE,email TEXT NOT NULL UNIQUE,password_hash TEXT NOT NULL,role TEXT NOT NULL CHECK(role IN ('customer','admin')),created_at TIMESTAMPTZ NOT NULL DEFAULT now());
 CREATE TABLE IF NOT EXISTS cloud_sessions(token_hash CHAR(64) PRIMARY KEY,user_id UUID NOT NULL REFERENCES cloud_users(id) ON DELETE CASCADE,csrf_hash CHAR(64) NOT NULL,expires_at TIMESTAMPTZ NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT now());
 CREATE INDEX IF NOT EXISTS cloud_sessions_expiry_idx ON cloud_sessions(expires_at);
+CREATE TABLE IF NOT EXISTS cloud_rate_limits(
+ scope TEXT NOT NULL CHECK(scope ~ '^[a-z][a-z0-9_]{0,31}$'),
+ subject_hash CHAR(64) NOT NULL,
+ window_started_at TIMESTAMPTZ NOT NULL,
+ hit_count INTEGER NOT NULL CHECK(hit_count>=1),
+ updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+ PRIMARY KEY(scope,subject_hash)
+);
+CREATE INDEX IF NOT EXISTS cloud_rate_limits_updated_idx ON cloud_rate_limits(updated_at);
 CREATE TABLE IF NOT EXISTS cloud_orders(id UUID PRIMARY KEY,tenant_id UUID NOT NULL REFERENCES cloud_tenants(id) ON DELETE CASCADE,customer_id UUID NOT NULL REFERENCES cloud_users(id) ON DELETE CASCADE,name TEXT NOT NULL,email TEXT NOT NULL,service TEXT NOT NULL,detail TEXT NOT NULL,style TEXT NOT NULL,description TEXT NOT NULL,requirements JSONB NOT NULL,complexity TEXT NOT NULL,estimate_min_minor BIGINT NOT NULL,estimate_max_minor BIGINT NOT NULL,status TEXT NOT NULL DEFAULT 'new' CHECK(status IN ('new','reviewed','proposal','won','lost')),created_at TIMESTAMPTZ NOT NULL DEFAULT now());
 CREATE INDEX IF NOT EXISTS cloud_orders_tenant_created_idx ON cloud_orders(tenant_id,created_at DESC);
 CREATE TABLE IF NOT EXISTS cloud_public_leads(
@@ -159,6 +168,54 @@ class CloudStore:
         with self.connect() as db:
             for statement in SCHEMA.split(";"):
                 if statement.strip(): db.execute(statement)
+
+    def allow_rate_limit(self, scope, subject, *, limit, window_seconds):
+        """Apply a shared PostgreSQL fixed-window budget across all Cloud instances.
+
+        Only a SHA-256 subject fingerprint is persisted. The upsert is atomic and
+        clamps denied attempts at limit+1 so an attacker cannot overflow counters.
+        A bounded stale-row cleanup keeps inactive identities from accumulating.
+        """
+        if not isinstance(scope, str) or not re.fullmatch(r"[a-z][a-z0-9_]{0,31}", scope):
+            raise ValueError("invalid_rate_limit_scope")
+        if (not isinstance(subject, str) or not subject or len(subject) > 256
+                or any(ord(char) < 32 for char in subject)):
+            raise ValueError("invalid_rate_limit_subject")
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 100000:
+            raise ValueError("invalid_rate_limit_limit")
+        if (isinstance(window_seconds, bool) or not isinstance(window_seconds, int)
+                or not 1 <= window_seconds <= 86400):
+            raise ValueError("invalid_rate_limit_window")
+        subject_hash = hashlib.sha256(subject.encode("utf-8")).hexdigest()
+        with self.connect() as db:
+            row = db.execute(
+                """INSERT INTO cloud_rate_limits(scope,subject_hash,window_started_at,hit_count,updated_at)
+                   VALUES(%s,%s,now(),1,now())
+                   ON CONFLICT(scope,subject_hash) DO UPDATE SET
+                     hit_count=CASE
+                       WHEN cloud_rate_limits.window_started_at <= now() - (%s * interval '1 second') THEN 1
+                       ELSE LEAST(cloud_rate_limits.hit_count + 1, %s + 1)
+                     END,
+                     window_started_at=CASE
+                       WHEN cloud_rate_limits.window_started_at <= now() - (%s * interval '1 second') THEN now()
+                       ELSE cloud_rate_limits.window_started_at
+                     END,
+                     updated_at=now()
+                   RETURNING hit_count""",
+                (scope, subject_hash, window_seconds, limit, window_seconds),
+            ).fetchone()
+            db.execute(
+                """WITH stale AS (
+                       SELECT scope,subject_hash FROM cloud_rate_limits
+                       WHERE updated_at < now() - interval '1 day'
+                       ORDER BY updated_at
+                       FOR UPDATE SKIP LOCKED LIMIT 50
+                   )
+                   DELETE FROM cloud_rate_limits AS target USING stale
+                   WHERE target.scope=stale.scope AND target.subject_hash=stale.subject_hash"""
+            )
+        return row is not None and int(row["hit_count"]) <= limit
+
     def bootstrap_admin(self,email,password):
         email=valid_email(email)
         if not isinstance(password,str) or len(password)<16: raise CloudConfigError("Admin password must contain at least 16 characters")
@@ -563,6 +620,18 @@ class CloudApp:
         except ValueError:
             normalized="unknown"
         return hashlib.sha256(normalized.encode("ascii")).hexdigest()
+    def _shared_rate_limit(self, scope, subject, *, limit, window_seconds):
+        shared = getattr(self.store, "allow_rate_limit", None)
+        if not callable(shared):
+            # Lightweight test doubles and local-only adapters retain the
+            # bounded in-process limiter; the production CloudStore is shared.
+            return True
+        try:
+            return bool(shared(scope, subject, limit=limit, window_seconds=window_seconds))
+        except Exception:
+            # A database failure must not silently disable abuse protection.
+            return False
+
     def allow_auth(self,env,email):
         account_key=hashlib.sha256(str(email).strip().casefold().encode("utf-8","replace")).hexdigest()
         ip_key=self._peer_ip_key(env)
@@ -570,14 +639,18 @@ class CloudApp:
         # key lets an attacker bypass throttling by rotating email addresses.
         # Check the source-IP budget first. Once an IP is blocked, do not
         # allocate account buckets for attacker-controlled rotating identities.
-        ip_allowed=self._auth_ip_limiter.allow(ip_key).allowed
+        ip_allowed=(self._auth_ip_limiter.allow(ip_key).allowed
+                    and self._shared_rate_limit("auth_ip", ip_key, limit=30, window_seconds=900))
         if not ip_allowed:
             return False
-        return self._auth_limiter.allow(account_key).allowed
+        return (self._auth_limiter.allow(account_key).allowed
+                and self._shared_rate_limit("auth_account", account_key, limit=10, window_seconds=900))
     def allow_public_lead(self,env):
         # Use the same canonical peer identity as login/registration throttling.
         # WSGI REMOTE_ADDR is the peer address, never an untrusted forwarded header.
-        return self._public_lead_ip_limiter.allow(self._peer_ip_key(env)).allowed
+        key = self._peer_ip_key(env)
+        return (self._public_lead_ip_limiter.allow(key).allowed
+                and self._shared_rate_limit("public_lead_ip", key, limit=10, window_seconds=900))
     def raw_body(self,env):
         try: size=int(env.get("CONTENT_LENGTH") or "0")
         except ValueError: raise ValueError("bad_length")
