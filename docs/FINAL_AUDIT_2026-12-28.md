@@ -46,3 +46,15 @@ Checkpoint jest **technicznie zweryfikowany w zakresie zaliczonych testów**, al
 ## Następny krok
 
 Sprawdzić zakończenie joba macOS Python 3.12 na runie `52317281958`. Po PASS zaktualizować checkpoint CI. Następnie wykonać wyłącznie techniczne zadania możliwe do zweryfikowania bez danych, sekretów i decyzji właściciela; pozostałe bramki pozostawić jawnie otwarte.
+
+
+## Aktualizacja CI — HEAD ebbb9d7 (2026-12-28)
+
+Nowszy checkpoint dokumentacyjny: `ebbb9d7bf035eb371dcf8bfc751ee049d98e7311`.
+
+- Astra tests run `52363676009`: completed/success; Linux/Windows Python 3.12/3.13, Cloud/PostgreSQL integration, package build/smoke, dependency audit i demo package — PASS.
+- Windows installer run `52363675980`: completed/success; build oraz smoke test instalacji/deinstalacji — PASS.
+- macOS compatibility run `52363676003`: Python 3.12 PASS; Python 3.13 QUEUED. Cały workflow nie może być oznaczony jako PASS.
+- PR #4 pozostaje open/unmerged, `master` bez zmian.
+
+Wyniki CI nie zmieniają ważonego trackera 82,4% (36 done, 17 partial, 1 open) ani statusu NOT READY FOR PUBLIC CUSTOMER DATA. Odbiór właścicielski, backup/restore i RPO/RTO, twardy OS sandbox, bezpieczna anulacja aktywnych zadań, TOCTOU hardening oraz dane prawne/prywatnościowe pozostają otwartymi bramkami.
