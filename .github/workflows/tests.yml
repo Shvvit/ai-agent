@@ -43,6 +43,8 @@ jobs:
           python -m pip install -e ".[dev,cloud]"
       - name: Compile all Python modules
         run: python -m compileall -q agents api apps automation business config core memory models sandbox security storage tools
+      - name: Validate the 18-stage project tracker
+        run: python scripts/check_project_stages.py
       - name: Validate installer scripts
         shell: bash
         if: runner.os != 'Windows'
