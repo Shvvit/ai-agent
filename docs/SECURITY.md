@@ -441,3 +441,11 @@ The exact source artifact for commit `fcb4508c474c188ef50ee5a96cf4298bfe3ab515` 
 - This prevents a provider from keeping the response body open indefinitely by trickling chunks. Response-header negotiation is still governed by HTTPX per-I/O inactivity timeouts; this is not an OS-level kill switch or immediate cancellation API.
 - Provider failures/timeouts retain the conservative budget settlement behavior: the reserved maximum is charged when the final provider outcome is unknown.
 - The exact latest branch SHA must pass full Linux/Windows, Cloud/PostgreSQL, macOS and installer CI before this control is treated as verified.
+
+
+## Astra Cloud message thread controls
+- Message endpoints require an authenticated Cloud session. POST additionally requires the session-bound CSRF token and a per-user rate-limit budget.
+- Access is checked against the parent order; inaccessible and missing orders share the same 404 response to avoid order enumeration.
+- Message bodies are trimmed, bounded to 1–4,000 characters, and reject NUL. Desktop validates canonical UUID order IDs before constructing the endpoint path and rejects malformed response envelopes.
+- Thread reads return only the newest 100 messages and reverse the bounded DESC query into chronological display order. Older-message pagination is not implemented.
+- The desktop UI sends only after an explicit button press; it does not schedule or automatically send outreach. Browser messaging and notification delivery remain outstanding.
