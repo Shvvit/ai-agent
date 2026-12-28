@@ -102,3 +102,13 @@ Wyniki CI nie zmieniają ważonego trackera 82,4% (36 done, 17 partial, 1 open) 
 - Podetap 18.3 zmieniono z otwartego na częściowy: pełne CI jest już zielone na dokładnym kodowym SHA `5cdac0260a8e3a48e0a6f9e58a0dd8075ffda052`; ręczny odbiór właścicielski, backup/restore, rollback i decyzje release pozostają niezaliczone.
 - Podetap 06.3 pozostaje częściowy wyłącznie z powodu braku odbioru logów na rzeczywistym hostingu; wynik CI nie zastępuje tej próby.
 - Zweryfikowany licznik pierwotnego trackera 18 × 3: 46 ukończonych, 8 częściowych, 0 otwartych = 92,6% ważonego postępu. To nie jest procent gotowości produkcyjnej; status pozostaje `NOT READY FOR PUBLIC CUSTOMER DATA`.
+
+
+## 2026-12-28 — Zmiana systemu rozliczania projektu
+
+- Aktywnym trackerem jest teraz `docs/WORKSTREAMS_18.md`: 18 pełnych etapów, bez rozliczania 54 podetapów.
+- Historyczny tracker 54 podetapów zachowano w `docs/WORKSTREAMS_18_ARCHIVE_54.md`.
+- Historyczne 92,6% nie jest bieżącym wynikiem kompletności całego projektu. Nie publikujemy nowego procentu, dopóki nie będzie zatwierdzonej i mierzalnej metody ważenia etapów.
+- Wstępny audyt katalogu modułów: 1/14 `ready_local`, 12/14 `partial`, 1/14 `disabled`. Produkt pozostaje NOT READY FOR PUBLIC CUSTOMER DATA.
+- Żaden z 18 etapów nie został oznaczony COMPLETE. Etap 17 ma status TESTED wyłącznie na podstawie historycznego CI dla kodowego SHA `5cdac0260a8e3a48e0a6f9e58a0dd8075ffda052`; przed kolejnymi zmianami kodu trzeba ponownie sprawdzić aktualny SHA i CI.
+- PR #4 pozostaje otwarty i niescalony; master bez zmian; brak deploy/release/płatności.
