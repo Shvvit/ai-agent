@@ -1011,3 +1011,15 @@
 - Dependency audit: brak znanych podatności w audytowanych zależnościach; własny pakiet `astra-ai` pominięty, ponieważ nie istnieje w PyPI.
 - Zweryfikowane bloki: publiczne URL płatności PayPal/Stripe i linki providerów; fencing tokenów Cloud workerów; fencing trwałych runów agentów i migracja SQLite; granica parsera URL Browser; walidacja CTA statycznych stron.
 - Ten checkpoint potwierdza CI, nie gotowość produkcyjną. Nadal wymagane są ręczny odbiór na PC, drill backup/restore/rollback, niezależny audyt bezpieczeństwa, formalności prawne/prywatnościowe i zatwierdzenie konfiguracji usług.
+
+
+## 2026-12-28 — Audyt postępu i gotowości na dokładnym HEAD
+
+- Audytowany HEAD: `9ed3d46416229978321433375abc48a82fee1e75`; pełny raport: `docs/AUDIT_2026-12-28.md`.
+- Tracker 18 × 3: 29/54 podetapów ukończonych, 2 częściowe, 23 otwarte. Ważony postęp jawnie śledzonego zakresu: 55,6% = (29 + 0,5 × 2) / 54. Nie jest to procent linii kodu.
+- Katalog modułów: 14 obszarów; 1 ready_local (7,1%), 12 partial, 1 disabled. Gotowość do publicznego uruchomienia pozostaje NOT READY.
+- Git tree: 350 plików, 2 286 670 bajtów, 266 plików Python, 88 plików testowych Python. Zidentyfikowano 65 pustych nie-testowych plików Python (bez __init__.py); wymagają przeglądu import graph i decyzji, czy są placeholderami.
+- CI dokładnego HEAD: Astra tests PASS; macOS compatibility PASS; Windows installer PASS. Linux 3.12/3.13: po 1348 passed, 20 skipped; Windows 3.12/3.13: po 1326 passed, 42 skipped; macOS 3.12/3.13: po 1343 passed, 25 skipped. Cloud/PostgreSQL integration, package smoke, demo Product Factory i pip-audit PASS.
+- pip-audit nie zgłosił znanych podatności audytowanych zależności; lokalny pakiet astra-ai 0.2.0 pominięto, ponieważ nie istnieje w PyPI.
+- Otwarte bramki: ręczny odbiór PC/UI, backup/restore/rollback drill, pełne testy adversarial sandbox i tenant isolation, Cloud/browser E2E i monitoring, niezależny audyt bezpieczeństwa, formalności prawne/prywatnościowe oraz zewnętrzny PayPal Sandbox E2E. Brak wdrożenia produkcyjnego i płatności Live.
+- Audyt był odczytowy; master niezmieniony, PR #4 otwarty i niescalony.
