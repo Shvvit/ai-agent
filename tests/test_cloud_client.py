@@ -119,3 +119,23 @@ def test_cloud_client_rejects_malformed_message_response(monkeypatch):
 
     with pytest.raises(CloudClientError, match="Invalid cloud message response"):
         client.list_messages(ORDER_ID)
+
+
+def test_cloud_client_rejects_non_object_response_envelope(monkeypatch):
+    client = _client(monkeypatch)
+    client.http.responses.append(Response(200, []))
+
+    with pytest.raises(CloudClientError, match="Invalid cloud response"):
+        client.list_messages(ORDER_ID)
+
+
+def test_cloud_client_rejects_invalid_json_response(monkeypatch):
+    class InvalidJsonResponse(Response):
+        def json(self):
+            raise ValueError("invalid json")
+
+    client = _client(monkeypatch)
+    client.http.responses.append(InvalidJsonResponse(200, {}))
+
+    with pytest.raises(CloudClientError, match="Invalid cloud response"):
+        client.list_messages(ORDER_ID)
