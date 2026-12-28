@@ -804,3 +804,10 @@
 - Windows installer run 52363675980: PASS, including install/uninstall safety smoke test.
 - macOS run 52363676003: Python 3.12 PASS; Python 3.13 remains queued, so the complete macOS workflow is not yet green.
 - No tracker increase: 82.4% weighted checklist remains unchanged; public customer-data readiness remains NOT READY.
+
+
+## 2026-12-28 — Remote model response deadline
+- Added a monotonic 90-second deadline for streamed response bodies and short HTTP I/O timeouts (5 seconds; 10 seconds for connect).
+- Added regression coverage for deadline expiry and isolated the fake monotonic clock from pytest/global time users.
+- Scope limitation: response-body streaming is bounded; HTTP header negotiation still relies on HTTPX inactivity timeouts. This is not hard cancellation of an active request.
+- Exact final HEAD `6dfc8f4` CI is pending/queued; do not mark the change validated until all required workflows complete.

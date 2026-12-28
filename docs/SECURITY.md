@@ -434,3 +434,10 @@ The exact source artifact for commit `fcb4508c474c188ef50ee5a96cf4298bfe3ab515` 
 ## Durable agent orchestration lease fencing
 - Every orchestration run receives a fresh opaque lease token. Heartbeats, step checkpoints, completion and failure transitions are accepted only from the current token while the lease is unexpired.
 - Resume atomically replaces the token; stale processes cannot renew, overwrite checkpoints, finish or fail the resumed run. The token is not exposed through run listings or ordinary run metadata.
+
+
+## Remote model response time bounds
+- The OpenAI-compatible client applies a monotonic 90-second deadline while consuming streamed response-body chunks and uses short HTTP I/O inactivity timeouts (5 seconds, connect 10 seconds).
+- This prevents a provider from keeping the response body open indefinitely by trickling chunks. Response-header negotiation is still governed by HTTPX per-I/O inactivity timeouts; this is not an OS-level kill switch or immediate cancellation API.
+- Provider failures/timeouts retain the conservative budget settlement behavior: the reserved maximum is charged when the final provider outcome is unknown.
+- The exact latest branch SHA must pass full Linux/Windows, Cloud/PostgreSQL, macOS and installer CI before this control is treated as verified.

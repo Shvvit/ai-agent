@@ -1127,3 +1127,11 @@
 - PR #4 nadal open/unmerged; `master` pozostaje bez zmian. Nie wykonano deploy/release/płatności.
 - Ważony tracker pozostaje 82,4% (36 done, 17 partial, 1 open); wynik nie rośnie od samego ponowienia CI. Public customer-data readiness: NOT READY.
 - Nadal wymagają rzeczywistego odbioru: PC właściciela, backup/restore i RPO/RTO, OS sandbox, subprocess cancellation, TOCTOU hardening oraz dane/polityki prawne i prywatnościowe właściciela.
+
+
+## 2026-12-28 — Zabezpieczenie czasu odpowiedzi zdalnego modelu
+- Dodano monotoniczny limit 90 s dla strumieniowania body odpowiedzi modelu oraz krótkie timeouty I/O HTTP (5 s, connect 10 s). Chroni to przed nieskończonym podtrzymywaniem strumienia przez dostawcę, który stale wysyła małe fragmenty.
+- Dodano test regresyjny przekroczenia limitu i izolowany zegar testowy.
+- Granica: deadline obejmuje iterację body; nagłówki są ograniczane timeoutem bezczynności HTTPX. To nie jest natychmiastowe anulowanie aktywnego żądania ani zastępstwo dla izolowanego subprocess/worker.
+- Weryfikacja: na wcześniejszym SHA `cd9f47b` Ubuntu Python 3.12/3.13 i Cloud/PostgreSQL zakończyły się PASS; Windows był jeszcze in progress. Dla dokładnego HEAD `6dfc8f428238df03ee1f8e5f80deba4f1130b9ee` nowe workflow push/PR zostały uruchomione, ale w ostatnim odczycie pozostają pending/queued bez jobów. Nie uznawać zmiany za zaliczoną do czasu CI dla dokładnego SHA.
+- Tracker pozostaje 82,4%; nie zwiększono go na podstawie samego kodu. Pozostałe OS sandbox, przerwanie aktywnych wywołań, TOCTOU, odbiór właścicielski i legal/privacy pozostają otwarte.

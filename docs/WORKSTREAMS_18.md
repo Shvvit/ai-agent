@@ -309,3 +309,11 @@ Zakres: `.github/workflows/* · docs/LAUNCH_READINESS.md · docs/ROADMAP.md`
 - Ważony tracker bez zmiany: 36 done + 17 partial + 1 open = 82,4%. Brak podstaw do podniesienia wyniku tylko na podstawie ponownego uruchomienia testów.
 - Pełny raport: `docs/FINAL_AUDIT_2026-12-28.md`.
 - Bramki: owner-PC acceptance, rzeczywiste backup/restore i RPO/RTO, twardy OS sandbox, subprocess cancellation, TOCTOU-safe filesystem operations, legal/privacy owner input. Status danych klientów: NOT READY.
+
+
+### Workstream 10/18 — Remote provider response deadline (2026-12-28)
+- [x] Add a monotonic deadline for streamed model response-body chunks.
+- [x] Bound HTTP I/O inactivity and connect waits; preserve conservative budget settlement on unknown provider outcome.
+- [x] Add regression coverage and isolate the fake monotonic clock.
+- [~] Full CI on exact final SHA `6dfc8f4` is pending/queued; prior SHA had Ubuntu and Cloud/PostgreSQL PASS, Windows still in progress.
+- [ ] Hard cancellation of active model calls and OS-isolated worker execution remain separate work; this deadline is not a force-kill mechanism.

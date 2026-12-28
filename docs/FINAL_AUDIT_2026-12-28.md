@@ -58,3 +58,12 @@ Nowszy checkpoint dokumentacyjny: `ebbb9d7bf035eb371dcf8bfc751ee049d98e7311`.
 - PR #4 pozostaje open/unmerged, `master` bez zmian.
 
 Wyniki CI nie zmieniają ważonego trackera 82,4% (36 done, 17 partial, 1 open) ani statusu NOT READY FOR PUBLIC CUSTOMER DATA. Odbiór właścicielski, backup/restore i RPO/RTO, twardy OS sandbox, bezpieczna anulacja aktywnych zadań, TOCTOU hardening oraz dane prawne/prywatnościowe pozostają otwartymi bramkami.
+
+
+## Dodatkowa poprawka techniczna — timeout odpowiedzi modelu
+
+- Zmieniono `models/client.py`: 90-sekundowy monotoniczny limit iteracji body odpowiedzi oraz krótkie limity I/O HTTP (5 s; connect 10 s).
+- Dodano test w `tests/test_model_budget_request.py` dla przekroczenia deadline; test używa lokalnego zegara stubowanego bez modyfikowania globalnego modułu `time`.
+- Granica bezpieczeństwa: deadline obejmuje body stream, a faza nagłówków korzysta z timeoutów bezczynności HTTPX. Nie jest to twarde przerwanie wątku ani natychmiastowe anulowanie żądania.
+- Dokładny HEAD `6dfc8f428238df03ee1f8e5f80deba4f1130b9ee`: workflow Astra tests, macOS i Windows installer w ostatnim odczycie pending/queued; brak jeszcze pełnego wyniku CI dla tego SHA. Na poprzednim SHA `cd9f47b` Ubuntu Python 3.12/3.13 i Cloud/PostgreSQL PASS, Windows matrix pozostawał w toku.
+- Wskaźnik trackera bez zmiany: 82,4%. Public customer-data readiness: NOT READY.
