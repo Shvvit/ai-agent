@@ -183,3 +183,35 @@ def test_parallel_orchestration_rejects_general_agent_before_execution():
     with pytest.raises(AgentOrchestrationError) as error:
         AgentOrchestrator(manager).run_parallel("task", ("general", "analyst"))
     assert error.value.code == "agent_parallel_failed"
+
+
+
+def test_parallel_failure_waits_for_sibling_and_releases_manager_lock():
+    import threading
+    import time
+
+    sibling_finished = threading.Event()
+
+    class FailingModel:
+        def generate(self, messages):
+            raise RuntimeError("synthetic specialist failure")
+
+    class SlowModel:
+        def generate(self, messages):
+            time.sleep(0.05)
+            sibling_finished.set()
+            return "sibling finished"
+
+    manager = AgentManager(BaseAgent(model=FakeModel()))
+    manager.enable("analyst")
+    manager.enable("reviewer")
+    manager._records["analyst"].runner.model = FailingModel()
+    manager._records["reviewer"].runner.model = SlowModel()
+
+    with pytest.raises(AgentOrchestrationError) as error:
+        AgentOrchestrator(manager).run_parallel("bounded test", ("analyst", "reviewer"))
+
+    assert error.value.code == "agent_parallel_failed"
+    assert sibling_finished.is_set()
+    # The manager remains usable; no orphaned worker can overlap the next run.
+    assert manager.run_parallel("retry", ("reviewer",)) == ("sibling finished",)
