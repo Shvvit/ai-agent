@@ -3,6 +3,8 @@ from __future__ import annotations
 import json
 from decimal import Decimal
 
+import pytest
+
 from config.model_config import ModelConfig
 from models.client import RemoteModelClient
 
@@ -216,4 +218,35 @@ def test_model_client_enforces_total_wall_clock_deadline(monkeypatch, tmp_path):
         client.generate_with_tools([{"role": "user", "content": "hello"}], [])
 
     # An unknown/failed provider outcome is conservatively charged at the reservation.
+    assert ledger.status()["committed_pln"] != "0"
+
+
+@pytest.mark.parametrize("declared_length", ["-1", "+1", "1.0", "not-a-number", "١"])
+def test_model_client_rejects_non_ascii_decimal_content_length(monkeypatch, tmp_path, declared_length):
+    import models.client as module
+    from models.budget import BudgetLedger
+
+    class MalformedLengthResponse(FakeResponse):
+        headers = {"content-length": declared_length}
+
+        def iter_bytes(self):
+            raise AssertionError("Body must not be read for malformed Content-Length.")
+
+    class MalformedLengthHttpClient(FakeHttpClient):
+        def stream(self, method, url, *, headers, json):
+            return MalformedLengthResponse()
+
+    monkeypatch.setenv("AI_ENABLED", "true")
+    monkeypatch.setenv("AI_API_KEY", "test-key")
+    monkeypatch.setenv("AI_INPUT_USD_PER_MILLION", "1")
+    monkeypatch.setenv("AI_OUTPUT_USD_PER_MILLION", "1")
+    monkeypatch.setenv("AI_USD_PLN_RATE", "1")
+    monkeypatch.setattr(module.httpx, "Client", MalformedLengthHttpClient)
+    ledger = BudgetLedger(tmp_path / "budget.db")
+    client = RemoteModelClient(ModelConfig(model="test"), ledger)
+
+    with pytest.raises(RuntimeError, match="nieprawidłowy Content-Length"):
+        client.generate_with_tools([{"role": "user", "content": "hello"}], [])
+
+    # Provider outcome is unknown, so the reserved amount is conservatively settled.
     assert ledger.status()["committed_pln"] != "0"
