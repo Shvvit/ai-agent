@@ -790,3 +790,10 @@
 - Added `docs/OWNER_ACCEPTANCE.md` with actionable PC acceptance, local SQLite and isolated PostgreSQL backup/restore drills, sandbox platform boundaries, legal/privacy operator inputs and a redacted acceptance report format.
 - PostgreSQL Cloud CI for code SHA `6c6b98fc` passed after the UUID assertion normalization; Ubuntu Python 3.12/3.13 passed. Windows and macOS results were still running/queued at the last observation.
 - No production deployment, release, public registration, customer-data intake or payment activation was performed.
+
+
+## 2026-12-28 — Audyt końcowy i synchronizacja dokumentacji
+- Dodano `docs/FINAL_AUDIT_2026-12-28.md` z dokładnymi wynikami testów, workflow CI, interpretacją trackera i zewnętrznymi bramkami.
+- Potwierdzono lokalnie 1 368 passed / 25 skipped / 0 failed oraz compileall, module catalog, JavaScript i shell syntax PASS.
+- Astra tests i Windows installer PASS na kodowym SHA d8b0059; macOS Python 3.13 PASS, Python 3.12 nadal QUEUED.
+- Nie podniesiono 82,4% trackera i nie zmieniono statusu NOT READY FOR PUBLIC CUSTOMER DATA.
