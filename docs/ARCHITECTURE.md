@@ -231,3 +231,8 @@ Regresje publicznych celów nawigacyjnych w `tests/test_quality.py` są parametr
 ### Owner acceptance and disaster-recovery evidence
 
 Operational acceptance is tracked in [OWNER_ACCEPTANCE.md](OWNER_ACCEPTANCE.md). It distinguishes CI verification from real-device acceptance and requires recovery rehearsal against a separate test database. SQLite restore must not run while Astra processes or sidecar files are active. PostgreSQL restore is destructive and must be restricted to a separate non-production database with an exact database-name confirmation. No OS-level sandbox is claimed for Windows/macOS; unsupported hosts fail closed. These controls are prerequisites, not proof of production readiness.
+
+
+## Astra Cloud — authenticated order message threads
+
+Cloud order conversations are stored in the tenant-scoped PostgreSQL `cloud_messages` table. The API exposes authenticated `GET` and CSRF-protected `POST /api/cloud/orders/{order_id}/messages` operations. Access is derived from the parent order: customers can only access their own order in their tenant; admin access follows the Cloud administrator policy. Message bodies are trimmed, limited to 1–4,000 characters, and reject NUL bytes. Reads are bounded to the latest 100 messages in chronological order. The PC desktop client validates UUID order IDs, uses the authenticated session cookie and CSRF token, and displays/sends messages only after explicit operator interaction. No automatic outreach or background message sending is performed. Browser customer messaging and push/email notifications remain unimplemented.
