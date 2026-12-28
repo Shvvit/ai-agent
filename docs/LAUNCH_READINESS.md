@@ -50,3 +50,13 @@ Każde przejęcie zadania otrzymuje nowy losowy token dzierżawy. Worker musi pr
 - Cloud authentication and public-lead requests now use atomic PostgreSQL fixed-window counters shared across CloudStore instances; only SHA-256 subject fingerprints are persisted, and database failures fail closed. Existing bounded per-process sliding-window limiters remain as defense in depth. A two-instance PostgreSQL regression has been added but still requires Cloud CI execution.
 - A basic customer/admin message API now exists: authenticated GET/POST under `/api/cloud/orders/{order_id}/messages`, parent-order ownership checks, admin access, CSRF for writes, per-user rate limiting, 4,000-character body cap and a 100-message read cap. Local route tests pass; PostgreSQL cross-tenant E2E is awaiting CI. There is no desktop/web UI or notification delivery yet.
 - These gaps keep the Cloud product from being considered production-ready for public customer data.
+
+
+
+## Release workflow safety — 2026-12-28
+
+Tag push uruchamia wyłącznie macierz weryfikacyjną. Job publikujący GitHub Release jest uruchamiany tylko dla ręcznego `workflow_dispatch` z wymaganym `confirm_publish=true`. Ta zmiana zapobiega automatycznej publikacji po utworzeniu tagu. Nie oznacza zgody na release, wdrożenie produkcyjne ani aktywację płatności.
+
+## Local verification checkpoint — 2026-12-28
+
+Po dodaniu testów rotacji sesji/logout, odrzucania zduplikowanych kluczy JSON i współbieżnej alokacji Treasury lokalny pełny zestaw: 1 367 passed, 23 skipped, 0 failed. `compileall`, module catalog i JavaScript syntax PASS. CI dla nowego kodowego SHA: Linux i Cloud/PostgreSQL PASS; Windows/macOS oczekują na wynik. Public customer-data readiness pozostaje NOT READY.

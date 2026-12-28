@@ -754,3 +754,16 @@ Szczegółowy tracker 54 podetapów znajduje się w [WORKSTREAMS_18.md](WORKSTRE
 - [x] Hash account/IP identifiers before persistence and fail closed on database errors.
 - [x] Keep local bounded sliding-window limiters as defense in depth.
 - [~] Two-instance PostgreSQL regression added; Cloud CI pending.
+
+
+
+## Blok B — testy bezpieczeństwa i integracji (2026-12-28)
+
+- [x] Dodać regresję login/logout z unikalną sesją i CSRF dla każdego logowania; logout unieważnia wyłącznie wybraną sesję.
+- [x] Odrzucać zduplikowane klucze JSON na każdym poziomie zagnieżdżenia.
+- [x] Dodać współbieżny test alokacji Treasury i property-style test zachowania wszystkich groszy.
+- [x] Potwierdzić lokalnie pełny zestaw: 1 367 passed, 23 skipped; compileall/module catalog/JavaScript syntax PASS.
+- [x] Audyt workflow i manualny gate publikacji release; tag push nie publikuje.
+- [~] CI na kodowym SHA 608e2e02: Linux i Cloud/PostgreSQL PASS; Windows/macOS jeszcze pending w ostatnim odczycie.
+- [~] Weryfikacja release workflow na nowym SHA i pełne finalne CI.
+- [ ] Ręczny odbiór PC właściciela, pomiar RPO/RTO, OS sandbox i bezpieczna anulacja aktywnego inference/workera pozostają zewnętrznymi bramkami.

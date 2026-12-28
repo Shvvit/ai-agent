@@ -12,7 +12,7 @@ Zakres: `api/cloud.py · tests/test_cloud.py · tests/test_stage2_integration.py
 
 1. [x] Wstępny audyt źródeł, testów i granic modułu.
 2. [x] Login KDF ograniczony do 12–256 znaków; dummy PBKDF2 dla nieznanych kont (pełne CI PASS na SHA 21445fa).
-3. [ ] CI + testy nadużyć sesji, rotacji i wygaśnięcia.
+3. [~] Dodano lokalny test pełnego login/logout: dwa logowania otrzymują różne tokeny sesji i CSRF, wylogowanie unieważnia wyłącznie wybraną sesję. Pełny lokalny zestaw PASS; Windows/macOS CI dla bieżącego kodu jeszcze trwa.
 
 ## 02. Granice API, origin i walidacja wejścia
 
@@ -20,7 +20,7 @@ Zakres: `api/app.py · api/order_intake.py · tests/test_api.py · tests/test_or
 
 1. [x] Wstępny audyt źródeł, testów i granic modułu.
 2. [x] Ujednolicono DNS w origin Cloud i SecurityPolicy oraz walidację portów/hostów; pełne CI PASS na SHA c726ecd.
-3. [ ] Testy host/origin/body/CSRF i regresja na wszystkich platformach.
+3. [~] Dodano fail-closed odrzucanie zduplikowanych kluczy JSON na każdym poziomie obiektu; istnieją regresje origin/host, limitu body i CSRF. Pełny lokalny zestaw PASS; finalne CI platformowe w toku.
 
 ## 03. Cloud: tenant isolation i lifecycle zamówień
 
@@ -36,7 +36,7 @@ Zakres: `api/paypal_gateway.py · api/stripe_gateway.py · tests/test_cloud_post
 
 1. [x] Wstępny audyt źródeł, testów i granic modułu.
 2. [x] Idempotencja capture/PaymentIntent; publiczne URL powrotu PayPal/Stripe i linki providerów walidowane wspólnym helperem; testy CI PASS na SHA afe7a9e.
-3. [ ] PostgreSQL E2E i pełne CI; bez transakcji Live.
+3. [~] PostgreSQL integration job PASS na poprzednim SHA 1ad143ce; dla zmian testowych 608e2e02 CI Linux i Cloud PASS, Windows/macOS jeszcze nie zakończone. Nie uruchamiano transakcji Live.
 
 ## 05. Rate limiting i ochrona przed nadużyciami
 
@@ -52,7 +52,7 @@ Zakres: `security/secrets.py · security/credentials.py · tests/test_secrets.py
 
 1. [x] Wstępny audyt źródeł, testów i granic modułu.
 2. [x] Utwardzono AI_BASE_URL oraz odczyt sekretów PayPal/Stripe/webhooków przez EnvironmentSecretProvider; odrzucono nieprawidłowe znaki sterujące, dodano redakcję sekretów z obsługą nakładających się wartości i regresje lokalnie PASS.
-3. [ ] Testy redakcji, błędnych wartości i braku wycieku w logach.
+3. [~] Istnieją regresje złych wartości, nakładających się sekretów i deterministycznej redakcji; lokalny pełny zestaw PASS. Brak osobnego odbioru logów w rzeczywistej konfiguracji hostingu; CI finalnego SHA w toku.
 
 ## 07. Filesystem, workspace i path traversal
 
@@ -60,7 +60,7 @@ Zakres: `security/path_guard.py · business/quality.py · tests/test_path_guard.
 
 1. [x] Wstępny audyt źródeł, testów i granic modułu.
 2. [x] Walidator URL statycznego HTML odrzuca błędne etykiety DNS; pełne CI PASS na SHA c726ecd.
-3. [ ] Testy wyścigów, symlinków, junctions i ścieżek Windows/POSIX.
+3. [~] Istnieją testy symlinków, junctions (Windows-only), traversal i ścieżek POSIX/Windows. Nie deklarujemy ochrony przed TOCTOU dla samego resolve-path; operacje z niezaufanymi współbieżnymi writerami wymagają bezpiecznego openat/handle-based API. Pełny lokalny zestaw PASS.
 
 ## 08. Backup, restore i rollback
 
@@ -76,7 +76,7 @@ Zakres: `storage/database.py · storage/migrations.py · tests/test_store_symlin
 
 1. [x] Wstępny audyt źródeł, testów i granic modułu.
 2. [x] Bezpośrednie symlinki odrzucane w 18 wejściach SQLite; regresje i pełne CI PASS na SHA c726ecd.
-3. [ ] Test migracji legacy, współbieżności i CI.
+3. [~] Migracje istniejących baz są testowane dla AgentRunStore (fencing token) i PersistentScheduler; dodano również test współbieżnej alokacji Treasury. Pełny lokalny zestaw PASS; cross-platform CI dla aktualnego SHA jeszcze trwa. Puste legacy moduły storage/database.py i storage/migrations.py nie są używane przez aktywne ścieżki.
 
 ## 10. Orkiestracja agentów i limity
 
@@ -100,7 +100,7 @@ Zakres: `security/execution_gate.py · security/permissions.py · tests/test_exe
 
 1. [x] Wstępny audyt źródeł, testów i granic modułu.
 2. [x] SecurityPolicy odrzuca whitespace/control/DEL/backslash w URL i wymaga HTTPS + jawnej allowlist; regresje PASS na SHA afe7a9e.
-3. [ ] Adversarial testy granic procesu, sieci, zasobów i OS.
+3. [~] Testy adversarial obejmują traversal, symlinki, brak dziedziczenia sekretów, allowlist capabilities, bounded output i wymaganie approval. Nadal brak twardej izolacji procesu/namespace/sieci i limitów OS; bez wdrożenia OS sandbox nie uznajemy tej granicy za produkcyjnie zamkniętą.
 
 ## 13. CRM, pipeline i proces klienta
 
@@ -108,7 +108,7 @@ Zakres: `business/pipeline.py · business/projects.py · tests/test_customer_wor
 
 1. [x] Wstępny audyt źródeł, testów i granic modułu.
 2. [~] Walidacja CTA legacy pipeline ograniczona do publicznych hostów HTTPS; równolegle audyt przejścia lead → brief → oferta → produkt.
-3. [ ] Pełny scenariusz E2E na danych fikcyjnych i kontrola skutków zewnętrznych.
+3. [~] Istnieje E2E lead → brief → oferta → produkt → ZIP → odbiór na danych testowych; test nie wysyła ofert ani nie inicjuje płatności. Pełny lokalny zestaw PASS; finalne CI w toku.
 
 ## 14. Product Factory: generator i QA
 
@@ -116,7 +116,7 @@ Zakres: `business/static_application.py · business/quality.py · tests/test_sta
 
 1. [x] Wstępny audyt źródeł, testów i granic modułu.
 2. [x] CTA v2 i legacy generator odrzucają lokalne/private hosty i malformed DNS; regresje i pełne CI PASS na SHA afe7a9e.
-3. [ ] Regresje HTML, dostępności, XSS i granic rozmiaru.
+3. [~] Istnieją testy renderer escaping, statycznego QA, semantyki/dostępności, aktywnego HTML, URL, CSS, duplicate IDs i limitu 2 MiB. Pełny lokalny zestaw PASS; finalne CI w toku.
 
 ## 15. Delivery ZIP, manifest i assets
 
@@ -132,7 +132,7 @@ Zakres: `business/analytics.py · business/analytics_history.py · business/trea
 
 1. [x] Wstępny audyt źródeł, testów i granic modułu.
 2. [x] Odrzucanie symlinków w bazach Analytics/Treasury oraz pozostałych magazynach; agregaty bez PII.
-3. [ ] Testy retencji, spójności finansowej i miesięcznego snapshotu.
+3. [~] Retencja Analytics, agregaty bez PII, spójność ledger i niezmienność alokacji mają regresje; dodano test konkurencyjnych alokacji z dwóch instancji oraz zachowania każdego grosza przy wielu splitach. Pełny lokalny zestaw PASS; finalne CI w toku.
 
 ## 17. Scheduler, worker i event bus
 
@@ -147,7 +147,7 @@ Zakres: `automation/scheduler.py · automation/worker.py · tests/test_scheduler
 Zakres: `.github/workflows/* · docs/LAUNCH_READINESS.md · docs/ROADMAP.md`
 
 1. [x] Wstępny audyt źródeł, testów i granic modułu.
-2. [ ] Audyt workflow i kryteriów odbioru; niezmieniony PR #4.
+2. [x] Audyt czterech workflow: matrix Linux/Windows/macOS, Cloud PostgreSQL, package smoke, dependency audit i Windows installer. Zabezpieczono release.yml: tag push tylko weryfikuje; publikacja GitHub Release wymaga ręcznego workflow_dispatch i jawnego confirm_publish=true. PR #4 pozostaje otwarty i niescalony.
 3. [ ] Zielone CI na finalnym SHA, odbiór ręczny, release/rollback i checklisty.
 
 ## Kryteria zakończenia cyklu
@@ -259,3 +259,15 @@ Zakres: `.github/workflows/* · docs/LAUNCH_READINESS.md · docs/ROADMAP.md`
 - [x] Hash account/IP subjects before persistence; fail closed on database errors; retain local bounded sliding-window admission as defense in depth.
 - [x] Add bounded cleanup of up to 50 inactive database keys per admission.
 - [ ] Execute the two-instance PostgreSQL regression in Cloud CI; local DATABASE_URL is unavailable.
+
+
+
+## 2026-12-28 — Domykanie 18 strumieni, blok testowy
+
+- Kod: commit `608e2e02bb8d11fa34dc3b6ebecc379cb2fcaa4d`; następny commit `d39f6ec776707b35ac1c216834619c29686499ea` zmienia wyłącznie workflow publikacji release.
+- Cloud API odrzuca zduplikowane klucze JSON również w obiektach zagnieżdżonych; dodano test login/logout potwierdzający rotację tokenów sesji/CSRF i unieważnienie tylko wylogowanej sesji.
+- Treasury: dodano test konkurencyjnych prób alokacji z dwóch niezależnych instancji oraz property-style zestaw kontrolujący zachowanie wszystkich groszy przy nierównych podziałach.
+- Pełny lokalny zestaw na źródłach odpowiadających kodowemu SHA, z nowymi zmianami nałożonymi 1:1: 1 367 passed, 23 skipped, 0 failed. `compileall`, katalog modułów i `node --check` dla panelu i storefront PASS.
+- CI dla kodowego SHA 608e2e02: Linux Python 3.12/3.13 PASS, Cloud/PostgreSQL PASS; Windows matrix jeszcze in progress, macOS queued/pending w ostatnim odczycie.
+- Workflow release wymaga teraz ręcznego `workflow_dispatch` i jawnego `confirm_publish=true`; tag push nie publikuje automatycznie. Nie uruchomiono publikacji.
+- Ograniczenia: brak DATABASE_URL lokalnie, brak owner-PC acceptance/RPO-RTO, brak OS-level sandbox i bezpiecznego przerwania już działającego wątku Pythona. Nie są one oznaczone jako ukończone.

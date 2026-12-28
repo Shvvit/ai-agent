@@ -1072,3 +1072,13 @@
 - Dodano test dwóch niezależnych instancji CloudStore, które współdzielą budżet. Test PostgreSQL lokalnie skipped bez DATABASE_URL i czeka na CI.
 - Pełny lokalny zestaw: 1 362 passed, 23 skipped; compileall, katalog modułów i JavaScript syntax PASS.
 - Kodowy SHA: 0f0c3f830db5498d7f8f08904e82d8f7840e16f7; Astra tests, macOS i Windows installer oczekują na wynik CI.
+
+
+
+## 2026-12-28 — Blok testów sesji, API i finansów
+
+- Cloud API: parser JSON odrzuca powtórzone klucze na każdym poziomie; testy obejmują również pełną rotację sesji/CSRF i logout z unieważnieniem pojedynczej sesji.
+- Treasury: dodano test współbieżnej alokacji z dwóch instancji i test zachowania dokładnej sumy groszy przy wielu rozkładach udziałów.
+- Pełny zestaw lokalny: 1 367 passed, 23 skipped, 0 failed; compileall, module catalog i JavaScript syntax PASS.
+- Kodowy SHA: 608e2e02bb8d11fa34dc3b6ebecc379cb2fcaa4d. Linux 3.12/3.13 i Cloud/PostgreSQL CI PASS; Windows i macOS nadal oczekują w ostatnim odczycie.
+- Workflow release: publikacja jest wyłącznie ręczna po `workflow_dispatch` z `confirm_publish=true`; tag push uruchamia weryfikację, ale nie publikuje. Nie uruchomiono release.
