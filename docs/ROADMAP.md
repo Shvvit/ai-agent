@@ -778,3 +778,11 @@ Szczegółowy tracker 54 podetapów znajduje się w [WORKSTREAMS_18.md](WORKSTRE
 - [x] Full local suite: 1,368 passed, 25 skipped, 0 failed.
 - [~] Final cross-platform and PostgreSQL CI for SHA 5536a7a3; Windows installer in progress, Astra/macOS pending at last observation.
 - [ ] Owner-PC acceptance, production-like RPO/RTO, OS sandbox, cooperative subprocess cancellation and legal/privacy owner inputs.
+
+
+## PostgreSQL session regression follow-up — 2026-12-28
+
+- [x] Diagnose CI failure as UUID object/string comparison mismatch in a test assertion.
+- [x] Normalize the test comparison without changing production session behavior.
+- [~] Verify the fix with Cloud/PostgreSQL and all platform workflows on one exact final SHA.
+- [ ] Retain owner-PC, RPO/RTO, OS sandbox and legal/privacy gates as external requirements.
