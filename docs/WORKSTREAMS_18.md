@@ -184,10 +184,10 @@ Dowody i braki:
 - Wymagane są testy rollback i odtwarzania na docelowym środowisku.
 
 ### 17. Testy, wydajność, kompatybilność i optymalizacja
-**Status: TESTED**
+**Status: IN PROGRESS**
 
 Dowody:
-- Dla kodowego SHA `5cdac0260a8e3a48e0a6f9e58a0dd8075ffda052` potwierdzono Astra tests, Cloud/PostgreSQL, Windows installer i macOS Python 3.12/3.13 jako PASS.
+- Dla historycznego kodowego SHA `5cdac0260a8e3a48e0a6f9e58a0dd8075ffda052` potwierdzono Astra tests, Cloud/PostgreSQL, Windows installer i macOS Python 3.12/3.13 jako PASS. Późniejsze zmiany kodu (model client, Cloud messaging, desktop i browser UI) nie mają jeszcze zielonego CI na dokładnym aktualnym SHA, więc etap pozostaje IN PROGRESS.
 - Historyczny lokalny checkpoint raportował 1 368 passed, 25 skipped, 0 failed; nie jest to dowód wykonania testów na każdym późniejszym SHA.
 - Po każdej zmianie kodu należy ponownie uruchomić odpowiednie workflow i sprawdzić ich dokładny SHA.
 - Nadal wymagane są pomiary wydajności, pełne testy E2E, adversarial i testy na docelowym PC.
