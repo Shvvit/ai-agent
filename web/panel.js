@@ -218,6 +218,100 @@
     }
   }
 
+  function buildMessageThread(orderId) {
+    const details = document.createElement("details");
+    details.className = "message-thread";
+    const summary = document.createElement("summary");
+    summary.textContent = "Wiadomości";
+    const content = document.createElement("div");
+    content.className = "message-thread-content";
+    const list = document.createElement("div");
+    list.className = "message-list";
+    list.setAttribute("aria-live", "polite");
+    const error = document.createElement("p");
+    error.className = "error";
+    error.setAttribute("role", "alert");
+    const form = document.createElement("form");
+    const input = document.createElement("textarea");
+    input.maxLength = 4000;
+    input.required = true;
+    input.rows = 3;
+    input.placeholder = "Napisz wiadomość (maks. 4000 znaków)";
+    input.setAttribute("aria-label", "Treść wiadomości");
+    const send = document.createElement("button");
+    send.type = "submit";
+    send.textContent = "Wyślij wiadomość";
+    form.append(input, send);
+    content.append(list, error, form);
+    details.append(summary, content);
+
+    let loaded = false;
+    let loading = false;
+    async function refresh() {
+      if (loading) return;
+      loading = true;
+      error.textContent = "";
+      try {
+        const data = await api("/api/cloud/orders/" + encodeURIComponent(orderId) + "/messages");
+        if (!Array.isArray(data.messages)) throw new Error("Serwer zwrócił nieprawidłową historię wiadomości.");
+        list.replaceChildren();
+        if (data.messages.length === 0) {
+          const empty = document.createElement("p");
+          empty.className = "muted";
+          empty.textContent = "Nie ma jeszcze wiadomości w tym wątku.";
+          list.append(empty);
+        }
+        for (const message of data.messages) {
+          const entry = document.createElement("article");
+          entry.className = "message";
+          const meta = document.createElement("p");
+          meta.className = "muted";
+          const author = String(message.author_id || "użytkownik").slice(0, 8);
+          const timestamp = new Date(message.created_at);
+          meta.textContent = author + " · " + (Number.isNaN(timestamp.getTime()) ? "" : timestamp.toLocaleString("pl-PL"));
+          const body = document.createElement("p");
+          body.textContent = typeof message.body === "string" ? message.body : "";
+          entry.append(meta, body);
+          list.append(entry);
+        }
+        loaded = true;
+      } catch (failure) {
+        error.textContent = failure instanceof Error ? failure.message : "Nie udało się pobrać wiadomości.";
+      } finally {
+        loading = false;
+      }
+    }
+
+    details.addEventListener("toggle", () => {
+      if (details.open && !loaded) void refresh();
+    });
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      const body = input.value.trim();
+      if (!body || body.length > 4000) {
+        error.textContent = "Wiadomość musi zawierać od 1 do 4000 znaków.";
+        return;
+      }
+      send.disabled = true;
+      error.textContent = "";
+      try {
+        await api("/api/cloud/orders/" + encodeURIComponent(orderId) + "/messages", {
+          method: "POST",
+          headers: headers(),
+          body: JSON.stringify({ body })
+        });
+        input.value = "";
+        loaded = false;
+        await refresh();
+      } catch (failure) {
+        error.textContent = failure instanceof Error ? failure.message : "Nie udało się wysłać wiadomości.";
+      } finally {
+        send.disabled = false;
+      }
+    });
+    return details;
+  }
+
   async function loadOrders(role) {
     const host = $("orders");
     const error = $("orders-error");
@@ -245,6 +339,7 @@
         status.textContent = statusLabels[order.status] || String(order.status || "Nieznany");
 
         item.append(heading, meta, status, buildOrderDetails(order, role));
+        item.append(buildMessageThread(order.id));
 
         if (role === "admin") {
           const availableStatuses = [order.status, ...(statusTransitions[order.status] || [])];
