@@ -10,7 +10,7 @@
 ## Bezpieczeństwo
 - Hasła: PBKDF2-HMAC-SHA256 z unikalną solą; sesje: losowe tokeny, w bazie przechowywany tylko SHA-256; cookie HttpOnly/SameSite=Lax/Secure.
 - Żądania modyfikujące wymagają tokena CSRF. Origin przeglądarki jest ograniczony do `ASTRA_ALLOWED_ORIGIN`; CORS dopuszcza wyłącznie ten origin i credentials.
-- Logowanie i rejestracja mają limit 10 prób na 15 minut na parę adres IP + konto.
+- Logowanie/rejestracja mają niezależne limity 30 prób/15 min na IP i 10 prób/15 min na konto. Publiczne leady mają limit 10 prób/15 min na IP. CloudStore zapisuje hashowane identyfikatory w PostgreSQL, dzięki czemu fixed-window budżet jest wspólny dla instancji; lokalny sliding-window i key cap pozostają dodatkową ochroną.
 - Publiczna rejestracja tworzy wyłącznie rolę customer, wymaga zgody użytkownika i jest domyślnie wyłączona przez `ASTRA_PUBLIC_REGISTRATION_ENABLED=false`. Włącz ją dopiero po publikacji zatwierdzonej polityki prywatności i retencji. Administrator jest provisionowany z `ASTRA_ADMIN_EMAIL` i `ASTRA_ADMIN_PASSWORD` (minimum 16 znaków).
 - Klienci widzą tylko własne zamówienia. Admin może przeglądać wszystkie i zmieniać statusy.
 - Brak płatności, wysyłki e-mail, publicznego uploadu, inference, zdalnego wykonywania kodu i automatycznych publikacji. Worker przetwarza tylko ściśle określony typ zadania, a nie dowolny kod lub payload klienta.
@@ -163,3 +163,9 @@ These are CI results, not a live Render deployment, browser end-to-end acceptanc
 - POST requires the existing session cookie and CSRF header. Requests are rate-limited per user; message bodies are trimmed, must contain 1–4,000 characters, and reject NUL bytes.
 - Reads return at most 100 messages in chronological order. Missing and unauthorized parent orders share the same 404 response.
 - Local WSGI route/session/CSRF tests pass. PostgreSQL cross-tenant tests require Cloud CI. No panel UI, desktop UI, email/push notification, attachments or message retention policy is included yet.
+
+
+
+## Shared Cloud abuse limits
+
+The production PostgreSQL CloudStore applies atomic fixed-window budgets shared across instances: 30 authentication attempts per source IP per 15 minutes, 10 attempts per account per 15 minutes, and 10 public leads per source IP per 15 minutes. Only SHA-256 subject fingerprints are stored. Database errors fail closed. Process-local sliding-window limiters and bounded key tables remain as defense in depth. A two-instance PostgreSQL test is included and must pass in Cloud CI before this boundary is considered verified.

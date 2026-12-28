@@ -745,3 +745,12 @@ Szczegółowy tracker 54 podetapów znajduje się w [WORKSTREAMS_18.md](WORKSTRE
 - [x] Add concurrency and invalid-role regressions.
 - [~] Resume/checkpoint paths are covered; timeout/cancellation and per-role budgets remain open.
 - [~] Full local suite: 1,358 passed, 22 skipped; final cross-platform CI awaits.
+
+
+
+## Shared Cloud rate limiting — 2026-12-28
+
+- [x] Add PostgreSQL-backed fixed-window counters shared across CloudStore instances.
+- [x] Hash account/IP identifiers before persistence and fail closed on database errors.
+- [x] Keep local bounded sliding-window limiters as defense in depth.
+- [~] Two-instance PostgreSQL regression added; Cloud CI pending.

@@ -1061,3 +1061,14 @@
 - Pełny lokalny zestaw po zmianach: 1 358 passed, 22 skipped; compileall, katalog modułów i oba node --check PASS.
 - Aktualny kodowy commit: 32975b0aebf4ebc0cbeeb161934829ac9f43c718; Astra tests, macOS compatibility i Windows installer uruchomione/oczekujące na wynik. Cloud/PostgreSQL testy są częścią CI, lokalnie skipped bez DATABASE_URL.
 - Otwarta luka orkiestracji: brak bezpiecznego anulowania już uruchomionego wątku Pythona, timeoutów per rola i budżetów per rola; nie deklarować tej funkcji jako gotowej.
+
+
+
+## 2026-12-28 — Współdzielony rate limiting Cloud
+
+- Dodano tabelę `cloud_rate_limits` oraz atomowy fixed-window upsert PostgreSQL, współdzielony między instancjami Cloud.
+- Limity są oddzielne dla IP logowania, konta i IP publicznego leadu. Do bazy trafiają wyłącznie SHA-256 identyfikatorów, nie surowe e-maile/IP.
+- Lokalny limiter sliding-window z limitem kluczy pozostaje dodatkową warstwą ochrony pamięci; awaria PostgreSQL powoduje fail-closed. Przy każdym przyjęciu usuwane jest maksymalnie 50 nieaktywnych wpisów starszych niż 24 h.
+- Dodano test dwóch niezależnych instancji CloudStore, które współdzielą budżet. Test PostgreSQL lokalnie skipped bez DATABASE_URL i czeka na CI.
+- Pełny lokalny zestaw: 1 362 passed, 23 skipped; compileall, katalog modułów i JavaScript syntax PASS.
+- Kodowy SHA: 0f0c3f830db5498d7f8f08904e82d8f7840e16f7; Astra tests, macOS i Windows installer oczekują na wynik CI.

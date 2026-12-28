@@ -43,8 +43,8 @@ Zakres: `api/paypal_gateway.py · api/stripe_gateway.py · tests/test_cloud_post
 Zakres: `security/rate_limiter.py · api/order_intake.py · tests/test_security.py`
 
 1. [x] Wstępny audyt źródeł, testów i granic modułu.
-2. [ ] Audyt limitów kluczy i per-IP/per-account.
-3. [ ] Testy współbieżności, key-cap i integracji multi-instance.
+2. [x] Dodano współdzielone fixed-window limity PostgreSQL dla auth IP, konta i publicznych leadów; identyfikatory są hashowane, liczniki atomowe i fail-closed, a lokalny limiter sliding-window nadal ogranicza pamięć i ruch.
+3. [~] Dodano PostgreSQL regresję dwóch instancji CloudStore dla wspólnego budżetu i braku surowego identyfikatora w bazie; lokalnie skipped bez DATABASE_URL, oczekuje na Cloud CI. Lokalny key-cap 4096 pozostaje warstwą dodatkową.
 
 ## 06. Sekrety, konfiguracja i redakcja logów
 
@@ -250,3 +250,12 @@ Zakres: `.github/workflows/* · docs/LAUNCH_READINESS.md · docs/ROADMAP.md`
 - [x] Add a barrier-based test proving two independent specialists execute concurrently and preserve result order.
 - [x] Add a regression rejecting the general agent from specialist parallel mode.
 - [ ] Add cooperative cancellation/timeouts and per-role budget enforcement; running Python threads cannot be safely force-killed.
+
+
+
+### Workstream 05 — shared Cloud rate limiting
+
+- [x] Add an atomic PostgreSQL fixed-window counter shared by CloudStore instances.
+- [x] Hash account/IP subjects before persistence; fail closed on database errors; retain local bounded sliding-window admission as defense in depth.
+- [x] Add bounded cleanup of up to 50 inactive database keys per admission.
+- [ ] Execute the two-instance PostgreSQL regression in Cloud CI; local DATABASE_URL is unavailable.

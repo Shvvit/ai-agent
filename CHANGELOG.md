@@ -757,3 +757,14 @@
 - Confirmed existing three-role cap, task/result bounds, durable lease heartbeat and resume fencing.
 - Full local suite after Cloud messaging and orchestration tests: 1,358 passed, 22 skipped; compileall, module catalog and JavaScript syntax checks passed.
 - CI for code SHA 32975b0aebf4ebc0cbeeb161934829ac9f43c718 was queued/running at the last observation.
+
+
+
+## 2026-12-28 — Shared multi-instance Cloud rate limiting
+
+- Added an atomic PostgreSQL fixed-window rate-limit table shared across CloudStore instances.
+- Separate budgets cover authentication source IP, account identity and public-lead source IP. Only SHA-256 subject fingerprints are stored; raw email/IP identifiers are not persisted.
+- Existing in-process sliding-window limiters and key caps remain as a defense-in-depth layer. PostgreSQL errors fail closed. Each admission removes at most 50 inactive rows older than one day.
+- Added a two-CloudStore-instance PostgreSQL regression; local execution skipped without DATABASE_URL and awaits Cloud CI.
+- Full local suite: 1,362 passed, 23 skipped; compileall, module catalog and JavaScript syntax checks passed.
+- CI for code SHA 0f0c3f830db5498d7f8f08904e82d8f7840e16f7 was pending at the last observation.

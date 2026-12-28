@@ -47,6 +47,6 @@ Każde przejęcie zadania otrzymuje nowy losowy token dzierżawy. Worker musi pr
 ## Cloud tenancy, rate limiting and messaging — known gaps
 
 - Customer order listing and PayPal capture lookup are scoped to both tenant and customer identifiers. A new PostgreSQL regression covers the PayPal capture lookup boundary; it must still pass in Cloud/PostgreSQL CI.
-- Cloud authentication and public-lead rate limiters currently use in-memory per-process buckets. They are bounded and fail closed at capacity, but quotas are not shared across multiple Cloud instances. Do not treat this as multi-instance abuse protection.
+- Cloud authentication and public-lead requests now use atomic PostgreSQL fixed-window counters shared across CloudStore instances; only SHA-256 subject fingerprints are persisted, and database failures fail closed. Existing bounded per-process sliding-window limiters remain as defense in depth. A two-instance PostgreSQL regression has been added but still requires Cloud CI execution.
 - A basic customer/admin message API now exists: authenticated GET/POST under `/api/cloud/orders/{order_id}/messages`, parent-order ownership checks, admin access, CSRF for writes, per-user rate limiting, 4,000-character body cap and a 100-message read cap. Local route tests pass; PostgreSQL cross-tenant E2E is awaiting CI. There is no desktop/web UI or notification delivery yet.
 - These gaps keep the Cloud product from being considered production-ready for public customer data.
