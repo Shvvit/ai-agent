@@ -873,3 +873,7 @@
 
 ## 2026-12-28
 - Added a PostgreSQL composite index for bounded Cloud message-thread reads and regression coverage for index presence and newest-100 chronological retrieval.
+
+
+## 2026-12-28
+- Added a shared per-user rate limit for Cloud message-thread reads (120/minute), failing closed if the shared limiter is unavailable; covered the HTTP 429 path with a regression test.
