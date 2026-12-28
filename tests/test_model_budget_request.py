@@ -193,3 +193,26 @@ def test_model_client_rejects_oversized_declared_provider_response(monkeypatch, 
     with pytest.raises(RuntimeError, match="2 MiB"):
         client.generate_with_tools([{"role": "user", "content": "hello"}], [])
     assert ledger.status()["committed_pln"] != "0"
+
+
+def test_model_client_enforces_total_wall_clock_deadline(monkeypatch, tmp_path):
+    import pytest
+    import models.client as module
+    from models.budget import BudgetLedger
+
+    monkeypatch.setenv("AI_ENABLED", "true")
+    monkeypatch.setenv("AI_API_KEY", "test-key")
+    monkeypatch.setenv("AI_INPUT_USD_PER_MILLION", "1")
+    monkeypatch.setenv("AI_OUTPUT_USD_PER_MILLION", "1")
+    monkeypatch.setenv("AI_USD_PLN_RATE", "1")
+    monkeypatch.setattr(module.httpx, "Client", FakeHttpClient)
+    clock = iter((0.0, 91.0))
+    monkeypatch.setattr(module.time, "monotonic", lambda: next(clock))
+    ledger = BudgetLedger(tmp_path / "budget.db")
+    client = RemoteModelClient(ModelConfig(model="test"), ledger)
+
+    with pytest.raises(TimeoutError, match="całkowity limit czasu"):
+        client.generate_with_tools([{"role": "user", "content": "hello"}], [])
+
+    # An unknown/failed provider outcome is conservatively charged at the reservation.
+    assert ledger.status()["committed_pln"] != "0"
