@@ -825,3 +825,19 @@ def test_cloud_message_routes_require_session_and_csrf():
                 "CONTENT_LENGTH": str(len(payload)), "wsgi.input": io.BytesIO(payload)}, start)[0]
     assert status["value"].startswith("403")
     assert json.loads(body)["error"] == "csrf_rejected"
+
+
+
+def test_cloud_message_store_rejects_invalid_body_and_order_id_before_database_access():
+    store = object.__new__(CloudStore)
+    user = {
+        "id": "11111111-1111-4111-8111-111111111111",
+        "tenant_id": "22222222-2222-4222-8222-222222222222",
+        "role": "customer",
+    }
+    for invalid in (None, "", "   ", "x" * 4001, "nul\x00byte"):
+        with pytest.raises(ValueError, match="invalid_message"):
+            store.create_message(user, "33333333-3333-4333-8333-333333333333", invalid)
+    assert store.list_messages(user, "not-a-uuid") is None
+    with pytest.raises(LookupError, match="order_not_found"):
+        store.create_message(user, "not-a-uuid", "valid message")
