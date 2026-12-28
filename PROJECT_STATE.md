@@ -1023,3 +1023,10 @@
 - pip-audit nie zgłosił znanych podatności audytowanych zależności; lokalny pakiet astra-ai 0.2.0 pominięto, ponieważ nie istnieje w PyPI.
 - Otwarte bramki: ręczny odbiór PC/UI, backup/restore/rollback drill, pełne testy adversarial sandbox i tenant isolation, Cloud/browser E2E i monitoring, niezależny audyt bezpieczeństwa, formalności prawne/prywatnościowe oraz zewnętrzny PayPal Sandbox E2E. Brak wdrożenia produkcyjnego i płatności Live.
 - Audyt był odczytowy; master niezmieniony, PR #4 otwarty i niescalony.
+
+
+## 2026-12-28 — Dodatkowa lokalna weryfikacja artefaktu źródłowego
+- Pobrany sanitizowany artefakt dla SHA `9ed3d46416229978321433375abc48a82fee1e75`; lokalny Python 3.13.5: `pytest` 1348 passed, 20 skipped, 0 failed.
+- `compileall`, `scripts/check_module_catalog.py` oraz `node --check` dla obu plików JS — PASS.
+- AST: 30 343 linie Python, 26 295 niepustych; 65 pustych nie-testowych plików Python poza `__init__.py`, bez bezpośrednich importów wykrytych przez AST; wymagają przeglądu dynamicznego użycia.
+- Szczegóły: `docs/AUDIT_2026-12-28.md`.
