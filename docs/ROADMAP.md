@@ -715,3 +715,14 @@ Szczegółowy tracker 54 podetapów znajduje się w [WORKSTREAMS_18.md](WORKSTRE
 - [x] Bind heartbeat, checkpoint, finish and failure writes to the current unexpired token.
 - [x] Rotate the token on resume and add stale-worker regression tests.
 - [ ] Verify SQLite migration, orchestration tests and all platform CI for the exact SHA.
+
+
+
+## Blok A — 2026-12-28
+
+- [x] Ujednolicić walidację sekretów PayPal, Stripe i webhooków przez EnvironmentSecretProvider.
+- [x] Dodać regresje control-character oraz deterministyczną redakcję nakładających się sekretów.
+- [x] Uruchomić pełny zestaw lokalny: 1 354 passed, 20 skipped.
+- [x] Wykonać lokalny SQLite/workspace backup-restore drill.
+- [~] Odebrać Astra tests, macOS compatibility i Windows installer dla SHA `c57edc51` — CI uruchomione, wyniki oczekują.
+- [ ] Kontynuować cross-tenant API, multi-instance rate limiting, pełny adversarial sandbox i orkiestrację z timeoutami/anulowaniem.

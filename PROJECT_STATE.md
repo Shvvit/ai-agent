@@ -1030,3 +1030,15 @@
 - `compileall`, `scripts/check_module_catalog.py` oraz `node --check` dla obu plików JS — PASS.
 - AST: 30 343 linie Python, 26 295 niepustych; 65 pustych nie-testowych plików Python poza `__init__.py`, bez bezpośrednich importów wykrytych przez AST; wymagają przeglądu dynamicznego użycia.
 - Szczegóły: `docs/AUDIT_2026-12-28.md`.
+
+
+
+## 2026-12-28 — Blok realizacji 18 strumieni A
+
+- Kodowy commit: `c57edc51e5bbd18184ec8f465f27faab6aee9142` na `work/pc-first-no-model`.
+- `security.secrets`: redakcja nakładających się wartości działa od najdłuższej wartości; odrzucono przekazanie pojedynczego stringa zamiast kolekcji sekretów.
+- PayPal, Stripe i Cloud webhooki pobierają sekrety przez EnvironmentSecretProvider; nieprawidłowe znaki sterujące powodują fail-closed przed żądaniem sieciowym.
+- Testy pełne lokalnie: 1 354 passed, 20 skipped. Testy zakresowe: 246 passed, 19 skipped.
+- Drill backup/restore: SQLite i workspace ZIP odtworzone w czystym katalogu tymczasowym; odczyt danych po restore zgodny. Pomiar lokalny: backup SQLite 0,002453 s, restore 0,003590 s (mała baza 8 KiB); nie jest to produkcyjne RPO/RTO.
+- Astra tests, macOS compatibility i Windows installer dla nowego SHA uruchomione, lecz przy ostatnim odczycie nadal in progress/pending. Cloud/PostgreSQL testy lokalne skipped z powodu braku DATABASE_URL.
+- Brak merge, deployu, aktywacji płatności Live lub transakcji.

@@ -51,7 +51,7 @@ Zakres: `security/rate_limiter.py · api/order_intake.py · tests/test_security.
 Zakres: `security/secrets.py · security/credentials.py · tests/test_secrets.py`
 
 1. [x] Wstępny audyt źródeł, testów i granic modułu.
-2. [~] Utwardzono AI_BASE_URL: bez prywatnych IP, lokalnych DNS i niestandardowych portów; odrzucono też aliasy `.localdomain`, nowe regresje oczekują na CI.
+2. [x] Utwardzono AI_BASE_URL oraz odczyt sekretów PayPal/Stripe/webhooków przez EnvironmentSecretProvider; odrzucono nieprawidłowe znaki sterujące, dodano redakcję sekretów z obsługą nakładających się wartości i regresje lokalnie PASS.
 3. [ ] Testy redakcji, błędnych wartości i braku wycieku w logach.
 
 ## 07. Filesystem, workspace i path traversal
@@ -67,8 +67,8 @@ Zakres: `security/path_guard.py · business/quality.py · tests/test_path_guard.
 Zakres: `storage/backup.py · tests/test_backup.py · docs/INSTALLATION.md`
 
 1. [x] Wstępny audyt źródeł, testów i granic modułu.
-2. [ ] Audyt limitów ZIP, sidecarów SQLite i atomowego restore.
-3. [ ] Drill odtworzenia na czystym środowisku i potwierdzenie RPO/RTO.
+2. [x] Audyt potwierdził integrity_check, odmowę restore przy SQLite sidecarach, staging i atomową podmianę bazy oraz walidację ZIP.
+3. [~] Lokalny drill czystego odtworzenia SQLite i workspace ZIP PASS; pomiar RPO/RTO i odbiór na PC właściciela nadal wymagane.
 
 ## 09. SQLite stores, migracje i integralność
 
@@ -123,8 +123,8 @@ Zakres: `business/static_application.py · business/quality.py · tests/test_sta
 Zakres: `business/delivery_manifest.py · business/delivery_zip.py · tests/test_delivery_package.py`
 
 1. [x] Wstępny audyt źródeł, testów i granic modułu.
-2. [ ] Audyt snapshotów assets, hashów i bezpiecznych ścieżek.
-3. [ ] Odtworzenie paczki na czystym systemie i testy ZIP adversarial.
+2. [x] Audyt potwierdził deterministyczny manifest SHA-256, limity, kolizje Unicode/casefold i walidację ścieżek POSIX/Windows.
+3. [~] Testy ZIP adversarial i testy pakietu PASS lokalnie; czysty system i pełne CI dla nowego SHA nadal wymagane.
 
 ## 16. Analityka, historia KPI i treasury
 
@@ -140,7 +140,7 @@ Zakres: `automation/scheduler.py · automation/worker.py · tests/test_scheduler
 
 1. [x] Wstępny audyt źródeł, testów i granic modułu.
 2. [x] Odrzucanie symlinków bazy schedulera; audyt lease/retry/dead-letter.
-3. [ ] Testy awarii handlera, utraty lease, restartu i deduplikacji skutków.
+3. [~] Testy awarii handlera, retry/backoff, wygaśnięcia lease, restartu, dead-letter i odporności event bus PASS lokalnie; pełne CI dla nowego SHA oczekuje.
 
 ## 18. CI, release, dokumentacja i gotowość
 
@@ -220,3 +220,15 @@ Zakres: `.github/workflows/* · docs/LAUNCH_READINESS.md · docs/ROADMAP.md`
 - [x] macOS compatibility Python 3.12/3.13 PASS on the same SHA.
 - [x] Windows installer build and smoke-test workflow PASS on the same SHA.
 - [ ] Manual owner-PC acceptance, backup/restore/rollback drill, independent security review and legal/privacy readiness remain external gates.
+
+
+
+## 2026-12-28 — Wykonanie bloku A
+
+- Commit kodu: `c57edc51e5bbd18184ec8f465f27faab6aee9142`.
+- Strumień 06: walidowany odczyt sekretów PayPal/Stripe i webhooków; redakcja wartości nakładających się; regresje nieprawidłowych znaków sterujących.
+- Strumień 08: lokalny drill SQLite backup/restore i workspace ZIP PASS; backup 8 192 B, czas backupu 0,002453 s, restore 0,003590 s w tym środowisku. To pomiar lokalny, nie gwarancja produkcyjnego RPO/RTO.
+- Strumienie 10/15/17: testy istniejącej orkiestracji, ZIP adversarial oraz scheduler/worker/event bus uruchomione; nie dodano nowego zakresu funkcji w tych strumieniach.
+- Pełny lokalny zestaw: 1 354 passed, 20 skipped. Zakresowy zestaw 246 passed, 19 skipped. PostgreSQL/cloud testy pominięte lokalnie, ponieważ brak DATABASE_URL.
+- Astra tests, macOS compatibility i Windows installer dla SHA powyżej zostały uruchomione; ostatni odczyt: w toku/pending. Żaden z tych workflow nie jest jeszcze zaliczony w tym raporcie.
+- Żadne podetapy nie są uznane za końcowo odebrane bez CI; strumienie 03, 10, 12 i pozostałe otwarte wymagają dalszej implementacji oraz testów.

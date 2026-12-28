@@ -728,3 +728,14 @@
 - Downloaded and integrity-checked the sanitized source artifact for the audited commit.
 - Local Python 3.13.5 full suite: 1348 passed, 20 skipped, 0 failed; compileall, module-catalog drift check and JavaScript syntax checks passed.
 - Static AST inventory: 30,343 Python lines; 65 empty non-test Python files outside package initializers were flagged for follow-up, with no direct AST imports detected.
+
+
+
+## 2026-12-28 — Secret boundary hardening and local restore drill
+
+- PayPal, Stripe and Cloud webhook secret reads now use the validated environment secret provider; malformed control-character values fail closed before outbound requests.
+- Secret redaction now replaces overlapping values longest-first and rejects a scalar string as the secret collection.
+- Added regression tests for PayPal credentials/webhook IDs, Stripe credentials and overlapping redaction.
+- Local full suite: 1,354 passed, 20 skipped; targeted backup/orchestration/ZIP/scheduler/security/Cloud suite: 246 passed, 19 skipped.
+- SQLite and workspace ZIP restore drill passed in a clean temporary directory. Measured local SQLite backup/restore times were 0.002453 s / 0.003590 s for an 8 KiB database; this is not a production RPO/RTO guarantee.
+- CI for code SHA `c57edc51e5bbd18184ec8f465f27faab6aee9142` was started; all three primary workflows were still in progress/pending at the last check.
