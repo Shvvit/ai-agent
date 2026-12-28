@@ -846,3 +846,11 @@
 - Podetap 18.3 zmieniono z otwartego na częściowy: pełne CI jest już zielone na dokładnym kodowym SHA `5cdac0260a8e3a48e0a6f9e58a0dd8075ffda052`; ręczny odbiór właścicielski, backup/restore, rollback i decyzje release pozostają niezaliczone.
 - Podetap 06.3 pozostaje częściowy wyłącznie z powodu braku odbioru logów na rzeczywistym hostingu; wynik CI nie zastępuje tej próby.
 - Zweryfikowany licznik pierwotnego trackera 18 × 3: 46 ukończonych, 8 częściowych, 0 otwartych = 92,6% ważonego postępu. To nie jest procent gotowości produkcyjnej; status pozostaje `NOT READY FOR PUBLIC CUSTOMER DATA`.
+
+
+## 2026-12-28 — Migracja do 18 pełnych etapów
+- Wprowadzono nowy tracker 18 kompletnych etapów w `docs/WORKSTREAMS_18.md`; dawny tracker 54 podetapów zachowano bez zmian w `docs/WORKSTREAMS_18_ARCHIVE_54.md`.
+- Nowy tracker rozdziela status implementacji od testów i odbiorów zewnętrznych. Nie wyliczono nowego procentu, ponieważ brak zatwierdzonego modelu wag dla 18 zakresów o różnej wielkości.
+- Wstępny audyt katalogu modułów nadal wskazuje 1 moduł `ready_local`, 12 `partial` i 1 `disabled`. Publiczne dane klientów pozostają NOT READY.
+- Wszystkie 18 etapów zostały sklasyfikowane; żaden nie jest COMPLETE. Etap 17 ma status TESTED wyłącznie w granicach udokumentowanego CI dla kodowego SHA `5cdac0260a8e3a48e0a6f9e58a0dd8075ffda052`.
+- PR #4 pozostaje otwarty i niescalony; master bez zmian; brak deploy/release/płatności. Kolejny krok: ponownie pobrać dokładny branch HEAD, odczytać wszystkie workflow dla kodu i kontynuować implementację braków poza dokumentacją.
