@@ -402,6 +402,36 @@ def test_postgres_messages_are_scoped_to_order_owner_and_tenant(store):
 
 
 
+def test_postgres_message_thread_returns_newest_100_in_chronological_order(store):
+    customer = _customer(store)
+    payload = {
+        "name": "Bounded thread", "service": "website", "detail": "landing",
+        "style": "modern", "description": "synthetic bounded thread test",
+        "requirements": {"pages": "Start"}, "complexity": "simple",
+    }
+    order_id = store.create_order(customer, payload, (10000, 20000))
+    message_ids = []
+    for index in range(105):
+        message = store.create_message(customer, order_id, f"message-{index:03d}")
+        message_ids.append(message["id"])
+
+    # Pin deterministic timestamps so ordering does not depend on insert speed
+    # or random UUID tie-breakers when the database clock has coarse precision.
+    with store.connect() as db:
+        for index, message_id in enumerate(message_ids):
+            db.execute(
+                "UPDATE cloud_messages SET created_at=now() + (%s * interval '1 second') WHERE id=%s",
+                (index, message_id),
+            )
+
+    messages = store.list_messages(customer, order_id)
+    bodies = [message["body"] for message in messages]
+    assert len(bodies) == 100
+    assert bodies[0] == "message-005"
+    assert bodies[-1] == "message-104"
+    assert bodies == [f"message-{index:03d}" for index in range(5, 105)]
+
+
 def test_postgres_rate_limit_is_shared_between_cloud_store_instances(store):
     other_instance = CloudStore(store.url)
     subject = "synthetic-rate-limit-" + uuid.uuid4().hex
