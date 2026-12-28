@@ -33,6 +33,16 @@ class AstraCloudClient:
         if r.status_code!=201: raise CloudClientError("Could not create cloud order")
         return r.json()
     @staticmethod
+    def _json_object(response: httpx.Response) -> dict[str, Any]:
+        try:
+            data = response.json()
+        except (ValueError, TypeError) as exc:
+            raise CloudClientError("Invalid cloud response") from exc
+        if not isinstance(data, dict):
+            raise CloudClientError("Invalid cloud response")
+        return data
+
+    @staticmethod
     def _order_path(order_id: str) -> str:
         import uuid
         try:
@@ -48,7 +58,7 @@ class AstraCloudClient:
             raise CloudClientError("Cloud order not found or inaccessible")
         if r.status_code != 200:
             raise CloudClientError("Could not load cloud messages")
-        messages = r.json().get("messages")
+        messages = self._json_object(r).get("messages")
         if not isinstance(messages, list) or any(not isinstance(item, dict) for item in messages):
             raise CloudClientError("Invalid cloud message response")
         return messages
@@ -70,7 +80,7 @@ class AstraCloudClient:
             raise CloudClientError("Cloud message rate limit reached")
         if r.status_code != 201:
             raise CloudClientError("Could not send cloud message")
-        message = r.json().get("message")
+        message = self._json_object(r).get("message")
         if not isinstance(message, dict):
             raise CloudClientError("Invalid cloud message response")
         return message
