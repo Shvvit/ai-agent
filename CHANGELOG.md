@@ -739,3 +739,11 @@
 - Local full suite: 1,354 passed, 20 skipped; targeted backup/orchestration/ZIP/scheduler/security/Cloud suite: 246 passed, 19 skipped.
 - SQLite and workspace ZIP restore drill passed in a clean temporary directory. Measured local SQLite backup/restore times were 0.002453 s / 0.003590 s for an 8 KiB database; this is not a production RPO/RTO guarantee.
 - CI for code SHA `c57edc51e5bbd18184ec8f465f27faab6aee9142` was started; all three primary workflows were still in progress/pending at the last check.
+
+
+
+## 2026-12-28 — Cross-tenant Cloud regression
+
+- Added a PostgreSQL regression proving PayPal capture lookup is tenant/customer-bound and that another customer cannot see the order in their list.
+- Local execution skipped because DATABASE_URL is not configured; Cloud/PostgreSQL CI must execute this test.
+- Recorded two product gaps: Cloud rate limiting is process-local (not shared across multiple instances), and the cloud_messages table has no complete customer/admin messaging API or E2E coverage.

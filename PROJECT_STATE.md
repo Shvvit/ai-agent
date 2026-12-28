@@ -1042,3 +1042,12 @@
 - Drill backup/restore: SQLite i workspace ZIP odtworzone w czystym katalogu tymczasowym; odczyt danych po restore zgodny. Pomiar lokalny: backup SQLite 0,002453 s, restore 0,003590 s (mała baza 8 KiB); nie jest to produkcyjne RPO/RTO.
 - Astra tests, macOS compatibility i Windows installer dla nowego SHA uruchomione, lecz przy ostatnim odczycie nadal in progress/pending. Cloud/PostgreSQL testy lokalne skipped z powodu braku DATABASE_URL.
 - Brak merge, deployu, aktywacji płatności Live lub transakcji.
+
+
+
+## 2026-12-28 — Izolacja tenantów i granice Cloud
+
+- Dodano PostgreSQL regresję izolacji odczytu PayPal capture request: właściciel zamówienia widzi własne żądanie, inny tenant otrzymuje brak wyniku; drugi tenant nie widzi zamówienia na liście.
+- Test został dodany do `tests/test_cloud_postgres.py`; lokalnie pominięty, ponieważ brak `DATABASE_URL`. Wymagany odbiór przez Cloud/PostgreSQL CI dla SHA `8b178d30223126e7f4b851faea2c3724d7711ba2`.
+- Audyt wykazał, że rate limitery Cloud są pamięciowe i per-process; nie zapewniają wspólnego budżetu przy wielu instancjach.
+- Tabela `cloud_messages` istnieje w schemacie, ale nie znaleziono kompletnego API wiadomości ani testów E2E. Nie deklarować gotowości komunikacji klient-admin.

@@ -28,7 +28,7 @@ Zakres: `api/cloud.py · tests/test_cloud_postgres.py · docs/CLOUD_HOSTING.md`
 
 1. [x] Wstępny audyt źródeł, testów i granic modułu.
 2. [ ] Audyt wstępny; brak nowej zmiany izolacji w tym cyklu.
-3. [ ] Testy cross-tenant dla list, statusów, płatności i wiadomości.
+3. [~] Dodano PostgreSQL regresję: klient drugiego tenanta nie może odczytać płatności PayPal ani zamówienia pierwszego klienta; test lokalnie skipped bez DATABASE_URL, oczekuje na Cloud CI. Wiadomości nie mają jeszcze API/E2E.
 
 ## 04. Płatności: PayPal, Stripe i ledger
 
@@ -232,3 +232,11 @@ Zakres: `.github/workflows/* · docs/LAUNCH_READINESS.md · docs/ROADMAP.md`
 - Pełny lokalny zestaw: 1 354 passed, 20 skipped. Zakresowy zestaw 246 passed, 19 skipped. PostgreSQL/cloud testy pominięte lokalnie, ponieważ brak DATABASE_URL.
 - Astra tests, macOS compatibility i Windows installer dla SHA powyżej zostały uruchomione; ostatni odczyt: w toku/pending. Żaden z tych workflow nie jest jeszcze zaliczony w tym raporcie.
 - Żadne podetapy nie są uznane za końcowo odebrane bez CI; strumienie 03, 10, 12 i pozostałe otwarte wymagają dalszej implementacji oraz testów.
+
+
+
+### Workstream 03 — cross-tenant payment lookup regression
+
+- [x] Add a PostgreSQL test proving a second customer cannot retrieve another tenant's PayPal capture request or order list entry.
+- [ ] Execute the regression in the Cloud/PostgreSQL CI job; local environment has no DATABASE_URL.
+- [ ] Implement and test customer/admin message endpoints before claiming message isolation.

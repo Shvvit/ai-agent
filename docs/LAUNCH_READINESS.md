@@ -41,3 +41,12 @@ Walidacja DNS jest syntaktyczna i nie wykonuje zapytania DNS. Nie chroni przed z
 
 ## Cloud worker lease fencing
 Każde przejęcie zadania otrzymuje nowy losowy token dzierżawy. Worker musi przekazać token konkretnego przejęcia przy zapisie wyniku/błędu; sam identyfikator procesu nie wystarcza. Chroni to przed spóźnionym workerem po wygaśnięciu i ponownym przejęciu zadania. Nadal obowiązuje semantyka at-least-once dla skutków zewnętrznych; worker nie wykonuje kodu klienta ani kontaktu z klientem.
+
+
+
+## Cloud tenancy, rate limiting and messaging — known gaps
+
+- Customer order listing and PayPal capture lookup are scoped to both tenant and customer identifiers. A new PostgreSQL regression covers the PayPal capture lookup boundary; it must still pass in Cloud/PostgreSQL CI.
+- Cloud authentication and public-lead rate limiters currently use in-memory per-process buckets. They are bounded and fail closed at capacity, but quotas are not shared across multiple Cloud instances. Do not treat this as multi-instance abuse protection.
+- The `cloud_messages` table exists in the schema, but a complete customer/admin message API and end-to-end authorization tests are not present. Do not advertise customer messaging as available.
+- These gaps keep the Cloud product from being considered production-ready for public customer data.
