@@ -1195,3 +1195,11 @@
 - Dodano `tests/test_cloud_client.py` (walidacja, CSRF, błędy HTTP, malformed JSON) i jawny krok focused testów w workflow.
 - Kodowy checkpoint: `8402b927258f621eb0f6fd6114bcb704951d3121`; workflow dla niego zostały anulowane wskutek kolejnych commitów w trakcie tej samej kolejki. Nie zaliczono zmian jako TESTED. Następny push workflow ma uruchomić całość na skonsolidowanym checkpointcie.
 - Nadal brakuje browser UI rozmów, powiadomień i paginacji starszych wiadomości. Ograniczenie: API udostępnia tylko najnowsze 100 wpisów.
+
+
+## 2026-12-28 — Browser Cloud conversation UI
+- Rozszerzono `web/panel.js` i `web/panel.html`: każde zamówienie ma rozwijany wątek, ręczne odświeżanie, historię wiadomości i formularz wysyłania. Renderowanie używa `textContent`, a POST korzysta z istniejącego CSRF tokenu i uwierzytelnionej sesji.
+- Desktopowa zakładka Astra Cloud nadal obsługuje wątki, ręczne odświeżanie i wysyłanie; dodałem bezpieczną obsługę błędów transportowych.
+- Backend zwraca najnowsze 100 wiadomości chronologicznie; test PostgreSQL sprawdza limit i kolejność.
+- Nie zaliczono zmian jako TESTED: brak lokalnego checkoutu/runtime, a kolejne commity w krótkiej serii powodowały anulowanie lub brak przypisanych runów CI. Ostateczny SHA kodu wymaga uruchomienia workflow po stronie GitHub.
+- Nadal brak powiadomień push/e-mail, paginacji starszych wiadomości oraz pełnych E2E przeglądarki.
