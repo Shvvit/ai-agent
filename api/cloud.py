@@ -274,7 +274,7 @@ class CloudStore:
         if not isinstance(body, str):
             raise ValueError("invalid_message")
         clean_body = body.strip()
-        if not 1 <= len(clean_body) <= 4000:
+        if not 1 <= len(clean_body) <= 4000 or "\x00" in clean_body:
             raise ValueError("invalid_message")
         try:
             oid = uuid.UUID(str(order_id))

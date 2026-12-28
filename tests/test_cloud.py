@@ -809,6 +809,11 @@ def test_cloud_message_routes_require_session_and_csrf():
     assert status["value"].startswith("200")
     assert json.loads(body)["messages"] == [{"body": "hello"}]
 
+    hidden_path = "/api/cloud/orders/44444444-4444-4444-8444-444444444444/messages"
+    body = app({**base, "PATH_INFO": hidden_path, "REQUEST_METHOD": "GET"}, start)[0]
+    assert status["value"].startswith("404")
+    assert json.loads(body)["error"] == "order_not_found"
+
     payload = json.dumps({"body": "new message"}).encode()
     body = app({**base, "REQUEST_METHOD": "POST", "HTTP_X_CSRF_TOKEN": csrf,
                 "CONTENT_TYPE": "application/json", "CONTENT_LENGTH": str(len(payload)),

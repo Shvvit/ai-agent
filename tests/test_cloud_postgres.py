@@ -395,6 +395,6 @@ def test_postgres_messages_are_scoped_to_order_owner_and_tenant(store):
     assert store.list_messages(second, order_id) is None
     with pytest.raises(LookupError, match="order_not_found"):
         store.create_message(second, order_id, "Nieuprawniona wiadomość")
-    for invalid in ("", "   ", "x" * 4001, None):
+    for invalid in ("", "   ", "x" * 4001, "nul\x00byte", None):
         with pytest.raises(ValueError, match="invalid_message"):
             store.create_message(first, order_id, invalid)
