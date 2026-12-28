@@ -368,3 +368,33 @@ def test_postgres_paypal_capture_lookup_isolated_between_customer_tenants(store)
     assert store.get_paypal_capture_request(first, order_id, paypal_order_id) is not None
     assert store.get_paypal_capture_request(second, order_id, paypal_order_id) is None
     assert [str(row["id"]) for row in store.list_orders(second)] == []
+
+
+
+def test_postgres_messages_are_scoped_to_order_owner_and_tenant(store):
+    first = _customer(store)
+    second = _customer(store)
+    payload = {
+        "name": "Private thread", "service": "website", "detail": "landing",
+        "style": "modern", "description": "synthetic message isolation test",
+        "requirements": {"pages": "Start", "features": "Form"}, "complexity": "simple",
+    }
+    order_id = store.create_order(first, payload, (10000, 20000))
+    assert store.list_messages(first, order_id) == []
+    assert store.list_messages(second, order_id) is None
+    customer_message = store.create_message(first, order_id, "  Proszę o doprecyzowanie zakresu.  ")
+    assert customer_message["body"] == "Proszę o doprecyzowanie zakresu."
+
+    admin_email = f"tenant-message-admin-{uuid.uuid4().hex}@example.test"
+    store.bootstrap_admin(admin_email, "a-very-strong-admin-password")
+    admin_row = store.find_user(admin_email)
+    admin = {key: admin_row[key] for key in ("id", "tenant_id", "email", "role")}
+    store.create_message(admin, order_id, "Wrócimy z odpowiedzią po analizie.")
+
+    assert len(store.list_messages(first, order_id)) == 2
+    assert store.list_messages(second, order_id) is None
+    with pytest.raises(LookupError, match="order_not_found"):
+        store.create_message(second, order_id, "Nieuprawniona wiadomość")
+    for invalid in ("", "   ", "x" * 4001, None):
+        with pytest.raises(ValueError, match="invalid_message"):
+            store.create_message(first, order_id, invalid)

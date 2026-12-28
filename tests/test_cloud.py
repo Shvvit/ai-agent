@@ -775,3 +775,48 @@ def test_public_https_origin_rejects_malformed_dns_labels(origin):
 ])
 def test_public_https_origin_accepts_valid_public_origins(origin):
     assert is_public_https_origin(origin)
+
+
+
+def test_cloud_message_routes_require_session_and_csrf():
+    csrf = "c" * 43
+    token = "t" * 43
+    user = {
+        "id": "11111111-1111-4111-8111-111111111111",
+        "tenant_id": "22222222-2222-4222-8222-222222222222",
+        "email": "customer@example.test", "role": "customer",
+        "csrf_hash": token_hash(csrf),
+    }
+
+    class MessageStore:
+        def session_get(self, value):
+            return user if value == token else None
+        def list_messages(self, current_user, order_id):
+            return [{"body": "hello"}] if order_id == "33333333-3333-4333-8333-333333333333" else None
+        def create_message(self, current_user, order_id, body):
+            return {"body": body}
+
+    app = CloudApp(MessageStore(), allowed_origin="https://astra.example", secure_cookie=False)
+    path = "/api/cloud/orders/33333333-3333-4333-8333-333333333333/messages"
+    status = {}
+
+    def start(value, headers):
+        status["value"] = value
+
+    base = {"PATH_INFO": path, "HTTP_COOKIE": "astra_session=" + token,
+            "HTTP_ORIGIN": "https://astra.example", "REMOTE_ADDR": "192.0.2.1"}
+    body = app({**base, "REQUEST_METHOD": "GET"}, start)[0]
+    assert status["value"].startswith("200")
+    assert json.loads(body)["messages"] == [{"body": "hello"}]
+
+    payload = json.dumps({"body": "new message"}).encode()
+    body = app({**base, "REQUEST_METHOD": "POST", "HTTP_X_CSRF_TOKEN": csrf,
+                "CONTENT_TYPE": "application/json", "CONTENT_LENGTH": str(len(payload)),
+                "wsgi.input": io.BytesIO(payload)}, start)[0]
+    assert status["value"].startswith("201")
+    assert json.loads(body)["message"]["body"] == "new message"
+
+    body = app({**base, "REQUEST_METHOD": "POST", "CONTENT_TYPE": "application/json",
+                "CONTENT_LENGTH": str(len(payload)), "wsgi.input": io.BytesIO(payload)}, start)[0]
+    assert status["value"].startswith("403")
+    assert json.loads(body)["error"] == "csrf_rejected"

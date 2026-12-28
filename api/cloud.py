@@ -236,7 +236,75 @@ class CloudStore:
             else:
                 rows=db.execute(f"SELECT id,name,email,service,detail,style,description,requirements,complexity,estimate_min_minor,estimate_max_minor,status,created_at,{review_sql} FROM cloud_orders WHERE tenant_id=%s AND customer_id=%s ORDER BY created_at DESC LIMIT 100",(uuid.UUID(str(user["tenant_id"])),uuid.UUID(str(user["id"])))).fetchall()
         return [dict(row) for row in rows]
+
+    def list_messages(self, user, order_id):
+        """List a thread only when the caller can access its parent order.
+
+        Return None for an inaccessible/missing order so callers can use one
+        non-enumerating 404 response for both cases.
+        """
+        try:
+            oid = uuid.UUID(str(order_id))
+            user_id = uuid.UUID(str(user["id"]))
+            tenant_id = uuid.UUID(str(user["tenant_id"]))
+        except (ValueError, KeyError, TypeError, AttributeError):
+            return None
+        with self.connect() as db:
+            if user.get("role") == "admin":
+                order = db.execute(
+                    "SELECT id FROM cloud_orders WHERE id=%s", (oid,)
+                ).fetchone()
+            else:
+                order = db.execute(
+                    "SELECT id FROM cloud_orders WHERE id=%s AND tenant_id=%s AND customer_id=%s",
+                    (oid, tenant_id, user_id),
+                ).fetchone()
+            if order is None:
+                return None
+            rows = db.execute(
+                """SELECT id,order_id,author_id,body,created_at
+                   FROM cloud_messages WHERE order_id=%s
+                   ORDER BY created_at ASC,id ASC LIMIT 100""",
+                (oid,),
+            ).fetchall()
+        return [dict(row) for row in rows]
+
+    def create_message(self, user, order_id, body):
+        """Append a bounded message after checking access to the parent order."""
+        if not isinstance(body, str):
+            raise ValueError("invalid_message")
+        clean_body = body.strip()
+        if not 1 <= len(clean_body) <= 4000:
+            raise ValueError("invalid_message")
+        try:
+            oid = uuid.UUID(str(order_id))
+            user_id = uuid.UUID(str(user["id"]))
+            tenant_id = uuid.UUID(str(user["tenant_id"]))
+        except (ValueError, KeyError, TypeError, AttributeError):
+            raise LookupError("order_not_found") from None
+        with self.connect() as db:
+            if user.get("role") == "admin":
+                order = db.execute(
+                    "SELECT id,tenant_id FROM cloud_orders WHERE id=%s FOR UPDATE", (oid,)
+                ).fetchone()
+            else:
+                order = db.execute(
+                    """SELECT id,tenant_id FROM cloud_orders
+                       WHERE id=%s AND tenant_id=%s AND customer_id=%s FOR UPDATE""",
+                    (oid, tenant_id, user_id),
+                ).fetchone()
+            if order is None:
+                raise LookupError("order_not_found")
+            row = db.execute(
+                """INSERT INTO cloud_messages(id,tenant_id,order_id,author_id,body)
+                   VALUES(%s,%s,%s,%s,%s)
+                   RETURNING id,order_id,author_id,body,created_at""",
+                (uuid.uuid4(), order["tenant_id"], oid, user_id, clean_body),
+            ).fetchone()
+        return dict(row)
+
     def create_payment_request(self, user, order_id, amount_minor):
+
         if user.get("role") != "admin": raise PermissionError("admin_required")
         if isinstance(amount_minor, bool) or not isinstance(amount_minor, int) or not 100 <= amount_minor <= 100_000_000:
             raise ValueError("invalid_payment_amount")
@@ -645,7 +713,25 @@ class CloudApp:
                 status="reviewed" if reviewed else "new"
                 message="Zapytanie zapisano i wykonano wstępną analizę." if reviewed else "Zapytanie zapisano; wstępna analiza oczekuje na ponowienie."
                 return self.response(start,"201 Created",{"id":oid,"status":status,"message":message,"estimate":{"min_minor":estimate.min_minor,"max_minor":estimate.max_minor,"min_pln":estimate.min_minor/100,"max_pln":estimate.max_minor/100}})
+            message_match = re.fullmatch(r"/api/cloud/orders/([0-9a-f-]{36})/messages", path)
+            if message_match:
+                order_id = message_match.group(1)
+                if method == "GET":
+                    messages = self.store.list_messages(user, order_id)
+                    if messages is None:
+                        return self.response(start, "404 Not Found", {"error": "order_not_found"})
+                    return self.response(start, "200 OK", {"messages": messages})
+                if method == "POST":
+                    if not self.allow_auth(env, "messages:" + str(user["id"])):
+                        return self.response(start, "429 Too Many Requests", {"error": "rate_limited"})
+                    try:
+                        message = self.store.create_message(user, order_id, data.get("body"))
+                    except LookupError:
+                        return self.response(start, "404 Not Found", {"error": "order_not_found"})
+                    return self.response(start, "201 Created", {"message": message})
+                return self.response(start, "405 Method Not Allowed", {"error": "method_not_allowed"})
             if path.startswith("/api/cloud/orders/") and path.endswith("/capture") and method=="POST":
+
                 if not self.allow_auth(env,"paypal-capture:"+str(user["id"])):
                     return self.response(start,"429 Too Many Requests",{"error":"rate_limited"})
                 order_id=path.split("/")[-2]
