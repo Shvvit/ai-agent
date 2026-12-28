@@ -12,7 +12,7 @@ Zakres: `api/cloud.py · tests/test_cloud.py · tests/test_stage2_integration.py
 
 1. [x] Wstępny audyt źródeł, testów i granic modułu.
 2. [x] Login KDF ograniczony do 12–256 znaków; dummy PBKDF2 dla nieznanych kont (pełne CI PASS na SHA 21445fa).
-3. [~] Dodano lokalny test pełnego login/logout: dwa logowania otrzymują różne tokeny sesji i CSRF, wylogowanie unieważnia wyłącznie wybraną sesję. Pełny lokalny zestaw PASS; Windows/macOS CI dla bieżącego kodu jeszcze trwa.
+3. [~] Dodano test login/logout z rotacją sesji i CSRF oraz PostgreSQL E2E wygaśnięcia, hashowania i odwołania sesji. Pełny lokalny zestaw PASS; PostgreSQL test wymaga CI (lokalnie brak DATABASE_URL), Windows/macOS CI dla bieżącego kodu jeszcze trwa.
 
 ## 02. Granice API, origin i walidacja wejścia
 
@@ -44,7 +44,7 @@ Zakres: `security/rate_limiter.py · api/order_intake.py · tests/test_security.
 
 1. [x] Wstępny audyt źródeł, testów i granic modułu.
 2. [x] Dodano współdzielone fixed-window limity PostgreSQL dla auth IP, konta i publicznych leadów; identyfikatory są hashowane, liczniki atomowe i fail-closed, a lokalny limiter sliding-window nadal ogranicza pamięć i ruch.
-3. [~] Dodano PostgreSQL regresję dwóch instancji CloudStore dla wspólnego budżetu i braku surowego identyfikatora w bazie; lokalnie skipped bez DATABASE_URL, oczekuje na Cloud CI. Lokalny key-cap 4096 pozostaje warstwą dodatkową.
+3. [~] Dodano PostgreSQL regresję dwóch instancji CloudStore, brak surowego identyfikatora i reset fixed-window dopiero po upływie okna; lokalnie skipped bez DATABASE_URL, oczekuje na Cloud CI. Lokalny key-cap 4096 pozostaje warstwą dodatkową.
 
 ## 06. Sekrety, konfiguracja i redakcja logów
 
@@ -84,7 +84,7 @@ Zakres: `agents/orchestrator.py · agents/manager.py · tests/test_agent_orchest
 
 1. [x] Wstępny audyt źródeł, testów i granic modułu.
 2. [x] Audyt potwierdził limit trzech ról, preflight wszystkich agentów, bounded task/result/output, heartbeat i fencing token trwałego runu.
-3. [~] Dodano test współbieżnego wykonania dwóch niezależnych specjalistów i odrzucenia agenta ogólnego; istnieją regresje resume/checkpoint. Timeouty, anulowanie aktywnych wątków i budżety per rola pozostają otwarte.
+3. [~] Dodano test równoległego wykonania, odrzucenia agenta ogólnego i potwierdzenie, że po błędzie orchestrator czeka na zakończenie rodzeństwa oraz zwalnia blokadę. Timeouty i bezpieczne anulowanie aktywnego wątku Pythona nadal wymagają zmiany modelu wykonania (np. izolowany subprocess); budżety per rola pozostają otwarte.
 
 ## 11. Trwały stan agentów i wznowienia
 
@@ -148,7 +148,7 @@ Zakres: `.github/workflows/* · docs/LAUNCH_READINESS.md · docs/ROADMAP.md`
 
 1. [x] Wstępny audyt źródeł, testów i granic modułu.
 2. [x] Audyt czterech workflow: matrix Linux/Windows/macOS, Cloud PostgreSQL, package smoke, dependency audit i Windows installer. Zabezpieczono release.yml: tag push tylko weryfikuje; publikacja GitHub Release wymaga ręcznego workflow_dispatch i jawnego confirm_publish=true. PR #4 pozostaje otwarty i niescalony.
-3. [ ] Zielone CI na finalnym SHA, odbiór ręczny, release/rollback i checklisty.
+3. [ ] Zielone CI na finalnym SHA 5536a7a3 i późniejszym commitcie dokumentacji, odbiór ręczny PC właściciela, release/rollback i checklisty. W ostatnim odczycie Windows Installer in progress, testy macOS i macierz Astra oczekują w kolejce.
 
 ## Kryteria zakończenia cyklu
 
@@ -271,3 +271,13 @@ Zakres: `.github/workflows/* · docs/LAUNCH_READINESS.md · docs/ROADMAP.md`
 - CI dla kodowego SHA 608e2e02: Linux Python 3.12/3.13 PASS, Cloud/PostgreSQL PASS; Windows matrix jeszcze in progress, macOS queued/pending w ostatnim odczycie.
 - Workflow release wymaga teraz ręcznego `workflow_dispatch` i jawnego `confirm_publish=true`; tag push nie publikuje automatycznie. Nie uruchomiono publikacji.
 - Ograniczenia: brak DATABASE_URL lokalnie, brak owner-PC acceptance/RPO-RTO, brak OS-level sandbox i bezpiecznego przerwania już działającego wątku Pythona. Nie są one oznaczone jako ukończone.
+
+
+
+## 2026-12-28 — Końcowy blok testów
+
+- Kodowy SHA: `5536a7a31226fa59f48225a6ea7de407b9fbaafd`.
+- Dodatkowe regresje: PostgreSQL session expiry/revocation i fixed-window rollover; orchestrator równoległy czeka na pozostałe role po błędzie i pozostaje ponownie używalny.
+- Pełny lokalny zestaw na archiwum źródłowym z dokładnymi zmianami kodu/testów: 1 368 passed, 25 skipped, 0 failed. `compileall`, module catalog i JavaScript syntax PASS. PostgreSQL cases skipped lokalnie z powodu braku DATABASE_URL.
+- CI dla SHA 5536a7a3: w ostatnim odczycie Windows Installer in progress; macOS i macierz Astra oczekują. Nie deklarować finalnego cross-platform PASS przed ukończeniem.
+- Pozostałe twarde blokady: OS-level sandbox/izolacja sieci i zasobów, bezpieczna anulacja aktywnego wątku, odbiór na PC właściciela, rzeczywiste RPO/RTO, legal/privacy owner input oraz release/deploy approval.

@@ -1082,3 +1082,13 @@
 - Pełny zestaw lokalny: 1 367 passed, 23 skipped, 0 failed; compileall, module catalog i JavaScript syntax PASS.
 - Kodowy SHA: 608e2e02bb8d11fa34dc3b6ebecc379cb2fcaa4d. Linux 3.12/3.13 i Cloud/PostgreSQL CI PASS; Windows i macOS nadal oczekują w ostatnim odczycie.
 - Workflow release: publikacja jest wyłącznie ręczna po `workflow_dispatch` z `confirm_publish=true`; tag push uruchamia weryfikację, ale nie publikuje. Nie uruchomiono release.
+
+
+
+## 2026-12-28 — Dodatkowe regresje i aktualny odbiór
+
+- Dodano PostgreSQL test wygaśnięcia/revocation sesji i test odnowienia wspólnego rate limit window.
+- Dodano regresję orkiestracji równoległej: po błędzie jednej roli pozostała rola kończy pracę przed zwróceniem błędu; manager zwalnia blokadę i może przyjąć kolejne zadanie.
+- Pełny lokalny zestaw: 1 368 passed, 25 skipped, 0 failed; compileall, module catalog i JavaScript syntax PASS.
+- Kodowy SHA: 5536a7a31226fa59f48225a6ea7de407b9fbaafd. Windows Installer in progress, Astra matrix i macOS pending w ostatnim odczycie. Brak lokalnego DATABASE_URL powoduje skip testów PostgreSQL.
+- Nieukończone bramki: realne PostgreSQL CI na najnowszym SHA, OS-level sandbox, bezpieczne anulowanie workerów, owner-PC acceptance, pomiar RPO/RTO i dane prawno-prywatnościowe właściciela.

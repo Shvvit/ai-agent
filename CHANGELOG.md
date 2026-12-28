@@ -768,3 +768,13 @@
 - Added a two-CloudStore-instance PostgreSQL regression; local execution skipped without DATABASE_URL and awaits Cloud CI.
 - Full local suite: 1,362 passed, 23 skipped; compileall, module catalog and JavaScript syntax checks passed.
 - CI for code SHA 0f0c3f830db5498d7f8f08904e82d8f7840e16f7 was pending at the last observation.
+
+
+
+## 2026-12-28 — Additional final regression block
+
+- Added PostgreSQL session-expiry/revocation and shared fixed-window rollover regressions.
+- Added parallel orchestrator failure regression proving sibling workers are joined before returning and the manager lock is released for a subsequent run.
+- Full local suite: 1,368 passed, 25 skipped, 0 failed; compileall, module catalog and JavaScript syntax checks passed.
+- Code SHA: 5536a7a31226fa59f48225a6ea7de407b9fbaafd. Windows installer was in progress; Astra and macOS matrices were pending at the last observation. PostgreSQL tests are skipped locally without DATABASE_URL.
+- Remaining external gates: latest-SHA cross-platform/Cloud CI, OS-level sandbox isolation, safe worker cancellation, owner-PC acceptance, real RPO/RTO drill and owner-provided legal/privacy inputs.

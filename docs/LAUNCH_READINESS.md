@@ -60,3 +60,15 @@ Tag push uruchamia wyłącznie macierz weryfikacyjną. Job publikujący GitHub R
 ## Local verification checkpoint — 2026-12-28
 
 Po dodaniu testów rotacji sesji/logout, odrzucania zduplikowanych kluczy JSON i współbieżnej alokacji Treasury lokalny pełny zestaw: 1 367 passed, 23 skipped, 0 failed. `compileall`, module catalog i JavaScript syntax PASS. CI dla nowego kodowego SHA: Linux i Cloud/PostgreSQL PASS; Windows/macOS oczekują na wynik. Public customer-data readiness pozostaje NOT READY.
+
+
+
+## Owner and platform acceptance gates
+
+The local source suite currently reports 1,368 passed and 25 skipped. Skips include PostgreSQL-backed tests because no local `DATABASE_URL` is configured; those cases must pass in the dedicated PostgreSQL CI job. The current branch's latest cross-platform CI was still queued/in progress at the last check.
+
+The sandbox package provides capability checks, approval gates, bounded input/output and private job directories, but it does not yet provide a hardened OS process/network/resource isolation boundary. Do not execute untrusted customer code or treat this as a production sandbox.
+
+Parallel specialist execution waits for all already-started Python threads to finish when one fails. Python threads cannot be safely force-killed; strict per-role timeouts/cancellation require a separately isolated subprocess/worker design.
+
+The owner must still perform PC acceptance and a production-like restore rehearsal with measured RPO/RTO, provide the real legal/privacy operator details, and explicitly approve any release or deployment. The release workflow now requires manual confirmation before publishing.
