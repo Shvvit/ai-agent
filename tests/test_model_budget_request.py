@@ -221,7 +221,7 @@ def test_model_client_enforces_total_wall_clock_deadline(monkeypatch, tmp_path):
     assert ledger.status()["committed_pln"] != "0"
 
 
-@pytest.mark.parametrize("declared_length", ["-1", "+1", "1.0", "not-a-number", "١"])
+@pytest.mark.parametrize("declared_length", ["-1", "+1", "1.0", "not-a-number", "١", "9" * 5000])
 def test_model_client_rejects_non_ascii_decimal_content_length(monkeypatch, tmp_path, declared_length):
     import models.client as module
     from models.budget import BudgetLedger
