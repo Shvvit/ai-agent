@@ -72,3 +72,8 @@ The sandbox package provides capability checks, approval gates, bounded input/ou
 Parallel specialist execution waits for all already-started Python threads to finish when one fails. Python threads cannot be safely force-killed; strict per-role timeouts/cancellation require a separately isolated subprocess/worker design.
 
 The owner must still perform PC acceptance and a production-like restore rehearsal with measured RPO/RTO, provide the real legal/privacy operator details, and explicitly approve any release or deployment. The release workflow now requires manual confirmation before publishing.
+
+
+## CI regression follow-up — 2026-12-28
+
+The latest PostgreSQL integration run exposed a test-only type mismatch: psycopg returns a native UUID object while the registration helper returns a string identifier. The session test now normalizes both values before comparison. This does not change production authentication behavior. The fix must pass the complete Cloud/PostgreSQL and cross-platform workflows on one exact commit before the CI gate is considered green. Public customer-data readiness remains NOT READY; owner-PC acceptance, production-like restore/RPO/RTO, OS-level isolation and legal/privacy operator inputs are still required.
