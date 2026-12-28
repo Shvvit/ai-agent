@@ -281,3 +281,11 @@ Zakres: `.github/workflows/* · docs/LAUNCH_READINESS.md · docs/ROADMAP.md`
 - Pełny lokalny zestaw na archiwum źródłowym z dokładnymi zmianami kodu/testów: 1 368 passed, 25 skipped, 0 failed. `compileall`, module catalog i JavaScript syntax PASS. PostgreSQL cases skipped lokalnie z powodu braku DATABASE_URL.
 - CI dla SHA 5536a7a3: w ostatnim odczycie Windows Installer in progress; macOS i macierz Astra oczekują. Nie deklarować finalnego cross-platform PASS przed ukończeniem.
 - Pozostałe twarde blokady: OS-level sandbox/izolacja sieci i zasobów, bezpieczna anulacja aktywnego wątku, odbiór na PC właściciela, rzeczywiste RPO/RTO, legal/privacy owner input oraz release/deploy approval.
+
+
+### Workstream 03/18 — PostgreSQL CI assertion correction (2026-12-28)
+
+- [x] Diagnose the Cloud/PostgreSQL CI failure from job logs: psycopg returns a native `uuid.UUID`, while the registration helper exposes the same identifier as text.
+- [x] Normalize the session identity assertion to compare string representations; production session code is unchanged.
+- [~] Re-run Astra tests, Cloud/PostgreSQL, macOS compatibility and Windows installer against one exact final SHA.
+- [ ] Keep owner-PC acceptance, real restore/RPO/RTO, OS sandbox isolation and legal/privacy inputs as external launch gates.
