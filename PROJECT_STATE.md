@@ -1117,3 +1117,13 @@
 - Tracker: 36 ukończonych, 17 częściowych, 1 otwarty (82,4% ważonego trackera); nie jest to gotowość produkcyjna.
 - Public customer-data readiness: NOT READY. Owner-PC acceptance, real restore/RPO/RTO, OS sandbox, subprocess cancellation, TOCTOU hardening i legal/privacy inputs pozostają otwarte.
 - Dokumentacyjny checkpoint: `bcba5d28f4ba32cc856d262906e92a9e5341dc9f` (gałąź `work/pc-first-no-model`). Nie zmieniano master, PR #4 nie scalono, brak deploy/release/live payments.
+
+
+## 2026-12-28 — Ponowny odbiór CI dla checkpointu dokumentacyjnego ebbb9d7
+- Dokładny HEAD: `ebbb9d7bf035eb371dcf8bfc751ee049d98e7311` na `work/pc-first-no-model`.
+- Astra tests run `52363676009`: completed/success. Linux i Windows, Python 3.12/3.13, Cloud/PostgreSQL integration, build/smoke pakietów, dependency audit, source bundle i demo package — PASS.
+- Windows installer run `52363675980`: completed/success; verify, build, smoke-test instalacji i deinstalacji — PASS.
+- macOS compatibility run `52363676003`: Python 3.12 PASS; Python 3.13 pozostaje QUEUED. Cały workflow macOS nie jest jeszcze PASS.
+- PR #4 nadal open/unmerged; `master` pozostaje bez zmian. Nie wykonano deploy/release/płatności.
+- Ważony tracker pozostaje 82,4% (36 done, 17 partial, 1 open); wynik nie rośnie od samego ponowienia CI. Public customer-data readiness: NOT READY.
+- Nadal wymagają rzeczywistego odbioru: PC właściciela, backup/restore i RPO/RTO, OS sandbox, subprocess cancellation, TOCTOU hardening oraz dane/polityki prawne i prywatnościowe właściciela.
