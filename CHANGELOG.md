@@ -854,3 +854,8 @@
 - Wstępny audyt katalogu modułów nadal wskazuje 1 moduł `ready_local`, 12 `partial` i 1 `disabled`. Publiczne dane klientów pozostają NOT READY.
 - Wszystkie 18 etapów zostały sklasyfikowane; żaden nie jest COMPLETE. Etap 17 ma status TESTED wyłącznie w granicach udokumentowanego CI dla kodowego SHA `5cdac0260a8e3a48e0a6f9e58a0dd8075ffda052`.
 - PR #4 pozostaje otwarty i niescalony; master bez zmian; brak deploy/release/płatności. Kolejny krok: ponownie pobrać dokładny branch HEAD, odczytać wszystkie workflow dla kodu i kontynuować implementację braków poza dokumentacją.
+
+
+## 2026-12-28
+- Added authenticated Astra Cloud order message retrieval and sending to the PC client, including UUID/body validation, CSRF handling, bounded thread rendering and explicit send action.
+- Added regression coverage for success, authorization/session errors, rate limiting, invalid input and malformed responses. CI is pending for the exact checkpoint; browser messaging and notifications remain outstanding.
