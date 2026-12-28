@@ -73,6 +73,8 @@ jobs:
         run: |
           node --check apps/web/app.js
           node --check web/panel.js
+      - name: Run Astra Cloud desktop messaging client tests
+        run: python -m pytest -q tests/test_cloud_client.py
       - name: Run test suite
         run: python -m pytest -q
       - name: Build and smoke-test installable packages
