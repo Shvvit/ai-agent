@@ -1092,3 +1092,12 @@
 - Pełny lokalny zestaw: 1 368 passed, 25 skipped, 0 failed; compileall, module catalog i JavaScript syntax PASS.
 - Kodowy SHA: 5536a7a31226fa59f48225a6ea7de407b9fbaafd. Windows Installer in progress, Astra matrix i macOS pending w ostatnim odczycie. Brak lokalnego DATABASE_URL powoduje skip testów PostgreSQL.
 - Nieukończone bramki: realne PostgreSQL CI na najnowszym SHA, OS-level sandbox, bezpieczne anulowanie workerów, owner-PC acceptance, pomiar RPO/RTO i dane prawno-prywatnościowe właściciela.
+
+
+## 2026-12-28 — Naprawa regresji PostgreSQL UUID w teście sesji
+- Odczyt logów GitHub Actions dla HEAD `d7870c7300df3bda9647bbcb7ccbd5844213e64d` wykazał jedną awarię w `test_postgres_session_expiry_and_revocation_are_enforced`: psycopg zwraca kolumnę UUID jako `uuid.UUID`, natomiast `register()` udostępnia identyfikator jako tekst. Kod produkcyjny działał poprawnie; niezgodność dotyczyła porównania w teście.
+- Poprawiono asercję na porównanie znormalizowanych wartości `str(row["id"]) == str(user["id"])`; nie osłabiono kontroli tożsamości ani logiki sesji.
+- Commit poprawki testu: `77087ae21393619555cb23481f3071d322bc66fb`.
+- Windows installer workflow dla poprzedniego HEAD przeszedł w całości; Linux/Windows matrix Python 3.12/3.13 i pełny lokalny test job PASS. Cloud/PostgreSQL miał 16 passed i 1 failed z powodu wskazanego typu UUID. MacOS run nie zwrócił jeszcze jobów.
+- Wymagane: ponowne pełne Astra tests, Cloud/PostgreSQL, macOS compatibility i Windows installer dla jednego końcowego SHA. Do czasu tych wyników nie zwiększać wskaźnika postępu ani nie deklarować finalnego CI PASS.
+- Pozostałe bramki: owner-PC acceptance, realny backup/restore i RPO/RTO, OS-level sandbox, bezpieczna anulacja workerów, dane prawno-prywatnościowe właściciela. Public customer-data readiness pozostaje NOT READY.
