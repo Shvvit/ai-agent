@@ -881,3 +881,24 @@ def test_cloud_store_rate_limit_validates_input_before_database_access():
     for scope, subject, limit, window in invalid:
         with pytest.raises(ValueError):
             store.allow_rate_limit(scope, subject, limit=limit, window_seconds=window)
+
+
+
+def test_cloud_auth_and_public_leads_use_distinct_shared_budgets():
+    class SharedStore:
+        def __init__(self):
+            self.calls = []
+        def allow_rate_limit(self, scope, subject, *, limit, window_seconds):
+            self.calls.append((scope, limit, window_seconds))
+            return True
+
+    store = SharedStore()
+    app = CloudApp(store, allowed_origin=None, secure_cookie=False)
+    env = {"REMOTE_ADDR": "192.0.2.12"}
+    assert app.allow_auth(env, "customer@example.test") is True
+    assert app.allow_public_lead(env) is True
+    assert store.calls == [
+        ("auth_ip", 30, 900),
+        ("auth_account", 10, 900),
+        ("public_lead_ip", 10, 900),
+    ]
