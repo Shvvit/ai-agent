@@ -152,9 +152,7 @@ See [the verified 2026-12-28 final audit](docs/FINAL_AUDIT_2026-12-28.md) for ex
 Before enabling public customer workflows, follow [the owner acceptance checklist](docs/OWNER_ACCEPTANCE.md). It documents PC acceptance, local and PostgreSQL backup/restore rehearsals, sandbox limitations, required legal/privacy operator information and the evidence to record. CI success alone does not approve production use.
 
 
-## Tracker update — 2026-12-28 (after exact-SHA CI)
-- Pierwotny tracker 18 × 3 został przeliczony po pełnym zielonym CI dla kodowego SHA `5cdac0260a8e3a48e0a6f9e58a0dd8075ffda052`: Astra tests, Cloud/PostgreSQL, Windows installer i macOS Python 3.12/3.13 PASS.
-- Aktualny wynik: **46/54 ukończone, 8/54 częściowe, 0/54 otwartych = 92,6% ważonego trackera**. Metoda: `(46 + 0.5 × 8) / 54`.
-- Jest to postęp pierwotnego trackera, nie produkcyjna gotowość. Nadal obowiązuje `NOT READY FOR PUBLIC CUSTOMER DATA`.
-- Pozostałe bramki: Cloud desktop UI/powiadomienia, odbiór logów na realnym hostingu, ogólny FileManager TOCTOU, właścicielski backup/restore i RPO/RTO, hard cancellation/per-role budgets, OS sandbox dla niezaufanego kodu, ręczny odbiór PC, legal/privacy inputs oraz świadoma decyzja o release/deploy.
-- Dokumentacyjny HEAD po aktualizacji trackera nie zmienia kodu. PR #4 pozostaje open/unmerged; master bez zmian; brak deploymentu, release i aktywacji płatności.
+
+## Project completion tracker
+
+The active project tracker is [18 complete stages](docs/WORKSTREAMS_18.md). The former 54-substep tracker is preserved as [historical archive](docs/WORKSTREAMS_18_ARCHIVE_54.md). The historical 92.6% figure belongs only to that retired checklist and is not the current whole-project completion percentage. No new aggregate percentage is published until stage scope and weighting are evidence-based. Astra is not approved for public customer data; owner acceptance, recovery drills, legal/privacy readiness and production authorization remain separate gates.
