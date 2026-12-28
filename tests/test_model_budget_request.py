@@ -206,8 +206,9 @@ def test_model_client_enforces_total_wall_clock_deadline(monkeypatch, tmp_path):
     monkeypatch.setenv("AI_OUTPUT_USD_PER_MILLION", "1")
     monkeypatch.setenv("AI_USD_PLN_RATE", "1")
     monkeypatch.setattr(module.httpx, "Client", FakeHttpClient)
+    from types import SimpleNamespace
     clock = iter((0.0, 91.0))
-    monkeypatch.setattr(module.time, "monotonic", lambda: next(clock))
+    monkeypatch.setattr(module, "time", SimpleNamespace(monotonic=lambda: next(clock)))
     ledger = BudgetLedger(tmp_path / "budget.db")
     client = RemoteModelClient(ModelConfig(model="test"), ledger)
 
