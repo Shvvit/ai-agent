@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import time
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
@@ -21,6 +22,8 @@ _MAX_RESPONSE_BYTES = 2_097_152
 _MAX_MESSAGES = 100
 _MAX_TOOLS = 32
 _MAX_MESSAGE_CHARS = 262_144
+_MAX_REQUEST_WALL_SECONDS = 90.0
+_HTTP_IO_TIMEOUT_SECONDS = 5.0
 
 
 class RemoteModelClient:
@@ -116,7 +119,14 @@ class RemoteModelClient:
             payload["tools"] = tools
             payload["tool_choice"] = "auto"
         try:
-            with httpx.Client(timeout=httpx.Timeout(45.0, connect=10.0), follow_redirects=False) as client:
+            # httpx timeouts are inactivity limits, not a total request deadline.
+            # Combine short per-I/O limits with a monotonic wall-clock budget so a
+            # provider cannot keep a request alive indefinitely by trickling bytes.
+            request_deadline = time.monotonic() + _MAX_REQUEST_WALL_SECONDS
+            with httpx.Client(
+                timeout=httpx.Timeout(_HTTP_IO_TIMEOUT_SECONDS, connect=10.0),
+                follow_redirects=False,
+            ) as client:
                 with client.stream(
                     "POST", self.config.base_url + "/chat/completions",
                     headers=headers, json=payload,
@@ -132,6 +142,8 @@ class RemoteModelClient:
                     response_chunks = []
                     response_size = 0
                     for chunk in response.iter_bytes():
+                        if time.monotonic() >= request_deadline:
+                            raise TimeoutError("Przekroczono całkowity limit czasu żądania modelu (90 s).")
                         response_size += len(chunk)
                         if response_size > _MAX_RESPONSE_BYTES:
                             raise RuntimeError("Odpowiedź modelu przekracza limit 2 MiB.")
