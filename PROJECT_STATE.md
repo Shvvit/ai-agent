@@ -1146,3 +1146,12 @@
 - Ważony tracker pozostaje 82,4% (36 ukończonych, 17 częściowych, 1 otwarty); samo CI nie zamyka podetapów ani bramek właścicielskich.
 - Nadal otwarte: hard cancellation i per-role budgets dla agentów, twarda izolacja OS/sieci/zasobów na Windows/macOS, filesystem TOCTOU hardening, odbiór na PC właściciela, rzeczywisty restore/RPO/RTO, legal/privacy owner input oraz decyzja o release/deploy.
 - PR #4 pozostaje otwarty i niescalony; master bez zmian; brak deploy/release/aktywacji płatności.
+
+
+## Korekta wyniku macOS — dokładny kod 5cdac02
+- Ponowny odczyt źródłowego runu `52369392341` i jego jobów wykazał, że wcześniejszy raport opierał się na nieaktualnym stanie próby 1. Run zakończył się `completed/success` w próbie 2.
+- macOS Python 3.12: job `162003554151` — PASS.
+- macOS Python 3.13: job `162003556467` — PASS.
+- Oba joby wykonały kompilację, walidację skryptów instalatora, kontrolę składni JavaScript, pełny pytest, build/smoke pakietów oraz pip-audit.
+- Wniosek: wszystkie trzy główne workflow na kodowym SHA `5cdac0260a8e3a48e0a6f9e58a0dd8075ffda052` są zielone: Astra tests `52369392324`, Windows installer `52369392311`, macOS `52369392341`.
+- Dokumentacyjny HEAD po zapisaniu korekty nie zmienia kodu. Nie oznacza to zamknięcia bramek właścicielskich ani produkcyjnej gotowości.
