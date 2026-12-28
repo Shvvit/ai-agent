@@ -299,3 +299,13 @@ Zakres: `.github/workflows/* · docs/LAUNCH_READINESS.md · docs/ROADMAP.md`
 - [x] Record OS sandbox support boundary and legal/privacy operator inputs.
 - [~] Owner must execute and sign off the PC and recovery drills; these cannot be simulated by repository CI.
 - [~] CI for documentation HEAD `64ac66c1` is pending; Cloud/PostgreSQL and Ubuntu checks passed on parent code SHA `6c6b98fc`, Windows/macOS were not yet complete.
+
+
+## 2026-12-28 — Audyt końcowy i aktualizacja punktu kontrolnego
+
+- Dokładny checkpoint kodu: `d8b005927d9ccddfde95a0e4548135baaddec772`.
+- Lokalny pełny zestaw: 1 368 passed, 25 skipped, 0 failed; compileall, katalog modułów, JS syntax i shell syntax PASS.
+- Astra tests run `52317281720` PASS; Windows installer run `52317281671` PASS; macOS 3.13 PASS, macOS 3.12 job `161959415107` pozostaje QUEUED. Nie uznawać całego workflow macOS za zaliczony.
+- Ważony tracker bez zmiany: 36 done + 17 partial + 1 open = 82,4%. Brak podstaw do podniesienia wyniku tylko na podstawie ponownego uruchomienia testów.
+- Pełny raport: `docs/FINAL_AUDIT_2026-12-28.md`.
+- Bramki: owner-PC acceptance, rzeczywiste backup/restore i RPO/RTO, twardy OS sandbox, subprocess cancellation, TOCTOU-safe filesystem operations, legal/privacy owner input. Status danych klientów: NOT READY.
