@@ -119,10 +119,11 @@ class RemoteModelClient:
             payload["tools"] = tools
             payload["tool_choice"] = "auto"
         try:
-            # httpx timeouts are inactivity limits, not a total request deadline.
-            # Combine short per-I/O limits with a monotonic wall-clock budget so a
-            # provider cannot keep a request alive indefinitely by trickling bytes.
-            request_deadline = time.monotonic() + _MAX_REQUEST_WALL_SECONDS
+            # httpx timeouts are inactivity limits, not total request deadlines.
+            # The monotonic deadline caps response-body streaming even when the
+            # provider continuously trickles chunks; header reads retain the short
+            # per-I/O timeout below.
+            response_deadline = time.monotonic() + _MAX_REQUEST_WALL_SECONDS
             with httpx.Client(
                 timeout=httpx.Timeout(_HTTP_IO_TIMEOUT_SECONDS, connect=10.0),
                 follow_redirects=False,
@@ -142,8 +143,8 @@ class RemoteModelClient:
                     response_chunks = []
                     response_size = 0
                     for chunk in response.iter_bytes():
-                        if time.monotonic() >= request_deadline:
-                            raise TimeoutError("Przekroczono całkowity limit czasu żądania modelu (90 s).")
+                        if time.monotonic() >= response_deadline:
+                            raise TimeoutError("Przekroczono limit czasu strumieniowania odpowiedzi modelu (90 s).")
                         response_size += len(chunk)
                         if response_size > _MAX_RESPONSE_BYTES:
                             raise RuntimeError("Odpowiedź modelu przekracza limit 2 MiB.")
