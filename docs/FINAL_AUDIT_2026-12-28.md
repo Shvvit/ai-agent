@@ -112,3 +112,12 @@ Wyniki CI nie zmieniają ważonego trackera 82,4% (36 done, 17 partial, 1 open) 
 - Wstępny audyt katalogu modułów: 1/14 `ready_local`, 12/14 `partial`, 1/14 `disabled`. Produkt pozostaje NOT READY FOR PUBLIC CUSTOMER DATA.
 - Żaden z 18 etapów nie został oznaczony COMPLETE. Etap 17 ma status TESTED wyłącznie na podstawie historycznego CI dla kodowego SHA `5cdac0260a8e3a48e0a6f9e58a0dd8075ffda052`; przed kolejnymi zmianami kodu trzeba ponownie sprawdzić aktualny SHA i CI.
 - PR #4 pozostaje otwarty i niescalony; master bez zmian; brak deploy/release/płatności.
+
+
+## Integrated Cloud messaging checkpoint — verification pending
+
+- Branch checkpoint: `a7c7c06ec750a6cbcac7299aef8394ac33adc842`.
+- Implemented authenticated order-thread retrieval and sending in the PC client and desktop UI, plus the browser customer panel. Message rendering uses text-only DOM APIs; sending requires explicit user action and CSRF. Backend returns the newest 100 messages chronologically.
+- Added client tests for valid requests, CSRF, invalid IDs/bodies, HTTP errors and malformed JSON; added PostgreSQL coverage for tenant isolation and the newest-100 chronological window. Existing `tests/test_cloud.py` also contains HTTP route and CSRF coverage.
+- CI for intermediate commits was cancelled as further commits entered the same concurrency group. GitHub rejected retry of a cancelled workflow run (HTTP 403); no local checkout is available to run the suite here. These changes are therefore **not verified** until the current integrated branch head receives green Linux/Windows/macOS, PostgreSQL, package and installer workflows.
+- Browser/desktop message notifications, older-message pagination, final PC acceptance, backup/restore drills, legal/privacy gates and production authorization remain open. No deploy, release, merge or payment activation was performed.
