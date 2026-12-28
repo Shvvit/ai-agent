@@ -447,5 +447,5 @@ The exact source artifact for commit `fcb4508c474c188ef50ee5a96cf4298bfe3ab515` 
 - Message endpoints require an authenticated Cloud session. POST additionally requires the session-bound CSRF token and a per-user rate-limit budget.
 - Access is checked against the parent order; inaccessible and missing orders share the same 404 response to avoid order enumeration.
 - Message bodies are trimmed, bounded to 1–4,000 characters, and reject NUL. Desktop validates canonical UUID order IDs before constructing the endpoint path and rejects malformed response envelopes.
-- Thread reads return only the newest 100 messages and reverse the bounded DESC query into chronological display order. Older-message pagination is not implemented.
+- Thread reads use the `cloud_messages_thread_idx` index and return only the newest 100 messages, reversing the bounded DESC query into chronological display order. Older-message pagination is not implemented.
 - The desktop UI sends only after an explicit button press; the browser customer panel sends only after explicit form submission and renders message bodies through textContent (no HTML injection). Neither client schedules or automatically sends outreach. Push/email notification delivery remains outstanding.
