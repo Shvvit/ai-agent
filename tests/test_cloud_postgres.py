@@ -402,6 +402,18 @@ def test_postgres_messages_are_scoped_to_order_owner_and_tenant(store):
 
 
 
+def test_postgres_message_thread_has_bounded_lookup_index(store):
+    with store.connect() as db:
+        row = db.execute(
+            "SELECT indexdef FROM pg_indexes WHERE schemaname=current_schema() "
+            "AND tablename='cloud_messages' AND indexname='cloud_messages_thread_idx'"
+        ).fetchone()
+    assert row is not None
+    assert "order_id" in row["indexdef"]
+    assert "created_at" in row["indexdef"]
+    assert "id" in row["indexdef"]
+
+
 def test_postgres_message_thread_returns_newest_100_in_chronological_order(store):
     customer = _customer(store)
     payload = {
