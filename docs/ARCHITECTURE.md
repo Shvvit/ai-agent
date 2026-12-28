@@ -226,3 +226,8 @@ Login, registration, and public lead throttles derive their source identity only
 
 ### Static HTML quality tests
 Regresje publicznych celów nawigacyjnych w `tests/test_quality.py` są parametryzowane przez `pytest`; moduł testowy importuje framework jawnie. Walidator produkcyjny pozostaje niezależny od frameworka testowego. CI dokładnego SHA jest wymagane przed uznaniem bloku za odebrany.
+
+
+### Owner acceptance and disaster-recovery evidence
+
+Operational acceptance is tracked in [OWNER_ACCEPTANCE.md](OWNER_ACCEPTANCE.md). It distinguishes CI verification from real-device acceptance and requires recovery rehearsal against a separate test database. SQLite restore must not run while Astra processes or sidecar files are active. PostgreSQL restore is destructive and must be restricted to a separate non-production database with an exact database-name confirmation. No OS-level sandbox is claimed for Windows/macOS; unsupported hosts fail closed. These controls are prerequisites, not proof of production readiness.

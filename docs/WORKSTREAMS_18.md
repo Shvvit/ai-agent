@@ -289,3 +289,13 @@ Zakres: `.github/workflows/* · docs/LAUNCH_READINESS.md · docs/ROADMAP.md`
 - [x] Normalize the session identity assertion to compare string representations; production session code is unchanged.
 - [~] Re-run Astra tests, Cloud/PostgreSQL, macOS compatibility and Windows installer against one exact final SHA.
 - [ ] Keep owner-PC acceptance, real restore/RPO/RTO, OS sandbox isolation and legal/privacy inputs as external launch gates.
+
+
+### Workstream 04/18 — Owner acceptance and recovery rehearsal preparation (2026-12-28)
+
+- [x] Add an owner-facing PC acceptance checklist with reproducible commands and evidence requirements.
+- [x] Document safe local SQLite backup/restore rehearsal and measured RPO/RTO.
+- [x] Document PostgreSQL backup/restore rehearsal restricted to a separate non-production database with explicit destructive confirmation.
+- [x] Record OS sandbox support boundary and legal/privacy operator inputs.
+- [~] Owner must execute and sign off the PC and recovery drills; these cannot be simulated by repository CI.
+- [~] CI for documentation HEAD `64ac66c1` is pending; Cloud/PostgreSQL and Ubuntu checks passed on parent code SHA `6c6b98fc`, Windows/macOS were not yet complete.

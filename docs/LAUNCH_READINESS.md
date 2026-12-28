@@ -77,3 +77,8 @@ The owner must still perform PC acceptance and a production-like restore rehears
 ## CI regression follow-up — 2026-12-28
 
 The latest PostgreSQL integration run exposed a test-only type mismatch: psycopg returns a native UUID object while the registration helper returns a string identifier. The session test now normalizes both values before comparison. This does not change production authentication behavior. The fix must pass the complete Cloud/PostgreSQL and cross-platform workflows on one exact commit before the CI gate is considered green. Public customer-data readiness remains NOT READY; owner-PC acceptance, production-like restore/RPO/RTO, OS-level isolation and legal/privacy operator inputs are still required.
+
+
+## Owner acceptance evidence — 2026-12-28
+
+The operational checklist is maintained in [OWNER_ACCEPTANCE.md](OWNER_ACCEPTANCE.md). It covers owner-PC acceptance, local SQLite recovery, isolated PostgreSQL recovery, OS sandbox boundaries and the real legal/privacy operator inputs. CI cannot substitute for these owner-controlled drills. Do not restore into production as part of acceptance; use a separate test database and record measured RPO/RTO. Public customer-data readiness remains NOT READY until every applicable gate is evidenced and reviewed.

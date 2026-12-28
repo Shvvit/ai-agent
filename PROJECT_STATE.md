@@ -1101,3 +1101,10 @@
 - Windows installer workflow dla poprzedniego HEAD przeszedł w całości; Linux/Windows matrix Python 3.12/3.13 i pełny lokalny test job PASS. Cloud/PostgreSQL miał 16 passed i 1 failed z powodu wskazanego typu UUID. MacOS run nie zwrócił jeszcze jobów.
 - Wymagane: ponowne pełne Astra tests, Cloud/PostgreSQL, macOS compatibility i Windows installer dla jednego końcowego SHA. Do czasu tych wyników nie zwiększać wskaźnika postępu ani nie deklarować finalnego CI PASS.
 - Pozostałe bramki: owner-PC acceptance, realny backup/restore i RPO/RTO, OS-level sandbox, bezpieczna anulacja workerów, dane prawno-prywatnościowe właściciela. Public customer-data readiness pozostaje NOT READY.
+
+
+## 2026-12-28 — Odbiór właścicielski i bieżące CI
+- Dodano `docs/OWNER_ACCEPTANCE.md`: konkretna checklista odbioru PC, lokalnego SQLite backup/restore, PostgreSQL backup/restore w odrębnej bazie testowej, sandboxa oraz danych prawno-prywatnościowych. Zawiera bezpieczne granice: żadnego restore na produkcji, żadnych sekretów w repo/czacie.
+- Naprawa testu UUID została zweryfikowana przez Cloud/PostgreSQL CI dla SHA `6c6b98fc53f43fafe11c99e831fcf66c7a170402`: job `cloud-integration` PASS; Linux Python 3.12/3.13 PASS. Windows Python 3.12/3.13 oraz instalator były w toku w ostatnim odczycie; macOS workflow pozostawał w kolejce.
+- Nowy HEAD dokumentacyjny: `64ac66c1ab6c2a7724562ace3cd9308de4e22ce4`; CI dla tego dokładnego SHA zostało uruchomione i oczekuje. Nie przenosić wyników poprzedniego SHA na nowy commit.
+- Nie zwiększono wskaźnika realizacji: odbiór PC, zmierzone RPO/RTO, OS-level sandbox i dane operatora wymagają rzeczywistej czynności właściciela. Public customer-data readiness pozostaje NOT READY.

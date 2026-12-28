@@ -141,3 +141,8 @@ Generate a static application from a local JSON manifest stored inside the works
 - `/proposal-history <id>` verifies the stored decision snapshot and lists scope revisions.
 
 These are local owner-review records, not customer signatures, proof of external customer acceptance, or an automated contract workflow. Offers are not sent automatically.
+
+
+## Owner acceptance and recovery checklist
+
+Before enabling public customer workflows, follow [the owner acceptance checklist](docs/OWNER_ACCEPTANCE.md). It documents PC acceptance, local and PostgreSQL backup/restore rehearsals, sandbox limitations, required legal/privacy operator information and the evidence to record. CI success alone does not approve production use.

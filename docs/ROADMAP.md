@@ -786,3 +786,12 @@ Szczegółowy tracker 54 podetapów znajduje się w [WORKSTREAMS_18.md](WORKSTRE
 - [x] Normalize the test comparison without changing production session behavior.
 - [~] Verify the fix with Cloud/PostgreSQL and all platform workflows on one exact final SHA.
 - [ ] Retain owner-PC, RPO/RTO, OS sandbox and legal/privacy gates as external requirements.
+
+
+## Owner acceptance and recovery preparation — 2026-12-28
+
+- [x] Publish a reproducible owner-PC acceptance checklist.
+- [x] Document local SQLite backup/restore drill and PostgreSQL restore safety requirements.
+- [x] Document sandbox platform restrictions and legal/privacy owner inputs.
+- [~] Await owner execution and evidence for PC acceptance and measured RPO/RTO.
+- [~] Await complete CI for exact documentation HEAD `64ac66c1`; Cloud/PostgreSQL and Ubuntu passed on parent code SHA `6c6b98fc`, Windows/macOS remained in progress/queued.

@@ -784,3 +784,9 @@
 - Odczyt logów Cloud/PostgreSQL wykazał różnicę typu `uuid.UUID` vs `str` w asercji identyfikatora sesji; ścieżka produkcyjna i zapis sesji nie były uszkodzone.
 - Znormalizowano obie strony porównania przez `str(...)` w teście wygaśnięcia i unieważnienia sesji.
 - Poprawka testu: `77087ae21393619555cb23481f3071d322bc66fb`. Ponowne pełne CI dla wspólnego końcowego SHA pozostaje wymagane.
+
+
+## 2026-12-28 — Owner acceptance package
+- Added `docs/OWNER_ACCEPTANCE.md` with actionable PC acceptance, local SQLite and isolated PostgreSQL backup/restore drills, sandbox platform boundaries, legal/privacy operator inputs and a redacted acceptance report format.
+- PostgreSQL Cloud CI for code SHA `6c6b98fc` passed after the UUID assertion normalization; Ubuntu Python 3.12/3.13 passed. Windows and macOS results were still running/queued at the last observation.
+- No production deployment, release, public registration, customer-data intake or payment activation was performed.
