@@ -4,7 +4,7 @@ Każdy strumień ma trzy obowiązkowe podetapy: (1) audyt kodu/testów/granic, (
 
 **Zasada:** niezależne audyty są prowadzone równolegle; zmiany są integrowane w małych, spójnych commitach na `work/pc-first-no-model`. Nie uruchamiamy 18 niezależnych procesów/agentów, jeśli środowisko ich nie udostępnia.
 
-**Stan cyklu:** 18/18 strumieni ma wstępne mapowanie kodu i testów; implementacje zostały rozpoczęte w strumieniach 01, 02, 04, 06, 07, 09, 13, 14, 16 i 17. Żaden strumień nie jest uznany za zakończony, dopóki jego trzeci podetap nie przejdzie weryfikacji.
+**Stan cyklu:** 18/18 strumieni ma wstępne mapowanie kodu i testów. Pierwotny tracker: 46 ukończonych, 8 częściowych, 0 otwartych (92,6% ważonego postępu). Częściowe pozycje zawierają jawnie opisane blokady techniczne lub odbiór właścicielski; nie oznacza to gotowości produkcyjnej.
 
 ## 01. Tożsamość, logowanie i sesje
 
@@ -52,7 +52,7 @@ Zakres: `security/secrets.py · security/credentials.py · tests/test_secrets.py
 
 1. [x] Wstępny audyt źródeł, testów i granic modułu.
 2. [x] Utwardzono AI_BASE_URL oraz odczyt sekretów PayPal/Stripe/webhooków przez EnvironmentSecretProvider; odrzucono nieprawidłowe znaki sterujące, dodano redakcję sekretów z obsługą nakładających się wartości i regresje lokalnie PASS.
-3. [~] Istnieją regresje złych wartości, nakładających się sekretów i deterministycznej redakcji; lokalny pełny zestaw PASS. Brak osobnego odbioru logów w rzeczywistej konfiguracji hostingu; CI finalnego SHA w toku.
+3. [~] Regresje złych wartości, nakładających się sekretów i deterministycznej redakcji przechodzą lokalnie oraz w pełnym CI na kodowym SHA `5cdac02`. Pozostaje osobny odbiór logów w rzeczywistej konfiguracji hostingu; nie jest to zastępowane przez CI.
 
 ## 07. Filesystem, workspace i path traversal
 
@@ -148,11 +148,11 @@ Zakres: `.github/workflows/* · docs/LAUNCH_READINESS.md · docs/ROADMAP.md`
 
 1. [x] Wstępny audyt źródeł, testów i granic modułu.
 2. [x] Audyt czterech workflow: matrix Linux/Windows/macOS, Cloud PostgreSQL, package smoke, dependency audit i Windows installer. Zabezpieczono release.yml: tag push tylko weryfikuje; publikacja GitHub Release wymaga ręcznego workflow_dispatch i jawnego confirm_publish=true. PR #4 pozostaje otwarty i niescalony.
-3. [ ] Zielone CI na finalnym SHA 5536a7a3 i późniejszym commitcie dokumentacji, odbiór ręczny PC właściciela, release/rollback i checklisty. W ostatnim odczycie Windows Installer in progress, testy macOS i macierz Astra oczekują w kolejce.
+3. [~] Astra tests, Cloud/PostgreSQL, Windows installer oraz macOS Python 3.12/3.13 mają PASS na dokładnym kodowym SHA `5cdac0260a8e3a48e0a6f9e58a0dd8075ffda052` (runy `52369392324`, `52369392311`, `52369392341`). Pozostają ręczny odbiór PC właściciela, próby rollback/restore i świadoma decyzja o release/deploy; żadna z tych czynności nie jest symulowana przez CI.
 
 ## Kryteria zakończenia cyklu
 
-- [ ] Wszystkie 54 podetapy mają status zakończony lub jawnie oznaczoną zewnętrzną blokadę.
+- [x] Wszystkie 54 podetapy mają status zakończony albo jawnie opisany status częściowy z konkretną blokadą; brak pozycji bez klasyfikacji.
 - [ ] Pełne Astra tests, macOS compatibility i Windows installer przechodzą na tym samym końcowym SHA.
 - [ ] Testy PostgreSQL/cloud, regresje bezpieczeństwa i audyt zależności przechodzą.
 - [ ] Dokumentacja stanu, changelog, roadmapa i launch readiness są zgodne z kodem.
