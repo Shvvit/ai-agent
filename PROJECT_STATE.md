@@ -1221,3 +1221,9 @@
 - Dodano indeks PostgreSQL `cloud_messages_thread_idx(order_id, created_at DESC, id DESC)`, dopasowany do zapytania pobierającego najnowsze 100 wiadomości.
 - Dodano test integracyjny sprawdzający obecność indeksu oraz istniejący test okna 100/105 rekordów i chronologicznej kolejności.
 - Kodowy commit: `cea755f71801910162bb5012e27e0bebca638a65`. Brak zielonego CI dla aktualnego kodu; etap 17 nadal IN PROGRESS.
+
+
+## Cloud message abuse-control hardening
+- Dodano lokalny limit 120 odczytów wątku na uwierzytelnionego użytkownika/minutę oraz współdzielony limit PostgreSQL `messages_read` między instancjami Cloud. Błąd wspólnego limitera zamyka dostęp (fail closed).
+- Dodano test trasy HTTP potwierdzający odpowiedź 429 i brak wywołania odczytu magazynu po przekroczeniu limitu.
+- Kodowy checkpoint: `a89eab775909646ce9d83ed9b3fa82e627b7ec4a`; brak potwierdzonego runu CI na aktualnym SHA. Stage 8 i 17 pozostają IN PROGRESS.
