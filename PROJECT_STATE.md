@@ -1186,3 +1186,12 @@
 - Dodano `tests/test_cloud_client.py` z testami ścieżek sukcesu, CSRF, błędnych danych, niedostępnego zamówienia, rate limit i niepoprawnej odpowiedzi.
 - Zaktualizowano architekturę i tracker etapów 8/9. Nie zaliczono ich jako TESTED przed CI na dokładnym SHA. Nadal brak UI wiadomości po stronie przeglądarki klienta i kanałów powiadomień.
 - Kodowy checkpoint do weryfikacji CI: `14b37463a3caa5065d55645fd6aa8a86a4dc0e48`; workflow Astra tests, macOS i Windows installer zostały uruchomione i oczekują.
+
+
+## 2026-12-28 — Cloud messaging completion pass
+- Klient `api/cloud_client.py`: dodano pobieranie i wysyłanie wiadomości z walidacją UUID, treści, CSRF, statusów błędów oraz koperty JSON. Odrzucany jest rzeczywisty znak NUL.
+- Desktop `apps/desktop/main.py`: zakładka Astra Cloud pokazuje przewijany wątek wybranego zamówienia, umożliwia ręczne odświeżenie i wysłanie wiadomości. Wylogowanie czyści widok. Nie ma automatycznego outreachu.
+- Backend `api/cloud.py`: pobiera najnowsze 100 wiadomości przez DESC LIMIT 100 i odwraca wynik do chronologicznego renderowania. Test PostgreSQL sprawdza okno 100/105 wiadomości i kolejność.
+- Dodano `tests/test_cloud_client.py` (walidacja, CSRF, błędy HTTP, malformed JSON) i jawny krok focused testów w workflow.
+- Kodowy checkpoint: `8402b927258f621eb0f6fd6114bcb704951d3121`; workflow dla niego zostały anulowane wskutek kolejnych commitów w trakcie tej samej kolejki. Nie zaliczono zmian jako TESTED. Następny push workflow ma uruchomić całość na skonsolidowanym checkpointcie.
+- Nadal brakuje browser UI rozmów, powiadomień i paginacji starszych wiadomości. Ograniczenie: API udostępnia tylko najnowsze 100 wpisów.
