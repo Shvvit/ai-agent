@@ -1,4 +1,5 @@
 from __future__ import annotations
+import hashlib
 import io,json
 import pytest
 from api.cloud import CloudApp,CloudConfigError,CloudStore,password_hash,password_verify,token_hash,valid_email,is_public_https_origin
