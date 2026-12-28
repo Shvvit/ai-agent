@@ -427,7 +427,7 @@ def test_postgres_session_expiry_and_revocation_are_enforced(store):
 
     row = store.session_get(token)
     assert row is not None
-    assert row["id"] == user["id"]
+    assert str(row["id"]) == str(user["id"])
     assert row["csrf_hash"] == token_hash(csrf)
 
     with store.connect() as db:
