@@ -102,7 +102,7 @@ Zakres: API lokalne i cloud, sesje, CSRF, tenant isolation, walidacja, limity, w
 
 Dowody i braki:
 - Istnieją API, auth, walidacja wejścia, ograniczenia body i część testów PostgreSQL.
-- API Cloud udostępnia uwierzytelnione endpointy wątków wiadomości z kontrolą dostępu przez zamówienie, CSRF dla POST, limitem treści i rate limit. Klient PC i desktopowa zakładka Astra Cloud oraz przeglądarkowy panel klienta obsługują ręczne pobieranie i wysyłanie wiadomości; backend zwraca najnowsze 100 wpisów w kolejności chronologicznej z indeksem `(order_id, created_at DESC, id DESC)`. Dodano testy klienta i PostgreSQL, lecz wymagają zielonego CI dokładnego SHA. Nadal brak kanałów powiadomień i paginacji starszych wpisów.
+- API Cloud udostępnia uwierzytelnione endpointy wątków wiadomości z kontrolą dostępu przez zamówienie, CSRF dla POST, limitem treści oraz współdzielonym limitem odczytu 120 żądań/użytkownika/minutę. Klient PC i desktopowa zakładka Astra Cloud oraz przeglądarkowy panel klienta obsługują ręczne pobieranie i wysyłanie wiadomości; backend zwraca najnowsze 100 wpisów w kolejności chronologicznej z indeksem `(order_id, created_at DESC, id DESC)`. Dodano testy klienta i PostgreSQL, lecz wymagają zielonego CI dokładnego SHA. Nadal brak kanałów powiadomień i paginacji starszych wpisów.
 - Wymagane są pełne E2E wszystkich głównych przepływów i ponowna weryfikacja aktualnego SHA.
 
 ### 9. Interfejs użytkownika i panel zarządzania
