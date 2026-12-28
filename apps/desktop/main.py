@@ -999,6 +999,8 @@ class AstraDesktop:
             self.cloud_message_text.configure(state="disabled")
         except CloudClientError as exc:
             self.cloud_status.configure(text=f"Nie udało się pobrać wiadomości: {exc}")
+        except Exception as exc:
+            self.cloud_status.configure(text=f"Błąd pobierania wiadomości: {type(exc).__name__}")
 
     def cloud_send_message(self) -> None:
         if self.cloud_client is None:
