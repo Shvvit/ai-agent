@@ -828,6 +828,43 @@ def test_cloud_message_routes_require_session_and_csrf():
 
 
 
+def test_cloud_message_reads_apply_shared_per_user_rate_limit():
+    token = "t" * 43
+    user = {
+        "id": "11111111-1111-4111-8111-111111111111",
+        "tenant_id": "22222222-2222-4222-8222-222222222222",
+        "email": "customer@example.test", "role": "customer",
+        "csrf_hash": token_hash("c" * 43),
+    }
+
+    class LimitedMessageStore:
+        def __init__(self):
+            self.read_called = False
+        def session_get(self, value):
+            return user if value == token else None
+        def allow_rate_limit(self, scope, subject, *, limit, window_seconds):
+            assert scope == "messages_read"
+            assert subject == hashlib.sha256(user["id"].encode("ascii")).hexdigest()
+            assert limit == 120 and window_seconds == 60
+            return False
+        def list_messages(self, current_user, order_id):
+            self.read_called = True
+            return []
+
+    store = LimitedMessageStore()
+    app = CloudApp(store, allowed_origin=None, secure_cookie=False)
+    status = {}
+    body = app({
+        "PATH_INFO": "/api/cloud/orders/33333333-3333-4333-8333-333333333333/messages",
+        "REQUEST_METHOD": "GET",
+        "HTTP_COOKIE": "astra_session=" + token,
+    }, lambda value, headers: status.update(value=value))[0]
+
+    assert status["value"].startswith("429")
+    assert json.loads(body)["error"] == "rate_limited"
+    assert store.read_called is False
+
+
 def test_cloud_message_store_rejects_invalid_body_and_order_id_before_database_access():
     store = object.__new__(CloudStore)
     user = {
