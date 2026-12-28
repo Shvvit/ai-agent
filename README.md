@@ -143,6 +143,10 @@ Generate a static application from a local JSON manifest stored inside the works
 These are local owner-review records, not customer signatures, proof of external customer acceptance, or an automated contract workflow. Offers are not sent automatically.
 
 
+## Final audit checkpoint
+
+See [the verified 2026-12-28 final audit](docs/FINAL_AUDIT_2026-12-28.md) for exact local test results, CI state, tracker calculation and outstanding owner/platform gates. The project is not approved for public customer data.
+
 ## Owner acceptance and recovery checklist
 
 Before enabling public customer workflows, follow [the owner acceptance checklist](docs/OWNER_ACCEPTANCE.md). It documents PC acceptance, local and PostgreSQL backup/restore rehearsals, sandbox limitations, required legal/privacy operator information and the evidence to record. CI success alone does not approve production use.
