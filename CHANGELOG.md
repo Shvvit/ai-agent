@@ -835,7 +835,14 @@
 
 ## Tracker update — 2026-12-28 (after exact-SHA CI)
 - Pierwotny tracker 18 × 3 został przeliczony po pełnym zielonym CI dla kodowego SHA `5cdac0260a8e3a48e0a6f9e58a0dd8075ffda052`: Astra tests, Cloud/PostgreSQL, Windows installer i macOS Python 3.12/3.13 PASS.
-- Aktualny wynik: **46/54 ukończone, 7/54 częściowe, 1/54 otwarty = 91,7% ważonego trackera**. Metoda: `(46 + 0.5 × 7) / 54`.
+- Aktualny wynik: **46/54 ukończone, 8/54 częściowe, 0/54 otwartych = 92,6% ważonego trackera**. Metoda: `(46 + 0.5 × 7) / 54`.
 - Jest to postęp pierwotnego trackera, nie produkcyjna gotowość. Nadal obowiązuje `NOT READY FOR PUBLIC CUSTOMER DATA`.
 - Pozostałe bramki: Cloud desktop UI/powiadomienia, odbiór logów na realnym hostingu, ogólny FileManager TOCTOU, właścicielski backup/restore i RPO/RTO, hard cancellation/per-role budgets, OS sandbox dla niezaufanego kodu, ręczny odbiór PC, legal/privacy inputs oraz świadoma decyzja o release/deploy.
 - Dokumentacyjny HEAD po aktualizacji trackera nie zmienia kodu. PR #4 pozostaje open/unmerged; master bez zmian; brak deploymentu, release i aktywacji płatności.
+
+
+## Tracker correction — 2026-12-28
+
+- Podetap 18.3 zmieniono z otwartego na częściowy: pełne CI jest już zielone na dokładnym kodowym SHA `5cdac0260a8e3a48e0a6f9e58a0dd8075ffda052`; ręczny odbiór właścicielski, backup/restore, rollback i decyzje release pozostają niezaliczone.
+- Podetap 06.3 pozostaje częściowy wyłącznie z powodu braku odbioru logów na rzeczywistym hostingu; wynik CI nie zastępuje tej próby.
+- Zweryfikowany licznik pierwotnego trackera 18 × 3: 46 ukończonych, 8 częściowych, 0 otwartych = 92,6% ważonego postępu. To nie jest procent gotowości produkcyjnej; status pozostaje `NOT READY FOR PUBLIC CUSTOMER DATA`.
