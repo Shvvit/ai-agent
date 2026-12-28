@@ -155,3 +155,31 @@ def test_orchestrator_resume_uses_rotated_lease_token_and_preserves_checkpoint(t
     assert calls == ["reviewer"]
     assert [step.output for step in result.steps] == ["checkpointed", "reviewed"]
     assert store.get_run(run_id)["status"] == "succeeded"
+
+
+
+def test_parallel_orchestration_runs_independent_tool_free_specialists_concurrently():
+    import threading
+
+    barrier = threading.Barrier(2)
+
+    class ParallelModel:
+        def generate(self, messages):
+            barrier.wait(timeout=3)
+            return "parallel specialist result"
+
+    manager = AgentManager(BaseAgent(model=ParallelModel()))
+    manager.enable("analyst")
+    manager.enable("reviewer")
+    result = AgentOrchestrator(manager).run_parallel("Review this task", ("analyst", "reviewer"))
+
+    assert [step.agent_key for step in result.steps] == ["analyst", "reviewer"]
+    assert all(step.output == "parallel specialist result" for step in result.steps)
+
+
+def test_parallel_orchestration_rejects_general_agent_before_execution():
+    manager = AgentManager(BaseAgent(model=FakeModel()))
+    manager.enable("analyst")
+    with pytest.raises(AgentOrchestrationError) as error:
+        AgentOrchestrator(manager).run_parallel("task", ("general", "analyst"))
+    assert error.value.code == "agent_parallel_failed"
