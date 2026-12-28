@@ -778,3 +778,9 @@
 - Full local suite: 1,368 passed, 25 skipped, 0 failed; compileall, module catalog and JavaScript syntax checks passed.
 - Code SHA: 5536a7a31226fa59f48225a6ea7de407b9fbaafd. Windows installer was in progress; Astra and macOS matrices were pending at the last observation. PostgreSQL tests are skipped locally without DATABASE_URL.
 - Remaining external gates: latest-SHA cross-platform/Cloud CI, OS-level sandbox isolation, safe worker cancellation, owner-PC acceptance, real RPO/RTO drill and owner-provided legal/privacy inputs.
+
+
+## 2026-12-28 — PostgreSQL CI UUID assertion fix
+- Odczyt logów Cloud/PostgreSQL wykazał różnicę typu `uuid.UUID` vs `str` w asercji identyfikatora sesji; ścieżka produkcyjna i zapis sesji nie były uszkodzone.
+- Znormalizowano obie strony porównania przez `str(...)` w teście wygaśnięcia i unieważnienia sesji.
+- Poprawka testu: `77087ae21393619555cb23481f3071d322bc66fb`. Ponowne pełne CI dla wspólnego końcowego SHA pozostaje wymagane.
