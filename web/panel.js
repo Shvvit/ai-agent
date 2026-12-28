@@ -228,6 +228,10 @@
     const list = document.createElement("div");
     list.className = "message-list";
     list.setAttribute("aria-live", "polite");
+    const refreshButton = document.createElement("button");
+    refreshButton.type = "button";
+    refreshButton.className = "secondary";
+    refreshButton.textContent = "Odśwież wiadomości";
     const error = document.createElement("p");
     error.className = "error";
     error.setAttribute("role", "alert");
@@ -242,7 +246,7 @@
     send.type = "submit";
     send.textContent = "Wyślij wiadomość";
     form.append(input, send);
-    content.append(list, error, form);
+    content.append(refreshButton, list, error, form);
     details.append(summary, content);
 
     let loaded = false;
@@ -284,6 +288,10 @@
 
     details.addEventListener("toggle", () => {
       if (details.open && !loaded) void refresh();
+    });
+    refreshButton.addEventListener("click", () => {
+      loaded = false;
+      void refresh();
     });
     form.addEventListener("submit", async event => {
       event.preventDefault();
