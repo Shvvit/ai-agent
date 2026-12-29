@@ -905,3 +905,8 @@
 - Fixed the missing `contextlib.closing` import found by the first Ubuntu CI run; the regression was limited to two test functions in `tests/test_automation_business_budget.py`.
 - Re-ran CI on code checkpoint `a0548c8`: Astra tests passed on Ubuntu and Windows with Python 3.12/3.13, PostgreSQL Cloud integration passed, demo product generation passed, and Windows installer verification/build/smoke test passed. macOS Python 3.12 passed; macOS Python 3.13 remains queued.
 - Re-tested the exact source bundle locally: 1,399 passed, 27 skipped, zero ResourceWarnings.
+
+
+## 2026-12-29 — Master autonomous completion protocol
+- Added `docs/MASTER_AUTONOMOUS_COMPLETION_PROMPT.md` as the active execution contract for the full 18-stage completion effort.
+- The protocol preserves the PC-first/local-first constraints, work-branch-only rule, evidence-based stage statuses, exact-SHA CI verification, and owner approval boundaries. It explicitly requires implementation work to continue beyond documentation and planning.

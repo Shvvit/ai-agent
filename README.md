@@ -156,3 +156,8 @@ Before enabling public customer workflows, follow [the owner acceptance checklis
 ## Project completion tracker
 
 The active project tracker is [18 complete stages](docs/WORKSTREAMS_18.md). The former 54-substep tracker is preserved as [historical archive](docs/WORKSTREAMS_18_ARCHIVE_54.md). The historical 92.6% figure belongs only to that retired checklist and is not the current whole-project completion percentage. No new aggregate percentage is published until stage scope and weighting are evidence-based. Astra is not approved for public customer data; owner acceptance, recovery drills, legal/privacy readiness and production authorization remain separate gates.
+
+
+## Project completion protocol
+
+The active autonomous completion and verification protocol is documented in [docs/MASTER_AUTONOMOUS_COMPLETION_PROMPT.md](docs/MASTER_AUTONOMOUS_COMPLETION_PROMPT.md). It governs work on the 18-stage tracker and does not authorize production deployment, paid activation, live payments or PR merges.

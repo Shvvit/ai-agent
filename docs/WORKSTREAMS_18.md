@@ -19,7 +19,8 @@ Nie wolno podnosić statusu przez samą zmianę dokumentacji, ponowne liczenie a
 - Gałąź: `work/pc-first-no-model`
 - PR #4: otwarty i niescalony.
 - `master`: bez zmian.
-- Kodowy checkpoint: `a0548c8e747564a1a4e4e8fe6cf81244710ed1a8`. Poprawka SQLite (`741b7b6`) oraz import `closing` (`a0548c8`) przeszły Astra tests push run `52589000771` i PR run `52589009402` (Ubuntu/Windows, Python 3.12/3.13, Cloud/PostgreSQL, demo product). Windows installer push `52589000988` i PR `52589009425` PASS. macOS push `52589000892`: Python 3.12 PASS, Python 3.13 QUEUED; PR macOS `52589009445` QUEUED. PR #4 nadal otwarty i niescalony.
+- Kodowy checkpoint: `a0548c8e747564a1a4e4e8fe6cf81244710ed1a8` (zweryfikowany CI dla poprawki SQLite). Ostatni HEAD gałęzi przed zmianą protokołu: `181bdbfa520783fca21b53f889df0584cc43e8f1`; bieżący commit dokumentacyjny należy odróżniać od checkpointu kodu. Astra tests push `52589000771` i PR `52589009402` PASS (Ubuntu/Windows Python 3.12/3.13, Cloud/PostgreSQL, demo product). Windows installer push `52589000988` i PR `52589009425` PASS. macOS Python 3.12 PASS (`52589000892`), Python 3.13 QUEUED; macOS PR `52589009445` QUEUED. PR #4 nadal otwarty i niescalony.
+- Aktywny protokół realizacji: `docs/MASTER_AUTONOMOUS_COMPLETION_PROMPT.md`. Jego dodanie nie zmienia statusów etapów i nie stanowi dowodu ukończenia funkcji.
 - Nie ma podstaw do deklarowania 100%. Publiczne przyjmowanie danych klientów pozostaje **NOT READY**.
 - Nie podajemy teraz procentu zbiorczego: zakresy etapów mają różną wagę, a brak jest zatwierdzonej, mierzalnej metody ważenia. Raportujemy status i dowody per etap.
 

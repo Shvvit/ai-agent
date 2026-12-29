@@ -1266,3 +1266,11 @@
 - Dodano lokalny limit 120 odczytów wątku na uwierzytelnionego użytkownika/minutę oraz współdzielony limit PostgreSQL `messages_read` między instancjami Cloud. Błąd wspólnego limitera zamyka dostęp (fail closed).
 - Dodano test trasy HTTP potwierdzający odpowiedź 429 i brak wywołania odczytu magazynu po przekroczeniu limitu.
 - Kodowy checkpoint: `a89eab775909646ce9d83ed9b3fa82e627b7ec4a`; brak potwierdzonego runu CI na aktualnym SHA. Stage 8 i 17 pozostają IN PROGRESS.
+
+
+## 2026-12-29 — Master completion protocol activated
+- Added and adopted `docs/MASTER_AUTONOMOUS_COMPLETION_PROMPT.md` as the execution contract for the full 18-stage project. This is an instruction baseline, not evidence that any stage is complete.
+- Repository branch head before this documentation change: `181bdbfa520783fca21b53f889df0584cc43e8f1`; code verification checkpoint remains `a0548c8e747564a1a4e4e8fe6cf81244710ed1a8`.
+- Current tracker assessment remains stages 1–17 IN PROGRESS and stage 18 BLOCKED. No aggregate completion percentage is asserted because no defensible weighting model exists.
+- Next execution priorities: close high-risk filesystem/sandbox TOCTOU gaps with platform-specific tests; harden supervised execution/cancellation; expand Cloud/API and desktop/browser E2E; complete memory lifecycle and data isolation; add performance and recovery drills. External owner acceptance, legal/privacy inputs, physical-PC verification, and production activation remain owner-gated.
+- This commit is documentation/protocol-only; it does not represent feature implementation or test evidence. A push should trigger repository CI; record results against the resulting exact commit SHA.
