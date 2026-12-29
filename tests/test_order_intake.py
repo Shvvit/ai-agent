@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from contextlib import closing
+
 import io
 import os
 import json
@@ -58,7 +60,7 @@ def test_valid_order_is_persisted_and_returns_reference(app, tmp_path):
     assert body["status"] == "received"
     assert body["estimate"] == {"min_pln": 200, "max_pln": 400, "currency": "PLN"}
     import sqlite3
-    with sqlite3.connect(tmp_path / "orders.db") as db:
+    with closing(sqlite3.connect(tmp_path / "orders.db")) as db, db:
         row = db.execute("SELECT name,email,service,detail,style,status,estimate_min_minor,estimate_max_minor FROM order_requests").fetchone()
     assert row == ("Jan Kowalski", "jan@example.com", "website", "landing", "modern", "new", 20000, 40000)
     recent = app.store.list_recent()
@@ -340,7 +342,7 @@ def test_order_and_reference_upload_have_separate_rate_limit_buckets(app):
 def test_order_store_migrates_existing_stage_one_database(tmp_path):
     import sqlite3
     path = tmp_path / "legacy-orders.db"
-    with sqlite3.connect(path) as db:
+    with closing(sqlite3.connect(path)) as db, db:
         db.execute("""CREATE TABLE order_requests (
             id TEXT PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL,
             service TEXT NOT NULL, detail TEXT NOT NULL, style TEXT NOT NULL,
@@ -348,7 +350,7 @@ def test_order_store_migrates_existing_stage_one_database(tmp_path):
             created_at TEXT NOT NULL
         )""")
     store = OrderStore(path)
-    with sqlite3.connect(path) as db:
+    with closing(sqlite3.connect(path)) as db, db:
         columns = {row[1] for row in db.execute("PRAGMA table_info(order_requests)")}
     assert {"lead_id", "complexity", "requirements", "estimate_min_minor",
             "estimate_max_minor", "attachment_path", "attachment_mime",

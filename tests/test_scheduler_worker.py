@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from contextlib import closing
+
 import sqlite3
 from datetime import datetime, timedelta, timezone
 from threading import Event
@@ -16,7 +18,7 @@ def test_scheduler_reclaims_expired_lease_after_worker_crash(tmp_path):
     job_id = scheduler.add("task", 60, {"task": "make a file"}, run_immediately=True)
 
     # Simulate a worker that claimed the job and then died before finishing it.
-    with sqlite3.connect(database) as db:
+    with closing(sqlite3.connect(database)) as db, db:
         db.execute(
             "UPDATE scheduled_jobs SET lease_until=?,attempts=1 WHERE id=?",
             ((datetime.now(timezone.utc) - timedelta(seconds=1)).isoformat(), job_id),
@@ -35,7 +37,7 @@ def test_scheduler_does_not_claim_a_live_lease(tmp_path):
     database = tmp_path / "jobs.db"
     scheduler = PersistentScheduler(database, lease_seconds=60)
     job_id = scheduler.add("task", 60, run_immediately=True)
-    with sqlite3.connect(database) as db:
+    with closing(sqlite3.connect(database)) as db, db:
         db.execute(
             "UPDATE scheduled_jobs SET lease_until=? WHERE id=?",
             ((datetime.now(timezone.utc) + timedelta(seconds=60)).isoformat(), job_id),
@@ -58,14 +60,14 @@ def test_scheduler_failure_uses_retry_backoff_and_releases_lease(tmp_path):
 
 def test_scheduler_migrates_existing_database_schema(tmp_path):
     database = tmp_path / "legacy.db"
-    with sqlite3.connect(database) as db:
+    with closing(sqlite3.connect(database)) as db, db:
         db.execute("""CREATE TABLE scheduled_jobs(
             id TEXT PRIMARY KEY,name TEXT NOT NULL,interval_seconds INTEGER NOT NULL,
             payload_json TEXT NOT NULL,next_run TEXT NOT NULL,enabled INTEGER NOT NULL DEFAULT 1,
             last_error TEXT
         )""")
     scheduler = PersistentScheduler(database)
-    with sqlite3.connect(database) as db:
+    with closing(sqlite3.connect(database)) as db, db:
         columns = {row[1] for row in db.execute("PRAGMA table_info(scheduled_jobs)")}
     assert {"lease_until", "attempts", "last_started"} <= columns
     assert scheduler.list() == []
@@ -119,7 +121,7 @@ def test_disabling_job_does_not_release_active_worker_lease(tmp_path):
     database = tmp_path / "jobs.db"
     scheduler = PersistentScheduler(database, lease_seconds=60)
     job_id = scheduler.add("task", 60, run_immediately=True)
-    with sqlite3.connect(database) as db:
+    with closing(sqlite3.connect(database)) as db, db:
         db.execute(
             "UPDATE scheduled_jobs SET lease_until=? WHERE id=?",
             ((datetime.now(timezone.utc) + timedelta(seconds=60)).isoformat(), job_id),
@@ -232,7 +234,7 @@ def test_execution_gate_prevents_scheduler_claims_and_worker_execution(tmp_path)
     with pytest.raises(ExecutionGateError) as error:
         scheduler.run_due({"task": lambda _: pytest.fail("paused work must not execute")})
     assert error.value.code == "execution_paused"
-    with sqlite3.connect(database) as db:
+    with closing(sqlite3.connect(database)) as db, db:
         row = db.execute(
             "SELECT attempts, lease_until FROM scheduled_jobs WHERE id = ?", (job_id,)
         ).fetchone()
@@ -248,7 +250,7 @@ def test_scheduler_dead_letters_after_max_attempts_and_supports_operator_retry(t
     job_id = scheduler.add("poison", 60, run_immediately=True, max_attempts=2)
     fail = lambda _: (_ for _ in ()).throw(RuntimeError("private failure"))
     assert scheduler.run_due({"poison": fail}) == 0
-    with sqlite3.connect(scheduler.path) as db:
+    with closing(sqlite3.connect(scheduler.path)) as db, db:
         db.execute("UPDATE scheduled_jobs SET next_run=? WHERE id=?", ((datetime.now(timezone.utc)-timedelta(seconds=1)).isoformat(), job_id))
     assert scheduler.run_due({"poison": fail}) == 0
     dead = scheduler.list_dead_letters()

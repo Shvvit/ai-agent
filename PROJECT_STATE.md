@@ -1,5 +1,15 @@
 
 
+## 2026-12-29 — Naprawa cyklu życia połączeń SQLite i regresja ResourceWarning
+- Na podstawie sanitizowanego source bundle HEAD `c87c2b1d7b68d504a5ddcf7fdf3c4d5b397a607b` zidentyfikowano, że `AgentRunStore` używał kontekstowego managera sqlite3, który zatwierdza/wycofuje transakcję, ale sam nie zamyka połączenia. Dodano jawny kontekst `_connection()` z `finally: close()` i regresję sprawdzającą zamknięcie uchwytu.
+- Testy pomocnicze, które otwierały połączenia SQLite przez `with sqlite3.connect(...)`, zmieniono na jawne `contextlib.closing` połączone z kontekstem transakcji. Poprawiono także jedno bezpośrednie, niezamykane połączenie w teście pamięci.
+- Lokalny pełny zestaw po poprawce: `1399 passed, 27 skipped, 0 failed`, uruchomiony z `-W error::ResourceWarning`; brak ostrzeżeń ResourceWarning. Python 3.13.5. 19 pominiętych testów PostgreSQL wymaga lokalnego `DATABASE_URL`; 8 testów platformowych jest Windows-only i pominiętych na Linux.
+- `compileall`, `node --check web/panel.js`, `check_project_stages.py` i `check_module_catalog.py` PASS. CI dla nowego commita z poprawką wymaga potwierdzenia po push.
+- `pip check` wykrywa konflikt globalnego środowiska: zainstalowany `moviepy 2.2.1` wymaga `pillow<12`, podczas gdy środowisko ma `pillow 12.3.0`. Żaden z tych pakietów nie jest zależnością projektu w `pyproject.toml`; nie zmieniano zależności projektu w celu maskowania konfliktu środowiska. Lokalny `pip-audit` nie jest zainstalowany.
+- Pomiar coverage przed poprawką: 72% łącznie; niskie pokrycie pozostaje w desktop UI (14%), CLI (9%), Cloud API (59%) i BusinessPipeline (62%). To istotny dalszy obszar testów, nie dowód braku funkcji.
+- Nie wykonano merge, deploy, release, aktywacji usług ani płatności.
+
+
 ## 2026-12-29 — Audyt wznowienia, CI i lokalna weryfikacja dokładnego HEAD
 - Zweryfikowany branch: `work/pc-first-no-model`; repozytorium: `Shvvit/ai-agent`; wejściowy HEAD: `c87c2b1d7b68d504a5ddcf7fdf3c4d5b397a607b`. PR #4 pozostaje otwarty i niescalony; master nie był modyfikowany.
 - GitHub Actions dla dokładnego SHA: Astra tests push run `52398650821` PASS (Linux/Windows, Python 3.12/3.13, Cloud/PostgreSQL, demo package); Windows installer push run `52398650822` PASS; macOS PR run `52398654803` PASS (Python 3.12/3.13). Push macOS run `52398650769` miał Python 3.12 PASS i Python 3.13 CANCELLED; pełna macOS macierz przeszła w PR run dla tego samego SHA.

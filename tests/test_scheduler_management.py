@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from contextlib import closing
+
 import sqlite3
 from datetime import datetime, timezone
 
@@ -49,13 +51,13 @@ def test_scheduler_reschedule_rejects_invalid_interval(tmp_path, interval):
 def test_scheduler_cannot_reschedule_active_or_dead_letter_job(tmp_path):
     scheduler = PersistentScheduler(tmp_path / "jobs.db")
     active_id = scheduler.add("active", 600)
-    with sqlite3.connect(scheduler.path) as db:
+    with closing(sqlite3.connect(scheduler.path)) as db, db:
         db.execute("UPDATE scheduled_jobs SET lease_token='worker-token' WHERE id=?", (active_id,))
     with pytest.raises(RuntimeError, match="aktywnie wykonywanego"):
         scheduler.reschedule(active_id, 1200)
 
     dead_id = scheduler.add("dead", 600)
-    with sqlite3.connect(scheduler.path) as db:
+    with closing(sqlite3.connect(scheduler.path)) as db, db:
         db.execute("UPDATE scheduled_jobs SET dead_lettered_at=? WHERE id=?",
                    (datetime.now(timezone.utc).isoformat(), dead_id))
     with pytest.raises(ValueError, match="retry_job"):
@@ -77,7 +79,7 @@ def test_scheduler_cancel_rejects_active_lease_even_when_paused(tmp_path):
     scheduler = PersistentScheduler(tmp_path / "jobs.db")
     job_id = scheduler.add("task", 600)
     scheduler.set_enabled(job_id, False)
-    with sqlite3.connect(scheduler.path) as db:
+    with closing(sqlite3.connect(scheduler.path)) as db, db:
         db.execute("UPDATE scheduled_jobs SET lease_token='still-running' WHERE id=?", (job_id,))
     with pytest.raises(RuntimeError, match="dzierżawą"):
         scheduler.cancel_job(job_id)

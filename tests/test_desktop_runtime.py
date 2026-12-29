@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from contextlib import closing
+
 import sqlite3
 import threading
 
@@ -44,7 +46,7 @@ def test_desktop_runtime_starts_real_core_security_and_automation_services(tmp_p
     assert valid and count >= 2 and reason is None
     from storage.backup import create_backup
     backup = create_backup(tmp_path / "astra.db", tmp_path / "astra-backup.db")
-    with sqlite3.connect(backup) as db:
+    with closing(sqlite3.connect(backup)) as db, db:
         event_count = db.execute("SELECT COUNT(*) FROM event_journal").fetchone()[0]
     assert event_count >= 3
 

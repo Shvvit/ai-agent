@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from contextlib import closing
+
 import pytest
 
 from memory.embeddings import EmbeddingsProvider
@@ -141,7 +143,7 @@ def test_project_memory_ttl_validation_and_legacy_schema_migration(tmp_path):
     import sqlite3
 
     database = tmp_path / "legacy.db"
-    with sqlite3.connect(database) as db:
+    with closing(sqlite3.connect(database)) as db, db:
         db.executescript("""
             CREATE TABLE projects (id TEXT PRIMARY KEY, name TEXT NOT NULL, root TEXT NOT NULL,
                 created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
@@ -151,7 +153,8 @@ def test_project_memory_ttl_validation_and_legacy_schema_migration(tmp_path):
                 created_at TEXT NOT NULL);
         """)
     store = WorkspaceStore(database)
-    assert "expires_at" in {row[1] for row in sqlite3.connect(database).execute("PRAGMA table_info(project_memory)")}
+    with closing(sqlite3.connect(database)) as db:
+        assert "expires_at" in {row[1] for row in db.execute("PRAGMA table_info(project_memory)")}
     manager = MemoryManager(workspace_store=store)
     project = _project(manager, tmp_path)
     for invalid in (True, 0, -1, 315_360_001, 1.5, "60"):

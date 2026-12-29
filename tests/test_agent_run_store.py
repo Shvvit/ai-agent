@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 import sqlite3
 import threading
 
@@ -24,7 +25,7 @@ def test_run_store_persists_bounded_local_metadata_and_outputs(tmp_path):
     assert run["roles"] == ["analyst", "reviewer"]
     assert run["steps"][0]["status"] == "succeeded"
     assert store.list_runs()[0]["id"] == run_id
-    with sqlite3.connect(tmp_path / "astra.db") as db:
+    with closing(sqlite3.connect(tmp_path / "astra.db")) as db, db:
         task = db.execute("SELECT task FROM agent_orchestration_runs WHERE id=?", (run_id,)).fetchone()[0]
     assert task == "Zbadaj lokalny projekt"
 
@@ -45,7 +46,7 @@ def test_run_store_recovers_interrupted_run_for_retry(tmp_path):
     store = AgentRunStore(tmp_path / "astra.db")
     run_id = store.start_run("task", ("analyst",), "parallel", ("Analityk",))
     old_token = store.get_lease_token(run_id)
-    with sqlite3.connect(tmp_path / "astra.db") as db:
+    with closing(sqlite3.connect(tmp_path / "astra.db")) as db, db:
         db.execute("UPDATE agent_orchestration_runs SET lease_until=datetime('now','-1 second') WHERE id=?", (run_id,))
     recovered = store.prepare_resume(run_id)
     assert recovered["lease_token"] != old_token
@@ -85,7 +86,7 @@ def test_run_store_checkpoints_steps_and_preserves_success_on_resume(tmp_path):
     store.start_step(run_id, "reviewer", lease_token=token)
     store.fail_run(run_id, "simulated_interruption", lease_token=token)
 
-    with sqlite3.connect(tmp_path / "astra.db") as db:
+    with closing(sqlite3.connect(tmp_path / "astra.db")) as db, db:
         db.execute(
             "UPDATE agent_orchestration_runs SET lease_until=datetime('now','-1 second') WHERE id=?",
             (run_id,),
@@ -162,7 +163,7 @@ def test_run_store_reclaims_expired_lease_and_resume_obeys_active_run_bound(tmp_
     store.MAX_ACTIVE_RUNS = 1
     expired_id = store.start_run("expired", ("analyst",), "sequential", ("Analityk",))
     store.start_step(expired_id, "analyst", lease_token=store.get_lease_token(expired_id))
-    with sqlite3.connect(tmp_path / "astra.db") as db:
+    with closing(sqlite3.connect(tmp_path / "astra.db")) as db, db:
         db.execute(
             "UPDATE agent_orchestration_runs SET lease_until=datetime('now','-1 second') WHERE id=?",
             (expired_id,),
@@ -188,7 +189,7 @@ def test_run_store_fences_stale_worker_after_resume(tmp_path):
     store = AgentRunStore(tmp_path / "astra.db")
     run_id = store.start_run("task", ("analyst",), "sequential", ("Analityk",))
     old_token = store.get_lease_token(run_id)
-    with sqlite3.connect(tmp_path / "astra.db") as db:
+    with closing(sqlite3.connect(tmp_path / "astra.db")) as db, db:
         db.execute(
             "UPDATE agent_orchestration_runs SET lease_until=datetime('now','-1 second') WHERE id=?",
             (run_id,),
@@ -211,7 +212,7 @@ def test_run_store_fences_stale_worker_after_resume(tmp_path):
 
 def test_run_store_adds_fencing_token_to_existing_database(tmp_path):
     path = tmp_path / "legacy.db"
-    with sqlite3.connect(path) as db:
+    with closing(sqlite3.connect(path)) as db, db:
         db.executescript("""
             CREATE TABLE agent_orchestration_runs(
                 id TEXT PRIMARY KEY, mode TEXT NOT NULL, status TEXT NOT NULL,
@@ -237,3 +238,11 @@ def test_run_store_adds_fencing_token_to_existing_database(tmp_path):
     store = AgentRunStore(path)
     token = store.get_lease_token("legacy-run")
     assert len(token) == 32
+
+
+def test_run_store_connection_context_closes_database_handle(tmp_path):
+    store = AgentRunStore(tmp_path / "astra.db")
+    with store._connection() as db:
+        assert db.execute("SELECT 1").fetchone()[0] == 1
+    with pytest.raises(sqlite3.ProgrammingError, match="closed database"):
+        db.execute("SELECT 1")

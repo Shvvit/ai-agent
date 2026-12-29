@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from contextlib import closing
+
 import os
 import hashlib
 import json
@@ -98,7 +100,7 @@ def test_delivery_package_rechecks_static_qa_even_if_digest_was_rewritten(tmp_pa
     malicious = b"<!doctype html><html lang='pl'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width'><title>x</title></head><body><main><h1>x</h1><a href='#x'>x</a><script>bad()</script></main></body></html>"
     (workspace / artifact).write_bytes(malicious)
     import sqlite3
-    with sqlite3.connect(tmp_path / "astra.db") as db:
+    with closing(sqlite3.connect(tmp_path / "astra.db")) as db, db:
         db.execute("UPDATE products SET artifact_sha256=? WHERE id=?", (hashlib.sha256(malicious).hexdigest(), product_id))
     with pytest.raises(ValueError, match="kontroli QA"):
         business.create_delivery_package(product_id)

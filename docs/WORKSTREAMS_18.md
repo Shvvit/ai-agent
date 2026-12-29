@@ -189,7 +189,7 @@ Dowody i braki:
 Dowody:
 - Dla dokładnego SHA `c87c2b1d7b68d504a5ddcf7fdf3c4d5b397a607b` Astra tests push run `52398650821` PASS (Linux/Windows, Python 3.12/3.13, Cloud/PostgreSQL, demo package), Windows installer push run `52398650822` PASS, a macOS PR run `52398654803` PASS (Python 3.12/3.13). Push macOS run `52398650769` miał Python 3.12 PASS i Python 3.13 CANCELLED; pełny macOS wynik pochodzi z PR run dla tego samego SHA.
 - Lokalny pełny zestaw na pobranym, sanitizowanym source bundle dokładnego SHA: `1398 passed, 27 skipped, 0 failed` (Python 3.13.5). 19 testów PostgreSQL pominięto z powodu braku lokalnego `DATABASE_URL`; 8 testów platformowych pominięto na Linux. Cloud/PostgreSQL przechodzi w dedykowanym GitHub Actions run `52398650821`.
-- `compileall` oraz `node --check web/panel.js` PASS. `pip-audit` nie był dostępny lokalnie; audyt zależności pozostaje potwierdzony wyłącznie w CI.
+- Po poprawce cyklu życia SQLite i testów pomocniczych: lokalny pełny zestaw `1399 passed, 27 skipped, 0 failed` z `-W error::ResourceWarning`; brak ostrzeżeń ResourceWarning. `compileall`, `node --check web/panel.js`, `check_project_stages.py` i `check_module_catalog.py` PASS. CI nowego commita z poprawką oczekuje na potwierdzenie. `pip-audit` nie był dostępny lokalnie; audyt zależności pozostaje potwierdzony wyłącznie w CI. `pip check` ujawnił konflikt pakietów globalnego środowiska `moviepy 2.2.1`/`pillow 12.3.0`; pakiety te nie są zależnościami projektu.
 - Po każdej zmianie kodu należy ponownie uruchomić odpowiednie workflow i sprawdzić ich dokładny SHA.
 - Nadal wymagane są pomiary wydajności, pełne testy E2E, adversarial i testy na docelowym PC. Z tego powodu cały etap 17 pozostaje IN PROGRESS mimo zielonych workflow.
 

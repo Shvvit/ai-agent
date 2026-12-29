@@ -227,7 +227,7 @@ def test_scheduler_lease_heartbeat_and_token_migration(tmp_path):
     db.commit()
     db.close()
     scheduler = PersistentScheduler(database, lease_seconds=30)
-    with sqlite3.connect(database) as check_db:
+    with closing(sqlite3.connect(database)) as check_db, check_db:
         columns = {row[1] for row in check_db.execute("PRAGMA table_info(scheduled_jobs)")}
     assert "lease_token" in columns
     job_id = scheduler.add("long", 60, run_immediately=True)
@@ -350,7 +350,7 @@ def test_product_schema_migrates_existing_database_without_artifact_hash(tmp_pat
         encoding="utf-8",
     )
     product_id = "legacy-product"
-    with sqlite3.connect(database) as db:
+    with closing(sqlite3.connect(database)) as db, db:
         db.execute("""CREATE TABLE products(
             id TEXT PRIMARY KEY,title TEXT NOT NULL,description TEXT NOT NULL,
             status TEXT NOT NULL,artifact_path TEXT,qa_notes TEXT,updated_at TEXT NOT NULL

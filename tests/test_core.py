@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from contextlib import closing
+
 import os
 import pytest
 
@@ -428,7 +430,7 @@ def test_sqlite_event_journal_serializes_cross_thread_publish_and_restart(tmp_pa
     assert failures == []
     assert len(bus.history(limit=64)) == 40
     bus.close()
-    with sqlite3.connect(path) as db:
+    with closing(sqlite3.connect(path)) as db, db:
         assert db.execute("SELECT COUNT(*) FROM event_journal").fetchone()[0] == 40
     restored = EventBus(journal_path=path, history_limit=64)
     assert len(restored.history(limit=64)) == 40

@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import hashlib
+from collections.abc import Iterator
+from contextlib import contextmanager
 import json
 import os
 import re
@@ -33,8 +35,18 @@ class AgentRunStore:
         connection.execute("PRAGMA busy_timeout=5000")
         return connection
 
+    @contextmanager
+    def _connection(self) -> Iterator[sqlite3.Connection]:
+        """Provide transaction semantics and always close the SQLite handle."""
+        db = self._connect()
+        try:
+            with db:
+                yield db
+        finally:
+            db.close()
+
     def _initialize(self) -> None:
-        with self._connect() as db:
+        with self._connection() as db:
             db.execute("PRAGMA journal_mode=WAL")
             db.executescript("""
                 CREATE TABLE IF NOT EXISTS agent_orchestration_runs(
@@ -111,7 +123,7 @@ class AgentRunStore:
         run_id = str(uuid.uuid4())
         lease_token = uuid.uuid4().hex
         roles_json = json.dumps(list(roles), separators=(",", ":"), ensure_ascii=True)
-        with self._connect() as db:
+        with self._connection() as db:
             # Serialize admission checks across processes so concurrent callers
             # cannot exceed the active-run bound.
             db.execute("BEGIN IMMEDIATE")
@@ -164,7 +176,7 @@ class AgentRunStore:
 
     def get_lease_token(self, run_id: str) -> str:
         """Return the active opaque fencing token to the process that created the run."""
-        with self._connect() as db:
+        with self._connection() as db:
             row = db.execute(
                 """SELECT lease_token FROM agent_orchestration_runs
                    WHERE id=? AND status='running' AND lease_until>datetime('now')""",
@@ -188,7 +200,7 @@ class AgentRunStore:
 
     def heartbeat_run(self, run_id: str, *, lease_token: str) -> None:
         """Renew only the exact active claim; expired or superseded workers cannot revive it."""
-        with self._connect() as db:
+        with self._connection() as db:
             changed = db.execute(
                 """UPDATE agent_orchestration_runs
                    SET lease_until=datetime('now','+1 hour'),updated_at=CURRENT_TIMESTAMP
@@ -200,7 +212,7 @@ class AgentRunStore:
 
     def start_step(self, run_id: str, agent_key: str, *, lease_token: str) -> None:
         """Mark one queued specialist active only while holding the current run lease."""
-        with self._connect() as db:
+        with self._connection() as db:
             self._assert_active_lease(db, run_id, lease_token)
             changed = db.execute(
                 """UPDATE agent_orchestration_steps SET status='running'
@@ -228,7 +240,7 @@ class AgentRunStore:
             raise ValueError("Orchestration step contains invalid Unicode.") from None
         if len(encoded) > self.MAX_STEP_BYTES:
             raise ValueError("Orchestration step exceeds the persistence limit.")
-        with self._connect() as db:
+        with self._connection() as db:
             self._assert_active_lease(db, run_id, lease_token)
             changed = db.execute(
                 """UPDATE agent_orchestration_steps
@@ -258,7 +270,7 @@ class AgentRunStore:
         for item in outputs:
             if len(item.encode("utf-8")) > self.MAX_STEP_BYTES:
                 raise ValueError("Orchestration step exceeds the persistence limit.")
-        with self._connect() as db:
+        with self._connection() as db:
             self._assert_active_lease(db, run_id, lease_token)
             rows = db.execute(
                 "SELECT ordinal FROM agent_orchestration_steps WHERE run_id=? ORDER BY ordinal",
@@ -284,7 +296,7 @@ class AgentRunStore:
 
     def fail_run(self, run_id: str, error_code: str, *, lease_token: str) -> bool:
         safe_code = re.sub(r"[^a-zA-Z0-9_.-]", "_", str(error_code))[:80] or "orchestration_failed"
-        with self._connect() as db:
+        with self._connection() as db:
             changed = db.execute(
                 """UPDATE agent_orchestration_runs
                    SET status='failed',error_code=?,lease_until=NULL,lease_token=NULL,updated_at=CURRENT_TIMESTAMP
@@ -301,7 +313,7 @@ class AgentRunStore:
             return True
 
     def prepare_resume(self, run_id: str) -> dict:
-        with self._connect() as db:
+        with self._connection() as db:
             db.execute("BEGIN IMMEDIATE")
             row = db.execute(
                 "SELECT * FROM agent_orchestration_runs WHERE id=?",
@@ -355,7 +367,7 @@ class AgentRunStore:
         }
 
     def get_run(self, run_id: str) -> dict:
-        with self._connect() as db:
+        with self._connection() as db:
             row = db.execute(
                 "SELECT id,mode,status,task_sha256,task_bytes,roles_json,error_code,output_bytes,created_at,updated_at FROM agent_orchestration_runs WHERE id=?",
                 (run_id,),
@@ -374,7 +386,7 @@ class AgentRunStore:
     def list_runs(self, limit: int = 20) -> tuple[dict, ...]:
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 100:
             raise ValueError("Run list limit must be between 1 and 100.")
-        with self._connect() as db:
+        with self._connection() as db:
             rows = db.execute(
                 """SELECT id,mode,status,task_sha256,task_bytes,roles_json,error_code,
                           output_bytes,created_at,updated_at

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from contextlib import closing
+
 import sqlite3
 
 import pytest
@@ -12,7 +14,7 @@ def test_audit_log_rejects_ordinary_update_and_delete(tmp_path):
     audit = AuditLog(database)
     audit.append("task.started", details={"task_id": "one"})
 
-    with sqlite3.connect(database) as db:
+    with closing(sqlite3.connect(database)) as db, db:
         with pytest.raises(sqlite3.IntegrityError, match="append-only"):
             db.execute("UPDATE audit_events SET action='forged' WHERE sequence=1")
         with pytest.raises(sqlite3.IntegrityError, match="append-only"):
@@ -28,7 +30,7 @@ def test_audit_verification_detects_tail_truncation(tmp_path):
     audit.append("task.completed")
 
     # Simulate a local database owner bypassing the ordinary SQL guard.
-    with sqlite3.connect(database) as db:
+    with closing(sqlite3.connect(database)) as db, db:
         db.execute("DROP TRIGGER audit_events_no_delete")
         db.execute("DELETE FROM audit_events WHERE sequence=2")
 
@@ -43,7 +45,7 @@ def test_audit_verification_detects_modified_event_after_trigger_bypass(tmp_path
     audit = AuditLog(database)
     audit.append("task.started", details={"task_id": "one"})
 
-    with sqlite3.connect(database) as db:
+    with closing(sqlite3.connect(database)) as db, db:
         db.execute("DROP TRIGGER audit_events_no_update")
         db.execute("UPDATE audit_events SET details_json='{}' WHERE sequence=1")
 
@@ -65,7 +67,7 @@ def test_audit_verification_rejects_oversized_tampered_details_before_json_parse
     audit = AuditLog(database)
     audit.append("task.started")
 
-    with sqlite3.connect(database) as db:
+    with closing(sqlite3.connect(database)) as db, db:
         db.execute("DROP TRIGGER audit_events_no_update")
         db.execute("UPDATE audit_events SET details_json=? WHERE sequence=1", (" " * 65_537,))
 

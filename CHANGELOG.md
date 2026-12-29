@@ -882,3 +882,9 @@
 ## 2026-12-29 — Wznowienie audytu całego projektu
 - Zaktualizowano tracker 18 etapów o wyniki CI dla dokładnego HEAD `c87c2b1d7b68d504a5ddcf7fdf3c4d5b397a607b` oraz lokalną weryfikację pobranego source bundle: 1398 passed, 27 skipped, 0 failed.
 - Potwierdzono Astra tests, Windows installer i macOS PR matrix; lokalne pominięcia obejmują testy wymagające DATABASE_URL i testy Windows-only. Etapy 17/18 pozostają otwarte z powodu brakujących pomiarów, E2E, odbioru PC, restore/RPO/RTO oraz bramek prawnych i operacyjnych.
+
+
+## 2026-12-29 — SQLite resource lifecycle hardening
+- AgentRunStore now wraps every database operation in a transaction context that explicitly closes its SQLite connection, preventing leaked file handles under repeated orchestration.
+- Added a regression test that verifies the connection is unusable after the context exits.
+- Updated SQLite test helpers to close connections explicitly; the complete local suite passes with ResourceWarning promoted to errors (1,399 passed, 27 skipped).
