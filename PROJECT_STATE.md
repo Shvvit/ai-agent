@@ -1303,3 +1303,9 @@
 - Current active tracker remains stages 1–17 IN PROGRESS and stage 18 BLOCKED. The tracker does not provide a defensible aggregate code percentage. Module catalog snapshot in the latest audit: 1/14 ready_local, 12/14 partial, 1/14 disabled; this is a readiness distribution, not a code-completion percentage.
 - Historical 92.6% belongs to the retired 54-substep tracker and must not be presented as current progress.
 - Next execution must create a weighted, evidence-backed code requirement register and verify each item on exact commit SHA before computing a percentage. Owner-only tasks must be tracked separately and excluded only when they are genuinely external actions.
+
+
+## 2026-12-29 — Evidence-based code completion register
+- Added `docs/CODE_COMPLETION_REGISTER.md` with the 14-module baseline, documented code gaps, owner-gated exclusions and a method for creating a weighted verified-requirements register.
+- Catalog snapshot: 1/14 ready_local, 12/14 partial, 1/14 disabled. The simple 50% index (ready=1, partial=0.5, disabled=0) is only a module-readiness proxy, not the percentage of completed code.
+- Exact autonomous code-completion percentage remains unmeasured until each module is decomposed into weighted requirements and verified on exact commit SHAs. Historical 92.6% is retired and must not be reported as current.
