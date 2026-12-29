@@ -219,3 +219,8 @@ Etap może otrzymać **COMPLETE** tylko wtedy, gdy:
 6. wszystkie wymagane odbiory zewnętrzne są wykonane albo jawnie wyłączone z zakresu produktu na podstawie decyzji właściciela.
 
 Nie oznaczaj całego projektu jako 100%, dopóki wszystkie wymagane etapy nie spełnią kryteriów. Nie wykonuj merge, deploy, release, płatności ani kontaktu z klientami bez osobnej zgody.
+
+
+## Code-only completion accounting
+
+The autonomous code scope is governed by [docs/MASTER_CODE_COMPLETION_PROMPT.md](MASTER_CODE_COMPLETION_PROMPT.md) and tracked separately in [docs/CODE_COMPLETION_REGISTER.md](CODE_COMPLETION_REGISTER.md). The initial module-catalog readiness proxy is 50% (1 ready_local, 12 partial, 1 disabled); it is not an evidence-backed code-completion percentage. Historical 92.6% from the retired 54-item tracker is not current progress.
