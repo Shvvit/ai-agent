@@ -1288,3 +1288,10 @@
 - Added four groups of regression coverage in tests/test_managed_computer.py for invalid tokens, callback exceptions, changed owner and changed protected-process identity. Targeted tests: 30 passed. Full local suite on the modified source tree: 1,409 passed, 27 skipped, 0 failed with -W error::ResourceWarning.
 - docs/SECURITY.md records the remaining boundary: termination still uses platform PID APIs and is not a kernel-handle-bound atomic operation; timeout never escalates to forced kill.
 - This local verification includes uncommitted changes based on the source bundle; the resulting commit SHA and exact-SHA CI must be recorded before marking the work TESTED. Stages 6, 7 and 17 remain IN PROGRESS; stage 18 remains BLOCKED.
+
+
+## 2026-12-29 — Windows process termination fail-closed correction
+- Audyt semantyki psutil wykazał, że `Process.terminate()` na Windows używa `TerminateProcess` i wymusza zakończenie, wbrew gwarancji menedżera, że nie stosuje force-kill.
+- `tools/managed_computer.py` blokuje teraz tę operację na Windows przed lookupem procesu i przed wywołaniem approval callback. Lista i inspekcja procesów pozostają dostępne.
+- Dodano test regresyjny. Zmiana wymaga dokładnego CI na nowym SHA; nie deklarować jej jako TESTED przed zakończeniem Windows/macOS/Linux workflow.
+- Ponowne włączenie wymaga handle-bound identyfikacji procesu oraz bezpiecznego żądania WM_CLOSE, bez fallbacku do TerminateProcess.
