@@ -1,0 +1,53 @@
+# Astra AI — rejestr kompletności kodu (baseline)
+
+## Cel i reguły
+Ten rejestr jest punktem startowym dla audytu wymagań kodowych. Nie jest sam w sobie wynikiem procentowym. Statusy pochodzą z `core/module_catalog.py`; nie wolno utożsamiać `ready_local` z odbiorem produkcyjnym. Każdy moduł trzeba rozbić na konkretne wymagania, kryteria akceptacji, testy i dowody na dokładnym SHA, zanim otrzyma wagę i status VERIFIED.
+
+- **VERIFIED**: kod zintegrowany, testy odpowiednie do ryzyka przechodzą, bezpieczeństwo sprawdzone, CI dotyczy dokładnego SHA.
+- **IMPLEMENTED**: kod istnieje, ale nie ma pełnych dowodów.
+- **IN PROGRESS**: istnieją funkcje, ale są jawne braki.
+- **BLOCKED BY TOOLING**: brak technicznego środowiska/narzędzia, nie czynność właściciela.
+- **OWNER-BLOCKED**: wyłącznie ręczna decyzja/działanie właściciela; nie jest częścią autonomicznego mianownika kodowego.
+- Wagi zostaną ustalone dopiero po dekompozycji na wymagania i ocenie zakresu/ryzyka; suma wag wymagań kodowych ma wynosić 100.
+- Nie licz procentu z liczby plików, commitów, linii, testów ani samego statusu modułu.
+
+## Snapshot modułów z katalogu
+| Moduł | Status katalogu | Znane braki kodowe / weryfikacyjne |
+|---|---|---|
+| Astra Core | ready_local | Wersjonowane kontrakty wszystkich modułów; trwały rejestr stanu modułów; niezawodna dostawa zdarzeń |
+| AI Gateway | disabled | Integracja E2E z dostawcą; provider-side spend cap; aktywacja pozostaje jawna i owner-gated |
+| Memory | partial | Automatyczny zapis, centralna retencja, embeddings/inference pozostają wyłączone |
+| Agents and tools | partial | Checkpointy kroków, idempotencja skutków zewnętrznych, modele i budżety per rola |
+| Product Factory | partial | Dynamic backend/DB, integracje, browser E2E, responsywność |
+| CRM | partial | Podpisy/akceptacja klienta i zewnętrzna synchronizacja; automatyczna komunikacja nie jest domyślnie dozwolona |
+| Finance | partial | PayPal sandbox E2E, uzgadnianie opłat/zwrotów/sporów/wypłat; live money movement jest owner-gated |
+| Infrastructure | partial | Monitoring Cloud, restore rehearsal i dostępność środowiska |
+| Security Center | partial | Równoważny sandbox Windows/macOS, centralna reakcja, adversarial tests |
+| Automation Center | partial | Edytor workflow, powiadomienia zewnętrzne, idempotencja handlerów |
+| Analytics | partial | Atrybucja rentowności end-to-end, wykresy KPI w panelu |
+| Astra Cloud and panel | partial | Backend E2E, browser E2E, prawna gotowość danych klientów |
+| Installation | partial | Fizyczny PC acceptance, podpisany kanał aktualizacji i migracji |
+| Knowledge and Developer Experience | partial | Coverage/matrix, drift docs-vs-code automation, uporządkowanie szkieletów |
+
+## Wstępny rozkład gotowości
+- 14 modułów: 1 `ready_local`, 12 `partial`, 1 `disabled`.
+- Prosty indeks gotowości katalogu przy założeniu 1 punktu za ready, 0,5 za partial, 0 za disabled wynosi 50%. To wyłącznie wskaźnik orientacyjny katalogu, NIE procent ukończenia kodu, testów ani produktu.
+- Brak jeszcze rozbitego, ważonego rejestru wymagań, więc dokładny autonomiczny procent kodu jest **nieustalony**.
+- Historyczne 92,6% należy do wycofanego trackera 54 podetapów i nie może być używane jako bieżący wynik.
+
+## Owner-gated — osobny mianownik
+- Odbiór fizycznego PC właściciela.
+- Dane firmy/operatora i decyzje legal/privacy.
+- Sekrety i konta produkcyjne właściciela.
+- Live payments, produkcyjne wdrożenie/release i publiczne przyjmowanie danych.
+- Akceptacja ryzyka i decyzje biznesowe.
+
+Nie włączaj tych czynności do autonomicznego procentu kodu. Nie oznaczaj ich jako wykonanych bez dowodu właściciela. Kod, testy sandbox i instrukcje przygotuj niezależnie.
+
+## Następne kroki audytu
+1. Rozbić każdy moduł na wymagania funkcjonalne i techniczne z identyfikatorami.
+2. Przypisać zależności, ryzyko, kryteria akceptacji i testy.
+3. Ustalić wagi przed oceną statusów.
+4. Zweryfikować kod i testy na bieżącym SHA.
+5. Oznaczyć VERIFIED wyłącznie na podstawie dowodów.
+6. Zaktualizować procent oraz listę owner/tooling blockers.
