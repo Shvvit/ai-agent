@@ -19,7 +19,7 @@ Nie wolno podnosić statusu przez samą zmianę dokumentacji, ponowne liczenie a
 - Gałąź: `work/pc-first-no-model`
 - PR #4: otwarty i niescalony.
 - `master`: bez zmian.
-- Ostatni pełny zielony checkpoint CI przed poprawką SQLite: `c87c2b1d7b68d504a5ddcf7fdf3c4d5b397a607b` — Astra tests, Windows installer i macOS PR matrix PASS, w tym Cloud/PostgreSQL. Aktualny kodowy HEAD: `25e482e55039bcbf9808ed67697a662536029002` (naprawa SQLite w `741b7b6` i adnotacja typu w `25e482e`). Dla `741b7b6` i `25e482e` nie ma runów push ani pull_request; dostępny connector nie udostępnia workflow_dispatch. Poprzedni CI nie jest dowodem dla nowych zmian. PR #4 nadal otwarty i niescalony.
+- Kodowy checkpoint: `a0548c8e747564a1a4e4e8fe6cf81244710ed1a8`. Poprawka SQLite (`741b7b6`) oraz import `closing` (`a0548c8`) przeszły Astra tests push run `52589000771` i PR run `52589009402` (Ubuntu/Windows, Python 3.12/3.13, Cloud/PostgreSQL, demo product). Windows installer push `52589000988` i PR `52589009425` PASS. macOS push `52589000892`: Python 3.12 PASS, Python 3.13 QUEUED; PR macOS `52589009445` QUEUED. PR #4 nadal otwarty i niescalony.
 - Nie ma podstaw do deklarowania 100%. Publiczne przyjmowanie danych klientów pozostaje **NOT READY**.
 - Nie podajemy teraz procentu zbiorczego: zakresy etapów mają różną wagę, a brak jest zatwierdzonej, mierzalnej metody ważenia. Raportujemy status i dowody per etap.
 
@@ -113,7 +113,7 @@ Zakres: desktop, web panel, chat, ustawienia, zarządzanie zadaniami, monitoring
 Dowody i braki:
 - Istnieją aplikacja desktopowa, panel i interfejsy web.
 - Brak pełnego browser/desktop E2E i odbioru na docelowym PC.
-- Dodano desktopowy i przeglądarkowy widok wątku wiadomości Cloud z ręcznym odświeżaniem, przewijaniem i wysyłaniem po kliknięciu; testy klienta przeszły na SHA `c87c2b1` w Astra tests run `52398650821`. Nadal brakuje pełnych E2E na docelowych przeglądarkach/PC, powiadomień i pełnego panelu zdarzeń bezpieczeństwa.
+- Dodano desktopowy i przeglądarkowy widok wątku wiadomości Cloud z ręcznym odświeżaniem, przewijaniem i wysyłaniem po kliknięciu; testy klienta i Cloud/PostgreSQL przeszły na SHA `a0548c8` w Astra tests run `52589000771`. Nadal brakuje pełnych E2E na docelowych przeglądarkach/PC, powiadomień i pełnego panelu zdarzeń bezpieczeństwa.
 
 ### 10. Astra Cloud i synchronizacja
 **Status: IN PROGRESS**
@@ -187,8 +187,9 @@ Dowody i braki:
 **Status: IN PROGRESS**
 
 Dowody:
-- Dla SHA `c87c2b1` Astra tests, Windows installer i macOS PR matrix przeszły; Cloud/PostgreSQL i demo package również PASS. To ostatni pełny zielony baseline przed zmianami SQLite.
-- Po poprawce cyklu życia SQLite (`741b7b6`) i adnotacji typu (`25e482e`): lokalny pełny zestaw `1399 passed, 27 skipped, 0 failed` z `-W error::ResourceWarning`; brak ostrzeżeń ResourceWarning. `compileall`, `node --check web/panel.js`, `check_project_stages.py` i `check_module_catalog.py` PASS. Dla nowych commitów brak workflow runs; dostępne narzędzia nie udostępniają workflow_dispatch, więc etap 17 pozostaje IN PROGRESS. 19 testów PostgreSQL pominięto lokalnie bez `DATABASE_URL`, 8 testów Windows-only pominięto na Linux. `pip-audit` nie był dostępny lokalnie. `pip check` ujawnił konflikt globalnego środowiska `moviepy 2.2.1`/`pillow 12.3.0`; pakiety nie są zależnościami projektu.
+- Dla dokładnego kodowego SHA `a0548c8`: Astra tests push `52589000771` PASS na Ubuntu/Windows Python 3.12/3.13, Cloud/PostgreSQL PASS, demo product PASS; PR Astra tests `52589009402` PASS. Windows installer push `52589000988` i PR `52589009425` PASS. macOS Python 3.12 PASS (`52589000892`), Python 3.13 w kolejce; PR macOS `52589009445` w kolejce.
+- Pierwszy CI na `747f53f` ujawnił dwa `NameError: closing` w testach migracji. Dodano import w `a0548c8`; nowy CI potwierdził poprawkę. Lokalny pełny zestaw na pobranym source bundle `a0548c8`: `1399 passed, 27 skipped, 0 failed` z `-W error::ResourceWarning`; zero ostrzeżeń. `compileall`, `node --check web/panel.js`, `check_project_stages.py` i `check_module_catalog.py` PASS. 19 testów PostgreSQL pominięto lokalnie bez `DATABASE_URL`, 8 testów Windows-only pominięto na Linux.
+- CI `pip-audit`: brak znanych podatności w audytowanych zależnościach; `astra-ai 0.2.0` pominięto, ponieważ nie jest opublikowany na PyPI. `pip check` ujawnił konflikt globalnego środowiska `moviepy 2.2.1`/`pillow 12.3.0`; pakiety nie są zależnościami projektu.
 - Po każdej zmianie kodu należy ponownie uruchomić odpowiednie workflow i sprawdzić ich dokładny SHA.
 - Nadal wymagane są pomiary wydajności, pełne testy E2E, adversarial i testy na docelowym PC. Z tego powodu cały etap 17 pozostaje IN PROGRESS mimo zielonych workflow.
 

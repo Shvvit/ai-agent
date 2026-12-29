@@ -899,3 +899,9 @@
 ## 2026-12-29 — Verification boundary after SQLite fix
 - Recorded the local result (1,399 passed, 27 skipped, zero ResourceWarnings) for source commits `741b7b6` and `25e482e`.
 - No GitHub Actions push or pull-request runs were returned for those commits. The available GitHub connection does not expose workflow dispatch, so CI on the changed code remains an explicit verification blocker; the earlier `c87c2b1` CI result is not reused as evidence.
+
+
+## 2026-12-29 — SQLite fix CI validation
+- Fixed the missing `contextlib.closing` import found by the first Ubuntu CI run; the regression was limited to two test functions in `tests/test_automation_business_budget.py`.
+- Re-ran CI on code checkpoint `a0548c8`: Astra tests passed on Ubuntu and Windows with Python 3.12/3.13, PostgreSQL Cloud integration passed, demo product generation passed, and Windows installer verification/build/smoke test passed. macOS Python 3.12 passed; macOS Python 3.13 remains queued.
+- Re-tested the exact source bundle locally: 1,399 passed, 27 skipped, zero ResourceWarnings.

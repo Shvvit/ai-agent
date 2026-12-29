@@ -1,5 +1,16 @@
 
 
+## 2026-12-29 — Potwierdzenie CI dla poprawki SQLite
+- Kodowy checkpoint: `a0548c8e747564a1a4e4e8fe6cf81244710ed1a8` na gałęzi `work/pc-first-no-model`. Poprawka `AgentRunStore` (`741b7b6`) zamyka wszystkie uchwyty SQLite w `finally`; `a0548c8` dodaje brakujący import `closing` w teście migracji.
+- Pierwsze CI na poprzednim checkpointcie `747f53f` ujawniło `NameError: closing` w dwóch testach `tests/test_automation_business_budget.py`. Import został dodany w `a0548c8`; ponowne CI na dokładnym kodowym SHA zakończyło się PASS.
+- GitHub Actions: Astra tests push run `52589000771` PASS (Ubuntu/Windows, Python 3.12/3.13, Cloud/PostgreSQL, demo product); Astra tests PR run `52589009402` PASS; Windows installer push run `52589000988` PASS; Windows installer PR run `52589009425` PASS. macOS push run `52589000892`: Python 3.12 PASS, Python 3.13 QUEUED; macOS PR run `52589009445` oczekuje w kolejce. Nie oznaczać macOS 3.13 jako PASS.
+- Pobrany source bundle dla dokładnego SHA `a0548c8` i lokalny pełny zestaw: `1399 passed, 27 skipped, 0 failed`, `-W error::ResourceWarning`, Python 3.13.5. Zero ostrzeżeń ResourceWarning. 19 testów PostgreSQL pominięto lokalnie bez `DATABASE_URL`; 8 testów Windows-only pominięto na Linux.
+- Dodatkowe kontrole: `compileall`, `node --check web/panel.js`, `check_project_stages.py`, `check_module_catalog.py` PASS. CI dependency audit: brak znanych podatności w audytowanych zależnościach; `astra-ai 0.2.0` pominięto, ponieważ pakiet nie jest opublikowany na PyPI.
+- `pip check` lokalnie wykrywa konflikt globalnego środowiska `moviepy 2.2.1`/`pillow 12.3.0`; pakiety nie są zależnościami projektu. Lokalny pomiar coverage sprzed poprawki: 72%; niskie pokrycie desktop UI (14%), CLI (9%), Cloud API (59%) i BusinessPipeline (62%) wymaga dalszych testów.
+- Etap 17 pozostaje IN PROGRESS: macOS 3.13 CI w kolejce, brak pełnych E2E/adversarial, pomiarów wydajności i odbioru na docelowym PC. Etap 18 pozostaje BLOCKED przez odbiór właścicielski, PostgreSQL restore/RPO/RTO, dane prawne/prywatności i decyzje wdrożeniowe.
+- Nie wykonano merge, deploy, release, aktywacji usług ani płatności.
+
+
 ## 2026-12-29 — Stan po poprawce SQLite i ograniczenia CI
 - Aktualny HEAD gałęzi `work/pc-first-no-model`: `25e482e55039bcbf9808ed67697a662536029002`; commit `741b7b6ab29b04924aed4581c41c5c127f5aae9f` zawiera naprawę cyklu życia SQLite i testy regresyjne, a `25e482e` doprecyzowuje typ zwracany przez fabrykę połączeń.
 - Dla źródła z tych commitów lokalny pełny zestaw na Python 3.13.5: `1399 passed, 27 skipped, 0 failed`, z `-W error::ResourceWarning`; zero ostrzeżeń ResourceWarning. `compileall`, `node --check web/panel.js`, walidator trackera i walidator katalogu modułów PASS.
