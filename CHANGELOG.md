@@ -922,3 +922,9 @@
 - Revalidate process creation time, running state, protected-system name and current-user ownership after approval and immediately before graceful termination.
 - Added regressions for invalid tokens, approval callback failure, owner changes and protected-process identity changes during the approval window.
 - Local verification on the source bundle based on da3f8e4: 1,409 passed, 27 skipped, 0 failed with ResourceWarning promoted to errors. The new commit still requires exact-SHA GitHub CI.
+
+
+## 2026-12-29 — Block forced process termination on Windows
+- Identified that `psutil.Process.terminate()` maps to Windows `TerminateProcess`, which force-kills rather than gracefully closes a process.
+- Windows process termination now fails closed before process lookup or approval; process listing and inspection remain available.
+- Added a regression test and documented the requirements for a future handle-bound `WM_CLOSE` implementation.
