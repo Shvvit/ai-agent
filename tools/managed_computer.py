@@ -128,6 +128,15 @@ class ManagedComputer:
         expected = float(expected_create_time)
         if not math.isfinite(expected) or expected <= 0:
             raise ValueError("Nieprawidłowy znacznik czasu procesu.")
+        # psutil maps Process.terminate() to TerminateProcess on Windows, which
+        # forcibly kills the target rather than requesting a graceful shutdown.
+        # This manager promises never to force-kill, so fail closed until a
+        # handle-bound WM_CLOSE implementation with platform tests is available.
+        if getattr(os, "name", None) == "nt":
+            raise PermissionError(
+                "Kończenie procesów w Windows jest tymczasowo zablokowane: "
+                "psutil używa wymuszonego zakończenia procesu."
+            )
         try:
             current_username = _current_username()
             process = psutil.Process(pid)
