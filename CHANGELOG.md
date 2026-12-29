@@ -928,3 +928,8 @@
 - Identified that `psutil.Process.terminate()` maps to Windows `TerminateProcess`, which force-kills rather than gracefully closes a process.
 - Windows process termination now fails closed before process lookup or approval; process listing and inspection remain available.
 - Added a regression test and documented the requirements for a future handle-bound `WM_CLOSE` implementation.
+
+
+## 2026-12-29 — Autonomous code-only completion protocol
+- Added `docs/MASTER_CODE_COMPLETION_PROMPT.md` defining the full autonomous code scope, owner-gated exclusions, evidence requirements and separate completion metrics.
+- The prompt is an execution contract, not evidence that the project or any stage is complete.
