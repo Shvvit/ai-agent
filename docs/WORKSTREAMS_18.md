@@ -19,7 +19,7 @@ Nie wolno podnosić statusu przez samą zmianę dokumentacji, ponowne liczenie a
 - Gałąź: `work/pc-first-no-model`
 - PR #4: otwarty i niescalony.
 - `master`: bez zmian.
-- Ostatni wcześniej zweryfikowany kodowy checkpoint: `5cdac0260a8e3a48e0a6f9e58a0dd8075ffda052`; Astra tests, Windows installer oraz macOS 3.12/3.13 były zielone. Późniejsze zmiany odnotowane w historii były dokumentacyjne; przed kolejnymi zmianami kodu trzeba ponownie sprawdzić aktualny HEAD i CI.
+- Aktualny checkpoint: `c87c2b1d7b68d504a5ddcf7fdf3c4d5b397a607b` (2026-12-28). Dla dokładnego SHA: Astra tests push run `52398650821` PASS; Windows installer push run `52398650822` PASS; macOS PR run `52398654803` PASS (Python 3.12/3.13). Push macOS run `52398650769` miał Python 3.12 PASS i Python 3.13 CANCELLED; pełna macOS macierz przeszła w przebiegu PR dla tego samego SHA. Cloud/PostgreSQL oraz demo package PASS w Astra tests. PR #4 nadal otwarty i niescalony.
 - Nie ma podstaw do deklarowania 100%. Publiczne przyjmowanie danych klientów pozostaje **NOT READY**.
 - Nie podajemy teraz procentu zbiorczego: zakresy etapów mają różną wagę, a brak jest zatwierdzonej, mierzalnej metody ważenia. Raportujemy status i dowody per etap.
 
@@ -102,7 +102,7 @@ Zakres: API lokalne i cloud, sesje, CSRF, tenant isolation, walidacja, limity, w
 
 Dowody i braki:
 - Istnieją API, auth, walidacja wejścia, ograniczenia body i część testów PostgreSQL.
-- API Cloud udostępnia uwierzytelnione endpointy wątków wiadomości z kontrolą dostępu przez zamówienie, CSRF dla POST, limitem treści oraz współdzielonym limitem odczytu 120 żądań/użytkownika/minutę. Klient PC i desktopowa zakładka Astra Cloud oraz przeglądarkowy panel klienta obsługują ręczne pobieranie i wysyłanie wiadomości; backend zwraca najnowsze 100 wpisów w kolejności chronologicznej z indeksem `(order_id, created_at DESC, id DESC)`. Dodano testy klienta i PostgreSQL, lecz wymagają zielonego CI dokładnego SHA. Nadal brak kanałów powiadomień i paginacji starszych wpisów.
+- API Cloud udostępnia uwierzytelnione endpointy wątków wiadomości z kontrolą dostępu przez zamówienie, CSRF dla POST, limitem treści oraz współdzielonym limitem odczytu 120 żądań/użytkownika/minutę. Klient PC, desktopowa zakładka Astra Cloud i przeglądarkowy panel klienta obsługują ręczne pobieranie i wysyłanie wiadomości; backend zwraca najnowsze 100 wpisów chronologicznie z indeksem `(order_id, created_at DESC, id DESC)`. Testy klienta i Cloud/PostgreSQL przeszły na dokładnym SHA `c87c2b1` w Astra tests run `52398650821`; pozostają pełne E2E, powiadomienia i paginacja starszych wpisów.
 - Wymagane są pełne E2E wszystkich głównych przepływów i ponowna weryfikacja aktualnego SHA.
 
 ### 9. Interfejs użytkownika i panel zarządzania
@@ -113,7 +113,7 @@ Zakres: desktop, web panel, chat, ustawienia, zarządzanie zadaniami, monitoring
 Dowody i braki:
 - Istnieją aplikacja desktopowa, panel i interfejsy web.
 - Brak pełnego browser/desktop E2E i odbioru na docelowym PC.
-- Dodano desktopowy i przeglądarkowy widok wątku wiadomości Cloud z ręcznym odświeżaniem, przewijaniem i wysyłaniem po kliknięciu. Nadal brakuje powiadomień i pełnego panelu zdarzeń bezpieczeństwa.
+- Dodano desktopowy i przeglądarkowy widok wątku wiadomości Cloud z ręcznym odświeżaniem, przewijaniem i wysyłaniem po kliknięciu; testy klienta przeszły na SHA `c87c2b1` w Astra tests run `52398650821`. Nadal brakuje pełnych E2E na docelowych przeglądarkach/PC, powiadomień i pełnego panelu zdarzeń bezpieczeństwa.
 
 ### 10. Astra Cloud i synchronizacja
 **Status: IN PROGRESS**
@@ -187,10 +187,11 @@ Dowody i braki:
 **Status: IN PROGRESS**
 
 Dowody:
-- Dla historycznego kodowego SHA `5cdac0260a8e3a48e0a6f9e58a0dd8075ffda052` potwierdzono Astra tests, Cloud/PostgreSQL, Windows installer i macOS Python 3.12/3.13 jako PASS. Późniejsze zmiany kodu (model client, Cloud messaging, desktop i browser UI) nie mają jeszcze zielonego CI na dokładnym aktualnym SHA, więc etap pozostaje IN PROGRESS.
-- Historyczny lokalny checkpoint raportował 1 368 passed, 25 skipped, 0 failed; nie jest to dowód wykonania testów na każdym późniejszym SHA.
+- Dla dokładnego SHA `c87c2b1d7b68d504a5ddcf7fdf3c4d5b397a607b` Astra tests push run `52398650821` PASS (Linux/Windows, Python 3.12/3.13, Cloud/PostgreSQL, demo package), Windows installer push run `52398650822` PASS, a macOS PR run `52398654803` PASS (Python 3.12/3.13). Push macOS run `52398650769` miał Python 3.12 PASS i Python 3.13 CANCELLED; pełny macOS wynik pochodzi z PR run dla tego samego SHA.
+- Lokalny pełny zestaw na pobranym, sanitizowanym source bundle dokładnego SHA: `1398 passed, 27 skipped, 0 failed` (Python 3.13.5). 19 testów PostgreSQL pominięto z powodu braku lokalnego `DATABASE_URL`; 8 testów platformowych pominięto na Linux. Cloud/PostgreSQL przechodzi w dedykowanym GitHub Actions run `52398650821`.
+- `compileall` oraz `node --check web/panel.js` PASS. `pip-audit` nie był dostępny lokalnie; audyt zależności pozostaje potwierdzony wyłącznie w CI.
 - Po każdej zmianie kodu należy ponownie uruchomić odpowiednie workflow i sprawdzić ich dokładny SHA.
-- Nadal wymagane są pomiary wydajności, pełne testy E2E, adversarial i testy na docelowym PC.
+- Nadal wymagane są pomiary wydajności, pełne testy E2E, adversarial i testy na docelowym PC. Z tego powodu cały etap 17 pozostaje IN PROGRESS mimo zielonych workflow.
 
 ### 18. Integracja końcowa, dokumentacja i gotowość do uruchomienia
 **Status: BLOCKED**
