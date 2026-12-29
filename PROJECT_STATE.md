@@ -1,5 +1,14 @@
 
 
+## 2026-12-29 — Audyt wznowienia, CI i lokalna weryfikacja dokładnego HEAD
+- Zweryfikowany branch: `work/pc-first-no-model`; repozytorium: `Shvvit/ai-agent`; wejściowy HEAD: `c87c2b1d7b68d504a5ddcf7fdf3c4d5b397a607b`. PR #4 pozostaje otwarty i niescalony; master nie był modyfikowany.
+- GitHub Actions dla dokładnego SHA: Astra tests push run `52398650821` PASS (Linux/Windows, Python 3.12/3.13, Cloud/PostgreSQL, demo package); Windows installer push run `52398650822` PASS; macOS PR run `52398654803` PASS (Python 3.12/3.13). Push macOS run `52398650769` miał Python 3.12 PASS i Python 3.13 CANCELLED; pełna macOS macierz przeszła w PR run dla tego samego SHA.
+- Pobrano sanitizowany source bundle z artefaktu CI dla SHA `c87c2b1` i wykonano lokalny pełny zestaw na Python 3.13.5: `1398 passed, 27 skipped, 0 failed`. 19 testów PostgreSQL pominięto z powodu braku lokalnego `DATABASE_URL`; 8 testów specyficznych dla Windows pominięto na Linux. PostgreSQL/Cloud jest potwierdzony dedykowanym jobem CI.
+- Dodatkowo: `compileall` PASS; `node --check web/panel.js` PASS. `pip-audit` nie jest zainstalowany w lokalnym środowisku; wynik audytu zależności należy opierać na jobie CI, nie na lokalnym uruchomieniu.
+- Skorygowano nieaktualny tracker 18 etapów: testy Cloud messaging i UI mają teraz dowód CI na dokładnym SHA. Etap 17 pozostaje IN PROGRESS z powodu brakujących pomiarów wydajności, pełnego E2E, testów adversarial i odbioru na docelowym PC. Etap 18 pozostaje BLOCKED przez odbiory właścicielskie, restore/RPO/RTO, dane prawne/prywatności i decyzje wdrożeniowe.
+- Nie podano zbiorczego procentu: brak zatwierdzonego modelu wag dla 18 etapów. Nie wykonano merge, deploy, release, aktywacji usług ani płatności.
+
+
 ## 2026-12-21 — Odbiór CI integracji Product Factory v2 i wznowienie kolejki
 - Zweryfikowany branch: `work/pc-first-no-model`; repozytorium: `Shvvit/ai-agent`; nie zmieniano master ani nie wykonywano merge/deploy.
 - HEAD przed dokumentacyjną korektą: `8146330d6430b998246c8cb2dc6ad9da79db3ce1` (`fix(product-factory): restore v2 pipeline and CLI integration`).
