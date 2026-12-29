@@ -888,3 +888,9 @@
 - AgentRunStore now wraps every database operation in a transaction context that explicitly closes its SQLite connection, preventing leaked file handles under repeated orchestration.
 - Added a regression test that verifies the connection is unusable after the context exits.
 - Updated SQLite test helpers to close connections explicitly; the complete local suite passes with ResourceWarning promoted to errors (1,399 passed, 27 skipped).
+
+
+## 2026-12-29 — CI checkpoint: SQLite resource lifecycle fix
+- Code commit `741b7b6ab29b04924aed4581c41c5c127f5aae9f` closes AgentRunStore connections explicitly and removes unclosed SQLite handles from test helpers.
+- Local verification for the exact changed source tree: 1,399 passed, 27 skipped, 0 failed with ResourceWarning promoted to errors; compileall, JavaScript syntax, module catalog and stage tracker checks passed.
+- This entry is a documentation checkpoint intended to place the tested source tree under a GitHub Actions push event; CI results must still be verified for the resulting branch HEAD.
