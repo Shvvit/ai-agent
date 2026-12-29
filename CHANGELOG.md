@@ -933,3 +933,8 @@
 ## 2026-12-29 — Autonomous code-only completion protocol
 - Added `docs/MASTER_CODE_COMPLETION_PROMPT.md` defining the full autonomous code scope, owner-gated exclusions, evidence requirements and separate completion metrics.
 - The prompt is an execution contract, not evidence that the project or any stage is complete.
+
+
+## 2026-12-29 — Evidence-based code completion register
+- Added `docs/CODE_COMPLETION_REGISTER.md` as the initial inventory of 14 product modules, their documented gaps and owner-gated tasks.
+- The 50% value is explicitly only a simple module-readiness proxy (1 ready_local, 12 partial, 1 disabled); the evidence-backed autonomous code-completion percentage remains unmeasured until requirements are decomposed, weighted and verified.
