@@ -161,3 +161,8 @@ The active project tracker is [18 complete stages](docs/WORKSTREAMS_18.md). The 
 ## Project completion protocol
 
 The active autonomous completion and verification protocol is documented in [docs/MASTER_AUTONOMOUS_COMPLETION_PROMPT.md](docs/MASTER_AUTONOMOUS_COMPLETION_PROMPT.md). It governs work on the 18-stage tracker and does not authorize production deployment, paid activation, live payments or PR merges.
+
+
+## Autonomous code completion protocol
+
+The active code-only completion and verification protocol is [MASTER_CODE_COMPLETION_PROMPT.md](docs/MASTER_CODE_COMPLETION_PROMPT.md). It separates independently executable code work from owner-gated acceptance and production actions; it does not authorize merges, deployments, payments or live customer communication.
