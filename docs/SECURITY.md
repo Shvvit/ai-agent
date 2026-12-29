@@ -449,3 +449,9 @@ The exact source artifact for commit `fcb4508c474c188ef50ee5a96cf4298bfe3ab515` 
 - Message bodies are trimmed, bounded to 1–4,000 characters, and reject NUL. Desktop validates canonical UUID order IDs before constructing the endpoint path and rejects malformed response envelopes.
 - Thread reads use the `cloud_messages_thread_idx` index and return only the newest 100 messages, reversing the bounded DESC query into chronological display order. Older-message pagination is not implemented.
 - The desktop UI sends only after an explicit button press; the browser customer panel sends only after explicit form submission and renders message bodies through textContent (no HTML injection). Neither client schedules or automatically sends outreach. Push/email notification delivery remains outstanding.
+
+
+## Managed process termination — identity revalidation
+- Process termination requires a bounded, non-empty one-time approval token bound to the target PID and creation timestamp. Approval callbacks that raise, return truthy non-boolean values, or return false fail closed; callback exception details are not exposed.
+- Immediately after approval, Astra reopens the PID and rechecks process creation time, running state, protected system-process name and current-user ownership before requesting graceful termination. This prevents a target that changes identity/owner or becomes a protected process during the approval window from being terminated.
+- A timeout never escalates to a forced kill. The operation uses the platform process API by PID and is not a kernel-handle-bound atomic operation; this narrows but does not eliminate every OS-level PID-reuse race. Do not treat it as a process-isolation boundary.

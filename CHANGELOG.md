@@ -915,3 +915,10 @@
 ## 2026-12-29 — Enforce evidence for COMPLETE stages
 - The 18-stage tracker validator now rejects COMPLETE unless implementation, integration, tests, security, documentation, a valid 40-character CI commit SHA, and owner/explicit scope acceptance are recorded.
 - Added regression tests for missing evidence, malformed CI SHA, and a valid fully evidenced COMPLETE stage.
+
+
+## 2026-12-29 — Managed process termination hardening
+- Validate one-time approval tokens before looking up a process and fail closed with sanitized errors if the approval callback raises or does not return the exact boolean True.
+- Revalidate process creation time, running state, protected-system name and current-user ownership after approval and immediately before graceful termination.
+- Added regressions for invalid tokens, approval callback failure, owner changes and protected-process identity changes during the approval window.
+- Local verification on the source bundle based on da3f8e4: 1,409 passed, 27 skipped, 0 failed with ResourceWarning promoted to errors. The new commit still requires exact-SHA GitHub CI.

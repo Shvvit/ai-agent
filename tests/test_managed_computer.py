@@ -227,3 +227,52 @@ def test_process_termination_rejects_astra_own_pid(monkeypatch):
     with pytest.raises(PermissionError, match="własnego procesu"):
         computer.terminate_process(2222, 1234.5, "ok")
     assert not process.terminated
+
+
+@pytest.mark.parametrize("token", [None, "", "bad\n token", "x" * 257])
+def test_process_termination_rejects_invalid_approval_tokens(token):
+    computer = ManagedComputer(approval_check=lambda token, action: True)
+    with pytest.raises(PermissionError, match="token"):
+        computer.terminate_process(2222, 1234.5, token)
+
+
+def test_process_termination_fails_closed_when_approval_callback_raises(monkeypatch):
+    process = FakeProcess()
+    monkeypatch.setattr("tools.managed_computer.psutil.Process", lambda pid: process)
+
+    def broken_approval(token, action):
+        raise RuntimeError("sensitive callback details")
+
+    computer = ManagedComputer(approval_check=broken_approval)
+    with pytest.raises(PermissionError, match="zablokowana") as error:
+        computer.terminate_process(2222, 1234.5, "ok")
+    assert "sensitive callback details" not in str(error.value)
+    assert not process.terminated
+
+
+def test_process_termination_rechecks_owner_after_approval(monkeypatch):
+    original = FakeProcess()
+    replacement = FakeProcess(username="another-user")
+    calls = iter((original, replacement))
+    monkeypatch.setattr("tools.managed_computer._current_username", lambda: "current-user")
+    monkeypatch.setattr("tools.managed_computer.psutil.Process", lambda pid: next(calls))
+    computer = ManagedComputer(approval_check=lambda token, action: True)
+
+    with pytest.raises(PermissionError, match="Właściciel procesu zmienił się"):
+        computer.terminate_process(2222, 1234.5, "ok")
+    assert not original.terminated
+    assert not replacement.terminated
+
+
+def test_process_termination_rechecks_protected_name_after_approval(monkeypatch):
+    original = FakeProcess()
+    replacement = FakeProcess(name="services.exe")
+    calls = iter((original, replacement))
+    monkeypatch.setattr("tools.managed_computer._current_username", lambda: "current-user")
+    monkeypatch.setattr("tools.managed_computer.psutil.Process", lambda pid: next(calls))
+    computer = ManagedComputer(approval_check=lambda token, action: True)
+
+    with pytest.raises(PermissionError, match="procesem systemowym podczas potwierdzania"):
+        computer.terminate_process(2222, 1234.5, "ok")
+    assert not original.terminated
+    assert not replacement.terminated

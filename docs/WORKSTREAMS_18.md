@@ -83,7 +83,8 @@ Zakres: rejestr narzędzi, uprawnienia, approval gates, filesystem, terminal, pr
 
 Dowody i braki:
 - Istnieją ograniczone narzędzia, walidacja ścieżek i bramki zatwierdzania.
-- Ogólny filesystem nadal wymaga ochrony przed TOCTOU dla współbieżnych niezaufanych writerów.
+- Ogólny filesystem nadal wymaga ochrony przed TOCTOU dla współbieżnych niezaufanych writerów; przenośny fallback FileManager na Windows/macOS nie ma jeszcze równoważnej ochrony opartej na uchwytach.
+- Menedżer procesów po zatwierdzeniu ponownie sprawdza PID, czas utworzenia, właściciela, nazwę procesu systemowego i stan działania; timeout nie wymusza kill. Nadal nie jest to atomowa operacja na uchwycie jądra.
 - Każde narzędzie wymaga testów nadużyć, limitów zasobów i kontroli skutków ubocznych.
 
 ### 7. Bezpieczeństwo, uprawnienia i izolacja
@@ -94,7 +95,7 @@ Zakres: model zagrożeń, autoryzacja, sekrety, sandbox OS, izolacja sieci i zas
 Dowody i braki:
 - Istnieją lokalne zabezpieczenia, approval gates, limity i ograniczona ścieżka Linux bubblewrap/prlimit.
 - Nie ma równoważnej, potwierdzonej izolacji OS dla Windows i macOS; sandbox nie jest uniwersalnym produkcyjnym środowiskiem wykonawczym.
-- TOCTOU, adversarial testing i pełna reakcja na incydenty pozostają otwarte.
+- TOCTOU filesystemu, brak równoważnej izolacji Windows/macOS, adversarial testing i pełna reakcja na incydenty pozostają otwarte. Rewalidacja procesu przed graceful terminate zmniejsza okno wyścigu, ale nie jest granicą sandboxa.
 
 ### 8. Backend, API i komunikacja
 **Status: IN PROGRESS**
@@ -192,6 +193,7 @@ Dowody:
 - Pierwszy CI na `747f53f` ujawnił dwa `NameError: closing` w testach migracji. Dodano import w `a0548c8`; nowy CI potwierdził poprawkę. Lokalny pełny zestaw na pobranym source bundle `a0548c8`: `1399 passed, 27 skipped, 0 failed` z `-W error::ResourceWarning`; zero ostrzeżeń. `compileall`, `node --check web/panel.js`, `check_project_stages.py` i `check_module_catalog.py` PASS. 19 testów PostgreSQL pominięto lokalnie bez `DATABASE_URL`, 8 testów Windows-only pominięto na Linux.
 - CI `pip-audit`: brak znanych podatności w audytowanych zależnościach; `astra-ai 0.2.0` pominięto, ponieważ nie jest opublikowany na PyPI. `pip check` ujawnił konflikt globalnego środowiska `moviepy 2.2.1`/`pillow 12.3.0`; pakiety nie są zależnościami projektu.
 - Po każdej zmianie kodu należy ponownie uruchomić odpowiednie workflow i sprawdzić ich dokładny SHA.
+- Lokalny pełny zestaw na source bundle da3f8e4 po dodatkowym, lokalnym hardeningu ProcessManager: 1,409 passed, 27 skipped, 0 failed z -W error::ResourceWarning; targeted tests/test_managed_computer.py: 30 passed. Ten wynik obejmuje zmodyfikowane pliki lokalne, ale nie jest jeszcze CI dla nowego commita.
 - Nadal wymagane są pomiary wydajności, pełne testy E2E, adversarial i testy na docelowym PC. Z tego powodu cały etap 17 pozostaje IN PROGRESS mimo zielonych workflow.
 
 ### 18. Integracja końcowa, dokumentacja i gotowość do uruchomienia

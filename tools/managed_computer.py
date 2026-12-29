@@ -119,15 +119,20 @@ class ManagedComputer:
     ) -> ProcessStopResult:
         if isinstance(pid, bool) or not isinstance(pid, int) or pid <= 4:
             raise ValueError("PID jest nieprawidłowy lub chroniony.")
+        if not isinstance(approval_token, str) or not approval_token or len(approval_token) > 256 or any(
+            ord(char) < 33 or ord(char) == 127 for char in approval_token
+        ):
+            raise PermissionError("Nieprawidłowy token jednorazowej zgody.")
         if isinstance(expected_create_time, bool) or not isinstance(expected_create_time, (int, float)):
             raise ValueError("Nieprawidłowy znacznik czasu procesu.")
         expected = float(expected_create_time)
         if not math.isfinite(expected) or expected <= 0:
             raise ValueError("Nieprawidłowy znacznik czasu procesu.")
         try:
+            current_username = _current_username()
             process = psutil.Process(pid)
-            created = process.create_time()
-            if abs(created - expected) > 0.001:
+            created = float(process.create_time())
+            if not math.isfinite(created) or abs(created - expected) > 0.001:
                 raise RuntimeError("Proces zakończył się lub PID został ponownie użyty; odśwież listę.")
             if process.pid == os.getpid():
                 raise PermissionError("Astra nie może zakończyć własnego procesu.")
@@ -135,17 +140,32 @@ class ManagedComputer:
             if name in _PROTECTED_NAMES:
                 raise PermissionError("Proces systemowy jest chroniony.")
             username = process.username()
-            if not isinstance(username, str) or not username or not _same_user(username, _current_username()):
+            if not isinstance(username, str) or not username or not _same_user(username, current_username):
                 raise PermissionError("Można kończyć wyłącznie procesy bieżącego użytkownika.")
             action = f"terminate_process:{pid}:{created:.6f}"
-            if not self.approval_check(approval_token, action):
+            try:
+                approved = self.approval_check(approval_token, action)
+            except Exception:
+                raise PermissionError("Nie można zweryfikować jednorazowej zgody; operacja zablokowana.") from None
+            if approved is not True:
                 raise PermissionError("Brak ważnej jednorazowej zgody na zakończenie procesu.")
             # Re-open by PID after approval: the original process may have exited
-            # while the user was confirming, allowing the PID to be reused.
+            # while the user was confirming, allowing the PID to be reused. Recheck
+            # all security-relevant identity fields, not only the creation time.
             process = psutil.Process(pid)
-            current_created = process.create_time()
-            if abs(current_created - expected) > 0.001 or not process.is_running():
+            current_created = float(process.create_time())
+            current_name = (process.name() or "").casefold()
+            current_owner = process.username()
+            if (
+                not math.isfinite(current_created)
+                or abs(current_created - expected) > 0.001
+                or not process.is_running()
+            ):
                 raise RuntimeError("Proces zmienił się podczas potwierdzania; odśwież listę.")
+            if current_name in _PROTECTED_NAMES:
+                raise PermissionError("Proces stał się procesem systemowym podczas potwierdzania; operacja zablokowana.")
+            if not isinstance(current_owner, str) or not current_owner or not _same_user(current_owner, current_username):
+                raise PermissionError("Właściciel procesu zmienił się podczas potwierdzania; operacja zablokowana.")
             process.terminate()
             try:
                 process.wait(timeout=self.wait_seconds)
