@@ -1,3 +1,4 @@
+from contextlib import closing
 from decimal import Decimal
 from concurrent.futures import ThreadPoolExecutor
 import pytest
