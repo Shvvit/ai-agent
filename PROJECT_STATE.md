@@ -1295,3 +1295,11 @@
 - `tools/managed_computer.py` blokuje teraz tę operację na Windows przed lookupem procesu i przed wywołaniem approval callback. Lista i inspekcja procesów pozostają dostępne.
 - Dodano test regresyjny. Zmiana wymaga dokładnego CI na nowym SHA; nie deklarować jej jako TESTED przed zakończeniem Windows/macOS/Linux workflow.
 - Ponowne włączenie wymaga handle-bound identyfikacji procesu oraz bezpiecznego żądania WM_CLOSE, bez fallbacku do TerminateProcess.
+
+
+## 2026-12-29 — Code-only completion protocol and progress accounting
+- Added `docs/MASTER_CODE_COMPLETION_PROMPT.md` to drive all independently executable implementation, integration, security, testing, performance and documentation work to verified completion.
+- The prompt explicitly separates autonomous code completion from owner-dependent acceptance/production gates. No merge, deployment, release, paid activation, live payment or customer outreach is authorized.
+- Current active tracker remains stages 1–17 IN PROGRESS and stage 18 BLOCKED. The tracker does not provide a defensible aggregate code percentage. Module catalog snapshot in the latest audit: 1/14 ready_local, 12/14 partial, 1/14 disabled; this is a readiness distribution, not a code-completion percentage.
+- Historical 92.6% belongs to the retired 54-substep tracker and must not be presented as current progress.
+- Next execution must create a weighted, evidence-backed code requirement register and verify each item on exact commit SHA before computing a percentage. Owner-only tasks must be tracked separately and excluded only when they are genuinely external actions.
