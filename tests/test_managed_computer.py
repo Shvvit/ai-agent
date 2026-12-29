@@ -276,3 +276,20 @@ def test_process_termination_rechecks_protected_name_after_approval(monkeypatch)
         computer.terminate_process(2222, 1234.5, "ok")
     assert not original.terminated
     assert not replacement.terminated
+
+
+def test_process_termination_blocks_windows_forced_termination(monkeypatch):
+    monkeypatch.setattr(managed_computer.os, "name", "nt", raising=False)
+
+    def unexpected_process_lookup(pid):
+        raise AssertionError("Windows termination must be blocked before process lookup")
+
+    monkeypatch.setattr(managed_computer.psutil, "Process", unexpected_process_lookup)
+    computer = ManagedComputer(
+        approval_check=lambda token, action: (_ for _ in ()).throw(
+            AssertionError("approval must not be requested for an unsupported operation")
+        )
+    )
+
+    with pytest.raises(PermissionError, match="wymuszonego zakończenia"):
+        computer.terminate_process(2222, 1234.5, "ok")
