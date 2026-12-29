@@ -877,3 +877,8 @@
 
 ## 2026-12-28
 - Added a shared per-user rate limit for Cloud message-thread reads (120/minute), failing closed if the shared limiter is unavailable; covered the HTTP 429 path with a regression test.
+
+
+## 2026-12-29 — Wznowienie audytu całego projektu
+- Zaktualizowano tracker 18 etapów o wyniki CI dla dokładnego HEAD `c87c2b1d7b68d504a5ddcf7fdf3c4d5b397a607b` oraz lokalną weryfikację pobranego source bundle: 1398 passed, 27 skipped, 0 failed.
+- Potwierdzono Astra tests, Windows installer i macOS PR matrix; lokalne pominięcia obejmują testy wymagające DATABASE_URL i testy Windows-only. Etapy 17/18 pozostają otwarte z powodu brakujących pomiarów, E2E, odbioru PC, restore/RPO/RTO oraz bramek prawnych i operacyjnych.
