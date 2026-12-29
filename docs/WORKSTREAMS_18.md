@@ -19,7 +19,7 @@ Nie wolno podnosić statusu przez samą zmianę dokumentacji, ponowne liczenie a
 - Gałąź: `work/pc-first-no-model`
 - PR #4: otwarty i niescalony.
 - `master`: bez zmian.
-- Aktualny checkpoint: `c87c2b1d7b68d504a5ddcf7fdf3c4d5b397a607b` (2026-12-28). Dla dokładnego SHA: Astra tests push run `52398650821` PASS; Windows installer push run `52398650822` PASS; macOS PR run `52398654803` PASS (Python 3.12/3.13). Push macOS run `52398650769` miał Python 3.12 PASS i Python 3.13 CANCELLED; pełna macOS macierz przeszła w przebiegu PR dla tego samego SHA. Cloud/PostgreSQL oraz demo package PASS w Astra tests. PR #4 nadal otwarty i niescalony.
+- Ostatni pełny zielony checkpoint CI przed poprawką SQLite: `c87c2b1d7b68d504a5ddcf7fdf3c4d5b397a607b` — Astra tests, Windows installer i macOS PR matrix PASS, w tym Cloud/PostgreSQL. Aktualny kodowy HEAD: `25e482e55039bcbf9808ed67697a662536029002` (naprawa SQLite w `741b7b6` i adnotacja typu w `25e482e`). Dla `741b7b6` i `25e482e` nie ma runów push ani pull_request; dostępny connector nie udostępnia workflow_dispatch. Poprzedni CI nie jest dowodem dla nowych zmian. PR #4 nadal otwarty i niescalony.
 - Nie ma podstaw do deklarowania 100%. Publiczne przyjmowanie danych klientów pozostaje **NOT READY**.
 - Nie podajemy teraz procentu zbiorczego: zakresy etapów mają różną wagę, a brak jest zatwierdzonej, mierzalnej metody ważenia. Raportujemy status i dowody per etap.
 
@@ -187,9 +187,8 @@ Dowody i braki:
 **Status: IN PROGRESS**
 
 Dowody:
-- Dla dokładnego SHA `c87c2b1d7b68d504a5ddcf7fdf3c4d5b397a607b` Astra tests push run `52398650821` PASS (Linux/Windows, Python 3.12/3.13, Cloud/PostgreSQL, demo package), Windows installer push run `52398650822` PASS, a macOS PR run `52398654803` PASS (Python 3.12/3.13). Push macOS run `52398650769` miał Python 3.12 PASS i Python 3.13 CANCELLED; pełny macOS wynik pochodzi z PR run dla tego samego SHA.
-- Lokalny pełny zestaw na pobranym, sanitizowanym source bundle dokładnego SHA: `1398 passed, 27 skipped, 0 failed` (Python 3.13.5). 19 testów PostgreSQL pominięto z powodu braku lokalnego `DATABASE_URL`; 8 testów platformowych pominięto na Linux. Cloud/PostgreSQL przechodzi w dedykowanym GitHub Actions run `52398650821`.
-- Po poprawce cyklu życia SQLite i testów pomocniczych: lokalny pełny zestaw `1399 passed, 27 skipped, 0 failed` z `-W error::ResourceWarning`; brak ostrzeżeń ResourceWarning. `compileall`, `node --check web/panel.js`, `check_project_stages.py` i `check_module_catalog.py` PASS. CI nowego commita z poprawką oczekuje na potwierdzenie. `pip-audit` nie był dostępny lokalnie; audyt zależności pozostaje potwierdzony wyłącznie w CI. `pip check` ujawnił konflikt pakietów globalnego środowiska `moviepy 2.2.1`/`pillow 12.3.0`; pakiety te nie są zależnościami projektu.
+- Dla SHA `c87c2b1` Astra tests, Windows installer i macOS PR matrix przeszły; Cloud/PostgreSQL i demo package również PASS. To ostatni pełny zielony baseline przed zmianami SQLite.
+- Po poprawce cyklu życia SQLite (`741b7b6`) i adnotacji typu (`25e482e`): lokalny pełny zestaw `1399 passed, 27 skipped, 0 failed` z `-W error::ResourceWarning`; brak ostrzeżeń ResourceWarning. `compileall`, `node --check web/panel.js`, `check_project_stages.py` i `check_module_catalog.py` PASS. Dla nowych commitów brak workflow runs; dostępne narzędzia nie udostępniają workflow_dispatch, więc etap 17 pozostaje IN PROGRESS. 19 testów PostgreSQL pominięto lokalnie bez `DATABASE_URL`, 8 testów Windows-only pominięto na Linux. `pip-audit` nie był dostępny lokalnie. `pip check` ujawnił konflikt globalnego środowiska `moviepy 2.2.1`/`pillow 12.3.0`; pakiety nie są zależnościami projektu.
 - Po każdej zmianie kodu należy ponownie uruchomić odpowiednie workflow i sprawdzić ich dokładny SHA.
 - Nadal wymagane są pomiary wydajności, pełne testy E2E, adversarial i testy na docelowym PC. Z tego powodu cały etap 17 pozostaje IN PROGRESS mimo zielonych workflow.
 

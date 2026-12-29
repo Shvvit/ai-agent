@@ -894,3 +894,8 @@
 - Code commit `741b7b6ab29b04924aed4581c41c5c127f5aae9f` closes AgentRunStore connections explicitly and removes unclosed SQLite handles from test helpers.
 - Local verification for the exact changed source tree: 1,399 passed, 27 skipped, 0 failed with ResourceWarning promoted to errors; compileall, JavaScript syntax, module catalog and stage tracker checks passed.
 - This entry is a documentation checkpoint intended to place the tested source tree under a GitHub Actions push event; CI results must still be verified for the resulting branch HEAD.
+
+
+## 2026-12-29 — Verification boundary after SQLite fix
+- Recorded the local result (1,399 passed, 27 skipped, zero ResourceWarnings) for source commits `741b7b6` and `25e482e`.
+- No GitHub Actions push or pull-request runs were returned for those commits. The available GitHub connection does not expose workflow dispatch, so CI on the changed code remains an explicit verification blocker; the earlier `c87c2b1` CI result is not reused as evidence.

@@ -1,5 +1,14 @@
 
 
+## 2026-12-29 — Stan po poprawce SQLite i ograniczenia CI
+- Aktualny HEAD gałęzi `work/pc-first-no-model`: `25e482e55039bcbf9808ed67697a662536029002`; commit `741b7b6ab29b04924aed4581c41c5c127f5aae9f` zawiera naprawę cyklu życia SQLite i testy regresyjne, a `25e482e` doprecyzowuje typ zwracany przez fabrykę połączeń.
+- Dla źródła z tych commitów lokalny pełny zestaw na Python 3.13.5: `1399 passed, 27 skipped, 0 failed`, z `-W error::ResourceWarning`; zero ostrzeżeń ResourceWarning. `compileall`, `node --check web/panel.js`, walidator trackera i walidator katalogu modułów PASS.
+- GitHub Actions nie zwrócił żadnych runów push ani pull_request dla commitów `741b7b6` i `25e482e`. Dostępne narzędzia GitHub w tej sesji nie udostępniają `workflow_dispatch`; nie można więc uruchomić nowego CI z tego środowiska. Wcześniejsze PASS dla SHA `c87c2b1` nie walidują późniejszych zmian.
+- Etap 17 pozostaje IN PROGRESS do czasu CI dla aktualnego kodu oraz testów Windows/macOS/PostgreSQL na nowym SHA. Etap 18 pozostaje BLOCKED przez odbiór właścicielski, restore/RPO/RTO, dane prawne/prywatności i decyzje wdrożeniowe.
+- `pip check` nadal zgłasza konflikt globalnego środowiska `moviepy 2.2.1`/`pillow 12.3.0`; pakiety nie są zależnościami projektu. Lokalny `pip-audit` nie jest zainstalowany.
+- Nie wykonano merge, deploy, release, aktywacji usług ani płatności.
+
+
 ## 2026-12-29 — Naprawa cyklu życia połączeń SQLite i regresja ResourceWarning
 - Na podstawie sanitizowanego source bundle HEAD `c87c2b1d7b68d504a5ddcf7fdf3c4d5b397a607b` zidentyfikowano, że `AgentRunStore` używał kontekstowego managera sqlite3, który zatwierdza/wycofuje transakcję, ale sam nie zamyka połączenia. Dodano jawny kontekst `_connection()` z `finally: close()` i regresję sprawdzającą zamknięcie uchwytu.
 - Testy pomocnicze, które otwierały połączenia SQLite przez `with sqlite3.connect(...)`, zmieniono na jawne `contextlib.closing` połączone z kontekstem transakcji. Poprawiono także jedno bezpośrednie, niezamykane połączenie w teście pamięci.
