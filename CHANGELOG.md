@@ -910,3 +910,8 @@
 ## 2026-12-29 — Master autonomous completion protocol
 - Added `docs/MASTER_AUTONOMOUS_COMPLETION_PROMPT.md` as the active execution contract for the full 18-stage completion effort.
 - The protocol preserves the PC-first/local-first constraints, work-branch-only rule, evidence-based stage statuses, exact-SHA CI verification, and owner approval boundaries. It explicitly requires implementation work to continue beyond documentation and planning.
+
+
+## 2026-12-29 — Enforce evidence for COMPLETE stages
+- The 18-stage tracker validator now rejects COMPLETE unless implementation, integration, tests, security, documentation, a valid 40-character CI commit SHA, and owner/explicit scope acceptance are recorded.
+- Added regression tests for missing evidence, malformed CI SHA, and a valid fully evidenced COMPLETE stage.

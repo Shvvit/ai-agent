@@ -1274,3 +1274,9 @@
 - Current tracker assessment remains stages 1–17 IN PROGRESS and stage 18 BLOCKED. No aggregate completion percentage is asserted because no defensible weighting model exists.
 - Next execution priorities: close high-risk filesystem/sandbox TOCTOU gaps with platform-specific tests; harden supervised execution/cancellation; expand Cloud/API and desktop/browser E2E; complete memory lifecycle and data isolation; add performance and recovery drills. External owner acceptance, legal/privacy inputs, physical-PC verification, and production activation remain owner-gated.
 - This commit is documentation/protocol-only; it does not represent feature implementation or test evidence. A push should trigger repository CI; record results against the resulting exact commit SHA.
+
+
+## 2026-12-29 — Twarda bramka dowodowa statusu COMPLETE
+- Zastosowano protokół master do walidatora 18 etapów: `scripts/check_project_stages.py` wymaga teraz dla każdego etapu COMPLETE jawnych dowodów implementacji, integracji, testów, bezpieczeństwa, dokumentacji, 40-znakowego CI SHA i odbioru.
+- Dodano testy regresyjne: odrzucenie COMPLETE bez dowodów, akceptacja pełnego zestawu dowodów oraz odrzucenie niepoprawnego SHA.
+- Zmiana zabezpiecza przed przypadkowym/fałszywym oznaczeniem etapów jako COMPLETE; nie oznacza ukończenia żadnego etapu. Weryfikacja CI zostanie przypisana do nowego commita po push.

@@ -11,7 +11,7 @@ Ten dokument zastępuje dawny tracker 18 × 3. Nie rozliczamy już 54 podetapów
 - **TESTED** — zakres przeszedł wskazane testy na wskazanym SHA; nie oznacza automatycznie pełnego odbioru.
 - **COMPLETE** — pełny zakres, integracja, testy, bezpieczeństwo, dokumentacja i wymagany odbiór zostały potwierdzone dowodami.
 
-Nie wolno podnosić statusu przez samą zmianę dokumentacji, ponowne liczenie ani istnienie pliku/kodu. Etapy obejmują cały system, a nie tylko pojedyncze moduły. Zadania wewnętrzne są prowadzone jako lista robocza, nie jako podetapy rozliczeniowe.
+Nie wolno podnosić statusu przez samą zmianę dokumentacji, ponowne liczenie ani istnienie pliku/kodu. Etapy obejmują cały system, a nie tylko pojedyncze moduły. Zadania wewnętrzne są prowadzone jako lista robocza, nie jako podetapy rozliczeniowe. Walidator `scripts/check_project_stages.py` odrzuca teraz każdy status COMPLETE bez pól Implementacja, Integracja, Testy, Bezpieczeństwo, Dokumentacja, poprawnego 40-znakowego CI SHA i Odbiór.
 
 ## Bieżący punkt kontrolny
 
