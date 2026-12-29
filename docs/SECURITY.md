@@ -455,3 +455,9 @@ The exact source artifact for commit `fcb4508c474c188ef50ee5a96cf4298bfe3ab515` 
 - Process termination requires a bounded, non-empty one-time approval token bound to the target PID and creation timestamp. Approval callbacks that raise, return truthy non-boolean values, or return false fail closed; callback exception details are not exposed.
 - Immediately after approval, Astra reopens the PID and rechecks process creation time, running state, protected system-process name and current-user ownership before requesting graceful termination. This prevents a target that changes identity/owner or becomes a protected process during the approval window from being terminated.
 - A timeout never escalates to a forced kill. The operation uses the platform process API by PID and is not a kernel-handle-bound atomic operation; this narrows but does not eliminate every OS-level PID-reuse race. Do not treat it as a process-isolation boundary.
+
+
+## Windows process termination safety boundary
+- `psutil.Process.terminate()` maps to the Windows `TerminateProcess` API and is a forced termination, not a graceful close request.
+- Astra therefore blocks process termination on Windows rather than violating the no-force-kill guarantee. Process listing and inspection remain available.
+- Re-enabling this capability requires a handle-bound implementation that verifies process creation identity and requests `WM_CLOSE` only for windows owned by the verified process, plus Windows CI and adversarial tests. Do not substitute `TerminateProcess`, `kill`, or a PID-only fallback.
