@@ -219,3 +219,47 @@ def test_file_manager_rejects_fifo_without_blocking(tmp_path):
     with pytest.raises(PermissionError, match="zwykłych plików"):
         files.write_file("pipe", "blocked")
     assert fifo.is_fifo()
+
+
+def test_file_manager_path_fallback_supports_bounded_nested_io(tmp_path):
+    files = FileManager(tmp_path / "workspace")
+    # Exercise the portable path-based fallback on every CI platform.
+    files._descriptor_io = False
+
+    files.write_file("nested/folder/example.txt", "fallback works")
+    assert files.read_file("nested/folder/example.txt") == "fallback works"
+    listing = files.list_files("nested/folder")
+    assert [entry["name"] for entry in listing["entries"]] == ["example.txt"]
+
+
+def test_file_manager_path_fallback_rejects_symlink_components(tmp_path):
+    files = FileManager(tmp_path / "workspace")
+    # This verifies static symlink rejection only; it does not prove TOCTOU
+    # resistance against a concurrent process replacing a path component.
+    files._descriptor_io = False
+
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    secret = outside / "secret.txt"
+    secret.write_text("private", encoding="utf-8")
+    linked_directory = files.workspace / "linked-directory"
+    linked_file = files.workspace / "linked-file.txt"
+    try:
+        linked_directory.symlink_to(outside, target_is_directory=True)
+        linked_file.symlink_to(secret)
+    except (OSError, NotImplementedError):
+        pytest.skip("Symlink creation is not available for this account/platform.")
+
+    with pytest.raises(PermissionError):
+        files.read_file("linked-directory/secret.txt")
+    with pytest.raises(PermissionError):
+        files.write_file("linked-directory/new.txt", "blocked")
+    with pytest.raises(PermissionError):
+        files.list_files("linked-directory")
+    with pytest.raises(PermissionError):
+        files.read_file("linked-file.txt")
+    with pytest.raises(PermissionError):
+        files.write_file("linked-file.txt", "blocked")
+
+    assert secret.read_text(encoding="utf-8") == "private"
+    assert not (outside / "new.txt").exists()
