@@ -24,7 +24,9 @@ class FileManager:
 
     POSIX operations are anchored to directory descriptors and use O_NOFOLLOW,
     so replacing a checked path component with a symlink cannot redirect I/O.
-    Platforms without dir_fd support retain the portable path-guard fallback.
+    The Windows fallback is path-based: it rejects observed symlinks/junctions,
+    but cannot prevent a concurrent local process from replacing a checked path
+    component between validation and I/O. It must not be considered race-safe.
     """
 
     def __init__(self, workspace: str | Path = "workspace", *, max_file_bytes: int = 2_000_000) -> None:
