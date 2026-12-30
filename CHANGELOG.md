@@ -956,3 +956,5 @@
 - Applied canonical UUID validation consistently to `set_enabled()` and `retry_job()`, matching the other scheduler management methods.
 - Added regression tests for malformed identifiers and valid-but-missing UUIDs.
 - GitHub Actions for the resulting branch HEAD are pending; no test result is claimed before completion.
+- Verification: scheduler tests 48 passed; automation/budget/backup tests 104 passed; orchestration/tools/path-guard tests 86 passed, 1 skipped; compileall and both project validators passed. Full local suite collected 1,439 tests but timed out after approximately 70% at the 300-second limit, so no local full-suite PASS is claimed.
+- GitHub Actions for code SHA `5b225cf` passed the configured Ubuntu/Windows Python matrix, Cloud integration and demo package. The subsequent docs-only HEAD requires its own CI result.
