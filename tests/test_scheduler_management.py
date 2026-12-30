@@ -92,5 +92,10 @@ def test_scheduler_cancel_rejects_active_lease_even_when_paused(tmp_path):
 
 def test_scheduler_get_job_reports_missing_record(tmp_path):
     scheduler = PersistentScheduler(tmp_path / "jobs.db")
+    missing_id = "00000000-0000-0000-0000-000000000001"
     with pytest.raises(KeyError):
-        scheduler.get_job("00000000-0000-0000-0000-000000000001")
+        scheduler.get_job(missing_id)
+    with pytest.raises(KeyError):
+        scheduler.set_enabled(missing_id, False)
+    with pytest.raises(KeyError):
+        scheduler.retry_job(missing_id)
