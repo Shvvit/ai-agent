@@ -945,3 +945,9 @@
 - Explicitly recorded the remaining Windows TOCTOU exposure; this documentation change does not fix the race and does not claim Windows filesystem operations are safe against concurrent local path replacement.
 - Confirmed the Windows process-termination block remains intentional: `psutil.Process.terminate()` maps to forced termination on Windows.
 - The full local test run against the sanitized source archive for `6f868ff` exceeded the 300-second execution limit after approximately 55% progress. No complete-suite result is claimed. The exact-SHA CI for `6f868ff` passed on Linux/Windows Python 3.12/3.13, macOS and the Windows installer; new documentation commits require their own CI evidence.
+
+## 2026-12-30 — Portable FileManager fallback regression tests
+- Added cross-platform tests for the path-based fallback's bounded nested I/O and static symlink rejection.
+- Local targeted verification: `tests/test_tools.py` — 36 passed on Python 3.13.
+- These tests do not establish TOCTOU resistance; the Windows concurrent path-replacement limitation remains open.
+- CI for the test commit is pending; no cross-platform PASS is claimed until the exact commit completes all required workflows.
