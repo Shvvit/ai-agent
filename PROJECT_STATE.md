@@ -1325,3 +1325,9 @@
 - Local Python 3.13 targeted result: `tests/test_tools.py` — 36 passed. The test deliberately documents that static symlink rejection is not proof of TOCTOU resistance against a concurrent local process.
 - Exact-commit CI runs were created for Astra tests, macOS compatibility and Windows installer; all were pending at the last check. Do not mark the test matrix complete until all three runs finish successfully.
 - This change improves regression coverage only. It does not fix the Windows path-replacement race; Windows FileManager remains unsuitable as a security boundary against a concurrent untrusted local writer. Stages 6, 7, 17 and 18 remain IN PROGRESS/BLOCKED as already recorded.
+
+## 2026-12-30 — Scheduler mutation ID validation
+- Found an input-validation inconsistency: `get_job`, `reschedule` and `cancel_job` required canonical UUIDs, while `set_enabled` and `retry_job` passed unvalidated identifiers to SQL.
+- Both mutation methods now call the shared canonical UUID validator before database access. Added regression coverage for malformed IDs and preserved `KeyError` semantics for valid-but-missing UUIDs.
+- Commits: `0010d42dd0e2d93539b457127cbaed0908f2a742` (implementation), `316fc8f7c0c7141888419871d72280c5f62dfefa` (malformed-ID tests), `0502023e5d685e5d0995eb5a9cd5188c05e1ce7a` (missing-record regression).
+- Local execution was not available through the connected GitHub tools; no local test PASS is claimed. Exact-HEAD GitHub Actions verification is pending.
