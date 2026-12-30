@@ -1309,3 +1309,11 @@
 - Added `docs/CODE_COMPLETION_REGISTER.md` with the 14-module baseline, documented code gaps, owner-gated exclusions and a method for creating a weighted verified-requirements register.
 - Catalog snapshot: 1/14 ready_local, 12/14 partial, 1/14 disabled. The simple 50% index (ready=1, partial=0.5, disabled=0) is only a module-readiness proxy, not the percentage of completed code.
 - Exact autonomous code-completion percentage remains unmeasured until each module is decomposed into weighted requirements and verified on exact commit SHAs. Historical 92.6% is retired and must not be reported as current.
+
+
+## 2026-12-30 — Windows FileManager TOCTOU boundary audit
+- Re-audited the sanitized source archive attached to the successful CI run for `6f868ff838cc517c64d8625411f549e17784d09a`. `FileManager` uses descriptor-relative `O_NOFOLLOW` operations on POSIX, but its Windows fallback remains path-based and vulnerable to a concurrent local path-component replacement between validation and I/O.
+- Clarified this distinction in `tools/file_manager.py`'s class documentation and `docs/SECURITY.md`. This is a transparency/documentation correction, not a code-level TOCTOU fix. Windows workspace reads, listings and writes must not be represented as race-safe against a concurrent untrusted local process.
+- Windows process termination remains blocked before process lookup/approval because psutil maps `terminate()` to forced termination. Listing and inspection remain available.
+- Full local suite against the source archive timed out after approximately 55% at the 300-second limit; no full-suite PASS is claimed. Exact-SHA CI for the source checkpoint `6f868ff` passed across the configured Linux/Windows Python matrix, Cloud/PostgreSQL integration, macOS workflow and Windows installer. The documentation commits below require fresh CI on their exact HEAD.
+- Commits: `a8034fb95f480bdd509d7771738f1f6076c27ab3` (security boundary), `0ffad405d5486c61b65c6e3336c63fec288e202b` (FileManager class documentation), `20a853f6d82f716e7fd8ff5aa025e1899a4af243` (changelog). Windows TOCTOU implementation remains a high-priority open item; do not mark stages 6/7/17/18 complete.
