@@ -161,6 +161,7 @@ class PersistentScheduler:
             db.execute("DELETE FROM scheduled_jobs WHERE id=?", (job_id,))
 
     def set_enabled(self, job_id: str, enabled: bool) -> None:
+        job_id = self._validate_job_id(job_id)
         if not isinstance(enabled, bool):
             raise TypeError("enabled musi być wartością bool.")
         with self._lock, self._connection() as db:
@@ -179,6 +180,7 @@ class PersistentScheduler:
         return [dict(row) for row in rows]
 
     def retry_job(self, job_id: str) -> None:
+        job_id = self._validate_job_id(job_id)
         now = _now().isoformat()
         with self._lock, self._connection() as db:
             cursor = db.execute(
