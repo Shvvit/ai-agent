@@ -951,3 +951,8 @@
 - Local targeted verification: `tests/test_tools.py` — 36 passed on Python 3.13.
 - These tests do not establish TOCTOU resistance; the Windows concurrent path-replacement limitation remains open.
 - CI for the test commit is pending; no cross-platform PASS is claimed until the exact commit completes all required workflows.
+
+## 2026-12-30 — Scheduler mutation identifier validation
+- Applied canonical UUID validation consistently to `set_enabled()` and `retry_job()`, matching the other scheduler management methods.
+- Added regression tests for malformed identifiers and valid-but-missing UUIDs.
+- GitHub Actions for the resulting branch HEAD are pending; no test result is claimed before completion.
