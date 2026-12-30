@@ -17,12 +17,12 @@ Nie wolno podnosić statusu przez samą zmianę dokumentacji, ponowne liczenie a
 
 - Repozytorium: `Shvvit/ai-agent`
 - Gałąź: `work/pc-first-no-model`
-- Aktualny HEAD przy ostatniej weryfikacji: `4f5fb8704de5d28260a1b088ead3eb656b608e86`.
+- Aktualny HEAD przy ostatniej weryfikacji: `5b225cf84d09cc48e46042f68bb18c96380e5ceb`.
 - PR #4: otwarty i niescalony; `master`: bez zmian.
-- Ostatni checkpoint bazowego kodu: `6f868ff838cc517c64d8625411f549e17784d09a`. Porównanie tego checkpointu z HEAD wykazało wyłącznie zmiany dokumentacji, doprecyzowanie docstringu FileManager oraz dodanie testów regresyjnych fallbacku; nie należy przypisywać tej serii zmian naprawy Windows TOCTOU.
-- Testy dodane w `34bc6d626f676ca139ad06d5d19e170faaff4be5`: ścieżka path-based jest testowana przez wymuszenie fallbacku, obejmując ograniczone nested I/O i statyczne odrzucanie symlinków. Lokalny wynik `tests/test_tools.py`: 36 passed (Python 3.13). Testy nie dowodzą odporności na współbieżną podmianę ścieżek.
-- CI na bazowym kodowym SHA `6f868ff`: Astra tests, macOS compatibility i Windows installer — PASS. Dla bieżącego HEAD `4f5fb87` uruchomienia push: Astra tests `52720297904`, macOS `52720297989`, Windows installer `52720298053`; wszystkie oczekują w kolejce w ostatnim odczycie. Nie przenosić wyników starszego SHA na bieżący HEAD.
-- Lokalnie: `compileall`, składnia JavaScript, walidator trackera 18 etapów i walidator katalogu 14 modułów — PASS.
+- Kodowy checkpoint bazowy: `6f868ff838cc517c64d8625411f549e17784d09a`. Dalsza seria obejmuje testy fallbacku FileManager oraz spójne walidowanie UUID w mutacjach schedulera.
+- FileManager: testy na `34bc6d6` obejmują wymuszony fallback, ograniczone nested I/O i statyczne odrzucanie symlinków; lokalny wynik `tests/test_tools.py`: 36 passed (Python 3.13). Nie dowodzą odporności na współbieżną podmianę ścieżek.
+- Scheduler: `0010d42` dodaje walidację kanonicznego UUID w `set_enabled()` i `retry_job()`; `316fc8f` i `0502023` dodają regresje dla błędnych i nieistniejących ID. Lokalny wynik testów schedulera nie został jeszcze uruchomiony; nie deklarować PASS.
+- CI dla HEAD `5b225cf`: Astra tests push `52721331031`, macOS push `52721330973`, Windows installer push `52721331066`; PR: `52721337993`, `52721338050`, `52721338026`. Wszystkie były pending/queued w ostatnim odczycie. Nie przenosić wyników starszego SHA na bieżący HEAD.
 - Windows FileManager pozostaje podatny na TOCTOU przy współbieżnej, niezaufanej podmianie komponentu ścieżki; brak równoważnej izolacji OS Windows/macOS nadal blokuje bezpieczne wykonywanie niezaufanego kodu.
 - Publiczne przyjmowanie danych klientów pozostaje **NOT READY**. Nie wykonano merge, deploy, release ani aktywacji płatności.
 - Nie podajemy procentu zbiorczego: nadal brak ważonego rejestru wymagań z dowodami na dokładnych SHA.
@@ -136,6 +136,7 @@ Dowody i braki:
 Zakres: scheduler, worker, retry, lease, dead-letter, event bus, workflow, idempotencja, anulowanie i powiadomienia.
 
 Dowody i braki:
+- Mutacje `set_enabled()` i `retry_job()` walidują teraz kanoniczne UUID tak samo jak odczyt, reschedule i cancel; testy regresyjne obejmują nieprawidłowe i nieistniejące ID. Weryfikacja CI dla aktualnego HEAD oczekuje.
 - Istnieją trwały scheduler, lease/retry i jawnie zarejestrowane handlery.
 - Brakuje pełnego edytora wieloetapowych workflow, niezawodnych kanałów powiadomień i idempotencji wszystkich zewnętrznych skutków.
 
