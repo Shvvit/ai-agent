@@ -17,12 +17,15 @@ Nie wolno podnosić statusu przez samą zmianę dokumentacji, ponowne liczenie a
 
 - Repozytorium: `Shvvit/ai-agent`
 - Gałąź: `work/pc-first-no-model`
-- PR #4: otwarty i niescalony.
-- `master`: bez zmian.
-- Kodowy checkpoint: `a0548c8e747564a1a4e4e8fe6cf81244710ed1a8` (zweryfikowany CI dla poprawki SQLite). Ostatni HEAD gałęzi przed zmianą protokołu: `181bdbfa520783fca21b53f889df0584cc43e8f1`; bieżący commit dokumentacyjny należy odróżniać od checkpointu kodu. Astra tests push `52589000771` i PR `52589009402` PASS (Ubuntu/Windows Python 3.12/3.13, Cloud/PostgreSQL, demo product). Windows installer push `52589000988` i PR `52589009425` PASS. macOS Python 3.12 PASS (`52589000892`), Python 3.13 QUEUED; macOS PR `52589009445` QUEUED. PR #4 nadal otwarty i niescalony.
-- Aktywny protokół realizacji: `docs/MASTER_AUTONOMOUS_COMPLETION_PROMPT.md`. Jego dodanie nie zmienia statusów etapów i nie stanowi dowodu ukończenia funkcji.
-- Nie ma podstaw do deklarowania 100%. Publiczne przyjmowanie danych klientów pozostaje **NOT READY**.
-- Nie podajemy teraz procentu zbiorczego: zakresy etapów mają różną wagę, a brak jest zatwierdzonej, mierzalnej metody ważenia. Raportujemy status i dowody per etap.
+- Aktualny HEAD przy ostatniej weryfikacji: `4f5fb8704de5d28260a1b088ead3eb656b608e86`.
+- PR #4: otwarty i niescalony; `master`: bez zmian.
+- Ostatni checkpoint bazowego kodu: `6f868ff838cc517c64d8625411f549e17784d09a`. Porównanie tego checkpointu z HEAD wykazało wyłącznie zmiany dokumentacji, doprecyzowanie docstringu FileManager oraz dodanie testów regresyjnych fallbacku; nie należy przypisywać tej serii zmian naprawy Windows TOCTOU.
+- Testy dodane w `34bc6d626f676ca139ad06d5d19e170faaff4be5`: ścieżka path-based jest testowana przez wymuszenie fallbacku, obejmując ograniczone nested I/O i statyczne odrzucanie symlinków. Lokalny wynik `tests/test_tools.py`: 36 passed (Python 3.13). Testy nie dowodzą odporności na współbieżną podmianę ścieżek.
+- CI na bazowym kodowym SHA `6f868ff`: Astra tests, macOS compatibility i Windows installer — PASS. Dla bieżącego HEAD `4f5fb87` uruchomienia push: Astra tests `52720297904`, macOS `52720297989`, Windows installer `52720298053`; wszystkie oczekują w kolejce w ostatnim odczycie. Nie przenosić wyników starszego SHA na bieżący HEAD.
+- Lokalnie: `compileall`, składnia JavaScript, walidator trackera 18 etapów i walidator katalogu 14 modułów — PASS.
+- Windows FileManager pozostaje podatny na TOCTOU przy współbieżnej, niezaufanej podmianie komponentu ścieżki; brak równoważnej izolacji OS Windows/macOS nadal blokuje bezpieczne wykonywanie niezaufanego kodu.
+- Publiczne przyjmowanie danych klientów pozostaje **NOT READY**. Nie wykonano merge, deploy, release ani aktywacji płatności.
+- Nie podajemy procentu zbiorczego: nadal brak ważonego rejestru wymagań z dowodami na dokładnych SHA.
 
 ## Etapy
 
