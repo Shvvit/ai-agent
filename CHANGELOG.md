@@ -938,3 +938,10 @@
 ## 2026-12-29 — Evidence-based code completion register
 - Added `docs/CODE_COMPLETION_REGISTER.md` as the initial inventory of 14 product modules, their documented gaps and owner-gated tasks.
 - The 50% value is explicitly only a simple module-readiness proxy (1 ready_local, 12 partial, 1 disabled); the evidence-backed autonomous code-completion percentage remains unmeasured until requirements are decomposed, weighted and verified.
+
+
+## 2026-12-30 — Windows filesystem boundary clarified
+- Updated `docs/SECURITY.md` and the `FileManager` class documentation to distinguish POSIX descriptor-relative protections from the Windows path-based fallback.
+- Explicitly recorded the remaining Windows TOCTOU exposure; this documentation change does not fix the race and does not claim Windows filesystem operations are safe against concurrent local path replacement.
+- Confirmed the Windows process-termination block remains intentional: `psutil.Process.terminate()` maps to forced termination on Windows.
+- The full local test run against the sanitized source archive for `6f868ff` exceeded the 300-second execution limit after approximately 55% progress. No complete-suite result is claimed. The exact-SHA CI for `6f868ff` passed on Linux/Windows Python 3.12/3.13, macOS and the Windows installer; new documentation commits require their own CI evidence.
