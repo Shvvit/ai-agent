@@ -31,6 +31,11 @@ def test_scheduler_rejects_noncanonical_job_ids(tmp_path, job_id):
     with pytest.raises(ValueError, match="kanonicznym UUID"):
         scheduler.cancel_job(job_id)
 
+    with pytest.raises(ValueError, match="kanonicznym UUID"):
+        scheduler.set_enabled(job_id, False)
+    with pytest.raises(ValueError, match="kanonicznym UUID"):
+        scheduler.retry_job(job_id)
+
 
 def test_scheduler_reschedule_updates_interval_and_due_time_atomically(tmp_path):
     scheduler = PersistentScheduler(tmp_path / "jobs.db")
