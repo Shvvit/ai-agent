@@ -1317,3 +1317,11 @@
 - Windows process termination remains blocked before process lookup/approval because psutil maps `terminate()` to forced termination. Listing and inspection remain available.
 - Full local suite against the source archive timed out after approximately 55% at the 300-second limit; no full-suite PASS is claimed. Exact-SHA CI for the source checkpoint `6f868ff` passed across the configured Linux/Windows Python matrix, Cloud/PostgreSQL integration, macOS workflow and Windows installer. The documentation commits below require fresh CI on their exact HEAD.
 - Commits: `a8034fb95f480bdd509d7771738f1f6076c27ab3` (security boundary), `0ffad405d5486c61b65c6e3336c63fec288e202b` (FileManager class documentation), `20a853f6d82f716e7fd8ff5aa025e1899a4af243` (changelog). Windows TOCTOU implementation remains a high-priority open item; do not mark stages 6/7/17/18 complete.
+
+
+## 2026-12-30 — Portable FileManager fallback regression coverage
+- Commit: `34bc6d626f676ca139ad06d5d19e170faaff4be5` on `work/pc-first-no-model`.
+- Added platform-independent tests that explicitly exercise the path-based FileManager fallback for bounded nested read/write/list operations and static symlink rejection (parent directory, leaf file, listing and writes).
+- Local Python 3.13 targeted result: `tests/test_tools.py` — 36 passed. The test deliberately documents that static symlink rejection is not proof of TOCTOU resistance against a concurrent local process.
+- Exact-commit CI runs were created for Astra tests, macOS compatibility and Windows installer; all were pending at the last check. Do not mark the test matrix complete until all three runs finish successfully.
+- This change improves regression coverage only. It does not fix the Windows path-replacement race; Windows FileManager remains unsuitable as a security boundary against a concurrent untrusted local writer. Stages 6, 7, 17 and 18 remain IN PROGRESS/BLOCKED as already recorded.
