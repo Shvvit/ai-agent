@@ -87,7 +87,7 @@ Zakres: rejestr narzędzi, uprawnienia, approval gates, filesystem, terminal, pr
 
 Dowody i braki:
 - Istnieją ograniczone narzędzia, walidacja ścieżek i bramki zatwierdzania.
-- Ogólny FileManager używa na Windows uchwytów katalogów i handle-relative atomic replacement; na POSIX nadal używa descriptor-relative O_NOFOLLOW. Pozostałe granice obejmują sandbox OS, adversarial validation i dokładne CI dla nowej implementacji.
+- Ogólny FileManager używa na Windows uchwytów katalogów i handle-anchored atomic replacement; na POSIX nadal używa descriptor-relative O_NOFOLLOW. Pozostałe granice obejmują sandbox OS, adversarial validation i dokładne CI dla nowej implementacji.
 - Menedżer procesów po zatwierdzeniu ponownie sprawdza PID, czas utworzenia, właściciela, nazwę procesu systemowego i stan działania; timeout nie wymusza kill. Nadal nie jest to atomowa operacja na uchwycie jądra.
 - Każde narzędzie wymaga testów nadużyć, limitów zasobów i kontroli skutków ubocznych.
 
@@ -244,6 +244,6 @@ The autonomous code scope is governed by [docs/MASTER_CODE_COMPLETION_PROMPT.md]
 - Zastąpiono ogólny Windows path-based fallback modułem tools/windows_file_manager.py.
 - Katalogi są otwierane przez CreateFileW z OPEN_REPARSE_POINT i bez FILE_SHARE_DELETE; łańcuch katalogów jest przypięty na czas operacji, a final path każdego komponentu musi odpowiadać oczekiwanemu katalogowi potomnemu.
 - Odczyt odrzuca reparse points, urządzenia, katalogi i pliki z wieloma hardlinkami; ma limit rozmiaru oraz kontrolę identity/size/last-write przed i po odczycie.
-- Zapis używa unikalnego pliku tymczasowego, fsync i SetFileInformationByHandle(FileRenameInfo) z przypiętym uchwytem katalogu jako RootDirectory, zamiast path-based os.replace.
+- Zapis używa unikalnego pliku tymczasowego, fsync i SetFileInformationByHandle(FileRenameInfo) z RootDirectory=NULL i absolutną ścieżką docelową przy przypiętym łańcuchu katalogów, zamiast path-based os.replace.
 - Dodano Windows-only regresje dla blokady rename przypiętego katalogu, reparse-point parent/leaf i hardlinków. Pełne testy nie były jeszcze uruchamiane; zmiana wymaga końcowego CI na Windows 3.12/3.13 oraz macOS/Linux.
 - Nie oznaczać implementacji jako VERIFIED przed przejściem dokładnego CI.

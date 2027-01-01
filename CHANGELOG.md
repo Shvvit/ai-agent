@@ -995,3 +995,9 @@
 - Bounded reads use no-follow file handles, deny concurrent write/delete sharing, reject devices and multiply-linked files, and verify identity/size/last-write metadata before and after reading.
 - Writes create a temporary file in the pinned parent and atomically rename it using SetFileInformationByHandle(FileRenameInfo) relative to the parent handle. Failed writes request deletion of the temporary file.
 - Added Windows-only regressions for pinned-directory rename, parent/leaf reparse points and hard links. Full tests have not yet been run; exact-SHA cross-platform CI is required before marking the change verified.
+
+
+## 2027-01-02 — Windows FileRenameInfo compatibility correction
+- Initial Windows CI found ERROR_INVALID_PARAMETER (87) for the relative-name/non-NULL-RootDirectory form.
+- Changed the handle-based rename to use RootDirectory=NULL and an absolute extended destination path while all parent directory handles remain pinned without delete-sharing.
+- The rename still operates on the open temporary file handle and replaces the target entry rather than following a target symlink. Exact-SHA CI is required to verify the corrected call.

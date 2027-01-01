@@ -62,7 +62,13 @@ Nie włączaj tych czynności do autonomicznego procentu kodu. Nie oznaczaj ich 
 
 ## 2027-01-02 — Windows FileManager requirement status
 
-- New implementation scope: Windows workspace directory pinning, reparse-point rejection, bounded no-follow reads, hard-link rejection, handle-relative atomic writes and bounded listing.
+- New implementation scope: Windows workspace directory pinning, reparse-point rejection, bounded no-follow reads, hard-link rejection, handle-anchored atomic writes and bounded listing.
 - Source files: tools/windows_file_manager.py, tools/file_manager.py; regression coverage: tests/test_tools.py.
 - Status: IMPLEMENTED; test and CI evidence is pending for the resulting exact SHA. Do not count this requirement as VERIFIED yet.
 - Remaining distinct gaps: Linux-only managed execution sandbox, no equivalent Windows/macOS OS isolation, and incomplete adversarial/E2E/performance coverage.
+
+
+## 2027-01-02 — Windows atomic rename compatibility
+- The first exact-SHA Windows test run found 19 failures from FileRenameInfo returning ERROR_INVALID_PARAMETER (87).
+- The implementation now uses RootDirectory=NULL plus an absolute extended target path, while retaining the pinned parent directory handle chain. This is a compatibility correction, not a verified result.
+- Status remains IMPLEMENTED pending the next exact-SHA CI.

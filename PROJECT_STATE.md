@@ -1375,13 +1375,19 @@
 
 - Commit bazowy implementacji: a808b3b9313af95d26dd751aa12a03f569f29956; nowy moduł tools/windows_file_manager.py zastępuje path-based Windows fallback.
 - Windows workspace I/O otwiera łańcuch katalogów uchwytami bez delete-sharing, sprawdza final paths i reparse attributes, czyta pliki przez no-follow handle oraz odrzuca hardlinki.
-- Atomowy zapis wykorzystuje plik tymczasowy otwarty z prawem DELETE i SetFileInformationByHandle(FileRenameInfo) względem przypiętego uchwytu katalogu; nie używa path-based os.replace.
+- Atomowy zapis wykorzystuje plik tymczasowy otwarty z prawem DELETE i SetFileInformationByHandle(FileRenameInfo) przy przypiętym łańcuchu uchwytów katalogów; nie używa path-based os.replace.
 - Dodano Windows-only testy rename/reparse/hardlink. Wyniki testów: NOT RUN w tej sesji; uruchomienie pełnej macierzy CI nastąpi po zakończeniu całej partii.
 - Zmiana jest IMPLEMENTED, nie VERIFIED. Nie zmieniono granicy: Windows/macOS nadal nie wykonują niezaufanego kodu, a sandbox pozostaje Linux-only.
 
 
 ## 2027-01-02 — Windows FileManager CI checkpoint
 - Final implementation and regression-test source is on branch work/pc-first-no-model at commit 54724b140d73c036d0df05098683c4f9b08df7d7 (before this state-only checkpoint).
-- The Windows FileManager path-based fallback has been replaced by native pinned-handle reads/listing and handle-relative atomic writes. Tests cover parent/leaf reparse points, hardlinks and rename denial while a directory handle is pinned.
+- The Windows FileManager path-based fallback has been replaced by native pinned-handle reads/listing and handle-anchored atomic writes. Tests cover parent/leaf reparse points, hardlinks and rename denial while a directory handle is pinned.
 - Local full test suite has not been run in this session. The source change is IMPLEMENTED, not VERIFIED; only exact-SHA GitHub Actions can promote it.
 - The previous exact-SHA workflow run query did not yet expose new runs for the implementation commits. This checkpoint is being written through the GitHub Contents API to ensure a normal branch update event and obtain fresh CI evidence.
+
+
+## 2027-01-02 — Windows FileRenameInfo compatibility correction
+- Initial Windows CI exposed ERROR_INVALID_PARAMETER (87) for SetFileInformationByHandle(FileRenameInfo) when passing a relative filename together with a non-NULL RootDirectory handle.
+- Corrected the rename request to pass RootDirectory=NULL and an absolute extended destination path. The source temporary file is still renamed by its open file handle; the complete parent directory chain remains pinned with handles that deny FILE_SHARE_DELETE, so path-component replacement cannot redirect the destination.
+- The previous CI failure is recorded as a real regression; this correction is awaiting exact-SHA Windows/Linux/macOS CI.

@@ -298,12 +298,15 @@ class WindowsWorkspaceAccess:
                     ctypes.set_last_error(code)
                     raise self._error("Nie można sprawdzić pliku docelowego.")
 
-            encoded_name = parts[-1].encode("utf-16-le")
+            destination = self._long_path(parent / parts[-1])
+            encoded_name = destination.encode("utf-16-le")
             offset = _RenameInfo.name.offset
             buffer = ctypes.create_string_buffer(offset + len(encoded_name) + 2)
             rename = ctypes.cast(buffer, ctypes.POINTER(_RenameInfo)).contents
             rename.replace = 1
-            rename.root = parent_handle
+            # Win32 FileRenameInfo is more reliable with an absolute path and NULL RootDirectory.
+            # The complete parent chain remains pinned without FILE_SHARE_DELETE.
+            rename.root = None
             rename.name_length = len(encoded_name)
             ctypes.memmove(ctypes.addressof(buffer) + offset, encoded_name, len(encoded_name))
             raw = msvcrt.get_osfhandle(descriptor)
