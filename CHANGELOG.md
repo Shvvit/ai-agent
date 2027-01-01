@@ -3,7 +3,7 @@
 - Integrated opt-in policy application into `MemoryManager`; explicit per-write TTL takes precedence and existing no-policy behavior remains unchanged.
 - Added explicit `MemoryManager.purge_expired_memory()` facade and exported the policy from the memory package.
 - Added tests for defaults, per-kind overrides, explicit overrides, immutability and invalid values.
-- Updated memory documentation and the module catalog. No automatic conversation capture, inference, network transfer, or background cleanup worker was enabled.
+- Updated memory documentation, the module catalog source and its published documentation. No automatic conversation capture, inference, network transfer, or background cleanup worker was enabled.
 - CI verification for this change set is pending; do not mark Memory fully ready until required workflows pass.
 
 ## 2027-01-01 — AI Gateway: offline contract tests and package API
