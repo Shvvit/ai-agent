@@ -1378,3 +1378,10 @@
 - Atomowy zapis wykorzystuje plik tymczasowy otwarty z prawem DELETE i SetFileInformationByHandle(FileRenameInfo) względem przypiętego uchwytu katalogu; nie używa path-based os.replace.
 - Dodano Windows-only testy rename/reparse/hardlink. Wyniki testów: NOT RUN w tej sesji; uruchomienie pełnej macierzy CI nastąpi po zakończeniu całej partii.
 - Zmiana jest IMPLEMENTED, nie VERIFIED. Nie zmieniono granicy: Windows/macOS nadal nie wykonują niezaufanego kodu, a sandbox pozostaje Linux-only.
+
+
+## 2027-01-02 — Windows FileManager CI checkpoint
+- Final implementation and regression-test source is on branch work/pc-first-no-model at commit 54724b140d73c036d0df05098683c4f9b08df7d7 (before this state-only checkpoint).
+- The Windows FileManager path-based fallback has been replaced by native pinned-handle reads/listing and handle-relative atomic writes. Tests cover parent/leaf reparse points, hardlinks and rename denial while a directory handle is pinned.
+- Local full test suite has not been run in this session. The source change is IMPLEMENTED, not VERIFIED; only exact-SHA GitHub Actions can promote it.
+- The previous exact-SHA workflow run query did not yet expose new runs for the implementation commits. This checkpoint is being written through the GitHub Contents API to ensure a normal branch update event and obtain fresh CI evidence.
