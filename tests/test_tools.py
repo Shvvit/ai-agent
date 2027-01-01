@@ -235,7 +235,7 @@ def test_file_manager_rejects_fifo_without_blocking(tmp_path):
 
 def test_file_manager_path_fallback_supports_bounded_nested_io(tmp_path):
     files = FileManager(tmp_path / "workspace")
-    # Exercise the portable path-based fallback on every CI platform.
+    # Exercise the portable fallback on POSIX and the native handle path on Windows.
     files._descriptor_io = False
 
     files.write_file("nested/folder/example.txt", "fallback works")
@@ -327,6 +327,7 @@ def test_windows_file_manager_rejects_reparse_parent_for_all_io(tmp_path):
 @pytest.mark.skipif(__import__("os").name != "nt", reason="Native Windows reparse-point behavior.")
 def test_windows_file_manager_rejects_leaf_reparse_and_preserves_target(tmp_path):
     import os
+    from tools.windows_file_manager import WindowsWorkspaceAccess
 
     files = FileManager(tmp_path / "workspace")
     outside = tmp_path / "outside.txt"
@@ -336,6 +337,11 @@ def test_windows_file_manager_rejects_leaf_reparse_and_preserves_target(tmp_path
         os.symlink(outside, link)
     except (OSError, NotImplementedError):
         pytest.skip("Symlink creation is not available for this Windows account.")
+    access = WindowsWorkspaceAccess(files.workspace, files.max_file_bytes)
+    with pytest.raises(PermissionError):
+        access.read_bytes(("linked.txt",))
+    with pytest.raises(PermissionError):
+        access.write_bytes(("linked.txt",), b"blocked")
     with pytest.raises(PermissionError):
         files.read_file("linked.txt")
     with pytest.raises(PermissionError):
@@ -346,6 +352,7 @@ def test_windows_file_manager_rejects_leaf_reparse_and_preserves_target(tmp_path
 @pytest.mark.skipif(__import__("os").name != "nt", reason="Native Windows hard-link behavior.")
 def test_windows_file_manager_rejects_hardlinked_leaf(tmp_path):
     import os
+    from tools.windows_file_manager import WindowsWorkspaceAccess
 
     files = FileManager(tmp_path / "workspace")
     outside = tmp_path / "outside.txt"
@@ -355,6 +362,11 @@ def test_windows_file_manager_rejects_hardlinked_leaf(tmp_path):
         os.link(outside, linked)
     except OSError:
         pytest.skip("Hard-link creation is not available for this Windows account.")
+    access = WindowsWorkspaceAccess(files.workspace, files.max_file_bytes)
+    with pytest.raises(PermissionError):
+        access.read_bytes(("linked.txt",))
+    with pytest.raises(PermissionError):
+        access.write_bytes(("linked.txt",), b"blocked")
     with pytest.raises(PermissionError):
         files.read_file("linked.txt")
     with pytest.raises(PermissionError):
