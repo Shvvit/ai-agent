@@ -1,3 +1,9 @@
+## 2027-01-01 — Naprawa testów skarbca po zmianie miesiąca UTC
+- CI dla HEAD `7b03de2d4b41b7e4205102894bc537a1fe3a0f5e` wykazało 5 błędów w `tests/test_treasury.py` na Linux, Windows i macOS: testy dodawały wpisy z bieżącym `occurred_at`, ale odczytywały sztywno miesiąc `2026-12`. Po przejściu na styczeń 2027 księga prawidłowo zwracała 0 dla grudnia; błędne były fixture testowe.
+- Zmieniono testy, aby używały bieżącego miesiąca UTC (`_CURRENT_MONTH`), zgodnego z timestampem generowanym przez `FinanceStore.add_entry()`. Produkcyjny kod księgi i skarbca nie został zmieniony.
+- Commit testów: `ee1088041fdf3dc4b8f2f21884315e5d2dc50c00`. Dokumentacja architektury i katalogu modułów wyjaśnia teraz tę granicę czasu.
+- Weryfikacja CI dla końcowego SHA tej serii jest wymagana; milestone pozostaje bez zmian do czasu PASS wszystkich trzech workflow.
+
 ## 2027-01-01 — Memory: configurable local retention policy
 - Added immutable `MemoryRetentionPolicy` with validated default and per-kind TTL rules.
 - Integrated opt-in policy application into `MemoryManager`; explicit per-write TTL takes precedence and existing no-policy behavior remains unchanged.
