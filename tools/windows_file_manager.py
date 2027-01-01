@@ -294,6 +294,8 @@ class WindowsWorkspaceAccess:
                     self.set_file_info(raw, 4, ctypes.byref(disposition), ctypes.sizeof(disposition))
                 os.close(descriptor)
             if temporary_handle is not None:
+                disposition = _DispositionInfo(1)
+                self.set_file_info(temporary_handle, 4, ctypes.byref(disposition), ctypes.sizeof(disposition))
                 self.close_handle(temporary_handle)
             self._close_all(handles)
 
@@ -302,7 +304,7 @@ class WindowsWorkspaceAccess:
         entries: list[dict[str, object]] = []
         truncated = False
         try:
-            with os.scandir(directory) as iterator:
+            with os.scandir(self._long_path(directory)) as iterator:
                 for scanned, entry in enumerate(iterator, start=1):
                     if scanned > scan_limit:
                         truncated = True

@@ -181,6 +181,12 @@ class FileManager:
                     if len(entries) >= limit:
                         truncated = True
                         break
+        entries = [
+            item for item in entries
+            if not self._is_sensitive_path(
+                f"{normalized.rstrip('/')}/{item['name']}" if normalized != "." else str(item["name"])
+            )
+        ]
         entries.sort(key=lambda item: str(item["name"]).casefold())
         return {"path": normalized, "entries": entries, "truncated": truncated}
 

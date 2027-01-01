@@ -187,6 +187,18 @@ def test_file_manager_rejects_symlink_leaf_for_read_and_write(tmp_path):
     outside = tmp_path / "outside.txt"
     outside.write_text("private", encoding="utf-8")
     (files.workspace / "linked.txt").symlink_to(outside)
+    from tools.windows_file_manager import WindowsWorkspaceAccess
+    access = WindowsWorkspaceAccess(files.workspace, files.max_file_bytes)
+    with pytest.raises(PermissionError):
+        access.read_bytes(("linked.txt",))
+    with pytest.raises(PermissionError):
+        access.write_bytes(("linked.txt",), b"blocked")
+    from tools.windows_file_manager import WindowsWorkspaceAccess
+    access = WindowsWorkspaceAccess(files.workspace, files.max_file_bytes)
+    with pytest.raises(PermissionError):
+        access.read_bytes(("linked.txt",))
+    with pytest.raises(PermissionError):
+        access.write_bytes(("linked.txt",), b"blocked")
     with pytest.raises(PermissionError):
         files.read_file("linked.txt")
     with pytest.raises(PermissionError):
@@ -295,6 +307,14 @@ def test_windows_file_manager_rejects_reparse_parent_for_all_io(tmp_path):
         os.symlink(outside, link, target_is_directory=True)
     except (OSError, NotImplementedError):
         pytest.skip("Symlink creation is not available for this Windows account.")
+    from tools.windows_file_manager import WindowsWorkspaceAccess
+    access = WindowsWorkspaceAccess(files.workspace, files.max_file_bytes)
+    with pytest.raises(PermissionError):
+        access.read_bytes(("linked", "secret.txt"))
+    with pytest.raises(PermissionError):
+        access.write_bytes(("linked", "new.txt"), b"blocked")
+    with pytest.raises(PermissionError):
+        access.list_files(("linked",), limit=10, scan_limit=1000)
     with pytest.raises(PermissionError):
         files.read_file("linked/secret.txt")
     with pytest.raises(PermissionError):
