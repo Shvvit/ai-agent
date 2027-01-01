@@ -7,6 +7,7 @@ import pytest
 from memory.embeddings import EmbeddingsProvider
 from memory.errors import EmbeddingsDisabledError, MemoryValidationError
 from memory.manager import MemoryManager
+from memory.retention import MemoryRetentionPolicy
 from memory.short_term_memory import ShortTermMemory
 from storage.workspace_store import WorkspaceStore
 
@@ -181,3 +182,45 @@ def test_workspace_memory_search_rejects_invalid_direct_limits_and_scope(tmp_pat
             store.search_memory(invalid_project, "query")
     with pytest.raises(ValueError):
         store.search_memory("project", "x" * 257)
+
+def test_memory_retention_policy_applies_default_and_per_kind_ttls(tmp_path):
+    policy = MemoryRetentionPolicy(default_ttl_seconds=3600, ttl_by_kind={"temporary": 60, "permanent": None})
+    manager = MemoryManager(tmp_path / "retention.db", retention_policy=policy)
+    project = _project(manager, tmp_path)
+
+    default_item = manager.remember_project(project.id, "default retention entry")
+    temporary_item = manager.remember_project(project.id, "short-lived entry", kind="temporary")
+    permanent_item = manager.remember_project(project.id, "long-lived entry", kind="permanent")
+    explicit_item = manager.remember_project(project.id, "explicit override", kind="temporary", ttl_seconds=120)
+
+    from datetime import datetime
+    default_expiry = datetime.fromisoformat(default_item.expires_at)
+    temporary_expiry = datetime.fromisoformat(temporary_item.expires_at)
+    permanent_expiry = permanent_item.expires_at
+    explicit_expiry = datetime.fromisoformat(explicit_item.expires_at)
+
+    assert 3590 <= (default_expiry - datetime.fromisoformat(default_item.created_at)).total_seconds() <= 3610
+    assert 50 <= (temporary_expiry - datetime.fromisoformat(temporary_item.created_at)).total_seconds() <= 70
+    assert permanent_expiry is None
+    assert 110 <= (explicit_expiry - datetime.fromisoformat(explicit_item.created_at)).total_seconds() <= 130
+
+
+def test_memory_retention_policy_is_optional_and_immutable(tmp_path):
+    manager = MemoryManager(tmp_path / "no-policy.db")
+    project = _project(manager, tmp_path)
+    item = manager.remember_project(project.id, "kept without configured retention")
+    assert item.expires_at is None
+
+    policy = MemoryRetentionPolicy(ttl_by_kind={"note": 60})
+    with pytest.raises(TypeError):
+        policy.ttl_by_kind["note"] = 120
+
+
+def test_memory_retention_policy_rejects_invalid_values():
+    for invalid in (True, 0, -1, 315_360_001, 1.5, "60"):
+        with pytest.raises(MemoryValidationError):
+            MemoryRetentionPolicy(default_ttl_seconds=invalid)
+    with pytest.raises(MemoryValidationError):
+        MemoryRetentionPolicy(ttl_by_kind={" ": 60})
+    with pytest.raises(MemoryValidationError):
+        MemoryRetentionPolicy(ttl_by_kind={"note": float("inf")})
