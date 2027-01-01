@@ -1348,6 +1348,6 @@
 - `MemoryManager` now accepts an optional policy and applies it to new project-memory writes; a TTL explicitly supplied to a write takes precedence. Without a configured policy, legacy behavior is unchanged.
 - Added explicit `MemoryManager.purge_expired_memory()` facade; no background worker or automatic conversation capture was introduced.
 - Exported the policy from `memory`; added tests for policy defaults, per-kind overrides, explicit overrides, immutability and invalid values.
-- Updated `docs/MEMORY.md`, `core/module_catalog.py` and `CHANGELOG.md`.
+- Updated `docs/MEMORY.md`, `docs/MODULE_CATALOG.md`, `core/module_catalog.py` and `CHANGELOG.md`.
 - Safety boundary: all storage remains local SQLite; no model inference, embeddings, provider calls, network transfer, or production activation was used. Retention is opt-in because legal/customer retention periods must be supplied by the operator. Existing records are not retroactively assigned TTL.
 - Verification status: GitHub Actions for the latest commit are not yet confirmed. The new tests have not been independently executed in this session. Keep Memory at `partial` until CI and the remaining acceptance requirements (scheduled cleanup/owner retention decisions, broader privacy/legal readiness) are verified.
