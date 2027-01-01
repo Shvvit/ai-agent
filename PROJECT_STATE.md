@@ -1333,3 +1333,11 @@
 - Pobrany i rozpakowany sanitizowany artefakt źródłowy z CI dla SHA `5b225cf84d09cc48e46042f68bb18c96380e5ceb`. Lokalnie: scheduler `48 passed`; automatyzacja/budżet/backup `104 passed`; orkiestracja/narzędzia/path guard `86 passed, 1 skipped`. Łącznie w tych ukierunkowanych zestawach: `238 passed, 1 skipped`. `compileall`, `scripts/check_project_stages.py` i `scripts/check_module_catalog.py` — PASS.
 - Pełna lokalna suite: `1439 tests collected`; uruchomienie `pytest -q -W error::ResourceWarning` przekroczyło limit 300 s przy około 70% postępu. To nie jest pełny PASS. Podział na shard'y potwierdził dodatkowe zaliczone zestawy, ale jeden shard nie zakończył się przed limitem.
 - Dla SHA `5b225cf` GitHub Actions Astra tests (Ubuntu/Windows Python 3.12/3.13), Cloud integration i demo package — PASS. Najnowszy HEAD `77e2bada00206eda8437d28a065abb7f3f52c603` różni się od `5b225cf` wyłącznie `docs/WORKSTREAMS_18.md`; jego nowe workflow push/PR nadal są w toku. Nie przenosić PASS ze starszego SHA na bieżący HEAD.
+
+## 2027-01-01 — AI Gateway: offline contract coverage
+- Branch: `work/pc-first-no-model`. Base HEAD before this block: `4c00377ff712574fa6de0c03179632781b2814d4`.
+- Added offline tests in `tests/test_models.py` for default-off/no-network behavior, successful mocked OpenRouter request construction and usage settlement, missing credential/pricing gates, provider timeout settlement, and budget rejection before any HTTP client is created.
+- Added stable exports in `models/__init__.py` for `RemoteModelClient`, `ModelDisabledError`, `BudgetLedger`, and `BudgetExceededError`.
+- Updated `docs/MODELS.md` and `CHANGELOG.md` with test scope and activation safeguards.
+- Safety boundary: no real API key, live provider request, paid inference, deployment, or account-side spending configuration was used. `AI_ENABLED` remains false by default. AI Gateway therefore remains `disabled` in the product readiness catalog until the owner-controlled provider activation gates and real-account E2E are completed.
+- Verification status: source changes committed to the target branch; automated CI and local test execution have not yet been observed for the new head. Do not count this module as fully ready until CI passes. A live paid E2E is deliberately not run.
