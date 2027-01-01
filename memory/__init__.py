@@ -1,14 +1,7 @@
-from memory.errors import EmbeddingsDisabledError, MemoryErrorBase, MemoryValidationError
-from memory.long_term_memory import LongTermMemory
+"""Local, explicit and bounded memory primitives for Astra AI."""
+
 from memory.manager import MemoryManager
+from memory.retention import MemoryRetentionPolicy
 from memory.short_term_memory import SessionMessage, ShortTermMemory
 
-__all__ = [
-    "EmbeddingsDisabledError",
-    "LongTermMemory",
-    "MemoryErrorBase",
-    "MemoryManager",
-    "MemoryValidationError",
-    "SessionMessage",
-    "ShortTermMemory",
-]
+__all__ = ["MemoryManager", "MemoryRetentionPolicy", "SessionMessage", "ShortTermMemory"]
