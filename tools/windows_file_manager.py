@@ -3,7 +3,6 @@ from __future__ import annotations
 """Handle-anchored Windows workspace I/O."""
 
 import ctypes
-import msvcrt
 import ntpath
 import os
 from pathlib import Path
@@ -124,7 +123,7 @@ class WindowsWorkspaceAccess:
 
     def _open_directory(self, path: Path, expected: str) -> tuple[int, str]:
         handle = self.create_file(
-            self._long_path(path), self.LIST_DIRECTORY | self.READ_ATTRIBUTES,
+            self._long_path(path), self.LIST_DIRECTORY | self.READ_ATTRIBUTES | 0x2 | 0x40,
             self.SHARE_READ | self.SHARE_WRITE, None, self.OPEN_EXISTING,
             self.OPEN_REPARSE | self.BACKUP_SEMANTICS, None,
         )
@@ -198,6 +197,7 @@ class WindowsWorkspaceAccess:
                 info.write.dwHighDateTime, info.write.dwLowDateTime, info.attributes, info.links)
 
     def read_bytes(self, parts: tuple[str, ...]) -> bytes:
+        import msvcrt
         if not parts:
             raise IsADirectoryError("Ścieżka wskazuje katalog workspace.")
         handles, parent, parent_final = self._open_chain(parts[:-1], create=False)
@@ -230,6 +230,7 @@ class WindowsWorkspaceAccess:
             self._close_all(handles)
 
     def write_bytes(self, parts: tuple[str, ...], content: bytes) -> None:
+        import msvcrt
         if not parts:
             raise IsADirectoryError("Ścieżka wskazuje katalog workspace.")
         handles, parent, parent_final = self._open_chain(parts[:-1], create=True)
