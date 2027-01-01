@@ -1351,3 +1351,12 @@
 - Updated `docs/MEMORY.md`, `docs/MODULE_CATALOG.md`, `core/module_catalog.py` and `CHANGELOG.md`.
 - Safety boundary: all storage remains local SQLite; no model inference, embeddings, provider calls, network transfer, or production activation was used. Retention is opt-in because legal/customer retention periods must be supplied by the operator. Existing records are not retroactively assigned TTL.
 - Verification status: GitHub Actions for the latest commit are not yet confirmed. The new tests have not been independently executed in this session. Keep Memory at `partial` until CI and the remaining acceptance requirements (scheduled cleanup/owner retention decisions, broader privacy/legal readiness) are verified.
+
+
+## 2027-01-01 — Wznowienie kolejki: testy skarbca UTC
+- Wejściowy HEAD potwierdzony przez GitHub branch API: `7b03de2d4b41b7e4205102894bc537a1fe3a0f5e` na `work/pc-first-no-model`.
+- Push CI dla wejściowego SHA: Astra tests `53202418005` FAILURE; Windows installer `53202418033` FAILURE; macOS compatibility `53202418024` FAILURE. Wszystkie trzy wykryły ten sam problem: pięć testów `tests/test_treasury.py` zakładało `2026-12`, podczas gdy `FinanceStore.add_entry()` zapisuje aktualny czas UTC, a bieżący miesiąc to 2027-01. Pozostałe testy przechodziły; Cloud integration job był PASS.
+- Naprawa: `tests/test_treasury.py` używa `_CURRENT_MONTH = datetime.now(timezone.utc).strftime("%Y-%m")`; kod produkcyjny bez zmian. Commit testów `ee1088041fdf3dc4b8f2f21884315e5d2dc50c00`; dokumentacja architektury `68e2a8c262ab492c4bb7265e4683d585b8de565a`; katalog modułów `fe002f92b5516f25002e01b75330287bfa77d058`; changelog zaktualizowany osobnym commitem.
+- Stan końcowy tej serii: oczekuje na CI dla końcowego HEAD; nie zwiększać milestone przed potwierdzonym PASS wszystkich wymaganych workflow.
+- Następny krok: pobrać aktualny branch HEAD, odczytać wszystkie workflow push dla dokładnego SHA i logi; jeśli którykolwiek test skarbca nadal nie przejdzie, poprawić fixture lub implementację na podstawie logu i ponowić. Dopiero po 3/3 PASS rozpocząć następny blok kolejki.
+- Nie wykonano merge, deploy, płatności, aktywacji płatnych API ani wysyłki ofert. Nie zmieniano master.
