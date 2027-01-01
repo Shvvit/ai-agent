@@ -17,13 +17,13 @@ Nie wolno podnosić statusu przez samą zmianę dokumentacji, ponowne liczenie a
 
 - Repozytorium: `Shvvit/ai-agent`
 - Gałąź: `work/pc-first-no-model`
-- Aktualny HEAD przy ostatniej weryfikacji: `1083c5389c4ddec144a7d7f8acb46e3b3d23ebfd`.
+- Aktualny HEAD przy ostatniej weryfikacji: `dc78404195f5302304a2616a7cdc932741cefe45` (2027-01-02).
 - PR #4: otwarty i niescalony; `master`: bez zmian.
 - Kodowy checkpoint bazowy: `6f868ff838cc517c64d8625411f549e17784d09a`. Dalsza seria obejmuje testy fallbacku FileManager oraz walidację UUID w mutacjach schedulera.
 - FileManager: testy na `34bc6d6` obejmują wymuszony fallback, ograniczone nested I/O i statyczne odrzucanie symlinków; lokalny wynik `tests/test_tools.py`: 36 passed (Python 3.13). Nie dowodzą odporności na współbieżną podmianę ścieżek.
 - Scheduler: `0010d42` dodaje walidację kanonicznego UUID w `set_enabled()` i `retry_job()`; `316fc8f` i `0502023` dodają regresje dla błędnych i nieistniejących ID. Lokalnie: scheduler 48 passed; automatyzacja/budżet/backup 104 passed; orkiestracja/narzędzia/path guard 86 passed, 1 skipped. `compileall` i oba walidatory projektu — PASS.
 - Pełna lokalna suite: 1,439 testów zebranych; uruchomienie z `-W error::ResourceWarning` przekroczyło 300 s przy około 70% postępu. To nie jest pełny PASS.
-- CI Astra tests dla SHA `5b225cf`: Ubuntu/Windows Python 3.12/3.13, Cloud integration i demo package — PASS (run PR `52721337993`). Nie ma podstaw, by przypisać ten wynik nowszemu HEAD. Dla aktualnego HEAD `1083c538` push/PR Astra tests, macOS i Windows installer są pending/queued.
+- CI Astra tests dla SHA `5b225cf`: Ubuntu/Windows Python 3.12/3.13, Cloud integration i demo package — PASS (run PR `52721337993`). Nie ma podstaw, by przypisać ten wynik nowszemu HEAD. Dla aktualnego HEAD `dc784041` wszystkie trzy push i trzy PR workflow zakończyły się PASS (Astra tests: 53207674558/53207677174; Windows installer: 53207674530/53207677075; macOS: 53207674613/53207677184).
 - Windows FileManager pozostaje podatny na TOCTOU przy współbieżnej, niezaufanej podmianie komponentu ścieżki; brak równoważnej izolacji OS Windows/macOS nadal blokuje bezpieczne wykonywanie niezaufanego kodu.
 - Publiczne przyjmowanie danych klientów pozostaje **NOT READY**. Nie wykonano merge, deploy, release ani aktywacji płatności.
 - Nie podajemy procentu zbiorczego: nadal brak ważonego rejestru wymagań z dowodami na dokładnych SHA.
@@ -229,3 +229,11 @@ Nie oznaczaj całego projektu jako 100%, dopóki wszystkie wymagane etapy nie sp
 ## Code-only completion accounting
 
 The autonomous code scope is governed by [docs/MASTER_CODE_COMPLETION_PROMPT.md](MASTER_CODE_COMPLETION_PROMPT.md) and tracked separately in [docs/CODE_COMPLETION_REGISTER.md](CODE_COMPLETION_REGISTER.md). The initial module-catalog readiness proxy is 50% (1 ready_local, 12 partial, 1 disabled); it is not an evidence-backed code-completion percentage. Historical 92.6% from the retired 54-item tracker is not current progress.
+
+
+## 2027-01-02 — Dokładny checkpoint CI i ponowny audyt bezpieczeństwa
+
+- HEAD `dc78404195f5302304a2616a7cdc932741cefe45`: 3/3 workflow push i 3/3 workflow PR zakończone sukcesem; szczegółowe run IDs znajdują się w `PROJECT_STATE.md`.
+- Wyniki CI nie zamykają etapów 6, 7 ani 17: weryfikacja nie dowodzi odporności Windows FileManager na współbieżne TOCTOU, równoważnej izolacji Windows/macOS, pełnych testów adversarial/E2E ani pomiarów wydajności.
+- Etap 18 pozostaje BLOCKED przez odbiór właścicielski, próby restore/RPO/RTO, legal/privacy oraz decyzje uruchomieniowe.
+- Następny priorytet kodowy: zastąpić Windows path-based FileManager operacjami zakotwiczonymi w uchwytach katalogów (bez podążania za reparse points), z atomowym zapisem, testami wyścigów i pełną macierzą Windows CI. Do czasu wdrożenia i weryfikacji nie traktować Windows FileManager jako granicy bezpieczeństwa.

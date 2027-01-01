@@ -978,3 +978,12 @@
 - GitHub Actions for the resulting branch HEAD are pending; no test result is claimed before completion.
 - Verification: scheduler tests 48 passed; automation/budget/backup tests 104 passed; orchestration/tools/path-guard tests 86 passed, 1 skipped; compileall and both project validators passed. Full local suite collected 1,439 tests but timed out after approximately 70% at the 300-second limit, so no local full-suite PASS is claimed.
 - GitHub Actions for code SHA `5b225cf` passed the configured Ubuntu/Windows Python matrix, Cloud integration and demo package. The subsequent docs-only HEAD requires its own CI result.
+
+
+## 2027-01-02 — Wznowienie audytu na dokładnym HEAD i potwierdzenie CI
+- Repozytorium: `Shvvit/ai-agent`; gałąź: `work/pc-first-no-model`; HEAD wejściowy: `dc78404195f5302304a2616a7cdc932741cefe45`; PR #4 pozostaje otwarty i niescalony.
+- GitHub Actions dla dokładnego SHA `dc78404195f5302304a2616a7cdc932741cefe45`: Astra tests push run `53207674558` — PASS; Astra Windows installer push run `53207674530` — PASS; Astra macOS compatibility push run `53207674613` — PASS. Dla PR: Astra tests `53207677174`, Windows installer `53207677075`, macOS compatibility `53207677184` — wszystkie completed/success.
+- Weryfikacja obejmuje aktualny commit, a nie starsze checkpointy zapisane w historycznych sekcjach tego dokumentu. Nie pobrano ani nie uruchomiono lokalnego source bundle w tej sesji; lokalny pełny test suite ma status NOT RUN.
+- Audyt kodu potwierdza nadal otwarte wysokiego priorytetu: Windows FileManager fallback jest ścieżkowy i podatny na TOCTOU przy współbieżnej podmianie komponentu; izolacja OS Windows/macOS nie jest równoważna sandboxowi Linux; pełne browser/desktop E2E, adversarial i pomiary wydajności nadal nie są potwierdzone.
+- Katalog projektu nadal nie daje wiarygodnego ważonego procentu kodu. Nie wyliczono arbitralnego procentu z 14 modułów, plików, commitów ani liczby testów.
+- Nie wykonano merge, deploy, release, aktywacji usług, płatności ani kontaktu z klientami.

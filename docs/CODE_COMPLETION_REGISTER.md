@@ -51,3 +51,10 @@ Nie włączaj tych czynności do autonomicznego procentu kodu. Nie oznaczaj ich 
 4. Zweryfikować kod i testy na bieżącym SHA.
 5. Oznaczyć VERIFIED wyłącznie na podstawie dowodów.
 6. Zaktualizować procent oraz listę owner/tooling blockers.
+
+
+## 2027-01-02 — Dowody CI i aktualny audyt
+
+- Dokładny HEAD `dc78404195f5302304a2616a7cdc932741cefe45` ma PASS dla Astra tests, Windows installer i macOS compatibility zarówno push, jak i pull_request. CI run IDs: push `53207674558`, `53207674530`, `53207674613`; PR `53207677174`, `53207677075`, `53207677184`.
+- Ten wynik potwierdza stan kodu na wskazanym SHA; nie potwierdza jeszcze wszystkich wymagań autonomicznej kompletności. Windows FileManager TOCTOU, brak równoważnego sandboxa Windows/macOS, brak pełnych E2E/adversarial/performance oraz owner-gated acceptance pozostają otwarte.
+- Ważony rejestr wymagań nadal nie został rozbity na kryteria akceptacji z testami. Procent kompletności kodu pozostaje nieustalony; 50% indeksu katalogu modułów nie jest procentem ukończenia kodu.
