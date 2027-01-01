@@ -48,8 +48,8 @@ _MODULES: tuple[ModuleDefinition, ...] = (
     ModuleDefinition(
         key="memory", name="Pamięć i wiedza", status="partial",
         summary="Działa jawna pamięć sesji w RAM i pamięć projektowa w lokalnym SQLite z deterministycznym wyszukiwaniem.",
-        current_capabilities=("pamięć sesji ograniczona liczbą sesji i wiadomości", "pamięć projektowa w istniejącej bazie SQLite", "wyszukiwanie tekstowe z deterministycznym rankingiem", "jawne usuwanie wpisów i walidacja rozmiarów"),
-        known_gaps=("brak automatycznego zapisu rozmów — zapis jest wyłącznie jawny", "brak centralnej polityki retencji dla danych klientów", "embeddingi i inference pozostają wyłączone"),
+        current_capabilities=("pamięć sesji ograniczona liczbą sesji i wiadomości", "pamięć projektowa w istniejącej bazie SQLite", "wyszukiwanie tekstowe z deterministycznym rankingiem", "jawne usuwanie wpisów i walidacja rozmiarów", "konfigurowalna polityka retencji TTL domyślnego i per rodzaj wpisu"),
+        known_gaps=("brak automatycznego zapisu rozmów — zapis jest wyłącznie jawny", "brak cyklicznego workera sprzątającego wygasłe wpisy; retencja wymaga jawnej konfiguracji operatora", "embeddingi i inference pozostają wyłączone"),
         dependencies=("core",),
     ),
     ModuleDefinition(
