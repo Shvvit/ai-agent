@@ -1,3 +1,9 @@
+## 2027-01-01 — AI Gateway: offline contract tests and package API
+- Added offline unit coverage for default-disabled behavior, OpenRouter request construction, missing credentials/pricing, preflight budget rejection, and conservative settlement after unknown provider outcomes.
+- Exported the supported gateway client and budget primitives from `models`.
+- Expanded `docs/MODELS.md` with the offline verification scope and explicit owner-controlled activation gates.
+- No live provider request, API key, paid inference, or production activation was used. Full CI verification is pending for this commit series.
+
 
 
 ## 2026-12-21 — Potwierdzenie CI integracji Product Factory v2
