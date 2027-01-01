@@ -123,7 +123,7 @@ class WindowsWorkspaceAccess:
 
     def _open_directory(self, path: Path, expected: str) -> tuple[int, str]:
         handle = self.create_file(
-            self._long_path(path), self.LIST_DIRECTORY | self.READ_ATTRIBUTES | 0x2 | 0x40,
+            self._long_path(path), self.LIST_DIRECTORY | self.READ_ATTRIBUTES,
             self.SHARE_READ | self.SHARE_WRITE, None, self.OPEN_EXISTING,
             self.OPEN_REPARSE | self.BACKUP_SEMANTICS, None,
         )
