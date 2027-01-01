@@ -1341,3 +1341,13 @@
 - Updated `docs/MODELS.md` and `CHANGELOG.md` with test scope and activation safeguards.
 - Safety boundary: no real API key, live provider request, paid inference, deployment, or account-side spending configuration was used. `AI_ENABLED` remains false by default. AI Gateway therefore remains `disabled` in the product readiness catalog until the owner-controlled provider activation gates and real-account E2E are completed.
 - Verification status: source changes committed to the target branch; automated CI and local test execution have not yet been observed for the new head. Do not count this module as fully ready until CI passes. A live paid E2E is deliberately not run.
+
+## 2027-01-01 — Memory: configurable local retention policy
+- Branch: `work/pc-first-no-model`. Starting checkpoint: `6761dbc662fe14b0770071416179e66fd39b2d05`.
+- Added immutable `MemoryRetentionPolicy` in `memory/retention.py`: validated default TTL and per-kind overrides (1 second to 10 years, or `None` for indefinite retention).
+- `MemoryManager` now accepts an optional policy and applies it to new project-memory writes; a TTL explicitly supplied to a write takes precedence. Without a configured policy, legacy behavior is unchanged.
+- Added explicit `MemoryManager.purge_expired_memory()` facade; no background worker or automatic conversation capture was introduced.
+- Exported the policy from `memory`; added tests for policy defaults, per-kind overrides, explicit overrides, immutability and invalid values.
+- Updated `docs/MEMORY.md`, `core/module_catalog.py` and `CHANGELOG.md`.
+- Safety boundary: all storage remains local SQLite; no model inference, embeddings, provider calls, network transfer, or production activation was used. Retention is opt-in because legal/customer retention periods must be supplied by the operator. Existing records are not retroactively assigned TTL.
+- Verification status: GitHub Actions for the latest commit are not yet confirmed. The new tests have not been independently executed in this session. Keep Memory at `partial` until CI and the remaining acceptance requirements (scheduled cleanup/owner retention decisions, broader privacy/legal readiness) are verified.
