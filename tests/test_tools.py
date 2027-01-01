@@ -302,3 +302,41 @@ def test_windows_file_manager_rejects_reparse_parent_for_all_io(tmp_path):
     with pytest.raises(PermissionError):
         files.list_files("linked")
     assert not (outside / "new.txt").exists()
+
+
+@pytest.mark.skipif(__import__("os").name != "nt", reason="Native Windows reparse-point behavior.")
+def test_windows_file_manager_rejects_leaf_reparse_and_preserves_target(tmp_path):
+    import os
+
+    files = FileManager(tmp_path / "workspace")
+    outside = tmp_path / "outside.txt"
+    outside.write_text("private", encoding="utf-8")
+    link = files.workspace / "linked.txt"
+    try:
+        os.symlink(outside, link)
+    except (OSError, NotImplementedError):
+        pytest.skip("Symlink creation is not available for this Windows account.")
+    with pytest.raises(PermissionError):
+        files.read_file("linked.txt")
+    with pytest.raises(PermissionError):
+        files.write_file("linked.txt", "blocked")
+    assert outside.read_text(encoding="utf-8") == "private"
+
+
+@pytest.mark.skipif(__import__("os").name != "nt", reason="Native Windows hard-link behavior.")
+def test_windows_file_manager_rejects_hardlinked_leaf(tmp_path):
+    import os
+
+    files = FileManager(tmp_path / "workspace")
+    outside = tmp_path / "outside.txt"
+    outside.write_text("private", encoding="utf-8")
+    linked = files.workspace / "linked.txt"
+    try:
+        os.link(outside, linked)
+    except OSError:
+        pytest.skip("Hard-link creation is not available for this Windows account.")
+    with pytest.raises(PermissionError):
+        files.read_file("linked.txt")
+    with pytest.raises(PermissionError):
+        files.write_file("linked.txt", "blocked")
+    assert outside.read_text(encoding="utf-8") == "private"

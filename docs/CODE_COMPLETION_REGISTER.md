@@ -58,3 +58,11 @@ Nie włączaj tych czynności do autonomicznego procentu kodu. Nie oznaczaj ich 
 - Dokładny HEAD `dc78404195f5302304a2616a7cdc932741cefe45` ma PASS dla Astra tests, Windows installer i macOS compatibility zarówno push, jak i pull_request. CI run IDs: push `53207674558`, `53207674530`, `53207674613`; PR `53207677174`, `53207677075`, `53207677184`.
 - Ten wynik potwierdza stan kodu na wskazanym SHA; nie potwierdza jeszcze wszystkich wymagań autonomicznej kompletności. Windows FileManager TOCTOU, brak równoważnego sandboxa Windows/macOS, brak pełnych E2E/adversarial/performance oraz owner-gated acceptance pozostają otwarte.
 - Ważony rejestr wymagań nadal nie został rozbity na kryteria akceptacji z testami. Procent kompletności kodu pozostaje nieustalony; 50% indeksu katalogu modułów nie jest procentem ukończenia kodu.
+
+
+## 2027-01-02 — Windows FileManager requirement status
+
+- New implementation scope: Windows workspace directory pinning, reparse-point rejection, bounded no-follow reads, hard-link rejection, handle-relative atomic writes and bounded listing.
+- Source files: tools/windows_file_manager.py, tools/file_manager.py; regression coverage: tests/test_tools.py.
+- Status: IMPLEMENTED; test and CI evidence is pending for the resulting exact SHA. Do not count this requirement as VERIFIED yet.
+- Remaining distinct gaps: Linux-only managed execution sandbox, no equivalent Windows/macOS OS isolation, and incomplete adversarial/E2E/performance coverage.

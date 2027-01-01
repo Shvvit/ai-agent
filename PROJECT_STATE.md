@@ -1369,3 +1369,12 @@
 - Audyt kodu potwierdza nadal otwarte wysokiego priorytetu: Windows FileManager fallback jest ścieżkowy i podatny na TOCTOU przy współbieżnej podmianie komponentu; izolacja OS Windows/macOS nie jest równoważna sandboxowi Linux; pełne browser/desktop E2E, adversarial i pomiary wydajności nadal nie są potwierdzone.
 - Katalog projektu nadal nie daje wiarygodnego ważonego procentu kodu. Nie wyliczono arbitralnego procentu z 14 modułów, plików, commitów ani liczby testów.
 - Nie wykonano merge, deploy, release, aktywacji usług, płatności ani kontaktu z klientami.
+
+
+## 2027-01-02 — Windows FileManager: implementacja ochrony TOCTOU
+
+- Commit bazowy implementacji: a808b3b9313af95d26dd751aa12a03f569f29956; nowy moduł tools/windows_file_manager.py zastępuje path-based Windows fallback.
+- Windows workspace I/O otwiera łańcuch katalogów uchwytami bez delete-sharing, sprawdza final paths i reparse attributes, czyta pliki przez no-follow handle oraz odrzuca hardlinki.
+- Atomowy zapis wykorzystuje plik tymczasowy otwarty z prawem DELETE i SetFileInformationByHandle(FileRenameInfo) względem przypiętego uchwytu katalogu; nie używa path-based os.replace.
+- Dodano Windows-only testy rename/reparse/hardlink. Wyniki testów: NOT RUN w tej sesji; uruchomienie pełnej macierzy CI nastąpi po zakończeniu całej partii.
+- Zmiana jest IMPLEMENTED, nie VERIFIED. Nie zmieniono granicy: Windows/macOS nadal nie wykonują niezaufanego kodu, a sandbox pozostaje Linux-only.

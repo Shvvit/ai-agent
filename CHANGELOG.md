@@ -987,3 +987,11 @@
 - Audyt kodu potwierdza nadal otwarte wysokiego priorytetu: Windows FileManager fallback jest ścieżkowy i podatny na TOCTOU przy współbieżnej podmianie komponentu; izolacja OS Windows/macOS nie jest równoważna sandboxowi Linux; pełne browser/desktop E2E, adversarial i pomiary wydajności nadal nie są potwierdzone.
 - Katalog projektu nadal nie daje wiarygodnego ważonego procentu kodu. Nie wyliczono arbitralnego procentu z 14 modułów, plików, commitów ani liczby testów.
 - Nie wykonano merge, deploy, release, aktywacji usług, płatności ani kontaktu z klientami.
+
+
+## 2027-01-02 — Windows FileManager handle-based TOCTOU hardening
+- Replaced the general Windows path-based FileManager fallback with WindowsWorkspaceAccess.
+- Workspace directory components are pinned with native handles opened without delete-sharing; each component is checked for reparse points and final-path identity.
+- Bounded reads use no-follow file handles, deny concurrent write/delete sharing, reject devices and multiply-linked files, and verify identity/size/last-write metadata before and after reading.
+- Writes create a temporary file in the pinned parent and atomically rename it using SetFileInformationByHandle(FileRenameInfo) relative to the parent handle. Failed writes request deletion of the temporary file.
+- Added Windows-only regressions for pinned-directory rename, parent/leaf reparse points and hard links. Full tests have not yet been run; exact-SHA cross-platform CI is required before marking the change verified.

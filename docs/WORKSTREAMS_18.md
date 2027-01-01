@@ -20,11 +20,11 @@ Nie wolno podnosić statusu przez samą zmianę dokumentacji, ponowne liczenie a
 - Aktualny HEAD przy ostatniej weryfikacji: `dc78404195f5302304a2616a7cdc932741cefe45` (2027-01-02).
 - PR #4: otwarty i niescalony; `master`: bez zmian.
 - Kodowy checkpoint bazowy: `6f868ff838cc517c64d8625411f549e17784d09a`. Dalsza seria obejmuje testy fallbacku FileManager oraz walidację UUID w mutacjach schedulera.
-- FileManager: testy na `34bc6d6` obejmują wymuszony fallback, ograniczone nested I/O i statyczne odrzucanie symlinków; lokalny wynik `tests/test_tools.py`: 36 passed (Python 3.13). Nie dowodzą odporności na współbieżną podmianę ścieżek.
+- FileManager: wcześniejszy fallback path-based został zastąpiony WindowsWorkspaceAccess: przypięte uchwyty katalogów, odrzucanie reparse points/hardlinków, bounded no-follow reads i atomowy zapis przez SetFileInformationByHandle. Dodano regresje Windows dla rename, parent/leaf reparse points i hardlinków. Wymagany jest exact-SHA Windows CI; przed jego PASS zmiana pozostaje IMPLEMENTED, nie VERIFIED.
 - Scheduler: `0010d42` dodaje walidację kanonicznego UUID w `set_enabled()` i `retry_job()`; `316fc8f` i `0502023` dodają regresje dla błędnych i nieistniejących ID. Lokalnie: scheduler 48 passed; automatyzacja/budżet/backup 104 passed; orkiestracja/narzędzia/path guard 86 passed, 1 skipped. `compileall` i oba walidatory projektu — PASS.
 - Pełna lokalna suite: 1,439 testów zebranych; uruchomienie z `-W error::ResourceWarning` przekroczyło 300 s przy około 70% postępu. To nie jest pełny PASS.
 - CI Astra tests dla SHA `5b225cf`: Ubuntu/Windows Python 3.12/3.13, Cloud integration i demo package — PASS (run PR `52721337993`). Nie ma podstaw, by przypisać ten wynik nowszemu HEAD. Dla aktualnego HEAD `dc784041` wszystkie trzy push i trzy PR workflow zakończyły się PASS (Astra tests: 53207674558/53207677174; Windows installer: 53207674530/53207677075; macOS: 53207674613/53207677184).
-- Windows FileManager pozostaje podatny na TOCTOU przy współbieżnej, niezaufanej podmianie komponentu ścieżki; brak równoważnej izolacji OS Windows/macOS nadal blokuje bezpieczne wykonywanie niezaufanego kodu.
+- Windows FileManager ma teraz implementację opartą na przypiętych uchwytach i atomowym rename względnym do uchwytu rodzica; jej akceptacja wymaga pełnego Windows CI. Brak równoważnej izolacji OS Windows/macOS nadal blokuje bezpieczne wykonywanie niezaufanego kodu.
 - Publiczne przyjmowanie danych klientów pozostaje **NOT READY**. Nie wykonano merge, deploy, release ani aktywacji płatności.
 - Nie podajemy procentu zbiorczego: nadal brak ważonego rejestru wymagań z dowodami na dokładnych SHA.
 
@@ -87,7 +87,7 @@ Zakres: rejestr narzędzi, uprawnienia, approval gates, filesystem, terminal, pr
 
 Dowody i braki:
 - Istnieją ograniczone narzędzia, walidacja ścieżek i bramki zatwierdzania.
-- Ogólny filesystem nadal wymaga ochrony przed TOCTOU dla współbieżnych niezaufanych writerów; przenośny fallback FileManager na Windows/macOS nie ma jeszcze równoważnej ochrony opartej na uchwytach.
+- Ogólny FileManager używa na Windows uchwytów katalogów i handle-relative atomic replacement; na POSIX nadal używa descriptor-relative O_NOFOLLOW. Pozostałe granice obejmują sandbox OS, adversarial validation i dokładne CI dla nowej implementacji.
 - Menedżer procesów po zatwierdzeniu ponownie sprawdza PID, czas utworzenia, właściciela, nazwę procesu systemowego i stan działania; timeout nie wymusza kill. Nadal nie jest to atomowa operacja na uchwycie jądra.
 - Każde narzędzie wymaga testów nadużyć, limitów zasobów i kontroli skutków ubocznych.
 
@@ -99,7 +99,7 @@ Zakres: model zagrożeń, autoryzacja, sekrety, sandbox OS, izolacja sieci i zas
 Dowody i braki:
 - Istnieją lokalne zabezpieczenia, approval gates, limity i ograniczona ścieżka Linux bubblewrap/prlimit.
 - Nie ma równoważnej, potwierdzonej izolacji OS dla Windows i macOS; sandbox nie jest uniwersalnym produkcyjnym środowiskiem wykonawczym.
-- TOCTOU filesystemu, brak równoważnej izolacji Windows/macOS, adversarial testing i pełna reakcja na incydenty pozostają otwarte. Rewalidacja procesu przed graceful terminate zmniejsza okno wyścigu, ale nie jest granicą sandboxa.
+- Ochrona TOCTOU FileManager wymaga potwierdzenia w Windows CI; brak równoważnej izolacji Windows/macOS, adversarial testing i pełna reakcja na incydenty pozostają otwarte. Rewalidacja procesu przed graceful terminate zmniejsza okno wyścigu, ale nie jest granicą sandboxa.
 
 ### 8. Backend, API i komunikacja
 **Status: IN PROGRESS**
@@ -237,3 +237,13 @@ The autonomous code scope is governed by [docs/MASTER_CODE_COMPLETION_PROMPT.md]
 - Wyniki CI nie zamykają etapów 6, 7 ani 17: weryfikacja nie dowodzi odporności Windows FileManager na współbieżne TOCTOU, równoważnej izolacji Windows/macOS, pełnych testów adversarial/E2E ani pomiarów wydajności.
 - Etap 18 pozostaje BLOCKED przez odbiór właścicielski, próby restore/RPO/RTO, legal/privacy oraz decyzje uruchomieniowe.
 - Następny priorytet kodowy: zastąpić Windows path-based FileManager operacjami zakotwiczonymi w uchwytach katalogów (bez podążania za reparse points), z atomowym zapisem, testami wyścigów i pełną macierzą Windows CI. Do czasu wdrożenia i weryfikacji nie traktować Windows FileManager jako granicy bezpieczeństwa.
+
+
+## 2027-01-02 — Windows FileManager handle hardening (IMPLEMENTED; CI pending)
+
+- Zastąpiono ogólny Windows path-based fallback modułem tools/windows_file_manager.py.
+- Katalogi są otwierane przez CreateFileW z OPEN_REPARSE_POINT i bez FILE_SHARE_DELETE; łańcuch katalogów jest przypięty na czas operacji, a final path każdego komponentu musi odpowiadać oczekiwanemu katalogowi potomnemu.
+- Odczyt odrzuca reparse points, urządzenia, katalogi i pliki z wieloma hardlinkami; ma limit rozmiaru oraz kontrolę identity/size/last-write przed i po odczycie.
+- Zapis używa unikalnego pliku tymczasowego, fsync i SetFileInformationByHandle(FileRenameInfo) z przypiętym uchwytem katalogu jako RootDirectory, zamiast path-based os.replace.
+- Dodano Windows-only regresje dla blokady rename przypiętego katalogu, reparse-point parent/leaf i hardlinków. Pełne testy nie były jeszcze uruchamiane; zmiana wymaga końcowego CI na Windows 3.12/3.13 oraz macOS/Linux.
+- Nie oznaczać implementacji jako VERIFIED przed przejściem dokładnego CI.

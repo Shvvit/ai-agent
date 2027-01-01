@@ -180,7 +180,7 @@ PNG/JPEG/WebP dimension bounds (10,000 px per side, 20 million total pixels) pas
 
 
 ## Product Factory asset traversal — POSIX descriptor boundary
-On POSIX systems supporting descriptor-relative operations, the asset collector opens the workspace/product/assets directory chain without following symlinks, pins each directory descriptor during traversal, verifies directory identity after open, and opens/reads files relative to the pinned parent descriptor. Asset content is captured from the verified descriptor and passed to the ZIP builder or metadata hasher without a second path lookup. Windows retains the compatibility path traversal for now; equivalent Windows handle-relative reparse-point protection remains an explicit security task. Newly opened directory descriptors are closed on every failed identity check or metadata error. The path-based compatibility branch is covered by a forced-fallback regression test.
+On POSIX systems supporting descriptor-relative operations, the asset collector opens the workspace/product/assets directory chain without following symlinks, pins each directory descriptor during traversal, verifies directory identity after open, and opens/reads files relative to the pinned parent descriptor. Asset content is captured from the verified descriptor and passed to the ZIP builder or metadata hasher without a second path lookup. Windows uses a separate pinned-handle implementation for Product Factory asset traversal and the general workspace FileManager; reparse points are rejected and parent directory handles deny delete-sharing. General FileManager writes use handle-relative atomic replacement. Windows-specific race regressions are required in the exact-SHA CI. Newly opened handles/descriptors are closed on failed identity checks or metadata errors.
 
 
 ## Proposal decisions and scope revisions
@@ -240,3 +240,8 @@ Cloud order conversations are stored in the tenant-scoped PostgreSQL `cloud_mess
 
 ## Treasury test fixture dates
 Treasury tests derive their reporting month from the current UTC month because `FinanceStore.add_entry()` timestamps entries at insertion time in UTC. Hard-coded historical months made valid entries fall outside the queried period after the calendar advanced, causing false failures across Linux, Windows and macOS. Production ledger and treasury semantics are unchanged; tests remain deterministic within a run because all fixture entries are inserted in the same current month. The full cross-platform CI for the correction is required before acceptance.
+
+
+## Windows workspace FileManager
+
+The general workspace FileManager uses WindowsWorkspaceAccess on Windows instead of the previous path-based fallback. It pins the directory chain with native handles, validates final paths and reparse attributes, opens leaf files without write/delete sharing, and performs atomic writes with a handle-relative FileRenameInfo operation. The workspace path guard remains a pre-validation layer; it is not the race-safety mechanism. This implementation does not enable untrusted code execution on Windows.
