@@ -157,7 +157,7 @@ class WindowsWorkspaceAccess:
             if (
                 not isinstance(part, str) or not part or part in {".", ".."}
                 or len(part) > 255 or part.endswith((" ", "."))
-                or any(char in part for char in ("\\", "/", ":", "\\x00"))
+                or any(char in part for char in ("\\", "/", ":", "\x00"))
                 or part.split(".", 1)[0].casefold() in reserved
                 or any(ord(char) < 32 or ord(char) == 127 or 0xD800 <= ord(char) <= 0xDFFF for char in part)
                 or ntpath.isabs(part) or ntpath.splitdrive(part)[0]

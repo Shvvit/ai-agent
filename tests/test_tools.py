@@ -322,6 +322,10 @@ def test_windows_file_manager_rejects_reparse_parent_for_all_io(tmp_path):
     with pytest.raises(PermissionError):
         access.list_files(("..",), limit=10, scan_limit=1000)
     with pytest.raises(PermissionError):
+        access.read_bytes(("bad\x00name.txt",))
+    with pytest.raises(PermissionError):
+        access.read_bytes(("NUL.txt",))
+    with pytest.raises(PermissionError):
         files.read_file("linked/secret.txt")
     with pytest.raises(PermissionError):
         files.write_file("linked/new.txt", "blocked")
