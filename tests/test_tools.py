@@ -263,3 +263,42 @@ def test_file_manager_path_fallback_rejects_symlink_components(tmp_path):
 
     assert secret.read_text(encoding="utf-8") == "private"
     assert not (outside / "new.txt").exists()
+
+
+@pytest.mark.skipif(__import__("os").name != "nt", reason="Native handle race checks require Windows.")
+def test_windows_file_manager_pins_parent_directory_against_rename(tmp_path):
+    import os
+    from tools.windows_file_manager import WindowsWorkspaceAccess
+
+    files = FileManager(tmp_path / "workspace")
+    (files.workspace / "nested").mkdir()
+    access = WindowsWorkspaceAccess(files.workspace, files.max_file_bytes)
+    handles, _, _ = access._open_chain(("nested",), create=False)
+    try:
+        with pytest.raises(OSError):
+            os.rename(files.workspace / "nested", files.workspace / "renamed")
+        assert (files.workspace / "nested").is_dir()
+    finally:
+        access._close_all(handles)
+
+
+@pytest.mark.skipif(__import__("os").name != "nt", reason="Native Windows reparse-point behavior.")
+def test_windows_file_manager_rejects_reparse_parent_for_all_io(tmp_path):
+    import os
+
+    files = FileManager(tmp_path / "workspace")
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "secret.txt").write_text("private", encoding="utf-8")
+    link = files.workspace / "linked"
+    try:
+        os.symlink(outside, link, target_is_directory=True)
+    except (OSError, NotImplementedError):
+        pytest.skip("Symlink creation is not available for this Windows account.")
+    with pytest.raises(PermissionError):
+        files.read_file("linked/secret.txt")
+    with pytest.raises(PermissionError):
+        files.write_file("linked/new.txt", "blocked")
+    with pytest.raises(PermissionError):
+        files.list_files("linked")
+    assert not (outside / "new.txt").exists()

@@ -8,6 +8,7 @@ import tempfile
 from pathlib import Path
 
 from tools.path_security import resolve_workspace_path
+from tools.windows_file_manager import WindowsWorkspaceAccess
 
 
 _SENSITIVE_DIRECTORIES = {".git", ".ssh", ".aws", ".azure", ".kube", ".gnupg"}
@@ -22,11 +23,9 @@ _SENSITIVE_SUFFIXES = {".pem", ".key", ".p12", ".pfx", ".jks", ".kdbx", ".db", "
 class FileManager:
     """Workspace-only UTF-8 file access with bounded I/O and atomic writes.
 
-    POSIX operations are anchored to directory descriptors and use O_NOFOLLOW,
-    so replacing a checked path component with a symlink cannot redirect I/O.
-    The Windows fallback is path-based: it rejects observed symlinks/junctions,
-    but cannot prevent a concurrent local process from replacing a checked path
-    component between validation and I/O. It must not be considered race-safe.
+    POSIX operations are anchored to directory descriptors and use O_NOFOLLOW.
+    Windows operations pin directory handles, reject reparse points, and use
+    handle-relative atomic replacement for writes.
     """
 
     def __init__(self, workspace: str | Path = "workspace", *, max_file_bytes: int = 2_000_000) -> None:
@@ -35,6 +34,7 @@ class FileManager:
         self.workspace = Path(workspace).expanduser().resolve()
         self.workspace.mkdir(parents=True, exist_ok=True)
         self.max_file_bytes = max_file_bytes
+        self._windows_access = WindowsWorkspaceAccess(self.workspace, max_file_bytes) if os.name == "nt" else None
         self._descriptor_io = (
             os.name == "posix"
             and hasattr(os, "O_NOFOLLOW")
@@ -118,7 +118,9 @@ class FileManager:
         else:
             target = self._safe_path(normalized)
             parts = self._parts(normalized)
-        if self._descriptor_io:
+        if self._windows_access is not None:
+            entries, truncated = self._windows_access.list_files(parts, limit=limit, scan_limit=max(1000, limit * 5))
+        elif self._descriptor_io:
             flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | os.O_NOFOLLOW
             fd = os.open(self.workspace, flags)
             try:
@@ -192,7 +194,9 @@ class FileManager:
         parts = self._parts(relative_path)
         if not parts:
             raise ValueError("Ścieżka musi wskazywać plik wewnątrz workspace.")
-        if self._descriptor_io:
+        if self._windows_access is not None:
+            self._windows_access.write_bytes(parts, encoded)
+        elif self._descriptor_io:
             parent_fd = self._open_parent_fd(parts, create=True)
             temporary_name = f".astra-{secrets.token_hex(16)}.tmp"
             fd = -1
@@ -246,7 +250,9 @@ class FileManager:
         parts = self._parts(relative_path)
         if not parts:
             raise IsADirectoryError("Ścieżka wskazuje katalog workspace.")
-        if self._descriptor_io:
+        if self._windows_access is not None:
+            data = self._windows_access.read_bytes(parts)
+        elif self._descriptor_io:
             parent_fd = self._open_parent_fd(parts)
             try:
                 try:
