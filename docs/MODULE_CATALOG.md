@@ -175,3 +175,6 @@ Uruchom `python scripts/check_module_catalog.py`, aby porównać klucze modułó
 ## Generator statycznych aplikacji — 2026-12-26
 
 Product Factory udostępnia `BusinessPipeline.build_static_application(product_id, specification)`. Kontrakt `business/static_application.py` przyjmuje manifest schema v1: język PL/EN, jeden z czterech lokalnych motywów, 1–8 widoków z identyfikatorami kotwic, ograniczone sekcje i listy punktowane oraz bezpieczne CTA (istniejąca kotwica lub HTTPS). Generator renderuje deterministyczny pojedynczy dokument HTML bez JavaScript, formularzy i zewnętrznych zasobów. `assets/application-manifest.json` wiąże specyfikację i HTML przez SHA-256 i trafia do paczki ZIP v2. To statyczna aplikacja bez backendu, kont użytkowników, zapisu danych ani sklepowych płatności; te zakresy pozostają jawnie nieobsługiwane.
+
+
+Treasury regression tests use the current UTC month to match the UTC timestamps assigned by the finance ledger; this is a test-fixture correction, not a change to runtime accounting.
