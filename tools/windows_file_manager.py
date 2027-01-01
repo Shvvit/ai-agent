@@ -143,7 +143,29 @@ class WindowsWorkspaceAccess:
             self.close_handle(handle)
             raise
 
+    @staticmethod
+    def _validate_parts(parts: tuple[str, ...]) -> None:
+        if not isinstance(parts, tuple):
+            raise ValueError("Ścieżka workspace musi być krotką segmentów.")
+        reserved = {
+            "con", "prn", "aux", "nul",
+            *(f"com{i}" for i in range(1, 10)),
+            *(f"lpt{i}" for i in range(1, 10)),
+            "com¹", "com²", "com³", "lpt¹", "lpt²", "lpt³",
+        }
+        for part in parts:
+            if (
+                not isinstance(part, str) or not part or part in {".", ".."}
+                or len(part) > 255 or part.endswith((" ", "."))
+                or any(char in part for char in ("\\", "/", ":", "\\x00"))
+                or part.split(".", 1)[0].casefold() in reserved
+                or any(ord(char) < 32 or ord(char) == 127 or 0xD800 <= ord(char) <= 0xDFFF for char in part)
+                or ntpath.isabs(part) or ntpath.splitdrive(part)[0]
+            ):
+                raise PermissionError("Segment ścieżki nie jest bezpieczną nazwą pliku Windows.")
+
     def _open_chain(self, parts: tuple[str, ...], *, create: bool) -> tuple[list[int], Path, str]:
+        self._validate_parts(parts)
         root = self.workspace
         handle, final = self._open_directory(root, str(root))
         handles = [handle]
@@ -198,6 +220,7 @@ class WindowsWorkspaceAccess:
 
     def read_bytes(self, parts: tuple[str, ...]) -> bytes:
         import msvcrt
+        self._validate_parts(parts)
         if not parts:
             raise IsADirectoryError("Ścieżka wskazuje katalog workspace.")
         handles, parent, parent_final = self._open_chain(parts[:-1], create=False)
@@ -231,6 +254,7 @@ class WindowsWorkspaceAccess:
 
     def write_bytes(self, parts: tuple[str, ...], content: bytes) -> None:
         import msvcrt
+        self._validate_parts(parts)
         if not parts:
             raise IsADirectoryError("Ścieżka wskazuje katalog workspace.")
         handles, parent, parent_final = self._open_chain(parts[:-1], create=True)
