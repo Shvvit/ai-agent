@@ -234,9 +234,9 @@ The autonomous code scope is governed by [docs/MASTER_CODE_COMPLETION_PROMPT.md]
 ## 2027-01-02 — Dokładny checkpoint CI i ponowny audyt bezpieczeństwa
 
 - HEAD `dc78404195f5302304a2616a7cdc932741cefe45`: 3/3 workflow push i 3/3 workflow PR zakończone sukcesem; szczegółowe run IDs znajdują się w `PROJECT_STATE.md`.
-- Wyniki CI nie zamykają etapów 6, 7 ani 17: weryfikacja nie dowodzi odporności Windows FileManager na współbieżne TOCTOU, równoważnej izolacji Windows/macOS, pełnych testów adversarial/E2E ani pomiarów wydajności.
+- Wyniki CI bazowego SHA nie weryfikują jeszcze nowej implementacji Windows FileManager. Etapy 6, 7 i 17 pozostają IN PROGRESS do czasu dokładnego CI z nowymi testami Windows oraz uzupełnienia adversarial/E2E i pomiarów wydajności.
 - Etap 18 pozostaje BLOCKED przez odbiór właścicielski, próby restore/RPO/RTO, legal/privacy oraz decyzje uruchomieniowe.
-- Następny priorytet kodowy: zastąpić Windows path-based FileManager operacjami zakotwiczonymi w uchwytach katalogów (bez podążania za reparse points), z atomowym zapisem, testami wyścigów i pełną macierzą Windows CI. Do czasu wdrożenia i weryfikacji nie traktować Windows FileManager jako granicy bezpieczeństwa.
+- Następny krok: uruchomić i przeanalizować pełną macierz CI dla nowej implementacji Windows FileManager; naprawić ewentualne regresje, a dopiero po PASS uznać ochronę za VERIFIED. Do tego czasu nie traktować jej jako potwierdzonej granicy bezpieczeństwa.
 
 
 ## 2027-01-02 — Windows FileManager handle hardening (IMPLEMENTED; CI pending)
