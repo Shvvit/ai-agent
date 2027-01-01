@@ -30,8 +30,8 @@ Adapter zdalnego modelu i kontrola budżetu; połączenia AI pozostają domyśln
 ### 3. Pamięć i wiedza — `memory` — PARTIAL
 Jawna pamięć sesji w RAM i pamięć projektowa w lokalnym SQLite z deterministycznym wyszukiwaniem.
 
-- Działa: ograniczona pamięć sesji, pamięć projektowa, deterministyczny ranking tekstowy, jawne usuwanie i walidacja rozmiarów.
-- Braki: brak automatycznego zapisu rozmów; brak centralnej polityki retencji danych klientów; embeddingi i inference wyłączone.
+- Działa: ograniczona pamięć sesji, pamięć projektowa, deterministyczny ranking tekstowy, jawne usuwanie i walidacja rozmiarów, konfigurowalna polityka TTL domyślnego i per rodzaj wpisu.
+- Braki: brak automatycznego zapisu rozmów; brak cyklicznego workera sprzątającego wygasłe wpisy i jawnej konfiguracji retencji przez operatora; embeddingi i inference wyłączone.
 
 ### 4. Agenci i narzędzia — `agents` — PARTIAL
 Rejestr AgentManager, BaseAgent i Planner; siedem ról specjalistycznych można aktywować po konfiguracji AI Gateway.
