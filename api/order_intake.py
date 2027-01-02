@@ -203,9 +203,9 @@ class OrderStore:
     @contextmanager
     def _connection(self):
         db = sqlite3.connect(self.path, timeout=5, isolation_level=None)
-        db.row_factory = sqlite3.Row
-        db.execute("PRAGMA busy_timeout=5000")
         try:
+            db.row_factory = sqlite3.Row
+            db.execute("PRAGMA busy_timeout=5000")
             yield db
             db.commit()
         except Exception:
