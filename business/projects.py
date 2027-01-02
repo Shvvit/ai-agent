@@ -46,9 +46,9 @@ class ProjectStore:
     @contextmanager
     def _connection(self):
         db = sqlite3.connect(self.database_path, timeout=5, isolation_level="IMMEDIATE")
-        db.row_factory = sqlite3.Row
-        db.execute("PRAGMA busy_timeout=5000")
         try:
+            db.row_factory = sqlite3.Row
+            db.execute("PRAGMA busy_timeout=5000")
             yield db
             db.commit()
         except Exception:
