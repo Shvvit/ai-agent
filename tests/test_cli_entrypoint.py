@@ -198,3 +198,21 @@ def test_cli_memory_mutations_are_audited_without_memory_content(tmp_path):
 
     assert [event for event, _ in audit.events] == ["memory.project.create_requested", "memory.project_entry.create_requested"]
     assert "secret customer detail" not in repr(audit.events)
+
+
+
+def test_cli_memory_audit_failure_blocks_project_mutation(tmp_path):
+    import pytest
+    from memory.manager import MemoryManager
+    from apps.cli.main import _handle_memory_command
+
+    class BrokenAudit:
+        def append(self, event_type, *, details):
+            raise RuntimeError("private audit database path")
+
+    memory = MemoryManager(tmp_path / "astra.db")
+    root = tmp_path / "workspace"
+    root.mkdir()
+    with pytest.raises(RuntimeError):
+        _handle_memory_command(f"/memory-project-create Demo | {root}", memory, BrokenAudit())
+    assert memory.list_projects() == []
