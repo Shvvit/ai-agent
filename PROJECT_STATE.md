@@ -1467,3 +1467,12 @@
 - The EventBus opened SQLite and performed PRAGMA/schema setup before assigning the connection to `self._journal`; an initialization error before assignment could leak the handle. The handle is now owned by the bus immediately after open, and the existing failure path closes it.
 - Schema incompatibility is now normalized through the same sanitized startup failure path. Added regression coverage for a simulated SQLite lock during journal initialization; the deep-JSON regression remains.
 - Code/test commits: `3cfc966`, `9a88989`; documentation commit: `05613e7`. Tests remain deferred.
+
+
+## 2027-01-02 — Consolidated implementation checkpoint (tests intentionally deferred)
+- Source checkpoint before this state update: `4c5ea327c9e69ecfabf6aa0a67a5fb87f491e62b`; branch: `work/pc-first-no-model`. No changes were made to `master`; no merge, deployment, release, payment activation or customer contact was performed.
+- Implemented fixes in this batch: POSIX/Windows test isolation; explicit permanent override for configured memory TTL; bounded model-ledger settlement inputs; monthly budget overrun visibility; cleanup of SQLite handles when transaction/PRAGMA/schema initialization fails across the local stores and EventBus; fail-closed handling for excessively nested event journal JSON.
+- Added regression coverage in `tests/test_memory.py`, `tests/test_models.py`, `tests/test_core.py`, and new `tests/test_storage_lifecycle.py` (16 storage paths plus EventBus journal setup/depth cases).
+- Updated `docs/MEMORY.md`, `docs/MODELS.md`, `docs/EVENT_BUS.md`, `docs/SECURITY.md`, `PROJECT_STATE.md`, and `CHANGELOG.md`.
+- Full unit/integration/E2E/security/performance tests have intentionally NOT been run in this implementation phase, per the requested order. Do not mark new changes VERIFIED. The next verification phase must run the full suite, platform matrix and exact-SHA CI, fix failures, and repeat affected tests.
+- Whole-project completion remains below 100% and is not yet quantifiable: major known code gaps remain in OS-level sandbox parity, subprocess/hard cancellation, durable event delivery/module state, Cloud/UI E2E, workflow/notification integrations, payment reconciliation, dynamic Product Factory backend, analytics UI and automated documentation drift. Owner-only production/PC/legal gates remain separately blocked.
