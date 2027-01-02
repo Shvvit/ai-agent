@@ -90,6 +90,29 @@ def test_cloud_backup_restore_roundtrip_on_isolated_postgres_database(tmp_path, 
         restore_env = env.copy()
         restore_env["ASTRA_RESTORE_DATABASE_NAME"] = database_name
         restore_env["ASTRA_RESTORE_CONFIRM"] = f"RESTORE:{database_name}"
+
+        wrong_target_env = restore_env.copy()
+        wrong_target_env["ASTRA_RESTORE_DATABASE_NAME"] = "not-the-target-database"
+        wrong_target = subprocess.run(
+            ["bash", str(RESTORE), str(dump)],
+            env=wrong_target_env, capture_output=True, text=True, timeout=60, check=False,
+        )
+        assert wrong_target.returncode != 0, "Restore accepted a mismatched database-name confirmation."
+
+        checksum_path = dump.with_name(dump.name + ".sha256")
+        valid_checksum = checksum_path.read_text(encoding="ascii")
+        checksum_path.write_text("0" * 64 + "  " + dump.name + "\n", encoding="ascii")
+        tampered_checksum = subprocess.run(
+            ["bash", str(RESTORE), str(dump)],
+            env=restore_env, capture_output=True, text=True, timeout=60, check=False,
+        )
+        assert tampered_checksum.returncode != 0, "Restore accepted a tampered backup checksum."
+        checksum_path.write_text(valid_checksum, encoding="ascii")
+
+        with psycopg.connect(target_url) as db:
+            unchanged = db.execute("SELECT value FROM restore_probe WHERE id=1").fetchone()
+        assert unchanged == ("changed-after-backup",), "Rejected restore modified the target database."
+
         restore_result = subprocess.run(
             ["bash", str(RESTORE), str(dump)],
             env=restore_env, capture_output=True, text=True, timeout=60, check=False,

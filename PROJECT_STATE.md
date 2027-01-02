@@ -1510,3 +1510,8 @@
 - Ograniczono kontrolę rozmiaru do ostatnich `history_limit` rekordów, które zostaną odtworzone. Starsze rekordy poza oknem historii nie są ładowane ani skanowane w Pythonie.
 - Dodano regresję potwierdzającą, że stary oversized rekord poza retained history nie blokuje odtworzenia najnowszego poprawnego zdarzenia; oversized rekord w aktywnym oknie nadal fail-closed.
 - Status: IMPLEMENTED; wymaga exact-SHA CI.
+
+
+## 2027-01-02 — Restore drill: fail-closed negative cases
+- Rozszerzono izolowany PostgreSQL roundtrip o błędną nazwę bazy i podrobiony checksum. Obie próby muszą zostać odrzucone, a rekord po stronie celu ma pozostać bez zmian przed właściwym restore.
+- Status: IMPLEMENTED; oczekuje na exact-SHA CI.

@@ -1,3 +1,7 @@
+## 2027-01-02 — Negatywne testy bezpieczeństwa PostgreSQL restore
+- Integracyjny restore drill sprawdza teraz również odmowę dla błędnej nazwy docelowej i zmodyfikowanego checksum SHA-256.
+- Po obu odrzuconych próbach test potwierdza, że zawartość bazy pozostała niezmieniona; dopiero poprawny checksum i jawna nazwa celu przywracają backup.
+
 ## 2027-01-02 — Ograniczony skan dziennika zdarzeń
 - Kontrola rozmiaru uszkodzonych payloadów obejmuje wyłącznie ostatnie rekordy, które EventBus faktycznie odtwarza zgodnie z `history_limit`.
 - Zapobiega to niepotrzebnemu skanowaniu całej starej bazy i odrzucaniu uruchomienia z powodu danych poza zachowywaną historią; nadal odrzucane są oversized rekordy z aktywnego okna odtwarzania.
