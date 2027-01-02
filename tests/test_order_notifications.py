@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from contextlib import closing
 from api.order_intake import OrderStore
 from business.order_notifications import OrderNotificationStore
 
@@ -128,7 +129,7 @@ def test_notification_store_migrates_legacy_initialized_state_without_realerting
     database = tmp_path / "astra.db"
     legacy = OrderNotificationStore(database)
     # Recreate the pre-cursor schema state: initialized marker and IDs, but no cursor metadata.
-    with legacy._connect() as db:
+    with closing(legacy._connect()) as db:
         db.execute("DELETE FROM order_notification_meta WHERE key!='initialized'")
         db.execute("DELETE FROM order_notification_state")
         db.executemany(
