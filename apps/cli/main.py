@@ -10,6 +10,7 @@ from agents.orchestrator import AgentOrchestrationError, AgentOrchestrator
 from agents.run_store import AgentRunStore
 from config.model_config import ModelConfig
 from core.engine import AgentEngine
+from core.error_handler import ErrorHandler
 from core.paths import get_data_dir, get_workspace_dir, get_order_db_path
 from storage.task_store import TaskStore
 from core.health import collect_health
@@ -36,6 +37,13 @@ from storage.backup import create_backup, create_directory_backup
 from datetime import datetime, timezone
 from security.execution_gate import ExecutionGateError
 
+
+
+
+def _safe_cli_error(error: BaseException) -> str:
+    """Return a stable public error summary without raw paths or secret-bearing details."""
+    info = ErrorHandler.classify(error)
+    return f"{info.exception_type}: {info.message}"
 
 def _print_status() -> None:
     config = ModelConfig.from_env()
@@ -169,20 +177,20 @@ def main() -> None:
                 info = agent_manager.enable(key)
                 print(f"Włączono rolę {info.key}. Używa skonfigurowanego wspólnego modelu; nie dodano nowego dostawcy.")
             except Exception as exc:
-                print(f"Nie można włączyć roli: {type(exc).__name__}: {exc}")
+                print(f"Nie można włączyć roli: {_safe_cli_error(exc)}")
         elif command.startswith("/agent-disable "):
             try:
                 key = task[len("/agent-disable "):].strip()
                 info = agent_manager.disable(key)
                 print(f"Wyłączono rolę {info.key}.")
             except Exception as exc:
-                print(f"Nie można wyłączyć roli: {type(exc).__name__}: {exc}")
+                print(f"Nie można wyłączyć roli: {_safe_cli_error(exc)}")
         elif command == "/orchestrations":
             try:
                 for run in agent_run_store.list_runs():
                     print(f"{run['id']} | {run['status']} | {run['mode']} | {','.join(run['roles'])} | {run['created_at']}")
             except Exception as exc:
-                print(f"Nie można odczytać historii orkiestracji: {type(exc).__name__}")
+                print(f"Nie można odczytać historii orkiestracji: {_safe_cli_error(exc)}")
         elif command.startswith("/orchestration-resume "):
             try:
                 run_id = task[len("/orchestration-resume "):].strip()
@@ -280,7 +288,7 @@ def main() -> None:
                 for item in treasury.list_allocations(limit=12):
                     print(f"Historia {item.month}: {item.net_profit_minor / 100:.2f} PLN")
             except Exception as exc:
-                print(f"Nie można odczytać skarbonki: {type(exc).__name__}: {exc}")
+                print(f"Nie można odczytać skarbonki: {_safe_cli_error(exc)}")
         elif command.startswith("/treasury-split "):
             try:
                 parts = [int(value.strip()) for value in task[len("/treasury-split "):].split(",")]
@@ -305,7 +313,7 @@ def main() -> None:
                 audit.append("finance.profit_allocated", details={"month": month, "currency": "PLN", "net_profit_minor": allocation.net_profit_minor, "shares_minor": dict(allocation.shares_minor)})
                 print("Zapisano rozliczenie księgowe. Nie wykonano przelewów ani wypłat.")
             except Exception as exc:
-                print(f"Nie można rozliczyć zysku: {type(exc).__name__}: {exc}")
+                print(f"Nie można rozliczyć zysku: {_safe_cli_error(exc)}")
         elif command == "/budget":
             print(budget.status())
         elif command == "/audit":
@@ -324,7 +332,7 @@ def main() -> None:
                         upload_target = create_directory_backup(upload_dir, data_dir / "backups" / f"order-uploads-{stamp}.zip")
                         print(f"Utworzono i zweryfikowano kopię plików referencyjnych: {upload_target}")
             except Exception as exc:
-                print(f"Nie udało się ukończyć kopii zapasowej: {type(exc).__name__}. Sprawdź dostępne miejsce i uprawnienia.")
+                print(f"Nie udało się ukończyć kopii zapasowej: {_safe_cli_error(exc)}")
         elif command == "/dead-letters":
             for job in scheduler.list_dead_letters():
                 print(f"{job['id']} | próby: {job['attempts']}/{job['max_attempts']} | {job['dead_lettered_at']} | {job['dead_letter_reason']}")
@@ -334,7 +342,7 @@ def main() -> None:
                 scheduler.retry_job(job_id)
                 print("Zadanie przeniesiono z dead-letter do kolejki natychmiastowego wykonania.")
             except Exception as exc:
-                print(f"Nie można ponowić zadania: {type(exc).__name__}: {exc}")
+                print(f"Nie można ponowić zadania: {_safe_cli_error(exc)}")
         elif command.startswith("/job-show "):
             try:
                 job = scheduler.get_job(task[len("/job-show "):].strip())
@@ -717,8 +725,8 @@ def main() -> None:
                 result = managed_executor.run_python(relative, approval.token)
                 print(f"Kod wyjścia: {result.return_code} | timeout: {result.timed_out}\\n{result.output}")
             except Exception as exc:
-                logger.exception("Nie udało się bezpiecznie uruchomić kodu")
-                print(f"Uruchomienie zablokowane: {type(exc).__name__}: {exc}")
+                logger.error("Nie udało się bezpiecznie uruchomić kodu (%s)", _safe_cli_error(exc))
+                print(f"Uruchomienie zablokowane: {_safe_cli_error(exc)}")
         elif command == "/clear":
             engine.agent.history.clear()
             print("Wyczyszczono historię rozmowy.")
@@ -729,8 +737,8 @@ def main() -> None:
             except ModelNotConfiguredError as exc:
                 print(exc)
             except Exception as exc:
-                logger.exception("Błąd wykonania")
-                print(f"Błąd: {type(exc).__name__}: {exc}")
+                logger.error("Błąd wykonania (%s)", _safe_cli_error(exc))
+                print(f"Błąd: {_safe_cli_error(exc)}")
 
 
 if __name__ == "__main__":

@@ -120,3 +120,14 @@ def test_cli_application_manifest_reader_rejects_duplicate_keys_and_deep_json(tm
     (workspace / "nested.json").write_text(deeply_nested, encoding="utf-8")
     with pytest.raises(ValueError, match="zagnieżdżony"):
         _build_product_application(business, workspace, product_id, "nested.json", Audit())
+
+
+
+def test_cli_error_formatter_hides_exception_details():
+    from apps.cli.main import _safe_cli_error
+
+    secret_detail = "postgres://private-user:private-password@internal-host/private-db"
+    message = _safe_cli_error(RuntimeError(secret_detail))
+
+    assert message == "RuntimeError: Wewnętrzny błąd Astra."
+    assert secret_detail not in message
