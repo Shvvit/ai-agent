@@ -145,7 +145,7 @@ class EventBus:
                     payload=_freeze(payload),
                 ))
             self._history.extend(restored)
-        except (OSError, sqlite3.Error, ValueError, TypeError) as exc:
+        except (OSError, sqlite3.Error, ValueError, TypeError, RecursionError) as exc:
             if self._journal is not None:
                 self._journal.close()
                 self._journal = None
