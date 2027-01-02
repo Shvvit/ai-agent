@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - work/pc-first-no-model
+      - feature/autonomous-goal-completion
       - master
   pull_request:
     branches:
