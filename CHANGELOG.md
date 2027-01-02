@@ -1048,3 +1048,8 @@
 ## 2027-01-02 — TaskStore SQLite cleanup
 - Guarded TaskStore row-factory and PRAGMA setup so transaction initialization failures still close the SQLite connection.
 - Added TaskStore to the cross-store failure-injection regression matrix.
+
+
+## 2027-01-02 — EventBus journal setup cleanup
+- EventBus now owns the SQLite handle immediately after opening it, ensuring PRAGMA/schema/history initialization failures close the connection and return a sanitized error.
+- Added regression coverage for journal setup failure and deep persisted JSON.
