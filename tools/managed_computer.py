@@ -74,6 +74,9 @@ def _request_windows_process_close(pid: int, expected_create_time: float, *, tim
     kernel32.CloseHandle.restype = wintypes.BOOL
     user32.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
     user32.GetWindowThreadProcessId.restype = wintypes.DWORD
+    callback_type = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+    user32.EnumWindows.argtypes = [callback_type, wintypes.LPARAM]
+    user32.EnumWindows.restype = wintypes.BOOL
     user32.SendMessageTimeoutW.argtypes = [
         wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM,
         wintypes.UINT, wintypes.UINT, ctypes.POINTER(ctypes.c_size_t),
@@ -109,7 +112,7 @@ def _request_windows_process_close(pid: int, expected_create_time: float, *, tim
 
         state = {"sent": False, "error": None}
 
-        @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+        @callback_type
         def visit_window(hwnd, _):
             try:
                 owner_pid = wintypes.DWORD()

@@ -1,3 +1,7 @@
+## 2027-01-02 — Windows process-close ABI and security documentation
+- Explicitly declared EnumWindows callback and LPARAM types for 64-bit-safe ctypes dispatch.
+- Removed the stale security overview that said Windows process termination was entirely blocked; it now documents graceful WM_CLOSE and no-force-kill limitations.
+
 ## 2027-01-02 — Windows graceful process-close support
 - Added a Windows WM_CLOSE path bound to process-handle creation-time checks and a bounded SendMessageTimeoutW. The feature remains fail-closed for processes without verified top-level windows and never escalates to forced termination.
 - Added regressions for approval, safe no-window behavior and native API error sanitization. Awaiting exact-SHA Windows/macOS/Linux CI.

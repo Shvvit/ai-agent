@@ -1553,3 +1553,9 @@
 - Added handle-identity-checked WM_CLOSE delivery to top-level windows after action-bound approval. The HWND owner PID is re-opened and its creation time checked through GetProcessTimes; SendMessageTimeoutW is bounded.
 - No TerminateProcess/psutil.terminate/taskkill fallback exists. No verified window means no termination; ignored close requests are not escalated.
 - Added three regressions for successful graceful request, no-window fail-safe and sanitized native API errors. Exact-SHA Windows CI is pending; do not mark VERIFIED until it passes.
+
+
+## 2027-01-02 — Windows process-close review hardening
+- Declared the EnumWindows callback ABI and LPARAM width explicitly with ctypes argtypes/restype, avoiding default ctypes argument conversion on 64-bit Windows.
+- Corrected the main security overview to describe the implemented handle-checked WM_CLOSE behavior rather than the removed blanket Windows block.
+- This is documentation/ABI declaration hardening; the Windows workflow for the code SHA remains the required platform verification.
