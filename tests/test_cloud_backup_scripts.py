@@ -71,8 +71,23 @@ def test_cloud_backup_restore_roundtrip_on_isolated_postgres_database(tmp_path, 
             db.execute("INSERT INTO restore_probe(id, value) VALUES (1, 'before-backup')")
 
         backup_dir = tmp_path / "private-backups"
+        pg_client_dir = tmp_path / "postgres-client-16"
+        pg_client_dir.mkdir()
+        # Use the same PostgreSQL major version as the disposable CI service.
+        # Newer pg_restore clients emit SET options unsupported by older servers.
+        for executable in ("pg_dump", "pg_restore"):
+            wrapper = pg_client_dir / executable
+            wrapper.write_text(
+                "#!/usr/bin/env bash\\n"
+                "set -Eeuo pipefail\\n"
+                f'exec docker run --rm --network host --user "$(id -u):$(id -g)" '
+                f'-v /tmp:/tmp postgres:16 {executable} "$@"\\n',
+                encoding="utf-8",
+            )
+            wrapper.chmod(0o700)
         env = os.environ.copy()
         env["DATABASE_URL"] = target_url
+        env["PATH"] = str(pg_client_dir) + os.pathsep + env.get("PATH", "")
         backup_result = subprocess.run(
             ["bash", str(BACKUP), str(backup_dir)],
             env=env, capture_output=True, text=True, timeout=60, check=False,

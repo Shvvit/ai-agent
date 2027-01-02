@@ -127,10 +127,6 @@ jobs:
         run: python -m pytest -q -W error::ResourceWarning tests/test_cloud_postgres.py -k message
       - name: Test PostgreSQL tenancy, sessions and admin controls
         run: python -m pytest -q -W error::ResourceWarning tests/test_cloud_postgres.py
-      - name: Install PostgreSQL client tools for backup/restore rehearsal
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y postgresql-client
       - name: Exercise cloud backup and restore against a disposable database
         env:
           ASTRA_RUN_CLOUD_RESTORE_INTEGRATION: "1"

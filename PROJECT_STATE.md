@@ -1515,3 +1515,9 @@
 ## 2027-01-02 — Restore drill: fail-closed negative cases
 - Rozszerzono izolowany PostgreSQL roundtrip o błędną nazwę bazy i podrobiony checksum. Obie próby muszą zostać odrzucone, a rekord po stronie celu ma pozostać bez zmian przed właściwym restore.
 - Status: IMPLEMENTED; oczekuje na exact-SHA CI.
+
+
+## 2027-01-02 — PostgreSQL restore drill client compatibility fix
+- Naprawiono niezgodność pg_restore 17 → PostgreSQL 16 przez uruchamianie klienta z obrazu `postgres:16` używanego także przez usługę CI.
+- Wrappery są tworzone wyłącznie w tymczasowym katalogu testu, używają hostowego UID/GID i współdzielonego `/tmp`; nie zmieniają globalnego środowiska ani instalacji produkcyjnej.
+- Status: IMPLEMENTED; poprzedni test wykrył wersję klienta, a nowy exact-SHA CI musi potwierdzić pełny roundtrip.

@@ -1,3 +1,8 @@
+## 2027-01-02 — Dopasowanie klienta PostgreSQL w restore drill
+- Pierwszy test wykazał, że najnowszy klient pg_restore emitował `SET transaction_timeout`, którego nie obsługuje serwer PostgreSQL 16 używany w CI.
+- Zmieniono test na uruchamianie `pg_dump` i `pg_restore` z obrazu `postgres:16`, tego samego major version co serwer. Katalog `/tmp` jest współdzielony, a kontener działa z UID/GID runnera, aby zachować prawa plików backupu.
+- Usunięto instalację niezgodnego klienta hostowego. Wymaga ponownego CI.
+
 ## 2027-01-02 — Negatywne testy bezpieczeństwa PostgreSQL restore
 - Integracyjny restore drill sprawdza teraz również odmowę dla błędnej nazwy docelowej i zmodyfikowanego checksum SHA-256.
 - Po obu odrzuconych próbach test potwierdza, że zawartość bazy pozostała niezmieniona; dopiero poprawny checksum i jawna nazwa celu przywracają backup.
