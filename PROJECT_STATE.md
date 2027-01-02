@@ -1487,3 +1487,8 @@
 - Ten wynik nie potwierdza pełnej izolacji niezaufanego kodu na Windows/macOS, pełnych testów adversarial/E2E/performance ani gotowości produkcyjnej.
 - Nie wykonano merge, deploy, release, aktywacji płatności ani kontaktu z klientami. PR #4 pozostaje otwarty i niescalony; `master` bez zmian.
 
+
+
+## 2027-01-02 — Event journal bounded recovery
+- Dodano kontrolę rozmiaru payload_json wykonywaną po stronie SQLite przed materializacją danych w Pythonie. Uszkodzony lub ręcznie zmodyfikowany rekord przekraczający max_payload_bytes blokuje start EventBus w trybie fail-closed.
+- Dodano regresję w tests/test_core.py dla payloadu większego niż limit. Zmiana oczekuje na testy i CI dla dokładnego SHA; do czasu PASS status IMPLEMENTED, nie VERIFIED.

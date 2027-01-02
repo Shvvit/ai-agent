@@ -554,3 +554,28 @@ def test_sqlite_event_journal_closes_connection_when_setup_fails(monkeypatch, tm
     with pytest.raises(RuntimeError, match="Nie można bezpiecznie otworzyć"):
         EventBus(journal_path=tmp_path / "events.sqlite3")
     assert connection.closed is True
+
+
+def test_sqlite_event_journal_rejects_oversized_persisted_payload_before_loading(tmp_path):
+    import sqlite3
+
+    path = tmp_path / "oversized-events.sqlite3"
+    with closing(sqlite3.connect(path)) as db, db:
+        db.execute(
+            """CREATE TABLE event_journal (
+                sequence INTEGER PRIMARY KEY AUTOINCREMENT,
+                event_id TEXT NOT NULL UNIQUE,
+                name TEXT NOT NULL,
+                occurred_at TEXT NOT NULL,
+                correlation_id TEXT,
+                payload_json TEXT NOT NULL
+            )"""
+        )
+        db.execute(
+            "INSERT INTO event_journal(event_id,name,occurred_at,correlation_id,payload_json) VALUES(?,?,?,?,?)",
+            ("oversized-event", "event.oversized", "2027-01-02T00:00:00+00:00", None,
+             '{"value":"' + ("x" * 4096) + '"}'),
+        )
+
+    with pytest.raises(RuntimeError, match="dziennika zdarzeń"):
+        EventBus(journal_path=path, max_payload_bytes=128)

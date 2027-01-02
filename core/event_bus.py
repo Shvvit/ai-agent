@@ -123,6 +123,16 @@ class EventBus:
             required = {"sequence", "event_id", "name", "occurred_at", "correlation_id", "payload_json"}
             if not required.issubset(columns):
                 raise RuntimeError("Schemat dziennika zdarzeń jest niezgodny.")
+            # Check the byte length inside SQLite before materializing persisted
+            # payload strings in Python. A tampered database must not be able to
+            # force an unbounded allocation during journal recovery.
+            oversized = connection.execute(
+                "SELECT 1 FROM event_journal "
+                "WHERE length(CAST(payload_json AS BLOB)) > ? LIMIT 1",
+                (self.max_payload_bytes,),
+            ).fetchone()
+            if oversized is not None:
+                raise ValueError("Payload w dzienniku przekracza skonfigurowany limit rozmiaru.")
             if path is not None and not existed and os.name == "posix":
                 os.chmod(path, 0o600)
             rows = connection.execute(

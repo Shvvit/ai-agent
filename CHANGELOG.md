@@ -1,3 +1,7 @@
+## 2027-01-02 — Ochrona odtwarzania dziennika zdarzeń przed oversized payload
+- EventBus sprawdza długość bajtową payloadów w SQLite przed pobraniem ich do pamięci Pythona.
+- Zbyt duży lub zmodyfikowany rekord powoduje fail-closed podczas startu; dodano regresję dla rekordu przekraczającego limit skonfigurowany w EventBus.
+
 ## 2027-01-02 — Weryfikacja Windows FileManager na dokładnym SHA
 
 - Aktualny checkpoint: `67e1ff8559c606a726c4ecaae7d4306f8323e901` na `work/pc-first-no-model`.
