@@ -1449,3 +1449,9 @@
 - Hardened `business/order_notifications.py` to close the connection if its explicit transaction setup fails.
 - Added `tests/test_storage_lifecycle.py`, parameterized across 12 storage components, to simulate setup/lock failures and assert the SQLite handle is closed. Existing BudgetLedger begin-failure test remains.
 - Updated `docs/SECURITY.md` with the connection lifecycle contract. Tests are intentionally deferred to the final consolidated test phase.
+
+
+## 2027-01-02 — Final sweep of SQLite connection setup paths (IMPLEMENTED; final verification pending)
+- A repository-wide search found three additional wrappers with setup statements outside `try/finally`: `business/projects.py`, `api/order_intake.py`, and `security/execution_gate.py`. Their setup statements are now guarded as well.
+- Expanded `tests/test_storage_lifecycle.py` to cover these three stores. The regression matrix now covers 15 SQLite store/connection paths plus the dedicated BudgetLedger transaction-begin regression.
+- Updated `docs/SECURITY.md`. Tests remain deferred until implementation is complete.
