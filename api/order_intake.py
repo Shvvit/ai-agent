@@ -221,9 +221,39 @@ class OrderStore:
             rows = db.execute(
                 """SELECT id,name,service,detail,style,status,created_at,complexity,estimate_min_minor,estimate_max_minor,
                           attachment_mime,attachment_bytes
-                   FROM order_requests ORDER BY created_at DESC LIMIT ?""",
+                   FROM order_requests ORDER BY created_at DESC,id DESC LIMIT ?""",
                 (limit,),
             ).fetchall()
+        return [dict(row) for row in rows]
+
+    def list_after(self, created_at: str | None, order_id: str | None, *, limit: int = 500) -> list[dict[str, Any]]:
+        """Return orders after a durable composite cursor, oldest first."""
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 500:
+            raise ValueError("Limit musi należeć do zakresu 1–500.")
+        if (created_at is None) != (order_id is None):
+            raise ValueError("Kursor zamówień musi zawierać oba pola albo żadne.")
+        if created_at is not None and (
+            not isinstance(created_at, str) or not created_at or
+            not isinstance(order_id, str) or not order_id
+        ):
+            raise ValueError("Nieprawidłowy kursor zamówień.")
+        with self._connection() as db:
+            if created_at is None:
+                rows = db.execute(
+                    """SELECT id,name,service,detail,style,status,created_at,complexity,estimate_min_minor,estimate_max_minor,
+                              attachment_mime,attachment_bytes
+                       FROM order_requests ORDER BY created_at ASC,id ASC LIMIT ?""",
+                    (limit,),
+                ).fetchall()
+            else:
+                rows = db.execute(
+                    """SELECT id,name,service,detail,style,status,created_at,complexity,estimate_min_minor,estimate_max_minor,
+                              attachment_mime,attachment_bytes
+                       FROM order_requests
+                       WHERE created_at > ? OR (created_at = ? AND id > ?)
+                       ORDER BY created_at ASC,id ASC LIMIT ?""",
+                    (created_at, created_at, order_id, limit),
+                ).fetchall()
         return [dict(row) for row in rows]
 
     def get_by_id(self, order_id: str) -> dict[str, Any] | None:

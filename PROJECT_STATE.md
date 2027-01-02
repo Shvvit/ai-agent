@@ -1566,3 +1566,11 @@
 - Reviewed the implementation: one RLock serializes use of the shared SQLite connection and the connection is opened with check_same_thread=False. The observed assertion was the test's wall-time guard, not a SQLite error or data-integrity assertion.
 - Replaced four independent 3-second joins with a single monotonic 10-second deadline and an explicit list of still-alive worker names. This preserves a finite deadlock guard while tolerating runner contention. The test still verifies zero handler failures, 40 in-memory events, 40 persisted rows and 40 events after restart.
 - Must pass exact-SHA Windows 3.12/3.13 CI before this is treated as fixed.
+
+
+## 2027-01-02 — Order notification cursor hardening
+- Implemented durable composite cursor `(created_at, id)` and bounded keyset pagination for order notifications.
+- New orders are drained in batches rather than silently lost when more than 500 arrive between polls.
+- Initial poll seeds existing history without notifications; deduplication and cursor advance commit atomically.
+- Added regression coverage for 505 queued orders, equal timestamp tie-breaking and invalid adapter contracts.
+- Current branch head before this change: `65e2feb03b8cbe4d91f111914bbcaf9387fd490e`. Exact-SHA CI pending for this change.

@@ -1124,3 +1124,8 @@
 ## 2027-01-02 — EventBus journal setup cleanup
 - EventBus now owns the SQLite handle immediately after opening it, ensuring PRAGMA/schema/history initialization failures close the connection and return a sanitized error.
 - Added regression coverage for journal setup failure and deep persisted JSON.
+
+
+## 2027-01-02
+- Naprawiono możliwość gubienia powiadomień, gdy liczba nowych zamówień między pollami przekraczała limit 500. Dodano trwały kursor keyset i test dużego burstu.
+- Poprawiono arytmetykę opisu rejestru wymagań: 41 VERIFIED / 59 pozostałych punktów.

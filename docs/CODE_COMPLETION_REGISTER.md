@@ -102,3 +102,12 @@ Nie włączaj tych czynności do autonomicznego procentu kodu. Nie oznaczaj ich 
 - Dodano `scripts/check_code_requirements.py`; waliduje ID, wagi, ścieżki testów oraz wymagane exact-SHA CI dla statusu VERIFIED.
 - Baseline dowodowy: 41/100 punktów VERIFIED na SHA `6858d0d8295a148f9d086827b32da995ccf5e3d5`; pozostałe punkty są IMPLEMENTED lub IN_PROGRESS, nie są automatycznie uznawane za brak kodu.
 - Walidator został dodany do Ubuntu/Windows i macOS CI; nowy kod walidatora wymaga testów na końcowym SHA przed uznaniem go za zweryfikowany.
+
+
+## 2027-01-02 — Trwały kursor powiadomień zamówień
+
+- Dodano keyset pagination po `(created_at, id)` w `OrderStore.list_after`; kolejność jest deterministyczna również przy identycznych timestampach.
+- `OrderNotificationStore` utrwala kursor w tej samej transakcji co deduplikację, więc burst większy niż limit pojedynczego pollu jest opróżniany w kolejnych pollach bez pomijania zamówień.
+- Pierwszy poll nadal seeduje historyczny ogon bez wysyłania starych powiadomień. Limit i pamięć pozostają ograniczone.
+- Dodano regresje dla 505 nowych zamówień, remisu timestampów i niezgodnego adaptera.
+- Status: IMPLEMENTED; wymaga exact-SHA CI przed VERIFIED.
