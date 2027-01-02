@@ -91,7 +91,7 @@ class SchedulerWorker:
                     pass
                 except Exception as exc:
                     self._publish_lifecycle("automation.worker.poll_failed", {"error_type": type(exc).__name__[:80]})
-                    self.logger.exception("Scheduler polling failed; worker will retry")
+                    self.logger.error("Scheduler polling failed; worker will retry (%s)", type(exc).__name__)
                 stop_event.wait(self.poll_seconds)
         finally:
             self._publish_lifecycle("automation.worker.stopped", {})

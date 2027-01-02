@@ -271,3 +271,29 @@ def test_scheduler_validates_max_attempts(tmp_path):
     for value in (True, 0, 21, "3"):
         with pytest.raises(ValueError):
             scheduler.add("task", 60, max_attempts=value)
+
+
+
+def test_worker_poll_failure_logs_only_sanitized_exception_type(tmp_path, caplog):
+    import logging
+
+    class BrokenScheduler:
+        def run_due(self, handlers, *, limit):
+            raise RuntimeError("private database URL and customer payload")
+
+    worker = SchedulerWorker(BrokenScheduler(), poll_seconds=0.2)
+    stop = Event()
+    caplog.set_level(logging.ERROR, logger="astra.worker")
+    thread = __import__("threading").Thread(target=worker.run_forever, args=(stop,), daemon=True)
+    thread.start()
+    import time
+    deadline = time.monotonic() + 2
+    while time.monotonic() < deadline and "RuntimeError" not in caplog.text:
+        time.sleep(0.01)
+    stop.set()
+    thread.join(timeout=2)
+
+    assert not thread.is_alive()
+    assert "RuntimeError" in caplog.text
+    assert "private database URL" not in caplog.text
+    assert "customer payload" not in caplog.text
