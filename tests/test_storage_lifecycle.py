@@ -5,15 +5,18 @@ import sqlite3
 import pytest
 
 from automation.scheduler import PersistentScheduler
+from api.order_intake import OrderIntakeStore
 from business.order_notifications import OrderNotificationStore
 from business.outreach import OutreachManager
 from business.payment_control import PaymentControlStore
 from business.pipeline import BusinessPipeline
+from business.projects import ProjectStore
 from business.proposals import ProposalManager
 from business.treasury import TreasuryStore
 from business.analytics_history import AnalyticsHistoryStore
 from models.budget import BudgetLedger
 from security.audit import AuditLog
+from security.execution_gate import ExecutionGateStore
 from storage.finance_store import FinanceStore
 from storage.workspace_store import WorkspaceStore
 
@@ -49,6 +52,9 @@ class _FailingConnection:
         (AnalyticsHistoryStore, "_connect", "database_path", "PRAGMA busy_timeout=10000"),
         (WorkspaceStore, "_connection", "path", "PRAGMA foreign_keys=ON"),
         (OrderNotificationStore, "_connect", "path", "PRAGMA busy_timeout=5000"),
+        (ProjectStore, "_connection", "database_path", "PRAGMA busy_timeout=5000"),
+        (OrderIntakeStore, "_connection", "path", "PRAGMA busy_timeout=5000"),
+        (ExecutionGateStore, "_connection", "database_path", "PRAGMA busy_timeout=2000"),
         (BudgetLedger, "_connection", "path", "PRAGMA busy_timeout=10000"),
     ],
 )
