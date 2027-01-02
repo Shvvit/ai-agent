@@ -15,7 +15,7 @@ Machine-readable source of truth: [`CODE_REQUIREMENTS.json`](CODE_REQUIREMENTS.j
 
 ## Baseline
 
-Pierwszy audyt ważony: 43/100 punktów wymagań ma status VERIFIED na SHA `6858d0d8295a148f9d086827b32da995ccf5e3d5`. Pozostałe 57 punktów nie jest automatycznie uznane za brak kodu: część jest zaimplementowana, lecz wymaga dalszej weryfikacji, a część pozostaje niekompletna.
+Pierwszy audyt ważony: 41/100 punktów wymagań ma status VERIFIED na SHA `6858d0d8295a148f9d086827b32da995ccf5e3d5`. Pozostałe 57 punktów nie jest automatycznie uznane za brak kodu: część jest zaimplementowana, lecz wymaga dalszej weryfikacji, a część pozostaje niekompletna.
 
 To jest **pokrycie dowodami kodowymi**, a nie procent gotowości produkcyjnej. Nie obejmuje odbioru właścicielskiego, sekretów, prawdziwych kont dostawców, wdrożeń ani decyzji prawnych.
 

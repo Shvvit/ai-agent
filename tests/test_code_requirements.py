@@ -17,7 +17,7 @@ def test_code_requirements_registry_is_valid_and_weighted_to_100():
     data = _registry()
     assert validate_code_requirements(data, root=ROOT) == []
     verified, denominator = verified_weight(data)
-    assert verified == 43
+    assert verified == 41
     assert denominator == 100
 
 

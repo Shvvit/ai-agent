@@ -100,5 +100,5 @@ Nie włączaj tych czynności do autonomicznego procentu kodu. Nie oznaczaj ich 
 
 - Dodano `docs/CODE_REQUIREMENTS.json` z 36 identyfikowalnymi wymaganiami, kryteriami akceptacji, testami i wagami sumującymi się do 100.
 - Dodano `scripts/check_code_requirements.py`; waliduje ID, wagi, ścieżki testów oraz wymagane exact-SHA CI dla statusu VERIFIED.
-- Baseline dowodowy: 43/100 punktów VERIFIED na SHA `6858d0d8295a148f9d086827b32da995ccf5e3d5`; pozostałe punkty są IMPLEMENTED lub IN_PROGRESS, nie są automatycznie uznawane za brak kodu.
+- Baseline dowodowy: 41/100 punktów VERIFIED na SHA `6858d0d8295a148f9d086827b32da995ccf5e3d5`; pozostałe punkty są IMPLEMENTED lub IN_PROGRESS, nie są automatycznie uznawane za brak kodu.
 - Walidator został dodany do Ubuntu/Windows i macOS CI; nowy kod walidatora wymaga testów na końcowym SHA przed uznaniem go za zweryfikowany.
