@@ -1418,3 +1418,13 @@
 - `BudgetLedger.status()` now exposes `over_budget_pln` alongside committed and remaining amounts. This makes provider usage that exceeds a conservative pre-request reservation visible instead of showing only a zero-clamped remaining balance.
 - Added regression coverage for a provider settlement above the configured monthly limit and documented the `/budget` output. This does not claim a provider-side hard spending cap; independent provider controls remain required.
 - Implementation/test commits: `816e7f9`, `5e2bb33`; documentation commit: `3b848de`. Final tests are deferred to the consolidated verification phase.
+
+
+## 2027-01-02 — Checkpoint implementacji przed zbiorczą rundą testów
+- Aktualny HEAD: `91987f3e2afb2e3b0678923603c2979e01ae8b67` na `work/pc-first-no-model`.
+- W tej partii naprawiono regresję testu POSIX dla Windows-only FileManager, poprawiono semantykę jawnego `ttl_seconds=None`, ograniczono zakres kosztu księgowania modelu do obsługiwanego zakresu SQLite i dodano widoczność przekroczenia miesięcznego budżetu.
+- Dodane regresje: `tests/test_memory.py` (jawny brak TTL przy skonfigurowanej polityce), `tests/test_models.py` (koszt settlement poza zakresem oraz widoczność przekroczenia limitu).
+- Zmienione pliki kodowe: `memory/manager.py`, `models/budget.py`, `tests/test_memory.py`, `tests/test_models.py`, `tests/test_tools.py` (poprzednia korekta POSIX). Dokumentacja: `docs/MEMORY.md`, `docs/MODELS.md`, `PROJECT_STATE.md`, `CHANGELOG.md`.
+- Commity kodowe/testowe w tej partii: `a2045f2`, `03b81b4`, `2e02ad5`, `d845a4a`, `fca751b`, `816e7f9`, `5e2bb33`; pozostałe commity dokumentują stan i kontrakty.
+- Zgodnie z aktualną kolejnością pełna runda testów pozostaje odłożona do zakończenia implementacji. Nie przedstawiać żadnego z nowych testów jako uruchomionego ani zaliczonego. Wcześniejsze CI dla `a2045f2` nie obejmuje późniejszych commitów.
+- Nadal otwarte są duże zakresy z 18-etapowego trackera, w szczególności równoważny sandbox Windows/macOS, pełne E2E/adversarial/performance, trwałe checkpointy i anulowanie orkiestracji, powiadomienia zewnętrzne, pełne uzgadnianie płatności i Cloud, dynamiczny backend Product Factory oraz automatyzacja driftu dokumentacji. Nie jest to 100% projektu.
