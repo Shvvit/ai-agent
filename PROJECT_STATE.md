@@ -1391,3 +1391,11 @@
 - Initial Windows CI exposed ERROR_INVALID_PARAMETER (87) for SetFileInformationByHandle(FileRenameInfo) when passing a relative filename together with a non-NULL RootDirectory handle.
 - Corrected the rename request to pass RootDirectory=NULL and an absolute extended destination path. The source temporary file is still renamed by its open file handle; the complete parent directory chain remains pinned with handles that deny FILE_SHARE_DELETE, so path-component replacement cannot redirect the destination.
 - The previous CI failure is recorded as a real regression; this correction is awaiting exact-SHA Windows/Linux/macOS CI.
+
+
+## 2027-01-02 — Korekta regresji testu POSIX po Windows FileManager
+- Aktualny punkt wejściowy: `f61864a500de5ffe210ab7fcc35123d57c0fc095` na `work/pc-first-no-model`.
+- Analiza logów dokładnego SHA wykazała jedną wspólną porażkę Linux/macOS: test `test_file_manager_rejects_symlink_leaf_for_read_and_write` (POSIX) błędnie konstruował `WindowsWorkspaceAccess`, który celowo odmawia działania poza Windows. Test wykonywał też ten blok dwukrotnie.
+- Usunięto wyłącznie błędne wywołania Windows z testu POSIX. Weryfikacja symlinków Windows pozostaje w osobnych testach oznaczonych `skipif(os.name != 'nt')`; implementacja bezpieczeństwa nie została osłabiona.
+- Commit poprawki: `a2045f235549abff4b518207682f62acd3ea62b3`. Status: IMPLEMENTED; pełne Linux/Windows/macOS CI dla dokładnego SHA oczekuje. Nie oznaczać jako VERIFIED do czasu PASS.
+- Ostatni wynik przed poprawką: Linux 1,419 passed, 31 skipped, 1 failed (Python 3.13); analogiczna jedna porażka na Python 3.12 i macOS; Windows Python 3.12/3.13 PASS; Cloud/PostgreSQL PASS; Windows installer PASS.
