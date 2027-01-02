@@ -388,7 +388,7 @@ class AstraDesktop:
             result = self.engine.run(task)
             self.results.put(("success", result))
         except Exception as exc:
-            self.results.put(("error", (type(exc).__name__, ErrorHandler.classify(exc).message))
+            self.results.put(("error", (type(exc).__name__, ErrorHandler.classify(exc).message)))
 
     def _drain_results(self) -> None:
         self._drain_tool_approvals()
