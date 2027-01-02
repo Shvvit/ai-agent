@@ -169,3 +169,8 @@ These are CI results, not a live Render deployment, browser end-to-end acceptanc
 ## Shared Cloud abuse limits
 
 The production PostgreSQL CloudStore applies atomic fixed-window budgets shared across instances: 30 authentication attempts per source IP per 15 minutes, 10 attempts per account per 15 minutes, and 10 public leads per source IP per 15 minutes. Only SHA-256 subject fingerprints are stored. Database errors fail closed. Process-local sliding-window limiters and bounded key tables remain as defense in depth. A two-instance PostgreSQL test is included and must pass in Cloud CI before this boundary is considered verified.
+
+
+## Automated PostgreSQL restore rehearsal
+
+The GitHub Actions Cloud integration job creates a disposable PostgreSQL database, runs the actual `cloud-backup.sh` script, changes a test row, restores the custom-format dump using the explicit database-name confirmation and verifies the original row. The temporary database is dropped in a `finally` block. This verifies the script roundtrip in an isolated CI service; it is not a restore rehearsal for an owner's hosted database and does not establish production RPO/RTO.

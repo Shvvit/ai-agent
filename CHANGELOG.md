@@ -1,3 +1,9 @@
+## 2027-01-02 — Izolowany PostgreSQL backup/restore roundtrip w CI
+- Dodano integracyjny test uruchamiający rzeczywiste `cloud-backup.sh` i `cloud-restore.sh` na tymczasowej bazie PostgreSQL CI.
+- Test weryfikuje dump custom-format, checksum SHA-256, jawne potwierdzenie nazwy bazy i odtworzenie rekordu po kontrolowanej zmianie.
+- Baza testowa jest tworzona i usuwana w bloku `finally`; test nie dotyka żadnego środowiska produkcyjnego.
+- Dokładny CI nowego SHA jest wymagany przed statusem VERIFIED.
+
 ## 2027-01-02 — CI: ResourceWarning jako błąd regresyjny
 - Główna macierz Astra, testy Cloud messaging, macOS i Windows installer uruchamiają pytest z `-W error::ResourceWarning`.
 - Otwarty zasób (np. niezamknięte połączenie SQLite lub plik) powoduje teraz błąd CI zamiast pozostać niezauważonym ostrzeżeniem.

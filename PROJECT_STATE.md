@@ -1498,3 +1498,9 @@
 - Włączono `-W error::ResourceWarning` dla pełnych testów na Ubuntu, Windows i macOS oraz dla osobnego zestawu Cloud messaging.
 - Celem jest wykrywanie regresji cyklu życia uchwytów plików/SQLite w każdej wspieranej platformie. Poprzedni lokalny wynik z takim filtrem nie zastępuje nowego CI.
 - Status: IMPLEMENTED; wymaga exact-SHA CI na nowym HEAD.
+
+
+## 2027-01-02 — Cloud PostgreSQL restore integration coverage
+- Dodano pełny backup → modyfikacja danych → restore → weryfikacja roundtrip dla rzeczywistych skryptów PostgreSQL, uruchamiany wyłącznie w izolowanym jobie CI z tymczasową bazą.
+- Test sprawdza checksum, jawne potwierdzenie celu i przywrócenie zawartości. Tymczasowa baza jest usuwana po teście.
+- Status: IMPLEMENTED; wymaga exact-SHA CI. Nie zastępuje restore rehearsal na środowisku właściciela ani pomiarów RPO/RTO.
