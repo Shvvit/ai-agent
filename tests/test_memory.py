@@ -216,6 +216,22 @@ def test_memory_retention_policy_is_optional_and_immutable(tmp_path):
         policy.ttl_by_kind["note"] = 120
 
 
+def test_explicit_none_overrides_configured_memory_retention(tmp_path):
+    policy = MemoryRetentionPolicy(default_ttl_seconds=3600, ttl_by_kind={"temporary": 60})
+    manager = MemoryManager(tmp_path / "explicit-retention.db", retention_policy=policy)
+    project = _project(manager, tmp_path)
+
+    policy_default = manager.remember_project(project.id, "uses configured default")
+    kind_default = manager.remember_project(project.id, "uses configured kind TTL", kind="temporary")
+    permanent_override = manager.remember_project(
+        project.id, "explicitly permanent", kind="temporary", ttl_seconds=None
+    )
+
+    assert policy_default.expires_at is not None
+    assert kind_default.expires_at is not None
+    assert permanent_override.expires_at is None
+
+
 def test_memory_retention_policy_rejects_invalid_values():
     for invalid in (True, 0, -1, 315_360_001, 1.5, "60"):
         with pytest.raises(MemoryValidationError):
