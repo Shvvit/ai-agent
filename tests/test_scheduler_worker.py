@@ -313,13 +313,19 @@ def test_worker_purges_expired_project_memory_on_startup(tmp_path):
     expired = memory.remember_project(project.id, "temporary client context", ttl_seconds=1)
     time.sleep(1.1)
 
-    worker = SchedulerWorker(scheduler)
+    from core.event_bus import EventBus
+
+    bus = EventBus(history_limit=8)
+    worker = SchedulerWorker(scheduler, event_bus=bus)
     assert worker.run_once() == 0
     with closing(sqlite3.connect(database)) as db:
         remaining = db.execute(
             "SELECT COUNT(*) FROM project_memory WHERE id = ?", (expired.id,)
         ).fetchone()[0]
     assert remaining == 0
+    events = bus.history(event_name="automation.memory.expired_purged")
+    assert len(events) == 1
+    assert events[0].payload == {"count": 1}
 
 
 def test_worker_retries_failed_memory_cleanup_without_leaking_details(tmp_path, caplog):
