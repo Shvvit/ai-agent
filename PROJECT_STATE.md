@@ -1391,3 +1391,13 @@
 - Initial Windows CI exposed ERROR_INVALID_PARAMETER (87) for SetFileInformationByHandle(FileRenameInfo) when passing a relative filename together with a non-NULL RootDirectory handle.
 - Corrected the rename request to pass RootDirectory=NULL and an absolute extended destination path. The source temporary file is still renamed by its open file handle; the complete parent directory chain remains pinned with handles that deny FILE_SHARE_DELETE, so path-component replacement cannot redirect the destination.
 - The previous CI failure is recorded as a real regression; this correction is awaiting exact-SHA Windows/Linux/macOS CI.
+
+
+## 2027-01-02 — Autonomous Goal Completion: isolated implementation stage started
+
+- Utworzono branch `feature/autonomous-goal-completion` na bazie aktualnej `work/pc-first-no-model`; nie zmieniono gałęzi domyślnej ani PR #4.
+- Dodano `docs/AUTONOMOUS_GOAL_MODE.md`: docelowy cykl plan → walidacja → wykonanie → weryfikacja → naprawa → replan → checkpoint/wznowienie, limity, stany, granice zgód, plan etapów A–F i kryteria akceptacji.
+- README wskazuje dokument jako IMPLEMENTATION IN PROGRESS; nie przedstawia funkcji jako już dostępnej.
+- Istniejące fundamenty do ponownego użycia: AgentEngine, Planner, TaskStore/TaskManager, AgentRunStore (lease/fencing/checkpoint), AgentManager/AgentOrchestrator, AuditLog i ExecutionGate.
+- Stan: SPECIFICATION COMMITTED; runtime implementation, tests and CI NOT YET DONE. Nie deklarować funkcji jako działającej ani nie podnosić statusu modułu przed pełną integracją i testami na dokładnym SHA.
+- Kolejne zadanie: implementować trwały model celu i kroków z walidowanym cyklem stanów, lease/fencing i dowodami w SQLite; następnie silnik wykonawczy, CLI/desktop, testy awarii/adversarial i pełne CI. Zachować istniejące limity budżetu, offline-by-default, workspace approvals oraz zakaz automatycznych merge/deploy/płatności/wysyłki.
