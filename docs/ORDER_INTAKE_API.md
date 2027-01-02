@@ -51,6 +51,8 @@ An optional reference image can be uploaded after order creation using `POST /ap
 - No CORS headers are emitted; browser requests are intended to be same-origin.
 - When an Origin header is present, scheme and authority must match the request host.
 - The API has no public read route for orders or attachments and no administrative route.
+- Authenticated GET /api/cloud/orders is read-only; job processing is performed by the dedicated worker or the order-submission flow, never as a side effect of listing orders.
+- PayPal checkout validates the HTTPS public base URL before creating a payment-request record, so a missing deployment URL cannot leave an orphan pending payment.
 - The development WSGI server is single-process and strictly loopback-only; attempts to bind a public or wildcard address are rejected.
 - SQLite data is stored locally at the configured path; operators must protect the file and backups.
 - The process-local rate limiter uses a bounded sliding window and a hard cap of 4,096 client/scope buckets. At capacity, new client keys are rejected until expired buckets can be reclaimed; active buckets are never evicted to make room. State resets on restart and is not shared across processes, so distributed protection is still required before a public multi-instance launch.
@@ -67,3 +69,12 @@ The CLI `/backup` command creates a separate `order-uploads-<timestamp>.zip` bes
 
 
 The desktop-owned local storefront supports IPv4 loopback and IPv6 loopback (`::1`). It selects the matching socket family and continues to reject public/wildcard addresses.
+
+
+### Reference image constraints
+Reference uploads accept PNG, JPEG and WebP only. The intake layer inspects image headers and rejects dimensions above 10,000 pixels on either side or 20 million total pixels. JPEG SOF and WebP VP8X/VP8/VP8L headers are checked; this is a dimension guard, not a full decoder/CRC integrity check.
+
+
+## Cloud order status
+
+The authenticated admin status endpoint enforces guarded transitions: new → reviewed → proposal → won, with lost available from each open state. Repeating the current status is idempotent. Terminal states cannot be reopened through the status endpoint. Payment capture updates won only through the verified provider settlement path.

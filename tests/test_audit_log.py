@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from contextlib import closing
+
 import sqlite3
 import pytest
 
@@ -16,7 +18,7 @@ def test_audit_log_appends_and_verifies(tmp_path):
 def test_audit_log_redacts_secrets(tmp_path):
     audit = AuditLog(tmp_path / "audit.db")
     audit.append("model.request", details={"api_key": "do-not-store", "refresh_token": "refresh-secret", "nested": {"password": "hidden"}})
-    with sqlite3.connect(audit.path) as db:
+    with closing(sqlite3.connect(audit.path)) as db, db:
         raw = db.execute("SELECT details_json FROM audit_events").fetchone()[0]
     assert "do-not-store" not in raw
     assert "hidden" not in raw
@@ -30,7 +32,7 @@ def test_audit_log_detects_tampering(tmp_path):
     audit.append("permission.granted", details={"scope": "workspace"})
     # Simulate a local administrator who can alter the DB file and remove
     # the accidental-mutation guard. The hash chain must still detect edits.
-    with sqlite3.connect(audit.path) as db:
+    with closing(sqlite3.connect(audit.path)) as db, db:
         db.execute("DROP TRIGGER audit_events_no_update")
         db.execute("UPDATE audit_events SET action='permission.escalated' WHERE sequence=1")
     valid, checked, reason = audit.verify()
@@ -47,7 +49,7 @@ def test_audit_log_detects_deletion_of_final_event(tmp_path):
     audit = AuditLog(tmp_path / "audit.db")
     audit.append("task.started", details={"task_id": "one"})
     audit.append("task.completed", details={"task_id": "one"})
-    with sqlite3.connect(audit.path) as db:
+    with closing(sqlite3.connect(audit.path)) as db, db:
         db.execute("DROP TRIGGER audit_events_no_delete")
         db.execute("DELETE FROM audit_events WHERE sequence=2")
     valid, checked, reason = audit.verify()
@@ -69,7 +71,7 @@ def test_audit_log_redacts_common_key_variants_and_bounds_payload(tmp_path):
             "items": list(range(150)),
         },
     )
-    with sqlite3.connect(audit.path) as db:
+    with closing(sqlite3.connect(audit.path)) as db, db:
         raw = db.execute("SELECT details_json FROM audit_events").fetchone()[0]
     assert "api-secret" not in raw
     assert "client-secret" not in raw

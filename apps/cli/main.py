@@ -7,8 +7,11 @@ from pathlib import Path
 from agents.base import BaseAgent, ModelNotConfiguredError
 from agents.manager import AgentManager
 from agents.orchestrator import AgentOrchestrationError, AgentOrchestrator
+from agents.run_store import AgentRunStore
 from config.model_config import ModelConfig
 from core.engine import AgentEngine
+from core.error_handler import ErrorHandler
+from memory.manager import MemoryManager
 from core.paths import get_data_dir, get_workspace_dir, get_order_db_path
 from storage.task_store import TaskStore
 from core.health import collect_health
@@ -35,6 +38,90 @@ from storage.backup import create_backup, create_directory_backup
 from datetime import datetime, timezone
 from security.execution_gate import ExecutionGateError
 
+
+
+
+def _safe_cli_error(error: BaseException) -> str:
+    """Return a stable public error summary without raw paths or secret-bearing details."""
+    info = ErrorHandler.classify(error)
+    return f"{info.exception_type}: {info.message}"
+
+
+def _handle_memory_command(task: str, memory: MemoryManager, audit: AuditLog | None = None) -> list[str]:
+    """Handle explicit local memory operations; never inject memory into model prompts."""
+    if task == "/memory-projects":
+        projects = memory.list_projects(limit=100)
+        return [f"{item.id} | {item.name} | {item.root}" for item in projects] or ["Brak projektów pamięci."]
+    if task.startswith("/memory-project-create "):
+        parts = task[len("/memory-project-create "):].split("|", 1)
+        if len(parts) != 2 or not all(part.strip() for part in parts):
+            raise ValueError("Użycie: /memory-project-create nazwa | istniejący-katalog")
+        if audit is not None:
+            audit.append("memory.project.create_requested", details={})
+        project = memory.create_project(parts[0].strip(), parts[1].strip())
+        return [f"Utworzono lokalny projekt pamięci: {project.id} | {project.name}"]
+    if task.startswith("/memory-add "):
+        parts = task[len("/memory-add "):].split("|", 3)
+        if len(parts) != 4 or not all(part.strip() for part in parts):
+            raise ValueError("Użycie: /memory-add project_id | kind | ttl_seconds/none | treść")
+        ttl_text = parts[2].strip().lower()
+        ttl = None if ttl_text in {"none", "bezterminowo"} else int(ttl_text)
+        if audit is not None:
+            audit.append("memory.project_entry.create_requested", details={
+                "project_id": parts[0].strip(), "kind": parts[1].strip(), "ttl_seconds": ttl,
+            })
+        item = memory.remember_project(parts[0].strip(), parts[3].strip(), kind=parts[1].strip(), ttl_seconds=ttl)
+        return [f"Zapisano lokalny wpis pamięci: {item.id} | {item.kind}"]
+    if task.startswith("/memory-search "):
+        parts = task[len("/memory-search "):].split("|", 1)
+        if len(parts) != 2 or not all(part.strip() for part in parts):
+            raise ValueError("Użycie: /memory-search project_id | zapytanie")
+        if audit is not None:
+            audit.append("memory.project.search_requested", details={
+                "project_id": parts[0].strip(), "query_length": len(parts[1].strip()),
+            })
+        items = memory.search_project(parts[0].strip(), parts[1].strip(), limit=20)
+        return [f"{item.id} | {item.kind} | {item.content}" for item in items] or ["Brak dopasowań."]
+    if task.startswith("/memory-forget "):
+        parts = task[len("/memory-forget "):].split("|", 1)
+        if len(parts) != 2 or not all(part.strip() for part in parts):
+            raise ValueError("Użycie: /memory-forget project_id | memory_id")
+        if audit is not None:
+            audit.append("memory.project_entry.delete_requested", details={
+                "project_id": parts[0].strip(), "memory_id": parts[1].strip(),
+            })
+        removed = memory.forget_project(parts[0].strip(), parts[1].strip())
+        return ["Usunięto wpis pamięci." if removed else "Nie znaleziono wpisu w tym projekcie."]
+    if task == "/memory-purge":
+        if audit is not None:
+            audit.append("memory.expired_purge_requested", details={})
+        purged = memory.purge_expired_memory()
+        return [f"Usunięto wygasłe wpisy pamięci: {purged}."]
+    if task.startswith("/memory-session-add "):
+        parts = task[len("/memory-session-add "):].split("|", 2)
+        if len(parts) != 3 or not all(part.strip() for part in parts):
+            raise ValueError("Użycie: /memory-session-add session_id | user/assistant/system | treść")
+        if audit is not None:
+            audit.append("memory.session_message.add_requested", details={
+                "role": parts[1].strip(), "content_length": len(parts[2].strip()),
+            })
+        memory.add_session_message(parts[0].strip(), parts[1].strip(), parts[2].strip())
+        return ["Dodano wiadomość do efemerycznej pamięci sesji."]
+    if task.startswith("/memory-session-show "):
+        session_id = task[len("/memory-session-show "):].strip()
+        if not session_id:
+            raise ValueError("Użycie: /memory-session-show session_id")
+        items = memory.get_session_messages(session_id)
+        return [f"{item.role} | {item.content}" for item in items] or ["Brak wiadomości w sesji."]
+    if task.startswith("/memory-session-clear "):
+        session_id = task[len("/memory-session-clear "):].strip()
+        if not session_id:
+            raise ValueError("Użycie: /memory-session-clear session_id")
+        if audit is not None:
+            audit.append("memory.session.clear_requested", details={})
+        cleared = memory.clear_session(session_id)
+        return ["Wyczyszczono pamięć sesji." if cleared else "Sesja nie istnieje."]
+    raise ValueError("Nieznana komenda pamięci.")
 
 def _print_status() -> None:
     config = ModelConfig.from_env()
@@ -63,10 +150,35 @@ def _print_modules() -> None:
         print(f"{labels[module.status]:16} | {module.name} — {module.summary}")
 
 
+def _unique_json_object(pairs):
+    """Reject duplicate object keys instead of silently accepting the last value."""
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("Manifest JSON zawiera powtórzone pole.")
+        result[key] = value
+    return result
+
+
+def _build_product_application(business, workspace: Path, product_id: str, manifest_path: str, audit) -> str:
+    """Load a bounded local manifest and build a static application without network access."""
+    manager = FileManager(workspace, max_file_bytes=64 * 1024)
+    try:
+        specification = json.loads(manager.read_file(manifest_path), object_pairs_hook=_unique_json_object)
+    except (json.JSONDecodeError, RecursionError) as exc:
+        raise ValueError("Manifest JSON jest nieprawidłowy lub zbyt głęboko zagnieżdżony.") from exc
+    artifact = business.build_static_application(product_id, specification)
+    audit.append("business.static_application_generated", details={
+        "product_id": product_id,
+        "artifact": artifact,
+    })
+    return artifact
+
+
 def main() -> None:
     print("=" * 48)
     print("ASTRA AI — lokalny agent")
-    print("Komendy: /help, /status, /health, /modules, /agents, /agent-enable, /agent-disable, /orchestrate, /orchestrate-parallel, /execution-stop, /execution-resume, /tasks, /budget, /audit, /backup, /jobs, /job-show, /job-pause, /job-resume, /job-reschedule, /job-cancel, /dead-letters, /job-retry, /leads, /lead-history, /lead-tasks, /lead-task-add, /lead-task-update, /products, /product-advance, /product-package, /product-package-verify, /product-package-v2, /product-package-v2-verify, /product-assets, /lead-update, /sales, /analytics, /analytics-history, /analytics-trend, /schedule, /schedule-csv-report, /processes, /process-stop, /exit")
+    print("Komendy: /help, /status, /health, /modules, /agents, /agent-enable, /agent-disable, /orchestrate, /orchestrate-parallel, /orchestrations, /orchestration-resume, /execution-stop, /execution-resume, /tasks, /budget, /audit, /backup, /jobs, /job-show, /job-pause, /job-resume, /job-reschedule, /job-cancel, /dead-letters, /job-retry, /leads, /lead-history, /lead-tasks, /lead-task-add, /lead-task-update, /products, /product-advance, /product-package, /product-package-verify, /product-package-v2, /product-package-v2-verify, /product-assets, /product-application, /lead-update, /sales, /analytics, /analytics-history, /analytics-trend, /schedule, /schedule-csv-report, /processes, /process-stop, /memory-projects, /memory-project-create, /memory-add, /memory-search, /memory-forget, /memory-purge, /memory-session-add, /memory-session-show, /memory-session-clear, /exit")
     print("=" * 48)
     logger = configure_logging()
     data_dir = get_data_dir()
@@ -75,6 +187,8 @@ def main() -> None:
     audit = AuditLog(database)
     engine = AgentEngine(agent=BaseAgent(tools=ToolExecutor(FileManager(workspace))), task_store=TaskStore(database), audit=audit)
     agent_manager = AgentManager(engine.agent)
+    memory = MemoryManager(database)
+    agent_run_store = AgentRunStore(database)
     scheduler = PersistentScheduler(database)
     business = BusinessPipeline(database, workspace=workspace)
     proposals = ProposalManager(database, workspace=workspace)
@@ -107,11 +221,14 @@ def main() -> None:
             print("/status /health /modules /agents /agent-enable <key> /agent-disable <key>")
             print("/orchestrate <rola1,rola2> | <zadanie> — sekwencyjna praca do 3 aktywnych ról")
             print("/orchestrate-parallel <rola1,rola2> | <zadanie> — równoległa analiza do 3 niezależnych, beznarzędziowych specjalistów")
+            print("/orchestrations — lista lokalnie zapisanych uruchomień orkiestracji")
+            print("/orchestration-resume <id> — ponów przerwaną/nieudaną orkiestrację bez narzędzi workspace")
             print("/execution-stop /execution-resume /tasks /budget /audit /backup /jobs /job-show <id> /job-pause <id> /job-resume <id> /job-reschedule <id> <minuty> /job-cancel <id> /leads /products /processes /process-stop <pid>")
             print("/product-advance <id> | <notatki_QA> — zmiana stanu; dostarczenie wymaga potwierdzenia DELIVER")
             print("/product-package <id> — przygotuj ZIP v1; /product-package-verify <id> — sprawdź v1")
             print("/product-package-v2 <id> — przygotuj ZIP v2; /product-package-v2-verify <id> — sprawdź v2")
             print("/product-assets <id> — pokaż bezpieczną listę zasobów produktu i ich sumy SHA-256")
+            print("/product-application <id> | <manifest.json> — wygeneruj lokalną aplikację statyczną z manifestu w workspace")
             print("/lead-update <id> | <status> | <notatki>")
             print("/lead-tasks <lead_id> | /lead-task-add <lead_id> | <tytuł> | <termin ISO 8601 lub pusty> | <opis>")
             print("/lead-task-update <task_id> | <open, done lub cancelled>")
@@ -120,6 +237,8 @@ def main() -> None:
             print("/run-python <plik.py> — wykonanie wyłącznie po potwierdzeniu, w sandboxie Linux")
             print("/proposal-new <lead_id> | <tytuł> | <zakres> | <rezultaty> | <cena_grosze> | <waluta>")
             print("/proposals [limit] [offset] | /proposal-read <id> | /proposal-decide <id> | approve/reject")
+            print("/proposal-revise <id> | <title> | <scope> | <deliverables> | <price_minor> | <currency> | <change_summary>")
+            print("/proposal-history <id> — sprawdź migawkę decyzji i historię rewizji zakresu")
             print("/finance-add income|expense | kwota_PLN | kategoria | opis")
             print("/treasury — podgląd miesięcznego zysku i podziału; /treasury-split właściciel,rezerwa,rozwój,operacje (procenty)")
             print("/treasury-allocate — zapisuje jednorazowy podział miesiąca po wpisaniu ALLOCATE")
@@ -137,22 +256,37 @@ def main() -> None:
                 info = agent_manager.enable(key)
                 print(f"Włączono rolę {info.key}. Używa skonfigurowanego wspólnego modelu; nie dodano nowego dostawcy.")
             except Exception as exc:
-                print(f"Nie można włączyć roli: {type(exc).__name__}: {exc}")
+                print(f"Nie można włączyć roli: {_safe_cli_error(exc)}")
         elif command.startswith("/agent-disable "):
             try:
                 key = task[len("/agent-disable "):].strip()
                 info = agent_manager.disable(key)
                 print(f"Wyłączono rolę {info.key}.")
             except Exception as exc:
-                print(f"Nie można wyłączyć roli: {type(exc).__name__}: {exc}")
+                print(f"Nie można wyłączyć roli: {_safe_cli_error(exc)}")
+        elif command == "/orchestrations":
+            try:
+                for run in agent_run_store.list_runs():
+                    print(f"{run['id']} | {run['status']} | {run['mode']} | {','.join(run['roles'])} | {run['created_at']}")
+            except Exception as exc:
+                print(f"Nie można odczytać historii orkiestracji: {_safe_cli_error(exc)}")
+        elif command.startswith("/orchestration-resume "):
+            try:
+                run_id = task[len("/orchestration-resume "):].strip()
+                result = AgentOrchestrator(agent_manager, agent_run_store).resume(run_id)
+                print(result.output)
+                print(f"Uruchomienie wznowione: {result.run_id}")
+            except (AgentOrchestrationError, ValueError, KeyError, TypeError) as exc:
+                print(f"Nie można wznowić orkiestracji: {type(exc).__name__}: {exc}")
         elif command.startswith("/orchestrate-parallel "):
             try:
                 parts = task[len("/orchestrate-parallel "):].split("|", 1)
                 if len(parts) != 2:
                     raise ValueError("Użycie: /orchestrate-parallel analityk,recenzent | zadanie")
                 roles = tuple(item.strip() for item in parts[0].split(",") if item.strip())
-                result = AgentOrchestrator(agent_manager).run_parallel(parts[1].strip(), roles)
+                result = AgentOrchestrator(agent_manager, agent_run_store).run_parallel(parts[1].strip(), roles)
                 print(result.output)
+                print(f"Uruchomienie zapisane lokalnie: {result.run_id}")
             except (AgentOrchestrationError, ValueError, KeyError, TypeError) as exc:
                 print(f"Równoległa orkiestracja nie została wykonana: {type(exc).__name__}: {exc}")
         elif command.startswith("/orchestrate "):
@@ -161,8 +295,9 @@ def main() -> None:
                 if len(parts) != 2:
                     raise ValueError("Użycie: /orchestrate analityk,recenzent | zadanie")
                 roles = tuple(item.strip() for item in parts[0].split(",") if item.strip())
-                result = AgentOrchestrator(agent_manager).run(parts[1].strip(), roles)
+                result = AgentOrchestrator(agent_manager, agent_run_store).run(parts[1].strip(), roles)
                 print(result.output)
+                print(f"Uruchomienie zapisane lokalnie: {result.run_id}")
             except (AgentOrchestrationError, ValueError, KeyError, TypeError) as exc:
                 print(f"Orkiestracja nie została wykonana: {type(exc).__name__}: {exc}")
         elif command == "/execution-stop":
@@ -183,6 +318,12 @@ def main() -> None:
             print(f"CPU {h.cpu_percent:.1f}% | RAM {h.memory_percent:.1f}% | dysk {h.disk_percent:.1f}%")
         elif command == "/modules":
             _print_modules()
+        elif command.startswith("/memory"):
+            try:
+                for message in _handle_memory_command(task, memory, audit):
+                    print(message)
+            except Exception as exc:
+                print(f"Operacja pamięci nie powiodła się: {_safe_cli_error(exc)}")
         elif command == "/processes":
             try:
                 for proc in managed_computer.list_processes(limit=50):
@@ -232,7 +373,7 @@ def main() -> None:
                 for item in treasury.list_allocations(limit=12):
                     print(f"Historia {item.month}: {item.net_profit_minor / 100:.2f} PLN")
             except Exception as exc:
-                print(f"Nie można odczytać skarbonki: {type(exc).__name__}: {exc}")
+                print(f"Nie można odczytać skarbonki: {_safe_cli_error(exc)}")
         elif command.startswith("/treasury-split "):
             try:
                 parts = [int(value.strip()) for value in task[len("/treasury-split "):].split(",")]
@@ -257,7 +398,7 @@ def main() -> None:
                 audit.append("finance.profit_allocated", details={"month": month, "currency": "PLN", "net_profit_minor": allocation.net_profit_minor, "shares_minor": dict(allocation.shares_minor)})
                 print("Zapisano rozliczenie księgowe. Nie wykonano przelewów ani wypłat.")
             except Exception as exc:
-                print(f"Nie można rozliczyć zysku: {type(exc).__name__}: {exc}")
+                print(f"Nie można rozliczyć zysku: {_safe_cli_error(exc)}")
         elif command == "/budget":
             print(budget.status())
         elif command == "/audit":
@@ -276,7 +417,7 @@ def main() -> None:
                         upload_target = create_directory_backup(upload_dir, data_dir / "backups" / f"order-uploads-{stamp}.zip")
                         print(f"Utworzono i zweryfikowano kopię plików referencyjnych: {upload_target}")
             except Exception as exc:
-                print(f"Nie udało się ukończyć kopii zapasowej: {type(exc).__name__}. Sprawdź dostępne miejsce i uprawnienia.")
+                print(f"Nie udało się ukończyć kopii zapasowej: {_safe_cli_error(exc)}")
         elif command == "/dead-letters":
             for job in scheduler.list_dead_letters():
                 print(f"{job['id']} | próby: {job['attempts']}/{job['max_attempts']} | {job['dead_lettered_at']} | {job['dead_letter_reason']}")
@@ -286,7 +427,7 @@ def main() -> None:
                 scheduler.retry_job(job_id)
                 print("Zadanie przeniesiono z dead-letter do kolejki natychmiastowego wykonania.")
             except Exception as exc:
-                print(f"Nie można ponowić zadania: {type(exc).__name__}: {exc}")
+                print(f"Nie można ponowić zadania: {_safe_cli_error(exc)}")
         elif command.startswith("/job-show "):
             try:
                 job = scheduler.get_job(task[len("/job-show "):].strip())
@@ -552,10 +693,41 @@ def main() -> None:
                 if confirmation != required:
                     print("Anulowano. Status oferty nie został zmieniony.")
                     continue
-                updated = proposals.update_status(parts[0], decision, expected_status="draft")
+                updated = proposals.update_status(parts[0], decision, expected_status="draft", confirmation=confirmation)
                 print(f"Zapisano lokalną decyzję: {updated['status']}. Oferta nie została wysłana.")
             except (ValueError, KeyError, TypeError) as exc:
                 print(f"Nie można rozstrzygnąć oferty: {type(exc).__name__}: {exc}")
+        elif command.startswith("/proposal-revise "):
+            try:
+                parts = [part.strip() for part in task[len("/proposal-revise "):].split("|")]
+                if len(parts) != 7:
+                    raise ValueError("Użycie: /proposal-revise <id> | <title> | <scope> | <deliverables> | <price_minor> | <currency> | <change_summary>.")
+                new_id, artifact = proposals.create_revision(
+                    parts[0], title=parts[1], scope=parts[2], deliverables=parts[3],
+                    price_minor=int(parts[4]), currency=parts[5], change_summary=parts[6],
+                )
+                print(f"Utworzono nową wersję roboczą oferty {new_id}: {Path('workspace') / artifact}")
+                print("Poprzednia zaakceptowana oferta pozostaje niezmieniona; nowa wersja wymaga osobnej akceptacji.")
+            except (ValueError, KeyError, TypeError) as exc:
+                print(f"Nie można utworzyć rewizji oferty: {type(exc).__name__}: {exc}")
+        elif command.startswith("/proposal-history "):
+            try:
+                proposal_id = task[len("/proposal-history "):].strip()
+                proposals.get(proposal_id)
+                try:
+                    decision = proposals.get_decision(proposal_id)
+                except KeyError:
+                    print("Brak zapisanej decyzji; oferta pozostaje wersją roboczą.")
+                else:
+                    print(f"Decyzja: {decision['decision']}; osoba: {decision['actor']}; SHA-256 zakresu: {decision['scope_sha256']}")
+                    print(f"Weryfikacja migawki: {'PASS' if proposals.verify_decision(proposal_id) else 'FAIL'}")
+                revisions = proposals.list_revisions(proposal_id)
+                if not revisions:
+                    print("Brak zarejestrowanych rewizji zakresu.")
+                for revision in revisions:
+                    print(f"Rewizja {revision['previous_proposal_id']} -> {revision['new_proposal_id']}: {revision['change_summary']}")
+            except (ValueError, KeyError, TypeError) as exc:
+                print(f"Nie można odczytać historii oferty: {type(exc).__name__}: {exc}")
         elif command.startswith("/proposal-new "):
             try:
                 parts = [part.strip() for part in task[len("/proposal-new "):].split("|")]
@@ -605,6 +777,16 @@ def main() -> None:
                 print(f"Utworzono produkt: {business.create_product(title, description)}")
             except ValueError as exc:
                 print(f"Błędne dane: {exc}")
+        elif command.startswith("/product-application "):
+            try:
+                product_id, manifest_path = (
+                    part.strip() for part in task[len("/product-application "):].split("|", 1)
+                )
+                artifact = _build_product_application(business, workspace, product_id, manifest_path, audit)
+                print(f"Utworzono statyczną aplikację: {artifact}")
+                print("Aplikacja jest lokalna; nie została opublikowana ani wdrożona.")
+            except (ValueError, KeyError, TypeError, PermissionError, OSError, RuntimeError) as exc:
+                print(f"Nie można wygenerować aplikacji: {type(exc).__name__}: {exc}")
         elif command.startswith("/product-build "):
             try:
                 product_id, headline, body = (part.strip() for part in task[len("/product-build "):].split("|", 2))
@@ -628,8 +810,8 @@ def main() -> None:
                 result = managed_executor.run_python(relative, approval.token)
                 print(f"Kod wyjścia: {result.return_code} | timeout: {result.timed_out}\\n{result.output}")
             except Exception as exc:
-                logger.exception("Nie udało się bezpiecznie uruchomić kodu")
-                print(f"Uruchomienie zablokowane: {type(exc).__name__}: {exc}")
+                logger.error("Nie udało się bezpiecznie uruchomić kodu (%s)", _safe_cli_error(exc))
+                print(f"Uruchomienie zablokowane: {_safe_cli_error(exc)}")
         elif command == "/clear":
             engine.agent.history.clear()
             print("Wyczyszczono historię rozmowy.")
@@ -640,8 +822,8 @@ def main() -> None:
             except ModelNotConfiguredError as exc:
                 print(exc)
             except Exception as exc:
-                logger.exception("Błąd wykonania")
-                print(f"Błąd: {type(exc).__name__}: {exc}")
+                logger.error("Błąd wykonania (%s)", _safe_cli_error(exc))
+                print(f"Błąd: {_safe_cli_error(exc)}")
 
 
 if __name__ == "__main__":

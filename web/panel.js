@@ -12,6 +12,14 @@
     lost: "Zamknięte"
   };
 
+  const statusTransitions = {
+    new: ["reviewed", "lost"],
+    reviewed: ["proposal", "lost"],
+    proposal: ["won", "lost"],
+    won: [],
+    lost: []
+  };
+
   const headers = () => ({
     "Content-Type": "application/json",
     "X-CSRF-Token": csrf
@@ -105,7 +113,7 @@
     if (order.payment && order.payment.status === "pending" && typeof order.payment.checkout_url === "string") {
       try {
         const checkout = new URL(order.payment.checkout_url);
-        if (checkout.protocol === "https:") {
+        if (checkout.protocol === "https:" && ["www.sandbox.paypal.com", "www.paypal.com"].includes(checkout.hostname)) {
           const link = document.createElement("a");
           link.href = checkout.href;
           link.rel = "noopener noreferrer";
@@ -121,6 +129,48 @@
     return details;
   }
 
+
+  async function handlePaypalReturn(user) {
+    const current = new URL(window.location.href);
+    const paymentState = current.searchParams.get("payment");
+    if (!paymentState) return;
+    const ordersError = $("orders-error");
+    if (paymentState === "cancelled") {
+      ordersError.textContent = "Płatność została anulowana. Możesz wrócić do zamówienia i ponowić próbę.";
+      current.searchParams.delete("payment");
+      current.searchParams.delete("order_id");
+      current.searchParams.delete("token");
+      window.history.replaceState(null, "", current.pathname + current.search + current.hash);
+      return;
+    }
+    if (paymentState !== "success") return;
+    const orderId = current.searchParams.get("order_id") || "";
+    const paypalOrderId = current.searchParams.get("token") || "";
+    if (!/^[0-9a-f-]{36}$/i.test(orderId) || !/^[A-Z0-9]{10,32}$/.test(paypalOrderId)) {
+      ordersError.textContent = "Nie udało się zweryfikować powrotu z PayPal. Nie oznaczono zamówienia jako opłaconego.";
+      return;
+    }
+    try {
+      const result = await api("/api/cloud/orders/" + encodeURIComponent(orderId) + "/capture", {
+        method: "POST",
+        headers: headers(),
+        body: JSON.stringify({ paypal_order_id: paypalOrderId })
+      });
+      ordersError.textContent = result.already_settled
+        ? "Ta płatność została już potwierdzona."
+        : "PayPal zakończył przechwycenie płatności. Czekamy na zweryfikowany webhook, który zaktualizuje księgę.";
+      current.searchParams.delete("payment");
+      current.searchParams.delete("order_id");
+      current.searchParams.delete("token");
+      window.history.replaceState(null, "", current.pathname + current.search + current.hash);
+      await loadOrders(user.role);
+    } catch (failure) {
+      ordersError.textContent = failure instanceof Error
+        ? failure.message
+        : "Nie udało się zakończyć płatności. Nie oznaczono jej jako opłaconej.";
+    }
+  }
+
   function showAccount(user) {
     $("auth").classList.add("hidden");
     $("account").classList.remove("hidden");
@@ -129,6 +179,7 @@
       ? "Widok administratora — możesz przeglądać zgłoszenia i aktualizować ich status."
       : "Tutaj zobaczysz swoje zapytania i status realizacji.";
     loadOrders(user.role);
+    handlePaypalReturn(user);
     if (user.role === "admin") { $("leads-card").classList.remove("hidden"); loadLeads(); }
   }
 
@@ -167,6 +218,108 @@
     }
   }
 
+  function buildMessageThread(orderId) {
+    const details = document.createElement("details");
+    details.className = "message-thread";
+    const summary = document.createElement("summary");
+    summary.textContent = "Wiadomości";
+    const content = document.createElement("div");
+    content.className = "message-thread-content";
+    const list = document.createElement("div");
+    list.className = "message-list";
+    list.setAttribute("aria-live", "polite");
+    const refreshButton = document.createElement("button");
+    refreshButton.type = "button";
+    refreshButton.className = "secondary";
+    refreshButton.textContent = "Odśwież wiadomości";
+    const error = document.createElement("p");
+    error.className = "error";
+    error.setAttribute("role", "alert");
+    const form = document.createElement("form");
+    const input = document.createElement("textarea");
+    input.maxLength = 4000;
+    input.required = true;
+    input.rows = 3;
+    input.placeholder = "Napisz wiadomość (maks. 4000 znaków)";
+    input.setAttribute("aria-label", "Treść wiadomości");
+    const send = document.createElement("button");
+    send.type = "submit";
+    send.textContent = "Wyślij wiadomość";
+    form.append(input, send);
+    content.append(refreshButton, list, error, form);
+    details.append(summary, content);
+
+    let loaded = false;
+    let loading = false;
+    async function refresh() {
+      if (loading) return;
+      loading = true;
+      error.textContent = "";
+      try {
+        const data = await api("/api/cloud/orders/" + encodeURIComponent(orderId) + "/messages");
+        if (!Array.isArray(data.messages)) throw new Error("Serwer zwrócił nieprawidłową historię wiadomości.");
+        list.replaceChildren();
+        if (data.messages.length === 0) {
+          const empty = document.createElement("p");
+          empty.className = "muted";
+          empty.textContent = "Nie ma jeszcze wiadomości w tym wątku.";
+          list.append(empty);
+        }
+        for (const message of data.messages) {
+          const entry = document.createElement("article");
+          entry.className = "message";
+          const meta = document.createElement("p");
+          meta.className = "muted";
+          const author = String(message.author_id || "użytkownik").slice(0, 8);
+          const timestamp = new Date(message.created_at);
+          meta.textContent = author + " · " + (Number.isNaN(timestamp.getTime()) ? "" : timestamp.toLocaleString("pl-PL"));
+          const body = document.createElement("p");
+          body.textContent = typeof message.body === "string" ? message.body : "";
+          entry.append(meta, body);
+          list.append(entry);
+        }
+        loaded = true;
+      } catch (failure) {
+        error.textContent = failure instanceof Error ? failure.message : "Nie udało się pobrać wiadomości.";
+      } finally {
+        loading = false;
+      }
+    }
+
+    details.addEventListener("toggle", () => {
+      if (details.open && !loaded) void refresh();
+    });
+    refreshButton.addEventListener("click", () => {
+      loaded = false;
+      void refresh();
+    });
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      const body = input.value.trim();
+      if (!body || body.length > 4000) {
+        error.textContent = "Wiadomość musi zawierać od 1 do 4000 znaków.";
+        return;
+      }
+      send.disabled = true;
+      error.textContent = "";
+      try {
+        await api("/api/cloud/orders/" + encodeURIComponent(orderId) + "/messages", {
+          method: "POST",
+          headers: headers(),
+          body: JSON.stringify({ body })
+        });
+        input.value = "";
+        loaded = false;
+        await refresh();
+      } catch (failure) {
+        error.textContent = failure instanceof Error ? failure.message : "Nie udało się wysłać wiadomości.";
+      } finally {
+        send.disabled = false;
+      }
+    });
+    return details;
+  }
+
   async function loadOrders(role) {
     const host = $("orders");
     const error = $("orders-error");
@@ -194,31 +347,35 @@
         status.textContent = statusLabels[order.status] || String(order.status || "Nieznany");
 
         item.append(heading, meta, status, buildOrderDetails(order, role));
+        item.append(buildMessageThread(order.id));
 
         if (role === "admin") {
+          const availableStatuses = [order.status, ...(statusTransitions[order.status] || [])];
           const select = document.createElement("select");
-          for (const value of ["new", "reviewed", "proposal", "won", "lost"]) {
+          for (const value of availableStatuses) {
             const option = document.createElement("option");
             option.value = value;
-            option.textContent = statusLabels[value];
+            option.textContent = statusLabels[value] || String(value);
             option.selected = value === order.status;
             select.append(option);
           }
           select.addEventListener("change", async () => {
+            const requestedStatus = select.value;
+            select.disabled = true;
             try {
               await api("/api/cloud/orders/" + encodeURIComponent(order.id) + "/status", {
                 method: "PATCH",
                 headers: headers(),
-                body: JSON.stringify({ status: select.value })
+                body: JSON.stringify({ status: requestedStatus })
               });
-              order.status = select.value;
-              status.textContent = statusLabels[select.value];
+              await loadOrders(role);
             } catch (failure) {
               error.textContent = failure instanceof Error ? failure.message : "Nie udało się zmienić statusu.";
               select.value = order.status;
+              select.disabled = false;
             }
           });
-          item.append(select);
+          if (availableStatuses.length > 1) item.append(select);
           if (order.status === "proposal" && (!order.payment || order.payment.status !== "succeeded")) {
             const paymentControls = document.createElement("div");
             const amount = document.createElement("input");
@@ -247,7 +404,7 @@
                   method: "POST", headers: headers(), body: JSON.stringify({ amount_minor: minor })
                 });
                 const checkout = new URL(payment.checkout_url);
-                if (checkout.protocol !== "https:" || checkout.hostname !== "checkout.stripe.com") {
+                if (checkout.protocol !== "https:" || !["www.sandbox.paypal.com", "www.paypal.com"].includes(checkout.hostname)) {
                   throw new Error("Serwer zwrócił nieprawidłowy adres płatności.");
                 }
                 const link = document.createElement("a");

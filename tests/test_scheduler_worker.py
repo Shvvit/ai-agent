@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from contextlib import closing
+
 import sqlite3
 from datetime import datetime, timedelta, timezone
 from threading import Event
@@ -16,7 +18,7 @@ def test_scheduler_reclaims_expired_lease_after_worker_crash(tmp_path):
     job_id = scheduler.add("task", 60, {"task": "make a file"}, run_immediately=True)
 
     # Simulate a worker that claimed the job and then died before finishing it.
-    with sqlite3.connect(database) as db:
+    with closing(sqlite3.connect(database)) as db, db:
         db.execute(
             "UPDATE scheduled_jobs SET lease_until=?,attempts=1 WHERE id=?",
             ((datetime.now(timezone.utc) - timedelta(seconds=1)).isoformat(), job_id),
@@ -35,7 +37,7 @@ def test_scheduler_does_not_claim_a_live_lease(tmp_path):
     database = tmp_path / "jobs.db"
     scheduler = PersistentScheduler(database, lease_seconds=60)
     job_id = scheduler.add("task", 60, run_immediately=True)
-    with sqlite3.connect(database) as db:
+    with closing(sqlite3.connect(database)) as db, db:
         db.execute(
             "UPDATE scheduled_jobs SET lease_until=? WHERE id=?",
             ((datetime.now(timezone.utc) + timedelta(seconds=60)).isoformat(), job_id),
@@ -58,14 +60,14 @@ def test_scheduler_failure_uses_retry_backoff_and_releases_lease(tmp_path):
 
 def test_scheduler_migrates_existing_database_schema(tmp_path):
     database = tmp_path / "legacy.db"
-    with sqlite3.connect(database) as db:
+    with closing(sqlite3.connect(database)) as db, db:
         db.execute("""CREATE TABLE scheduled_jobs(
             id TEXT PRIMARY KEY,name TEXT NOT NULL,interval_seconds INTEGER NOT NULL,
             payload_json TEXT NOT NULL,next_run TEXT NOT NULL,enabled INTEGER NOT NULL DEFAULT 1,
             last_error TEXT
         )""")
     scheduler = PersistentScheduler(database)
-    with sqlite3.connect(database) as db:
+    with closing(sqlite3.connect(database)) as db, db:
         columns = {row[1] for row in db.execute("PRAGMA table_info(scheduled_jobs)")}
     assert {"lease_until", "attempts", "last_started"} <= columns
     assert scheduler.list() == []
@@ -119,7 +121,7 @@ def test_disabling_job_does_not_release_active_worker_lease(tmp_path):
     database = tmp_path / "jobs.db"
     scheduler = PersistentScheduler(database, lease_seconds=60)
     job_id = scheduler.add("task", 60, run_immediately=True)
-    with sqlite3.connect(database) as db:
+    with closing(sqlite3.connect(database)) as db, db:
         db.execute(
             "UPDATE scheduled_jobs SET lease_until=? WHERE id=?",
             ((datetime.now(timezone.utc) + timedelta(seconds=60)).isoformat(), job_id),
@@ -232,7 +234,7 @@ def test_execution_gate_prevents_scheduler_claims_and_worker_execution(tmp_path)
     with pytest.raises(ExecutionGateError) as error:
         scheduler.run_due({"task": lambda _: pytest.fail("paused work must not execute")})
     assert error.value.code == "execution_paused"
-    with sqlite3.connect(database) as db:
+    with closing(sqlite3.connect(database)) as db, db:
         row = db.execute(
             "SELECT attempts, lease_until FROM scheduled_jobs WHERE id = ?", (job_id,)
         ).fetchone()
@@ -248,7 +250,7 @@ def test_scheduler_dead_letters_after_max_attempts_and_supports_operator_retry(t
     job_id = scheduler.add("poison", 60, run_immediately=True, max_attempts=2)
     fail = lambda _: (_ for _ in ()).throw(RuntimeError("private failure"))
     assert scheduler.run_due({"poison": fail}) == 0
-    with sqlite3.connect(scheduler.path) as db:
+    with closing(sqlite3.connect(scheduler.path)) as db, db:
         db.execute("UPDATE scheduled_jobs SET next_run=? WHERE id=?", ((datetime.now(timezone.utc)-timedelta(seconds=1)).isoformat(), job_id))
     assert scheduler.run_due({"poison": fail}) == 0
     dead = scheduler.list_dead_letters()
@@ -269,3 +271,79 @@ def test_scheduler_validates_max_attempts(tmp_path):
     for value in (True, 0, 21, "3"):
         with pytest.raises(ValueError):
             scheduler.add("task", 60, max_attempts=value)
+
+
+
+def test_worker_poll_failure_logs_only_sanitized_exception_type(tmp_path, caplog):
+    import logging
+
+    class BrokenScheduler:
+        def run_due(self, handlers, *, limit):
+            raise RuntimeError("private database URL and customer payload")
+
+    worker = SchedulerWorker(BrokenScheduler(), poll_seconds=0.2)
+    stop = Event()
+    caplog.set_level(logging.ERROR, logger="astra.worker")
+    thread = __import__("threading").Thread(target=worker.run_forever, args=(stop,), daemon=True)
+    thread.start()
+    import time
+    deadline = time.monotonic() + 2
+    while time.monotonic() < deadline and "RuntimeError" not in caplog.text:
+        time.sleep(0.01)
+    stop.set()
+    thread.join(timeout=2)
+
+    assert not thread.is_alive()
+    assert "RuntimeError" in caplog.text
+    assert "private database URL" not in caplog.text
+    assert "customer payload" not in caplog.text
+
+
+
+def test_worker_purges_expired_project_memory_on_startup(tmp_path):
+    import time
+    from memory.manager import MemoryManager
+
+    database = tmp_path / "memory-cleanup.db"
+    scheduler = PersistentScheduler(database)
+    memory = MemoryManager(database)
+    root = tmp_path / "project"
+    root.mkdir()
+    project = memory.create_project("Cleanup", root)
+    expired = memory.remember_project(project.id, "temporary client context", ttl_seconds=1)
+    time.sleep(1.1)
+
+    from core.event_bus import EventBus
+
+    bus = EventBus(history_limit=8)
+    worker = SchedulerWorker(scheduler, event_bus=bus)
+    assert worker.run_once() == 0
+    with closing(sqlite3.connect(database)) as db:
+        remaining = db.execute(
+            "SELECT COUNT(*) FROM project_memory WHERE id = ?", (expired.id,)
+        ).fetchone()[0]
+    assert remaining == 0
+    events = bus.history(event_name="automation.memory.expired_purged")
+    assert len(events) == 1
+    assert events[0].payload == {"count": 1}
+
+
+def test_worker_retries_failed_memory_cleanup_without_leaking_details(tmp_path, caplog):
+    import logging
+    import time
+
+    scheduler = PersistentScheduler(tmp_path / "memory-cleanup-retry.db")
+    from storage.workspace_store import WorkspaceStore
+
+    worker = SchedulerWorker(scheduler, poll_seconds=0.2)
+    worker._memory_store = WorkspaceStore(scheduler.path)
+
+    def fail_cleanup():
+        raise OSError("private database path and customer data")
+
+    worker._memory_store.purge_expired_memory = fail_cleanup
+    caplog.set_level(logging.WARNING, logger="astra.worker")
+    assert worker.run_once() == 0
+    assert "OSError" in caplog.text
+    assert "private database path" not in caplog.text
+    assert worker._next_memory_purge_at > time.monotonic()

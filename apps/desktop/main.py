@@ -23,6 +23,7 @@ from automation.scheduler import PersistentScheduler
 from automation.recipes import CsvReportAutomation
 from automation.worker import SchedulerWorker
 from core.engine import AgentEngine
+from core.error_handler import ErrorHandler
 from core.paths import get_data_dir, get_workspace_dir, get_order_db_path
 from core.health import collect_health
 from tools.path_security import resolve_workspace_path
@@ -219,7 +220,23 @@ class AstraDesktop:
             cloud, ("klient", "e-mail", "usługa", "status", "budżet", "utworzono"),
             (150, 200, 180, 100, 120, 170),
         )
-        ttk.Label(cloud, text="Synchronizacja dotyczy konta i zapytań. Wnioskowanie modelu oraz wykonywanie zadań pozostaje lokalne i nie uruchamia API modelu.").pack(anchor="w", pady=(10, 0))
+        self.cloud_order_list.bind("<<TreeviewSelect>>", lambda _event: self.cloud_refresh_messages())
+        ttk.Label(cloud, text="Wiadomości do wybranego zapytania").pack(anchor="w", pady=(10, 4))
+        cloud_message_frame = ttk.Frame(cloud)
+        cloud_message_frame.pack(fill="both", expand=False)
+        self.cloud_message_text = tk.Text(cloud_message_frame, height=8, wrap="word", state="disabled")
+        self.cloud_message_text.pack(side="left", fill="both", expand=True)
+        cloud_message_scroll = ttk.Scrollbar(cloud_message_frame, orient="vertical", command=self.cloud_message_text.yview)
+        cloud_message_scroll.pack(side="right", fill="y")
+        self.cloud_message_text.configure(yscrollcommand=cloud_message_scroll.set)
+        cloud_message_actions = ttk.Frame(cloud)
+        cloud_message_actions.pack(fill="x", pady=(6, 0))
+        self.cloud_message_input = tk.StringVar()
+        ttk.Entry(cloud_message_actions, textvariable=self.cloud_message_input).pack(side="left", fill="x", expand=True)
+        ttk.Button(cloud_message_actions, text="Wyślij", command=self.cloud_send_message).pack(side="left", padx=(8, 0))
+        ttk.Button(cloud_message_actions, text="Odśwież wątek", command=self.cloud_refresh_messages).pack(side="left", padx=(8, 0))
+        ttk.Label(cloud, text="Wiadomości są wysyłane dopiero po kliknięciu Wyślij. Brak automatycznego outreachu.").pack(anchor="w", pady=(6, 0))
+        ttk.Label(cloud, text="Synchronizacja dotyczy konta i zapytań. Wnioskowanie modelu oraz wykonywanie zadań pozostaje lokalne i nie uruchamia API modelu.").pack(anchor="w", pady=(4, 0))
 
         treasury = ttk.Frame(self.tabs, padding=14)
         self.tabs.add(treasury, text="Skarbonka")
@@ -371,7 +388,7 @@ class AstraDesktop:
             result = self.engine.run(task)
             self.results.put(("success", result))
         except Exception as exc:
-            self.results.put(("error", (type(exc).__name__, str(exc))))
+            self.results.put(("error", (type(exc).__name__, ErrorHandler.classify(exc).message)))
 
     def _drain_results(self) -> None:
         self._drain_tool_approvals()
@@ -961,7 +978,52 @@ class AstraDesktop:
             self.cloud_status.configure(text="Sesja chmurowa wymaga ponownego logowania.")
             messagebox.showerror("Astra Cloud", str(exc))
         except Exception as exc:
-            messagebox.showerror("Astra Cloud", f"Nie udało się pobrać zapytań: {type(exc).__name__}: {exc}")
+            messagebox.showerror("Astra Cloud", f"Nie udało się pobrać zapytań: {ErrorHandler.classify(exc).message}")
+
+    def cloud_refresh_messages(self) -> None:
+        if self.cloud_client is None:
+            return
+        selected = self.cloud_order_list.selection()
+        if not selected:
+            return
+        order_id = selected[0]
+        try:
+            messages = self.cloud_client.list_messages(order_id)
+            self.cloud_message_text.configure(state="normal")
+            self.cloud_message_text.delete("1.0", "end")
+            for item in messages:
+                created = str(item.get("created_at", ""))[:19]
+                author = str(item.get("author_id", ""))[:8] or "unknown"
+                body = item.get("body", "")
+                if isinstance(body, str):
+                    self.cloud_message_text.insert("end", f"[{created}] {author}:\\n{body}\\n\\n")
+            self.cloud_message_text.configure(state="disabled")
+        except CloudClientError as exc:
+            self.cloud_status.configure(text=f"Nie udało się pobrać wiadomości: {exc}")
+        except Exception as exc:
+            self.cloud_status.configure(text=f"Błąd pobierania wiadomości: {type(exc).__name__}")
+
+    def cloud_send_message(self) -> None:
+        if self.cloud_client is None:
+            messagebox.showinfo("Astra Cloud", "Najpierw zaloguj się do konta.")
+            return
+        selected = self.cloud_order_list.selection()
+        if not selected:
+            messagebox.showinfo("Astra Cloud", "Najpierw wybierz zapytanie.")
+            return
+        body = self.cloud_message_input.get()
+        if not body.strip():
+            messagebox.showinfo("Astra Cloud", "Wpisz treść wiadomości.")
+            return
+        try:
+            self.cloud_client.create_message(selected[0], body)
+            self.cloud_message_input.set("")
+            self.cloud_refresh_messages()
+            self.cloud_status.configure(text="Wiadomość została wysłana do wybranego wątku.")
+        except (ValueError, CloudClientError) as exc:
+            messagebox.showerror("Astra Cloud", str(exc))
+        except Exception as exc:
+            messagebox.showerror("Astra Cloud", f"Nie udało się wysłać wiadomości: {type(exc).__name__}")
 
     def cloud_logout(self, silent: bool = False) -> None:
         client, self.cloud_client = self.cloud_client, None
@@ -974,6 +1036,10 @@ class AstraDesktop:
         finally:
             client.close()
             self.cloud_order_list.delete(*self.cloud_order_list.get_children())
+            self.cloud_message_text.configure(state="normal")
+            self.cloud_message_text.delete("1.0", "end")
+            self.cloud_message_text.configure(state="disabled")
+            self.cloud_message_input.set("")
             self.cloud_status.configure(text="Wylogowano. Sesja klienta została zamknięta.")
         if not silent:
             messagebox.showinfo("Astra Cloud", "Wylogowano z konta chmurowego.")

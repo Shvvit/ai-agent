@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+from contextlib import closing
+
+import os
 import hashlib
 import json
 import stat
@@ -31,9 +34,9 @@ def test_product_qa_transitions_use_bounded_file_reads(tmp_path, monkeypatch):
     original_reader = pipeline_module._read_bounded_regular_file
     reads = []
 
-    def recording_reader(path, maximum, label):
+    def recording_reader(path, maximum, label, **kwargs):
         reads.append((maximum, label))
-        return original_reader(path, maximum, label)
+        return original_reader(path, maximum, label, **kwargs)
 
     monkeypatch.setattr(pipeline_module, "_read_bounded_regular_file", recording_reader)
     business, _, product_id, _ = _ready_product(tmp_path)
@@ -97,7 +100,7 @@ def test_delivery_package_rechecks_static_qa_even_if_digest_was_rewritten(tmp_pa
     malicious = b"<!doctype html><html lang='pl'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width'><title>x</title></head><body><main><h1>x</h1><a href='#x'>x</a><script>bad()</script></main></body></html>"
     (workspace / artifact).write_bytes(malicious)
     import sqlite3
-    with sqlite3.connect(tmp_path / "astra.db") as db:
+    with closing(sqlite3.connect(tmp_path / "astra.db")) as db, db:
         db.execute("UPDATE products SET artifact_sha256=? WHERE id=?", (hashlib.sha256(malicious).hexdigest(), product_id))
     with pytest.raises(ValueError, match="kontroli QA"):
         business.create_delivery_package(product_id)
@@ -504,3 +507,390 @@ def test_product_factory_end_to_end_create_qa_package_verify_and_approve_deliver
         business.advance_product(product_id)
     assert business.advance_product(product_id, approved_delivery=True) == "delivered"
     assert business.verify_delivery_package_v2(product_id)["passed"] is True
+
+
+def _relative_luminance(hex_color):
+    channels = [int(hex_color[index:index + 2], 16) / 255 for index in (1, 3, 5)]
+    linear = [
+        channel / 12.92 if channel <= 0.04045 else ((channel + 0.055) / 1.055) ** 2.4
+        for channel in channels
+    ]
+    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+
+
+def _contrast_ratio(first, second):
+    light, dark = sorted((_relative_luminance(first), _relative_luminance(second)), reverse=True)
+    return (light + 0.05) / (dark + 0.05)
+
+
+@pytest.mark.parametrize("style", ["modern", "elegant", "bold", "friendly"])
+def test_static_site_cta_colors_meet_wcag_aa_and_have_keyboard_focus(tmp_path, style):
+    business = BusinessPipeline(tmp_path / "astra.db", workspace=tmp_path / "workspace")
+    product_id = business.create_product("Demo", "Description")
+    business.advance_product(product_id)
+    business.advance_product(product_id)
+    relative = business.build_static_site(
+        product_id, headline="Dostępna strona", body="Treść demonstracyjna", style=style
+    )
+    html_text = (tmp_path / "workspace" / relative).read_text(encoding="utf-8")
+    import re
+    match = re.search(r"--accent:(#[0-9a-fA-F]{6})", html_text)
+    assert match is not None
+    assert _contrast_ratio(match.group(1), "#ffffff") >= 4.5
+    assert "a:focus-visible" in html_text
+    assert "outline-offset:4px" in html_text
+
+@pytest.mark.parametrize("operation", ["list", "package"])
+def test_product_assets_rejects_excessive_empty_directory_trees(tmp_path, operation):
+    business, workspace, product_id, _ = _ready_product(tmp_path)
+    assets = workspace / "products" / product_id / "assets"
+    assets.mkdir()
+    for index in range(512):
+        (assets / f"empty-{index:03d}").mkdir()
+
+    with pytest.raises(ValueError, match="512 katalogów"):
+        if operation == "list":
+            business.list_product_assets(product_id)
+        else:
+            business.create_delivery_package_v2(product_id)
+
+
+@pytest.mark.parametrize("operation", ["list", "package"])
+def test_product_assets_rejects_excessive_directory_depth(tmp_path, operation):
+    business, workspace, product_id, _ = _ready_product(tmp_path)
+    assets = workspace / "products" / product_id / "assets"
+    nested = assets
+    for index in range(17):
+        nested = nested / f"level-{index:02d}"
+        nested.mkdir(parents=True, exist_ok=True)
+
+    with pytest.raises(ValueError, match="maksymalną głębokość 16"):
+        if operation == "list":
+            business.list_product_assets(product_id)
+        else:
+            business.create_delivery_package_v2(product_id)
+
+
+@pytest.mark.parametrize("operation", ["list", "package"])
+def test_product_assets_rejects_excessive_directory_entries(tmp_path, operation):
+    business, workspace, product_id, _ = _ready_product(tmp_path)
+    assets = workspace / "products" / product_id / "assets"
+    assets.mkdir()
+    for index in range(641):
+        (assets / f"entry-{index:03d}.txt").write_bytes(b"x")
+
+    with pytest.raises(ValueError, match="640 wpisów"):
+        if operation == "list":
+            business.list_product_assets(product_id)
+        else:
+            business.create_delivery_package_v2(product_id)
+
+
+@pytest.mark.skipif(os.name != "posix", reason="Descriptor-relative traversal is POSIX-only")
+def test_product_assets_rejects_directory_replaced_by_symlink_after_stat(tmp_path, monkeypatch):
+    import business.pipeline as pipeline_module
+
+    business, workspace, product_id, _ = _ready_product(tmp_path)
+    assets = workspace / "products" / product_id / "assets"
+    nested = assets / "nested"
+    nested.mkdir(parents=True)
+    (nested / "site.css").write_text("body{}", encoding="utf-8")
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "secret.css").write_text("private", encoding="utf-8")
+    original_stat = os.stat
+    swapped = False
+
+    def racing_stat(path, *args, **kwargs):
+        nonlocal swapped
+        result = original_stat(path, *args, **kwargs)
+        if path == "nested" and kwargs.get("dir_fd") is not None and not swapped:
+            swapped = True
+            os.rename(nested, assets / "nested-original")
+            os.symlink(outside, nested, target_is_directory=True)
+        return result
+
+    monkeypatch.setattr(pipeline_module.os, "stat", racing_stat)
+    monkeypatch.setattr(pipeline_module.os, "supports_dir_fd", set(os.supports_dir_fd) | {racing_stat})
+    with pytest.raises(PermissionError, match="symbolicznym"):
+        business.list_product_assets(product_id)
+    assert swapped is True
+
+
+@pytest.mark.skipif(os.name != "posix", reason="Descriptor-relative traversal is POSIX-only")
+def test_product_assets_rejects_file_replaced_by_symlink_after_stat(tmp_path, monkeypatch):
+    import business.pipeline as pipeline_module
+
+    business, workspace, product_id, _ = _ready_product(tmp_path)
+    assets = workspace / "products" / product_id / "assets"
+    assets.mkdir(parents=True)
+    asset = assets / "site.css"
+    asset.write_text("body{}", encoding="utf-8")
+    outside = tmp_path / "secret.css"
+    outside.write_text("private", encoding="utf-8")
+    original_stat = os.stat
+    swapped = False
+
+    def racing_stat(path, *args, **kwargs):
+        nonlocal swapped
+        result = original_stat(path, *args, **kwargs)
+        if path == "site.css" and kwargs.get("dir_fd") is not None and not swapped:
+            swapped = True
+            os.rename(asset, assets / "site-original.css")
+            os.symlink(outside, asset)
+        return result
+
+    monkeypatch.setattr(pipeline_module.os, "stat", racing_stat)
+    monkeypatch.setattr(pipeline_module.os, "supports_dir_fd", set(os.supports_dir_fd) | {racing_stat})
+    with pytest.raises(PermissionError, match="symbolicznym"):
+        business.list_product_assets(product_id)
+    assert swapped is True
+
+
+@pytest.mark.skipif(os.name != "posix", reason="Descriptor-relative traversal is POSIX-only")
+def test_product_assets_rejects_directory_replaced_by_another_directory_after_stat(tmp_path, monkeypatch):
+    import business.pipeline as pipeline_module
+
+    business, workspace, product_id, _ = _ready_product(tmp_path)
+    assets = workspace / "products" / product_id / "assets"
+    nested = assets / "nested"
+    nested.mkdir(parents=True)
+    (nested / "site.css").write_text("body{}", encoding="utf-8")
+    replacement = tmp_path / "replacement"
+    replacement.mkdir()
+    (replacement / "secret.css").write_text("private", encoding="utf-8")
+    original_stat = os.stat
+    swapped = False
+    nested_stat_calls = 0
+
+    def racing_stat(path, *args, **kwargs):
+        nonlocal swapped, nested_stat_calls
+        result = original_stat(path, *args, **kwargs)
+        if path == "nested" and kwargs.get("dir_fd") is not None:
+            nested_stat_calls += 1
+            if nested_stat_calls == 2 and not swapped:
+                swapped = True
+                os.rename(nested, assets / "nested-original")
+                os.rename(replacement, nested)
+        return result
+
+    monkeypatch.setattr(pipeline_module.os, "stat", racing_stat)
+    monkeypatch.setattr(pipeline_module.os, "supports_dir_fd", set(os.supports_dir_fd) | {racing_stat})
+    with pytest.raises(ValueError, match="zmienił się podczas otwierania"):
+        business.list_product_assets(product_id)
+    assert swapped is True
+
+
+@pytest.mark.skipif(os.name != "posix", reason="Descriptor-relative traversal is POSIX-only")
+def test_open_child_directory_closes_fd_when_identity_check_fails(tmp_path, monkeypatch):
+    import business.pipeline as pipeline_module
+
+    child = tmp_path / "child"
+    child.mkdir()
+    parent_fd = os.open(tmp_path, os.O_RDONLY | os.O_DIRECTORY)
+    original_open = os.open
+    original_fstat = os.fstat
+    opened_fds = []
+
+    def recording_open(path, flags, *args, **kwargs):
+        descriptor = original_open(path, flags, *args, **kwargs)
+        if path == "child" and kwargs.get("dir_fd") == parent_fd:
+            opened_fds.append(descriptor)
+        return descriptor
+
+    def failing_fstat(descriptor):
+        if descriptor in opened_fds:
+            raise OSError("simulated fstat failure")
+        return original_fstat(descriptor)
+
+    monkeypatch.setattr(pipeline_module.os, "open", recording_open)
+    monkeypatch.setattr(pipeline_module.os, "fstat", failing_fstat)
+    try:
+        with pytest.raises(ValueError, match="Nie można bezpiecznie otworzyć"):
+            pipeline_module._open_child_directory(parent_fd, "child", "katalog testowy")
+        assert len(opened_fds) == 1
+        with pytest.raises(OSError):
+            original_fstat(opened_fds[0])
+    finally:
+        os.close(parent_fd)
+
+
+def test_product_assets_path_compatibility_fallback_preserves_listing_and_packages(tmp_path, monkeypatch):
+    import business.pipeline as pipeline_module
+
+    business, workspace, product_id, _ = _ready_product(tmp_path)
+    assets = workspace / "products" / product_id / "assets"
+    assets.mkdir()
+    (assets / "b.css").write_text("b{}", encoding="utf-8")
+    (assets / "a.css").write_text("a{}", encoding="utf-8")
+    monkeypatch.setattr(pipeline_module.os, "supports_dir_fd", set(os.supports_dir_fd) - {os.stat})
+
+    listed = business.list_product_assets(product_id)
+    assert [item["path"] for item in listed] == ["assets/a.css", "assets/b.css"]
+    package_relative = business.create_delivery_package_v2(product_id)
+    with zipfile.ZipFile(workspace / package_relative) as archive:
+        assert archive.read("assets/a.css") == b"a{}"
+        assert archive.read("assets/b.css") == b"b{}"
+
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows handle/reparse-point checks are Windows-specific.")
+def test_windows_handle_reader_rejects_final_file_reparse_point(tmp_path):
+    from business.pipeline import _read_bounded_regular_file
+
+    product_root = tmp_path / "product"
+    product_root.mkdir()
+    outside = tmp_path / "outside.txt"
+    outside.write_text("outside secret", encoding="utf-8")
+    link = product_root / "asset.txt"
+    try:
+        link.symlink_to(outside)
+    except (OSError, NotImplementedError):
+        pytest.skip("Windows symlink creation is not available.")
+    with pytest.raises(PermissionError, match="punkt ponownej analizy"):
+        _read_bounded_regular_file(
+            link, 1024, "asset", allowed_root=product_root, trusted_root=tmp_path
+        )
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows handle/reparse-point checks are Windows-specific.")
+def test_windows_handle_reader_rejects_parent_reparse_escape(tmp_path):
+    from business.pipeline import _read_bounded_regular_file
+
+    product_root = tmp_path / "product"
+    product_root.mkdir()
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "secret.txt").write_text("outside secret", encoding="utf-8")
+    link_dir = product_root / "assets"
+    try:
+        link_dir.symlink_to(outside, target_is_directory=True)
+    except (OSError, NotImplementedError):
+        pytest.skip("Windows directory symlink creation is not available.")
+    with pytest.raises(PermissionError, match="poza katalog produktu"):
+        _read_bounded_regular_file(
+            link_dir / "secret.txt", 1024, "asset", allowed_root=product_root, trusted_root=tmp_path
+        )
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows handle reader is Windows-specific.")
+def test_windows_handle_reader_accepts_regular_file_and_checks_size(tmp_path):
+    from business.pipeline import _read_bounded_regular_file
+
+    product_root = tmp_path / "product"
+    product_root.mkdir()
+    regular = product_root / "index.html"
+    regular.write_bytes(b"<html>safe</html>")
+    assert _read_bounded_regular_file(
+        regular, 1024, "artifact", allowed_root=product_root, trusted_root=tmp_path
+    ) == b"<html>safe</html>"
+    with pytest.raises(ValueError, match="rozmiar"):
+        _read_bounded_regular_file(
+            regular, 4, "artifact", allowed_root=product_root, trusted_root=tmp_path
+        )
+
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows handle/reparse-point checks are Windows-specific.")
+def test_windows_handle_reader_rejects_reparse_product_root(tmp_path):
+    from business.pipeline import _read_bounded_regular_file
+
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "index.html").write_text("<html>outside</html>", encoding="utf-8")
+    product_root = tmp_path / "product-link"
+    try:
+        product_root.symlink_to(outside, target_is_directory=True)
+    except (OSError, NotImplementedError):
+        pytest.skip("Windows directory symlink creation is not available.")
+    with pytest.raises(PermissionError, match="punkt ponownej analizy"):
+        _read_bounded_regular_file(
+            product_root / "index.html", 1024, "artifact",
+            allowed_root=product_root, trusted_root=tmp_path,
+        )
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows junction/reparse-point checks are Windows-specific.")
+def test_windows_asset_traversal_rejects_directory_reparse_point(tmp_path):
+    from business.pipeline import _iter_bounded_asset_files_path
+
+    product_root = tmp_path / "product"
+    assets = product_root / "assets"
+    assets.mkdir(parents=True)
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "secret.txt").write_text("outside secret", encoding="utf-8")
+    junction = assets / "external"
+    try:
+        junction.symlink_to(outside, target_is_directory=True)
+    except (OSError, NotImplementedError):
+        pytest.skip("Windows directory symlink/junction creation is not available.")
+    with pytest.raises(PermissionError, match="dowiązań|punktów ponownej analizy"):
+        list(_iter_bounded_asset_files_path(assets, product_root))
+
+
+def test_product_assets_rejects_hardlinked_file(tmp_path):
+    business = BusinessPipeline(tmp_path / "astra.db", workspace=tmp_path / "workspace")
+    product_id = business.create_product("Hardlink test", "Description")
+    assets = tmp_path / "workspace" / "products" / product_id / "assets"
+    assets.mkdir(parents=True)
+    outside = tmp_path / "outside-secret.txt"
+    outside.write_text("must not be imported through a hard link", encoding="utf-8")
+    try:
+        os.link(outside, assets / "linked.txt")
+    except (OSError, NotImplementedError):
+        pytest.skip("Hard links are unavailable on this filesystem.")
+    with pytest.raises(PermissionError, match="wielu dowiązań"):
+        business.list_product_assets(product_id)
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows handle-relative enumeration test.")
+def test_windows_handle_enumerator_rejects_junction_escape(tmp_path):
+    business = BusinessPipeline(tmp_path / "astra.db", workspace=tmp_path / "workspace")
+    product_id = business.create_product("Handle enumeration", "Description")
+    assets = tmp_path / "workspace" / "products" / product_id / "assets"
+    assets.mkdir(parents=True)
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "secret.txt").write_text("outside", encoding="utf-8")
+    junction = assets / "external"
+    try:
+        junction.symlink_to(outside, target_is_directory=True)
+    except (OSError, NotImplementedError):
+        pytest.skip("Windows junction creation is unavailable.")
+    with pytest.raises(PermissionError, match="punktów ponownej analizy"):
+        business.list_product_assets(product_id)
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows handle-relative enumeration race test.")
+def test_windows_asset_traversal_pins_nested_directory_during_enumeration(tmp_path, monkeypatch):
+    from pathlib import Path
+    import business.pipeline as pipeline_module
+
+    workspace = tmp_path / "workspace"
+    business = BusinessPipeline(tmp_path / "astra.db", workspace=workspace)
+    product_id = business.create_product("Pinned directory", "Race test")
+    product_root = workspace / "products" / product_id
+    assets = product_root / "assets"
+    nested = assets / "nested"
+    nested.mkdir(parents=True)
+    target = nested / "data.txt"
+    target.write_text("pinned", encoding="utf-8")
+    moved = assets / "nested-moved"
+    original_reader = pipeline_module._read_bounded_regular_file_windows
+    rename_attempts = []
+
+    def attempt_parent_swap(path, *args, **kwargs):
+        if Path(path) == target and not rename_attempts:
+            with pytest.raises(OSError):
+                os.rename(nested, moved)
+            rename_attempts.append(True)
+        return original_reader(path, *args, **kwargs)
+
+    monkeypatch.setattr(pipeline_module, "_read_bounded_regular_file_windows", attempt_parent_swap)
+    business.list_product_assets(product_id)
+
+    assert rename_attempts == [True]
+    assert nested.is_dir()
+    assert target.read_text(encoding="utf-8") == "pinned"
+    assert not moved.exists()

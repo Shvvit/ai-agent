@@ -39,7 +39,10 @@ class WorkspaceStore:
     """Small SQLite store for project metadata and explicit project-scoped memory."""
 
     def __init__(self, database_path: str | Path = "data/astra.db") -> None:
-        self.path = Path(database_path).expanduser().resolve()
+        requested_path = Path(database_path).expanduser()
+        if requested_path.is_symlink():
+            raise ValueError("Ścieżka bazy workspace nie może być dowiązaniem symbolicznym.")
+        self.path = requested_path.resolve()
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self._lock = threading.RLock()
         with self._connection() as db:
@@ -68,10 +71,10 @@ class WorkspaceStore:
     @contextmanager
     def _connection(self):
         db = sqlite3.connect(self.path, timeout=10, isolation_level="IMMEDIATE")
-        db.row_factory = sqlite3.Row
-        db.execute("PRAGMA foreign_keys=ON")
-        db.execute("PRAGMA busy_timeout=10000")
         try:
+            db.row_factory = sqlite3.Row
+            db.execute("PRAGMA foreign_keys=ON")
+            db.execute("PRAGMA busy_timeout=10000")
             yield db
             db.commit()
         except Exception:

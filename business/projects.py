@@ -20,7 +20,10 @@ class ProjectStore:
     """Local project registry with one isolated workspace directory per project."""
 
     def __init__(self, database_path: str | Path, *, workspace: str | Path) -> None:
-        self.database_path = Path(database_path).expanduser().resolve()
+        requested_path = Path(database_path).expanduser()
+        if requested_path.is_symlink():
+            raise ValueError("Ścieżka bazy projektów nie może być dowiązaniem symbolicznym.")
+        self.database_path = requested_path.resolve()
         self.database_path.parent.mkdir(parents=True, exist_ok=True)
         self.workspace = Path(workspace).expanduser().resolve()
         self.workspace.mkdir(parents=True, exist_ok=True)
@@ -43,9 +46,9 @@ class ProjectStore:
     @contextmanager
     def _connection(self):
         db = sqlite3.connect(self.database_path, timeout=5, isolation_level="IMMEDIATE")
-        db.row_factory = sqlite3.Row
-        db.execute("PRAGMA busy_timeout=5000")
         try:
+            db.row_factory = sqlite3.Row
+            db.execute("PRAGMA busy_timeout=5000")
             yield db
             db.commit()
         except Exception:

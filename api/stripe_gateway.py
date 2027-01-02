@@ -9,7 +9,15 @@ import re
 import time
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlsplit
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+from security.public_url import is_public_https_url
+from security.secrets import EnvironmentSecretProvider
+
+
+class _NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
 
 
 class StripeGatewayError(RuntimeError):
@@ -17,7 +25,13 @@ class StripeGatewayError(RuntimeError):
 
 
 def _required_secret(secret_key: str | None = None) -> str:
-    key = secret_key if secret_key is not None else os.environ.get("STRIPE_SECRET_KEY", "")
+    if secret_key is None:
+        try:
+            key = EnvironmentSecretProvider().get("STRIPE_SECRET_KEY") or ""
+        except ValueError:
+            raise StripeGatewayError("Stripe is not configured.") from None
+    else:
+        key = secret_key
     if not isinstance(key, str) or not key.startswith(("sk_test_", "sk_live_")):
         raise StripeGatewayError("Stripe is not configured.")
     if key.startswith("sk_live_") and os.environ.get("ASTRA_STRIPE_LIVE_ENABLED", "").lower() != "true":
@@ -40,9 +54,8 @@ def create_checkout_session(*, payment_request_id: str, order_id: str, amount_mi
         raise StripeGatewayError("Invalid customer email.")
     if not isinstance(product_name, str) or not 1 <= len(product_name) <= 120:
         raise StripeGatewayError("Invalid product name.")
-    if any(not isinstance(value, str) or not value.startswith("https://") or len(value) > 500
-           for value in (success_url, cancel_url)):
-        raise StripeGatewayError("Checkout return URLs must use HTTPS.")
+    if any(not is_public_https_url(value, max_length=500) for value in (success_url, cancel_url)):
+        raise StripeGatewayError("Checkout return URLs must use a public HTTPS destination.")
     fields = {
         "mode": "payment", "success_url": success_url, "cancel_url": cancel_url,
         "customer_email": customer_email, "client_reference_id": order_id,
@@ -60,7 +73,18 @@ def create_checkout_session(*, payment_request_id: str, order_id: str, amount_mi
                  "Idempotency-Key": "astra-payment-" + payment_request_id},
         method="POST")
     try:
-        response = (opener or urlopen)(request, timeout=10)
+        response = (opener(request, timeout=10) if opener is not None
+                    else build_opener(_NoRedirect()).open(request, timeout=10))
+        final_url = getattr(response, "geturl", lambda: "https://api.stripe.com/v1/checkout/sessions")()
+        try:
+            final = urlsplit(final_url) if isinstance(final_url, str) else None
+            final_port = final.port if final is not None else None
+        except ValueError:
+            raise StripeGatewayError("Stripe API redirected to an unexpected destination.") from None
+        if (final is None or final.scheme != "https" or final.hostname != "api.stripe.com"
+                or final.username is not None or final.password is not None
+                or final_port not in (None, 443) or final.fragment):
+            raise StripeGatewayError("Stripe API redirected to an unexpected destination.")
         raw = response.read(65537)
         if len(raw) > 65536:
             raise StripeGatewayError("Stripe response exceeded the size limit.")
@@ -70,11 +94,15 @@ def create_checkout_session(*, payment_request_id: str, order_id: str, amount_mi
     except (URLError, TimeoutError, OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise StripeGatewayError("Stripe checkout is temporarily unavailable.") from exc
     checkout_url = payload.get("url") if isinstance(payload, dict) else None
-    parsed_checkout = urlsplit(checkout_url) if isinstance(checkout_url, str) else None
+    try:
+        parsed_checkout = urlsplit(checkout_url) if isinstance(checkout_url, str) else None
+        checkout_port = parsed_checkout.port if parsed_checkout is not None else None
+    except ValueError as exc:
+        raise StripeGatewayError("Stripe returned an invalid checkout session.") from exc
     if (not isinstance(payload, dict) or not isinstance(payload.get("id"), str)
             or not payload["id"].startswith("cs_") or parsed_checkout is None
-            or parsed_checkout.scheme != "https" or parsed_checkout.hostname != "checkout.stripe.com"
-            or parsed_checkout.username or parsed_checkout.password):
+            or not is_public_https_url(checkout_url, max_length=2048)
+            or parsed_checkout.hostname != "checkout.stripe.com"):
         raise StripeGatewayError("Stripe returned an invalid checkout session.")
     return {"id": payload["id"], "url": payload["url"]}
 

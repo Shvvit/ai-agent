@@ -4,6 +4,7 @@ from __future__ import annotations
 import io
 import json
 import stat
+import unicodedata
 import zipfile
 from collections.abc import Mapping
 
@@ -54,8 +55,9 @@ def verify_delivery_zip(archive_bytes: bytes) -> dict[str, object]:
             if not 2 <= len(infos) <= MAX_FILES + 1:
                 raise ValueError("Paczka ZIP ma nieprawidłową liczbę wpisów.")
             names = [item.filename for item in infos]
-            if len(names) != len(set(name.casefold() for name in names)):
-                raise ValueError("Paczka ZIP zawiera zduplikowane nazwy wpisów.")
+            normalized_names = [unicodedata.normalize("NFC", name).casefold() for name in names]
+            if len(names) != len(set(normalized_names)):
+                raise ValueError("Paczka ZIP zawiera zduplikowane nazwy wpisów po normalizacji Unicode.")
             if names.count("manifest.json") != 1:
                 raise ValueError("Paczka ZIP musi zawierać dokładnie jeden manifest.json.")
             total = 0

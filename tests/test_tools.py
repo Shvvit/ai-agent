@@ -219,3 +219,154 @@ def test_file_manager_rejects_fifo_without_blocking(tmp_path):
     with pytest.raises(PermissionError, match="zwykłych plików"):
         files.write_file("pipe", "blocked")
     assert fifo.is_fifo()
+
+
+def test_file_manager_path_fallback_supports_bounded_nested_io(tmp_path):
+    files = FileManager(tmp_path / "workspace")
+    # Exercise the portable fallback on POSIX and the native handle path on Windows.
+    files._descriptor_io = False
+
+    files.write_file("nested/folder/example.txt", "fallback works")
+    assert files.read_file("nested/folder/example.txt") == "fallback works"
+    listing = files.list_files("nested/folder")
+    assert [entry["name"] for entry in listing["entries"]] == ["example.txt"]
+
+
+def test_file_manager_path_fallback_rejects_symlink_components(tmp_path):
+    files = FileManager(tmp_path / "workspace")
+    # This verifies static symlink rejection only; it does not prove TOCTOU
+    # resistance against a concurrent process replacing a path component.
+    files._descriptor_io = False
+
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    secret = outside / "secret.txt"
+    secret.write_text("private", encoding="utf-8")
+    linked_directory = files.workspace / "linked-directory"
+    linked_file = files.workspace / "linked-file.txt"
+    try:
+        linked_directory.symlink_to(outside, target_is_directory=True)
+        linked_file.symlink_to(secret)
+    except (OSError, NotImplementedError):
+        pytest.skip("Symlink creation is not available for this account/platform.")
+
+    with pytest.raises(PermissionError):
+        files.read_file("linked-directory/secret.txt")
+    with pytest.raises(PermissionError):
+        files.write_file("linked-directory/new.txt", "blocked")
+    with pytest.raises(PermissionError):
+        files.list_files("linked-directory")
+    with pytest.raises(PermissionError):
+        files.read_file("linked-file.txt")
+    with pytest.raises(PermissionError):
+        files.write_file("linked-file.txt", "blocked")
+
+    assert secret.read_text(encoding="utf-8") == "private"
+    assert not (outside / "new.txt").exists()
+
+
+@pytest.mark.skipif(__import__("os").name != "nt", reason="Native handle race checks require Windows.")
+def test_windows_file_manager_pins_parent_directory_against_rename(tmp_path):
+    import os
+    from tools.windows_file_manager import WindowsWorkspaceAccess
+
+    files = FileManager(tmp_path / "workspace")
+    (files.workspace / "nested").mkdir()
+    access = WindowsWorkspaceAccess(files.workspace, files.max_file_bytes)
+    handles, _, _ = access._open_chain(("nested",), create=False)
+    try:
+        with pytest.raises(OSError):
+            os.rename(files.workspace / "nested", files.workspace / "renamed")
+        assert (files.workspace / "nested").is_dir()
+    finally:
+        access._close_all(handles)
+
+
+@pytest.mark.skipif(__import__("os").name != "nt", reason="Native Windows reparse-point behavior.")
+def test_windows_file_manager_rejects_reparse_parent_for_all_io(tmp_path):
+    import os
+
+    files = FileManager(tmp_path / "workspace")
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "secret.txt").write_text("private", encoding="utf-8")
+    link = files.workspace / "linked"
+    try:
+        os.symlink(outside, link, target_is_directory=True)
+    except (OSError, NotImplementedError):
+        pytest.skip("Symlink creation is not available for this Windows account.")
+    from tools.windows_file_manager import WindowsWorkspaceAccess
+    access = WindowsWorkspaceAccess(files.workspace, files.max_file_bytes)
+    with pytest.raises(PermissionError):
+        access.read_bytes(("linked", "secret.txt"))
+    with pytest.raises(PermissionError):
+        access.write_bytes(("linked", "new.txt"), b"blocked")
+    with pytest.raises(PermissionError):
+        access.list_files(("linked",), limit=10, scan_limit=1000)
+    with pytest.raises(PermissionError):
+        access.read_bytes(("..", "outside.txt"))
+    with pytest.raises(PermissionError):
+        access.write_bytes(("..", "outside.txt"), b"blocked")
+    with pytest.raises(PermissionError):
+        access.list_files(("..",), limit=10, scan_limit=1000)
+    with pytest.raises(PermissionError):
+        access.read_bytes(("bad\x00name.txt",))
+    with pytest.raises(PermissionError):
+        access.read_bytes(("NUL.txt",))
+    with pytest.raises(PermissionError):
+        files.read_file("linked/secret.txt")
+    with pytest.raises(PermissionError):
+        files.write_file("linked/new.txt", "blocked")
+    with pytest.raises(PermissionError):
+        files.list_files("linked")
+    assert not (outside / "new.txt").exists()
+
+
+@pytest.mark.skipif(__import__("os").name != "nt", reason="Native Windows reparse-point behavior.")
+def test_windows_file_manager_rejects_leaf_reparse_and_preserves_target(tmp_path):
+    import os
+    from tools.windows_file_manager import WindowsWorkspaceAccess
+
+    files = FileManager(tmp_path / "workspace")
+    outside = tmp_path / "outside.txt"
+    outside.write_text("private", encoding="utf-8")
+    link = files.workspace / "linked.txt"
+    try:
+        os.symlink(outside, link)
+    except (OSError, NotImplementedError):
+        pytest.skip("Symlink creation is not available for this Windows account.")
+    access = WindowsWorkspaceAccess(files.workspace, files.max_file_bytes)
+    with pytest.raises(PermissionError):
+        access.read_bytes(("linked.txt",))
+    with pytest.raises(PermissionError):
+        access.write_bytes(("linked.txt",), b"blocked")
+    with pytest.raises(PermissionError):
+        files.read_file("linked.txt")
+    with pytest.raises(PermissionError):
+        files.write_file("linked.txt", "blocked")
+    assert outside.read_text(encoding="utf-8") == "private"
+
+
+@pytest.mark.skipif(__import__("os").name != "nt", reason="Native Windows hard-link behavior.")
+def test_windows_file_manager_rejects_hardlinked_leaf(tmp_path):
+    import os
+    from tools.windows_file_manager import WindowsWorkspaceAccess
+
+    files = FileManager(tmp_path / "workspace")
+    outside = tmp_path / "outside.txt"
+    outside.write_text("private", encoding="utf-8")
+    linked = files.workspace / "linked.txt"
+    try:
+        os.link(outside, linked)
+    except OSError:
+        pytest.skip("Hard-link creation is not available for this Windows account.")
+    access = WindowsWorkspaceAccess(files.workspace, files.max_file_bytes)
+    with pytest.raises(PermissionError):
+        access.read_bytes(("linked.txt",))
+    with pytest.raises(PermissionError):
+        access.write_bytes(("linked.txt",), b"blocked")
+    with pytest.raises(PermissionError):
+        files.read_file("linked.txt")
+    with pytest.raises(PermissionError):
+        files.write_file("linked.txt", "blocked")
+    assert outside.read_text(encoding="utf-8") == "private"

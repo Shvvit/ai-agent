@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import time
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
@@ -21,6 +22,8 @@ _MAX_RESPONSE_BYTES = 2_097_152
 _MAX_MESSAGES = 100
 _MAX_TOOLS = 32
 _MAX_MESSAGE_CHARS = 262_144
+_MAX_REQUEST_WALL_SECONDS = 90.0
+_HTTP_IO_TIMEOUT_SECONDS = 5.0
 
 
 class RemoteModelClient:
@@ -116,7 +119,15 @@ class RemoteModelClient:
             payload["tools"] = tools
             payload["tool_choice"] = "auto"
         try:
-            with httpx.Client(timeout=httpx.Timeout(45.0, connect=10.0), follow_redirects=False) as client:
+            # httpx timeouts are inactivity limits, not total request deadlines.
+            # The monotonic deadline caps response-body streaming even when the
+            # provider continuously trickles chunks; header reads retain the short
+            # per-I/O timeout below.
+            response_deadline = time.monotonic() + _MAX_REQUEST_WALL_SECONDS
+            with httpx.Client(
+                timeout=httpx.Timeout(_HTTP_IO_TIMEOUT_SECONDS, connect=10.0),
+                follow_redirects=False,
+            ) as client:
                 with client.stream(
                     "POST", self.config.base_url + "/chat/completions",
                     headers=headers, json=payload,
@@ -124,14 +135,22 @@ class RemoteModelClient:
                     response.raise_for_status()
                     declared_length = response.headers.get("content-length")
                     if declared_length is not None:
-                        try:
-                            if int(declared_length) > _MAX_RESPONSE_BYTES:
-                                raise RuntimeError("Odpowiedź modelu przekracza limit 2 MiB.")
-                        except ValueError as exc:
-                            raise RuntimeError("Provider zwrócił nieprawidłowy Content-Length.") from exc
+                        # Content-Length is an ASCII decimal byte count. Reject signs,
+                        # whitespace, Unicode digits and negative values instead of
+                        # relying on int(), which accepts several non-wire formats.
+                        if (
+                            not declared_length.isascii()
+                            or not declared_length.isdigit()
+                            or len(declared_length) > 20
+                        ):
+                            raise RuntimeError("Provider zwrócił nieprawidłowy Content-Length.")
+                        if int(declared_length) > _MAX_RESPONSE_BYTES:
+                            raise RuntimeError("Odpowiedź modelu przekracza limit 2 MiB.")
                     response_chunks = []
                     response_size = 0
                     for chunk in response.iter_bytes():
+                        if time.monotonic() >= response_deadline:
+                            raise TimeoutError("Przekroczono limit czasu strumieniowania odpowiedzi modelu (90 s).")
                         response_size += len(chunk)
                         if response_size > _MAX_RESPONSE_BYTES:
                             raise RuntimeError("Odpowiedź modelu przekracza limit 2 MiB.")

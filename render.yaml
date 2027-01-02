@@ -23,8 +23,16 @@ services:
           envVarKey: RENDER_EXTERNAL_URL
       - key: ASTRA_PUBLIC_REGISTRATION_ENABLED
         value: "false"
-      - key: ASTRA_STRIPE_LIVE_ENABLED
+      - key: ASTRA_PAYPAL_LIVE_ENABLED
         value: "false"
+      - key: PAYPAL_ENVIRONMENT
+        value: sandbox
+      - key: PAYPAL_CLIENT_ID
+        sync: false
+      - key: PAYPAL_CLIENT_SECRET
+        sync: false
+      - key: PAYPAL_WEBHOOK_ID
+        sync: false
       - key: ASTRA_ADMIN_EMAIL
         sync: false
       - key: ASTRA_ADMIN_PASSWORD

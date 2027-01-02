@@ -28,7 +28,10 @@ class BudgetLedger:
     """Persistent monthly pre-request budget reservations and provider-cost accounting."""
 
     def __init__(self, path: str | Path = "data/astra.db", *, monthly_limit_pln: str = "30") -> None:
-        self.path = Path(path).expanduser().resolve()
+        requested_path = Path(path).expanduser()
+        if requested_path.is_symlink():
+            raise ValueError("Ścieżka bazy budżetu nie może być dowiązaniem symbolicznym.")
+        self.path = requested_path.resolve()
         self.path.parent.mkdir(parents=True, exist_ok=True)
         if isinstance(monthly_limit_pln, bool) or not isinstance(monthly_limit_pln, (str, int, Decimal)):
             raise ValueError("Miesięczny limit musi być tekstem, liczbą całkowitą lub Decimal.")
@@ -52,9 +55,9 @@ class BudgetLedger:
     @contextmanager
     def _connection(self):
         db = sqlite3.connect(self.path, timeout=10, isolation_level=None)
-        db.execute("PRAGMA busy_timeout=10000")
-        db.execute("BEGIN IMMEDIATE")
         try:
+            db.execute("PRAGMA busy_timeout=10000")
+            db.execute("BEGIN IMMEDIATE")
             yield db
             db.commit()
         except Exception:
@@ -83,9 +86,12 @@ class BudgetLedger:
         if not isinstance(reservation_id, str) or not reservation_id or len(reservation_id) > 64:
             raise ValueError("Nieprawidłowy identyfikator rezerwacji.")
         if actual_cost_pln is not None and (
-            not isinstance(actual_cost_pln, Decimal) or not actual_cost_pln.is_finite() or actual_cost_pln < 0
+            not isinstance(actual_cost_pln, Decimal) or not actual_cost_pln.is_finite()
+            or actual_cost_pln < 0 or actual_cost_pln > Decimal("1000000000")
         ):
-            raise ValueError("Rzeczywisty koszt musi być skończoną, nieujemną wartością Decimal.")
+            raise ValueError(
+                "Rzeczywisty koszt musi być skończoną wartością Decimal z zakresu 0–1 000 000 000 PLN."
+            )
         with self._lock, self._connection() as db:
             row = db.execute("SELECT amount_micro_pln,state FROM model_budget WHERE id=?", (reservation_id,)).fetchone()
             if row is None:
@@ -103,5 +109,10 @@ class BudgetLedger:
         with self._lock, self._connection() as db:
             row = db.execute("SELECT COALESCE(SUM(amount_micro_pln),0) FROM model_budget WHERE month=?", (month,)).fetchone()
         committed = Decimal(int(row[0])) / _MICRO_PLN
-        return {"month": month, "limit_pln": str(self.limit), "committed_pln": str(committed),
-                "remaining_pln": str(max(Decimal(0), self.limit - committed))}
+        return {
+            "month": month,
+            "limit_pln": str(self.limit),
+            "committed_pln": str(committed),
+            "remaining_pln": str(max(Decimal(0), self.limit - committed)),
+            "over_budget_pln": str(max(Decimal(0), committed - self.limit)),
+        }

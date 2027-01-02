@@ -1,9 +1,8 @@
 from __future__ import annotations
 import mimetypes,os
 from pathlib import Path,PurePosixPath
-from urllib.parse import urlsplit
 from wsgiref.simple_server import make_server
-from api.cloud import CloudApp,CloudStore,CloudConfigError
+from api.cloud import CloudApp,CloudStore,CloudConfigError,is_public_https_origin
 
 class CloudSite:
     ASSETS={"index.html","cloud-index.html","panel.html","panel.js","cloud-oferta.html","cloud-realizacje.html","cloud-proces.html","cloud-wycena.html","cloud-faq.html"}
@@ -48,9 +47,8 @@ def create_app():
     origin=os.environ.get("ASTRA_ALLOWED_ORIGIN","")
     if not url: raise CloudConfigError("DATABASE_URL is required")
     if not email or not password: raise CloudConfigError("ASTRA_ADMIN_EMAIL and ASTRA_ADMIN_PASSWORD are required")
-    parsed_origin=urlsplit(origin)
-    if parsed_origin.scheme!="https" or not parsed_origin.hostname or parsed_origin.username or parsed_origin.password or parsed_origin.path not in ("","/") or parsed_origin.query or parsed_origin.fragment:
-        raise CloudConfigError("ASTRA_ALLOWED_ORIGIN must be an HTTPS origin without a path")
+    if not is_public_https_origin(origin):
+        raise CloudConfigError("ASTRA_ALLOWED_ORIGIN must be a public HTTPS origin on port 443 without a path")
     store=CloudStore(url); store.initialize()
     store.bootstrap_admin(email,password)
     registration_enabled=os.environ.get("ASTRA_PUBLIC_REGISTRATION_ENABLED","false").lower()=="true"

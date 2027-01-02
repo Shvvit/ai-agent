@@ -1,3 +1,4 @@
+from contextlib import closing
 from decimal import Decimal
 from concurrent.futures import ThreadPoolExecutor
 import pytest
@@ -187,7 +188,11 @@ def test_two_scheduler_instances_cannot_run_same_due_job_twice(tmp_path):
 
 @pytest.mark.parametrize(
     "cta_url",
-    ["https:example.com", "https://user:pass@example.com", "https://", "//evil.example", "#\n<script>"],
+    ["https:example.com", "https://user:pass@example.com", "https://", "//evil.example", "#\n<script>",
+     "https://127.0.0.1/contact", "https://10.0.0.8/contact",
+     "https://example.com:8443/contact", "https://example.com../contact",
+     "https://example.com.123/contact", "https://bad_label.example/contact",
+     "https://localhost.localdomain/contact"],
 )
 def test_product_builder_rejects_malformed_or_credentialed_cta(tmp_path, cta_url):
     pipeline = BusinessPipeline(tmp_path / "business.db", workspace=tmp_path / "workspace")
@@ -223,7 +228,7 @@ def test_scheduler_lease_heartbeat_and_token_migration(tmp_path):
     db.commit()
     db.close()
     scheduler = PersistentScheduler(database, lease_seconds=30)
-    with sqlite3.connect(database) as check_db:
+    with closing(sqlite3.connect(database)) as check_db, check_db:
         columns = {row[1] for row in check_db.execute("PRAGMA table_info(scheduled_jobs)")}
     assert "lease_token" in columns
     job_id = scheduler.add("long", 60, run_immediately=True)
@@ -346,7 +351,7 @@ def test_product_schema_migrates_existing_database_without_artifact_hash(tmp_pat
         encoding="utf-8",
     )
     product_id = "legacy-product"
-    with sqlite3.connect(database) as db:
+    with closing(sqlite3.connect(database)) as db, db:
         db.execute("""CREATE TABLE products(
             id TEXT PRIMARY KEY,title TEXT NOT NULL,description TEXT NOT NULL,
             status TEXT NOT NULL,artifact_path TEXT,qa_notes TEXT,updated_at TEXT NOT NULL

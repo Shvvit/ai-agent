@@ -27,7 +27,10 @@ class PersistentScheduler:
     def __init__(self, path: str | Path = "data/astra.db", *, lease_seconds: int = 300) -> None:
         if not 30 <= lease_seconds <= 3600:
             raise ValueError("lease_seconds musi wynosić 30–3600.")
-        self.path = Path(path).expanduser().resolve()
+        requested_path = Path(path).expanduser()
+        if requested_path.is_symlink():
+            raise ValueError("Ścieżka bazy schedulera nie może być dowiązaniem symbolicznym.")
+        self.path = requested_path.resolve()
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.execution_gate = ExecutionGate(self.path)
         self.lease_seconds = lease_seconds
@@ -56,10 +59,10 @@ class PersistentScheduler:
     @contextmanager
     def _connection(self):
         db = sqlite3.connect(self.path, timeout=10, isolation_level=None)
-        db.row_factory = sqlite3.Row
-        db.execute("PRAGMA busy_timeout=10000")
-        db.execute("BEGIN IMMEDIATE")
         try:
+            db.row_factory = sqlite3.Row
+            db.execute("PRAGMA busy_timeout=10000")
+            db.execute("BEGIN IMMEDIATE")
             yield db
             db.commit()
         except Exception:
@@ -158,6 +161,7 @@ class PersistentScheduler:
             db.execute("DELETE FROM scheduled_jobs WHERE id=?", (job_id,))
 
     def set_enabled(self, job_id: str, enabled: bool) -> None:
+        job_id = self._validate_job_id(job_id)
         if not isinstance(enabled, bool):
             raise TypeError("enabled musi być wartością bool.")
         with self._lock, self._connection() as db:
@@ -176,6 +180,7 @@ class PersistentScheduler:
         return [dict(row) for row in rows]
 
     def retry_job(self, job_id: str) -> None:
+        job_id = self._validate_job_id(job_id)
         now = _now().isoformat()
         with self._lock, self._connection() as db:
             cursor = db.execute(

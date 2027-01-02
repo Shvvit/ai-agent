@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from contextlib import closing
+
 import os
 import pytest
 
@@ -406,6 +408,7 @@ def test_agent_engine_continues_when_event_publication_fails(caplog):
 def test_sqlite_event_journal_serializes_cross_thread_publish_and_restart(tmp_path):
     import sqlite3
     import threading
+    import time
     from core.event_bus import EventBus
 
     path = tmp_path / "threaded-events.db"
@@ -422,13 +425,17 @@ def test_sqlite_event_journal_serializes_cross_thread_publish_and_restart(tmp_pa
     threads = [threading.Thread(target=publish_range, args=(offset,)) for offset in range(0, 40, 10)]
     for thread in threads:
         thread.start()
+    # Windows CI runners can be heavily contended by the parallel Python/installer
+    # matrix. Use one shared deadline so the test still has a finite wall-time bound.
+    deadline = time.monotonic() + 10
     for thread in threads:
-        thread.join(timeout=3)
-    assert all(not thread.is_alive() for thread in threads)
+        thread.join(timeout=max(0.0, deadline - time.monotonic()))
+    alive = [thread.name for thread in threads if thread.is_alive()]
+    assert alive == [], f"EventBus publish workers did not finish before deadline: {alive}"
     assert failures == []
     assert len(bus.history(limit=64)) == 40
     bus.close()
-    with sqlite3.connect(path) as db:
+    with closing(sqlite3.connect(path)) as db, db:
         assert db.execute("SELECT COUNT(*) FROM event_journal").fetchone()[0] == 40
     restored = EventBus(journal_path=path, history_limit=64)
     assert len(restored.history(limit=64)) == 40
@@ -505,3 +512,105 @@ def test_agent_engine_execution_gate_blocks_before_creating_a_task(tmp_path):
         engine.run("should not be admitted")
     assert error.value.code == "execution_paused"
     assert store.list_tasks(limit=10) == []
+
+
+def test_sqlite_event_journal_rejects_excessive_json_nesting_and_closes(tmp_path):
+    import sqlite3
+
+    path = tmp_path / "deep-events.sqlite3"
+    with closing(sqlite3.connect(path)) as db, db:
+        db.execute(
+            """CREATE TABLE event_journal (
+                sequence INTEGER PRIMARY KEY AUTOINCREMENT,
+                event_id TEXT NOT NULL UNIQUE,
+                name TEXT NOT NULL,
+                occurred_at TEXT NOT NULL,
+                correlation_id TEXT,
+                payload_json TEXT NOT NULL
+            )"""
+        )
+        deeply_nested = "[" * 1500 + "0" + "]" * 1500
+        db.execute(
+            "INSERT INTO event_journal(event_id,name,occurred_at,correlation_id,payload_json) VALUES(?,?,?,?,?)",
+            ("deep-event", "event.deep", "2027-01-02T00:00:00+00:00", None, deeply_nested),
+        )
+
+    with pytest.raises(RuntimeError, match="dziennika zdarzeń"):
+        EventBus(journal_path=path)
+
+
+def test_sqlite_event_journal_closes_connection_when_setup_fails(monkeypatch, tmp_path):
+    import sqlite3
+
+    class FailingConnection:
+        closed = False
+
+        def execute(self, statement, *_args):
+            if statement == "PRAGMA busy_timeout = 1000":
+                raise sqlite3.OperationalError("database is locked")
+            return self
+
+        def close(self):
+            self.closed = True
+
+    connection = FailingConnection()
+    monkeypatch.setattr(sqlite3, "connect", lambda *_args, **_kwargs: connection)
+
+    with pytest.raises(RuntimeError, match="Nie można bezpiecznie otworzyć"):
+        EventBus(journal_path=tmp_path / "events.sqlite3")
+    assert connection.closed is True
+
+
+def test_sqlite_event_journal_rejects_oversized_persisted_payload_before_loading(tmp_path):
+    import sqlite3
+
+    path = tmp_path / "oversized-events.sqlite3"
+    with closing(sqlite3.connect(path)) as db, db:
+        db.execute(
+            """CREATE TABLE event_journal (
+                sequence INTEGER PRIMARY KEY AUTOINCREMENT,
+                event_id TEXT NOT NULL UNIQUE,
+                name TEXT NOT NULL,
+                occurred_at TEXT NOT NULL,
+                correlation_id TEXT,
+                payload_json TEXT NOT NULL
+            )"""
+        )
+        db.execute(
+            "INSERT INTO event_journal(event_id,name,occurred_at,correlation_id,payload_json) VALUES(?,?,?,?,?)",
+            ("oversized-event", "event.oversized", "2027-01-02T00:00:00+00:00", None,
+             '{"value":"' + ("x" * 4096) + '"}'),
+        )
+
+    with pytest.raises(RuntimeError, match="dziennika zdarzeń"):
+        EventBus(journal_path=path, max_payload_bytes=128)
+
+
+def test_sqlite_event_journal_ignores_oversized_rows_outside_retained_history(tmp_path):
+    import sqlite3
+
+    path = tmp_path / "bounded-events.sqlite3"
+    with closing(sqlite3.connect(path)) as db, db:
+        db.execute(
+            """CREATE TABLE event_journal (
+                sequence INTEGER PRIMARY KEY AUTOINCREMENT,
+                event_id TEXT NOT NULL UNIQUE,
+                name TEXT NOT NULL,
+                occurred_at TEXT NOT NULL,
+                correlation_id TEXT,
+                payload_json TEXT NOT NULL
+            )"""
+        )
+        db.executemany(
+            "INSERT INTO event_journal(event_id,name,occurred_at,correlation_id,payload_json) VALUES(?,?,?,?,?)",
+            [
+                ("old-oversized", "event.old", "2027-01-02T00:00:00+00:00", None,
+                 '{"value":"' + ("x" * 4096) + '"}'),
+                ("new-valid", "event.new", "2027-01-02T00:00:01+00:00", None, '{"value":"retained"}'),
+            ],
+        )
+
+    bus = EventBus(journal_path=path, history_limit=1, max_payload_bytes=128)
+    assert len(bus.history()) == 1
+    assert bus.history()[0].payload["value"] == "retained"
+    bus.close()

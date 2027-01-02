@@ -31,7 +31,10 @@ class ExecutionGate:
     def __init__(self, database_path: str | Path) -> None:
         if not isinstance(database_path, (str, Path)):
             raise TypeError("database_path musi być ścieżką.")
-        self.database_path = Path(database_path).expanduser().resolve()
+        requested_path = Path(database_path).expanduser()
+        if requested_path.is_symlink():
+            raise ExecutionGateError("gate_unavailable")
+        self.database_path = requested_path.resolve()
         self.database_path.parent.mkdir(parents=True, exist_ok=True)
         try:
             with self._connection() as db:
@@ -56,8 +59,8 @@ class ExecutionGate:
     @contextmanager
     def _connection(self):
         db = sqlite3.connect(self.database_path, timeout=2, isolation_level="IMMEDIATE")
-        db.execute("PRAGMA busy_timeout=2000")
         try:
+            db.execute("PRAGMA busy_timeout=2000")
             yield db
             db.commit()
         except Exception:

@@ -40,7 +40,10 @@ class AnalyticsHistoryStore:
     def __init__(self, database_path: str | Path, *, retention: int = 365) -> None:
         if isinstance(retention, bool) or not isinstance(retention, int) or not 1 <= retention <= 3650:
             raise ValueError("Retencja Analytics musi należeć do zakresu 1–3650.")
-        self.database_path = Path(database_path).expanduser().resolve()
+        requested_path = Path(database_path).expanduser()
+        if requested_path.is_symlink():
+            raise ValueError("Ścieżka bazy Analytics nie może być dowiązaniem symbolicznym.")
+        self.database_path = requested_path.resolve()
         self.database_path.parent.mkdir(parents=True, exist_ok=True)
         self.retention = retention
         with self._connect() as db:
@@ -67,9 +70,9 @@ class AnalyticsHistoryStore:
     @contextmanager
     def _connect(self):
         db = sqlite3.connect(self.database_path, timeout=10, isolation_level=None)
-        db.row_factory = sqlite3.Row
-        db.execute("PRAGMA busy_timeout=10000")
         try:
+            db.row_factory = sqlite3.Row
+            db.execute("PRAGMA busy_timeout=10000")
             yield db
         finally:
             db.close()

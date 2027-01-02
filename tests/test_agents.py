@@ -5,6 +5,7 @@ import pytest
 from agents.base import BaseAgent, UnconfiguredModel
 from agents.errors import AgentError, AgentUnavailableError
 from agents.manager import AgentManager
+from agents.planner import Planner
 from tools.file_manager import FileManager
 from tools.registry import ToolRegistry, ToolSpec
 from tools.tool_executor import ToolExecutor
@@ -401,3 +402,28 @@ def test_agent_manager_parallel_rejects_custom_tool_executor_even_with_empty_reg
     manager.register("unsafe", "Unsafe", unsafe)
     with pytest.raises(AgentUnavailableError, match="bezpiecznego"):
         manager.run_parallel(("unsafe",), "Sprawdź")
+
+
+def test_planner_validates_task_type_empty_unicode_and_size():
+    class RecordingAgent:
+        def __init__(self):
+            self.task = None
+
+        def run(self, task):
+            self.task = task
+            return "plan"
+
+    agent = RecordingAgent()
+    planner = Planner(agent)
+    with pytest.raises(TypeError, match="musi być tekstem"):
+        planner.create_plan(None)
+    with pytest.raises(ValueError, match="nie może być puste"):
+        planner.create_plan("  ")
+    with pytest.raises(ValueError, match="Unicode"):
+        planner.create_plan("\ud800")
+    with pytest.raises(ValueError, match="255 KiB"):
+        planner.create_plan("x" * (Planner.MAX_TASK_BYTES + 1))
+
+    assert planner.create_plan("  Zbuduj moduł  ") == "plan"
+    assert "ZADANIE:\nZbuduj moduł" in agent.task
+    assert len(agent.task.encode("utf-8")) <= 256 * 1024

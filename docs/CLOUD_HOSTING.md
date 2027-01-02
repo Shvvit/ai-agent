@@ -10,7 +10,7 @@
 ## Bezpieczeństwo
 - Hasła: PBKDF2-HMAC-SHA256 z unikalną solą; sesje: losowe tokeny, w bazie przechowywany tylko SHA-256; cookie HttpOnly/SameSite=Lax/Secure.
 - Żądania modyfikujące wymagają tokena CSRF. Origin przeglądarki jest ograniczony do `ASTRA_ALLOWED_ORIGIN`; CORS dopuszcza wyłącznie ten origin i credentials.
-- Logowanie i rejestracja mają limit 10 prób na 15 minut na parę adres IP + konto.
+- Logowanie/rejestracja mają niezależne limity 30 prób/15 min na IP i 10 prób/15 min na konto. Publiczne leady mają limit 10 prób/15 min na IP. CloudStore zapisuje hashowane identyfikatory w PostgreSQL, dzięki czemu fixed-window budżet jest wspólny dla instancji; lokalny sliding-window i key cap pozostają dodatkową ochroną.
 - Publiczna rejestracja tworzy wyłącznie rolę customer, wymaga zgody użytkownika i jest domyślnie wyłączona przez `ASTRA_PUBLIC_REGISTRATION_ENABLED=false`. Włącz ją dopiero po publikacji zatwierdzonej polityki prywatności i retencji. Administrator jest provisionowany z `ASTRA_ADMIN_EMAIL` i `ASTRA_ADMIN_PASSWORD` (minimum 16 znaków).
 - Klienci widzą tylko własne zamówienia. Admin może przeglądać wszystkie i zmieniać statusy.
 - Brak płatności, wysyłki e-mail, publicznego uploadu, inference, zdalnego wykonywania kodu i automatycznych publikacji. Worker przetwarza tylko ściśle określony typ zadania, a nie dowolny kod lub payload klienta.
@@ -153,3 +153,31 @@ These are CI results, not a live Render deployment, browser end-to-end acceptanc
 - `web/cloud-index.html` shares the visual design and links to `/zamowienie/` and `/panel/`, which are served only by the separate cloud Web Service when deployed.
 - No fabricated customer testimonials, client names, completed case studies, business address, email address or performance claims are included. Add a real contact channel and legal/business identity before enabling real customer intake.
 - The existing Render Static Site is connected to `work/pc-first-no-model`; commits to this branch may automatically publish `web/index.html`. This is the owner-approved visual refresh only; it does not deploy the cloud API or enable paid services.
+
+
+
+## Order message API (initial backend)
+
+- Authenticated customers can read and post messages only on orders they own; administrators can read and post on orders across tenants.
+- Routes: `GET /api/cloud/orders/{order_id}/messages` and `POST /api/cloud/orders/{order_id}/messages` with JSON body `{"body":"..."}`.
+- POST requires the existing session cookie and CSRF header. Requests are rate-limited per user; message bodies are trimmed, must contain 1–4,000 characters, and reject NUL bytes.
+- Reads return at most 100 messages in chronological order. Missing and unauthorized parent orders share the same 404 response.
+- Local WSGI route/session/CSRF tests pass. PostgreSQL cross-tenant tests require Cloud CI. No panel UI, desktop UI, email/push notification, attachments or message retention policy is included yet.
+
+
+
+## Shared Cloud abuse limits
+
+The production PostgreSQL CloudStore applies atomic fixed-window budgets shared across instances: 30 authentication attempts per source IP per 15 minutes, 10 attempts per account per 15 minutes, and 10 public leads per source IP per 15 minutes. Only SHA-256 subject fingerprints are stored. Database errors fail closed. Process-local sliding-window limiters and bounded key tables remain as defense in depth. A two-instance PostgreSQL test is included and must pass in Cloud CI before this boundary is considered verified.
+
+
+## Automated PostgreSQL restore rehearsal
+
+The GitHub Actions Cloud integration job creates a disposable PostgreSQL database, runs the actual `cloud-backup.sh` script, changes a test row, restores the custom-format dump using the explicit database-name confirmation and verifies the original row. The temporary database is dropped in a `finally` block. This verifies the script roundtrip in an isolated CI service; it is not a restore rehearsal for an owner's hosted database and does not establish production RPO/RTO.
+
+
+## Backup/restore verification in CI (2027-01-02)
+- The Cloud integration workflow now runs the real backup and restore scripts against a disposable PostgreSQL 16 database using matching PostgreSQL 16 client tools.
+- It verifies the SHA-256 sidecar, rejects a mismatched database-name confirmation, rejects a tampered checksum without changing target data, then restores the valid dump and verifies the original row.
+- Exact-SHA CI on c593b29afe93fa196160a5baa945ee5a3dbade19: push run 53288876429 and PR run 53288880115 PASS.
+- This validates the scripts in CI only. It does not replace an owner-operated production restore rehearsal, backup retention policy validation or measured RPO/RTO.

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from pathlib import Path, PureWindowsPath
 
 
@@ -33,8 +34,10 @@ def resolve_confined_path(root: str | Path, relative_path: str) -> Path:
         if part in ("", "."):
             continue
         current = current / part
-        if current.is_symlink():
-            raise PermissionError("Dostęp przez dowiązania symboliczne jest zabroniony.")
+        if current.is_symlink() or (
+            os.name == "nt" and getattr(current, "is_junction", lambda: False)()
+        ):
+            raise PermissionError("Dostęp przez dowiązania symboliczne lub junction jest zabroniony.")
 
     resolved = (root_path / candidate).resolve()
     if not resolved.is_relative_to(root_path):

@@ -72,3 +72,7 @@ Status: preparation only; no client contract, acceptance, payment or production 
 - English-language concept: `web/demo-firma.html`, with a visible link to the Polish version.
 - Portfolio now links to the Polish concept by default. Both pages are static, responsive, self-contained and use no external assets, trackers or real customer details.
 - Northline Home is fictional. Replace all brand, service, coverage, contact, legal and pricing information only after the actual client confirms it in writing.
+
+
+## Automatyczny test lokalnego procesu klienta
+`tests/test_customer_workflow.py` odtwarza izolowaną symulację od utworzenia leada i potwierdzenia briefu, przez szkic oraz zatwierdzenie oferty, aż do produktu, QA, ZIP v2 i lokalnego oznaczenia przekazania. Test sprawdza powiązanie historii CRM, zadania, artefaktu i manifestu. Nie wysyła wiadomości, nie wykonuje płatności i nie oznacza fikcyjnej symulacji jako rzeczywistego klienta ani przychodu.

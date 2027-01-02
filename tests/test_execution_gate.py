@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from contextlib import closing
+
 import sqlite3
 
 import pytest
@@ -37,7 +39,7 @@ def test_execution_gate_can_resume_explicitly(tmp_path):
 
 def test_execution_gate_fails_closed_when_database_schema_is_invalid(tmp_path):
     path = tmp_path / "broken.db"
-    with sqlite3.connect(path) as db:
+    with closing(sqlite3.connect(path)) as db, db:
         db.execute("CREATE TABLE execution_gate (singleton TEXT)")
     with pytest.raises(ExecutionGateError) as error:
         ExecutionGate(path)

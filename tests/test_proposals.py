@@ -85,18 +85,18 @@ def test_proposal_status_decision_is_atomic_and_terminal(tmp_path):
         lead_id, title="Offer", scope="Scope", deliverables="Result", price_minor=25000
     )
 
-    approved = proposals.update_status(proposal_id, "approved")
+    approved = proposals.update_status(proposal_id, "approved", confirmation="APPROVE")
     assert approved["status"] == "approved"
     assert proposals.get(proposal_id)["status"] == "approved"
     history = business.list_lead_events(lead_id)
     assert history[-1]["event_type"] == "proposal.approved"
     assert "zatwierdzono" in history[-1]["summary"]
     with pytest.raises(ValueError, match="rozstrzygnięta"):
-        proposals.update_status(proposal_id, "rejected")
+        proposals.update_status(proposal_id, "rejected", confirmation="REJECT")
     with pytest.raises(ValueError):
-        proposals.update_status(proposal_id, "draft")
+        proposals.update_status(proposal_id, "draft", confirmation="REJECT")
     with pytest.raises(ValueError):
-        proposals.update_status(proposal_id, "rejected", expected_status="approved")
+        proposals.update_status(proposal_id, "rejected", expected_status="approved", confirmation="REJECT")
 
 
 def test_proposal_listing_is_bounded_and_supports_stable_pages(tmp_path):
@@ -221,3 +221,176 @@ def test_proposal_rejects_malformed_lead_reference_before_sql(tmp_path):
             "bad\x00lead", title="Offer", scope="Scope", deliverables="Result",
             price_minor=1000,
         )
+
+
+
+def test_proposal_decision_requires_explicit_confirmation_and_records_snapshot(tmp_path):
+    workspace = tmp_path / "workspace"
+    business = BusinessPipeline(tmp_path / "astra.db", workspace=workspace)
+    lead_id = business.add_lead("Acme", "Website")
+    proposals = ProposalManager(tmp_path / "astra.db", workspace=workspace)
+    proposal_id, _ = proposals.create(
+        lead_id, title="Offer", scope="Approved scope", deliverables="Deliverable",
+        price_minor=25000,
+    )
+    with pytest.raises(ValueError, match="APPROVE"):
+        proposals.update_status(proposal_id, "approved", confirmation="yes")
+    assert proposals.get(proposal_id)["status"] == "draft"
+
+    approved = proposals.update_status(proposal_id, "approved", confirmation="APPROVE", actor="owner")
+    decision = proposals.get_decision(proposal_id)
+    assert approved["status"] == "approved"
+    assert decision["decision"] == "approved"
+    assert decision["actor"] == "owner"
+    assert len(decision["snapshot_sha256"]) == 64
+    assert len(decision["scope_sha256"]) == 64
+    assert proposals.verify_decision(proposal_id) is True
+
+
+def test_proposal_scope_revision_preserves_approved_version_and_requires_new_approval(tmp_path):
+    workspace = tmp_path / "workspace"
+    business = BusinessPipeline(tmp_path / "astra.db", workspace=workspace)
+    lead_id = business.add_lead("Acme", "Website")
+    proposals = ProposalManager(tmp_path / "astra.db", workspace=workspace)
+    original_id, _ = proposals.create(
+        lead_id, title="Offer v1", scope="Original scope", deliverables="Original result",
+        price_minor=25000,
+    )
+    with pytest.raises(ValueError, match="zatwierdzonej"):
+        proposals.create_revision(
+            original_id, change_summary="Client requested new page",
+            title="Offer v2", scope="Updated scope", deliverables="Updated result",
+            price_minor=30000,
+        )
+    proposals.update_status(original_id, "approved", confirmation="APPROVE")
+    revision_id, _ = proposals.create_revision(
+        original_id, change_summary="Client requested an additional page\nand revised scope",
+        title="Offer v2", scope="Updated scope", deliverables="Updated result",
+        price_minor=30000,
+    )
+    assert proposals.get(original_id)["scope"] == "Original scope"
+    assert proposals.get(original_id)["status"] == "approved"
+    assert proposals.get(revision_id)["status"] == "draft"
+    history = proposals.list_revisions(original_id)
+    assert len(history) == 1
+    assert history[0]["previous_proposal_id"] == original_id
+    assert history[0]["new_proposal_id"] == revision_id
+    assert "additional page" in history[0]["change_summary"]
+    assert proposals.verify_decision(original_id) is True
+    assert proposals.verify_decision(revision_id) is False
+    proposals.update_status(revision_id, "approved", confirmation="APPROVE")
+    assert proposals.verify_decision(revision_id) is True
+
+
+def test_proposal_decision_detects_tampered_scope_and_blocks_revision(tmp_path):
+    workspace = tmp_path / "workspace"
+    business = BusinessPipeline(tmp_path / "astra.db", workspace=workspace)
+    lead_id = business.add_lead("Acme", "Website")
+    proposals = ProposalManager(tmp_path / "astra.db", workspace=workspace)
+    proposal_id, _ = proposals.create(
+        lead_id, title="Offer", scope="Original scope", deliverables="Result", price_minor=1000
+    )
+    proposals.update_status(proposal_id, "approved", confirmation="APPROVE")
+    with proposals._connection() as db:
+        db.execute("UPDATE proposals SET scope=? WHERE id=?", ("tampered scope", proposal_id))
+    assert proposals.verify_decision(proposal_id) is False
+    with pytest.raises(ValueError, match="niezgodna"):
+        proposals.create_revision(
+            proposal_id, change_summary="Attempt after tampering",
+            title="Offer v2", scope="New scope", deliverables="New result", price_minor=2000,
+        )
+
+
+def test_proposal_revision_requires_bounded_change_summary_and_verified_parent(tmp_path):
+    workspace = tmp_path / "workspace"
+    business = BusinessPipeline(tmp_path / "astra.db", workspace=workspace)
+    lead_id = business.add_lead("Acme", "Website")
+    proposals = ProposalManager(tmp_path / "astra.db", workspace=workspace)
+    proposal_id, _ = proposals.create(
+        lead_id, title="Offer", scope="Scope", deliverables="Result", price_minor=1000
+    )
+    proposals.update_status(proposal_id, "approved", confirmation="APPROVE")
+    with pytest.raises(ValueError):
+        proposals.create_revision(
+            proposal_id, change_summary="", title="v2", scope="Scope 2",
+            deliverables="Result 2", price_minor=1200,
+        )
+    with pytest.raises(ValueError):
+        proposals.update_status(proposal_id, "rejected", confirmation="REJECT")
+
+
+def test_proposal_decision_is_single_writer_under_concurrent_attempts(tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+
+    workspace = tmp_path / "workspace"
+    business = BusinessPipeline(tmp_path / "astra.db", workspace=workspace)
+    lead_id = business.add_lead("Acme", "Website")
+    proposals = ProposalManager(tmp_path / "astra.db", workspace=workspace)
+    proposal_id, _ = proposals.create(
+        lead_id, title="Offer", scope="Scope", deliverables="Result", price_minor=1000
+    )
+
+    def decide():
+        try:
+            return proposals.update_status(
+                proposal_id, "approved", confirmation="APPROVE"
+            )["status"]
+        except ValueError:
+            return "already-decided"
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        results = list(executor.map(lambda _: decide(), range(2)))
+    assert results.count("approved") == 1
+    assert results.count("already-decided") == 1
+    assert proposals.verify_decision(proposal_id) is True
+
+
+def test_proposal_decision_and_revision_reject_invalid_unicode_actor_or_summary(tmp_path):
+    workspace = tmp_path / "workspace"
+    business = BusinessPipeline(tmp_path / "astra.db", workspace=workspace)
+    lead_id = business.add_lead("Acme", "Website")
+    proposals = ProposalManager(tmp_path / "astra.db", workspace=workspace)
+    proposal_id, _ = proposals.create(
+        lead_id, title="Offer", scope="Scope", deliverables="Result", price_minor=1000
+    )
+    with pytest.raises(ValueError):
+        proposals.update_status(
+            proposal_id, "approved", confirmation="APPROVE", actor="\ud800"
+        )
+    assert proposals.get(proposal_id)["status"] == "draft"
+    proposals.update_status(proposal_id, "approved", confirmation="APPROVE")
+    with pytest.raises(ValueError):
+        proposals.create_revision(
+            proposal_id, change_summary="\ud800", title="Offer v2",
+            scope="New scope", deliverables="New result", price_minor=1200,
+        )
+
+
+def test_proposal_decision_and_revision_ledgers_are_append_only(tmp_path):
+    import sqlite3
+
+    workspace = tmp_path / "workspace"
+    business = BusinessPipeline(tmp_path / "astra.db", workspace=workspace)
+    lead_id = business.add_lead("Acme", "Website")
+    proposals = ProposalManager(tmp_path / "astra.db", workspace=workspace)
+    original_id, _ = proposals.create(
+        lead_id, title="Offer v1", scope="Scope v1", deliverables="Result v1", price_minor=1000
+    )
+    proposals.update_status(original_id, "approved", confirmation="APPROVE")
+    revision_id, _ = proposals.create_revision(
+        original_id, change_summary="Customer asked for one extra page",
+        title="Offer v2", scope="Scope v2", deliverables="Result v2", price_minor=1200,
+    )
+    decision = proposals.get_decision(original_id)
+    revision = proposals.list_revisions(original_id)[0]
+    with pytest.raises(sqlite3.IntegrityError, match="append-only"):
+        with proposals._connection() as db:
+            db.execute(
+                "UPDATE proposal_decisions SET actor='tampered' WHERE proposal_id=?",
+                (original_id,),
+            )
+    with pytest.raises(sqlite3.IntegrityError, match="append-only"):
+        with proposals._connection() as db:
+            db.execute("DELETE FROM proposal_revisions WHERE id=?", (revision["id"],))
+    assert proposals.verify_decision(original_id) is True
+    assert proposals.get(revision_id)["status"] == "draft"

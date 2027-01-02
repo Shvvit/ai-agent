@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from contextlib import closing
+
 import pytest
 
 from business.outreach import OutreachManager
@@ -53,7 +55,7 @@ def test_lead_source_is_persisted_and_http_source_is_rejected(tmp_path):
 def test_business_pipeline_migrates_legacy_leads_with_source_fields(tmp_path):
     import sqlite3
     path = tmp_path / "legacy-astra.db"
-    with sqlite3.connect(path) as db:
+    with closing(sqlite3.connect(path)) as db, db:
         db.execute("""CREATE TABLE leads (
             id TEXT PRIMARY KEY, company TEXT NOT NULL, contact TEXT, need TEXT NOT NULL,
             status TEXT NOT NULL, estimated_value_minor INTEGER NOT NULL DEFAULT 0,

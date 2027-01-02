@@ -29,7 +29,10 @@ class PaymentControlStore:
     """
 
     def __init__(self, database_path: str | Path = "data/astra.db") -> None:
-        self.path = Path(database_path).expanduser().resolve()
+        requested_path = Path(database_path).expanduser()
+        if requested_path.is_symlink():
+            raise PaymentControlError("Ścieżka bazy płatności nie może być dowiązaniem symbolicznym.")
+        self.path = requested_path.resolve()
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self._lock = threading.RLock()
         with self._connection() as db:
@@ -81,10 +84,10 @@ class PaymentControlStore:
     @contextmanager
     def _connection(self):
         db = sqlite3.connect(self.path, timeout=10, isolation_level=None)
-        db.row_factory = sqlite3.Row
-        db.execute("PRAGMA busy_timeout=10000")
-        db.execute("BEGIN IMMEDIATE")
         try:
+            db.row_factory = sqlite3.Row
+            db.execute("PRAGMA busy_timeout=10000")
+            db.execute("BEGIN IMMEDIATE")
             yield db
             db.commit()
         except Exception:
@@ -130,16 +133,27 @@ class PaymentControlStore:
         now = datetime.now(timezone.utc).isoformat()
         with self._lock, self._connection() as db:
             existing = db.execute(
-                "SELECT provider_payment_id FROM payment_events WHERE provider_event_id=?",
+                """SELECT provider_payment_id,order_id,amount_minor,currency
+                   FROM payment_events WHERE provider_event_id=?""",
                 (event_id,),
             ).fetchone()
             if existing:
+                if (existing["provider_payment_id"] != payment_id
+                        or existing["order_id"] != order
+                        or int(existing["amount_minor"]) != amount
+                        or existing["currency"] != code):
+                    raise PaymentControlError("Identyfikator zdarzenia jest już powiązany z inną płatnością.")
                 return {"recorded": False, "duplicate": True, "reason": "event"}
             existing_payment = db.execute(
-                "SELECT provider_event_id FROM payment_events WHERE provider_payment_id=?",
+                """SELECT provider_event_id,order_id,amount_minor,currency
+                   FROM payment_events WHERE provider_payment_id=?""",
                 (payment_id,),
             ).fetchone()
             if existing_payment:
+                if (existing_payment["order_id"] != order
+                        or int(existing_payment["amount_minor"]) != amount
+                        or existing_payment["currency"] != code):
+                    raise PaymentControlError("Identyfikator płatności jest już powiązany z innymi danymi.")
                 return {"recorded": False, "duplicate": True, "reason": "payment"}
             db.execute(
                 """INSERT INTO payment_events

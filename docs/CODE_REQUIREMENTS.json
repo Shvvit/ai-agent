@@ -1,0 +1,622 @@
+{
+  "schema_version": 1,
+  "weight_total": 100,
+  "assessment_policy": "Weights are fixed before assessment. Only VERIFIED requirements backed by successful exact-SHA CI count toward verified code weight. OWNER_BLOCKED is excluded only with a concrete owner_action; tooling blockers remain in the denominator.",
+  "evidence_sets": {
+    "ci_6858": {
+      "commit_sha": "6858d0d8295a148f9d086827b32da995ccf5e3d5",
+      "ci_runs": [
+        {
+          "workflow": "Astra tests",
+          "event": "push",
+          "run_id": 53306025209,
+          "conclusion": "success"
+        },
+        {
+          "workflow": "Astra tests",
+          "event": "pull_request",
+          "run_id": 53306029179,
+          "conclusion": "success"
+        },
+        {
+          "workflow": "Astra macOS compatibility tests",
+          "event": "push",
+          "run_id": 53306025188,
+          "conclusion": "success"
+        },
+        {
+          "workflow": "Astra macOS compatibility tests",
+          "event": "pull_request",
+          "run_id": 53306029140,
+          "conclusion": "success"
+        },
+        {
+          "workflow": "Astra Windows installer",
+          "event": "push",
+          "run_id": 53306025204,
+          "conclusion": "success"
+        },
+        {
+          "workflow": "Astra Windows installer",
+          "event": "pull_request",
+          "run_id": 53306029167,
+          "conclusion": "success"
+        }
+      ]
+    }
+  },
+  "requirements": [
+    {
+      "id": "C01",
+      "area": "Architektura i kontrakty modułów",
+      "title": "Architektura i kontrakty modułów",
+      "weight": 2,
+      "status": "IN_PROGRESS",
+      "acceptance": [
+        "Katalog ma jednoznaczne klucze, statusy i zależności.",
+        "Cykl życia modułów cofa wyłącznie uruchomione zależności i nie raportuje fałszywego bezpieczeństwa."
+      ],
+      "tests": [
+        "tests/test_module_catalog.py",
+        "tests/test_module_runtime.py",
+        "tests/test_core.py"
+      ]
+    },
+    {
+      "id": "C02",
+      "area": "Bezpieczne błędy i diagnostyka",
+      "title": "Bezpieczne błędy i diagnostyka",
+      "weight": 2,
+      "status": "IMPLEMENTED",
+      "acceptance": [
+        "Warstwa błędów zwraca stabilne, sanitizowane komunikaty i kody.",
+        "Logi CLI, desktopu, workerów i API nie ujawniają sekretów, prywatnych ścieżek ani payloadów."
+      ],
+      "tests": [
+        "tests/test_health_and_logging.py",
+        "tests/test_core.py",
+        "tests/test_audit_log.py",
+        "tests/test_cli_entrypoint.py"
+      ]
+    },
+    {
+      "id": "C03",
+      "area": "Konfiguracja i sekrety",
+      "title": "Konfiguracja i sekrety",
+      "weight": 2,
+      "status": "VERIFIED",
+      "acceptance": [
+        "Konfiguracja modeli i endpointów odrzuca niebezpieczne URL, wartości i limity.",
+        "Sekrety są pobierane z kontrolowanych providerów i nie są zapisywane w logach ani raportach."
+      ],
+      "tests": [
+        "tests/test_model_config.py",
+        "tests/test_secrets.py",
+        "tests/test_config.py"
+      ],
+      "evidence_set": "ci_6858"
+    },
+    {
+      "id": "C04",
+      "area": "Instalacja, aktualizacja i usuwanie",
+      "title": "Instalacja, aktualizacja i usuwanie",
+      "weight": 2,
+      "status": "VERIFIED",
+      "acceptance": [
+        "Instalator i deinstalator działają w trybie cichym i interaktywnym na obsługiwanym Windows.",
+        "Aktualizacja i odinstalowanie zachowują dane użytkownika oraz nie zostawiają niekontrolowanych procesów."
+      ],
+      "tests": [
+        "tests/test_windows_installer.py",
+        "tests/test_client_demo.py"
+      ],
+      "evidence_set": "ci_6858"
+    },
+    {
+      "id": "C05",
+      "area": "Zdalny transport modeli",
+      "title": "Zdalny transport modeli",
+      "weight": 3,
+      "status": "VERIFIED",
+      "acceptance": [
+        "Klient API waliduje request/response, rozmiary, role, usage, timeouty i przekierowania.",
+        "Tryb offline nie wykonuje żądań; testy kontraktu działają bez płatnych wywołań."
+      ],
+      "tests": [
+        "tests/test_models.py",
+        "tests/test_model_budget_request.py",
+        "tests/test_offline_mode.py"
+      ],
+      "evidence_set": "ci_6858"
+    },
+    {
+      "id": "C06",
+      "area": "Budżet i rozliczanie modeli",
+      "title": "Budżet i rozliczanie modeli",
+      "weight": 3,
+      "status": "VERIFIED",
+      "acceptance": [
+        "Rezerwacja kosztu następuje przed żądaniem, a wynik jest rozliczany konserwatywnie.",
+        "Przekroczenia limitu są widoczne, a błędy księgowania nie powodują cichego zwolnienia rezerwacji."
+      ],
+      "tests": [
+        "tests/test_model_budget_request.py",
+        "tests/test_budget_input_validation.py"
+      ],
+      "evidence_set": "ci_6858"
+    },
+    {
+      "id": "C07",
+      "area": "Role agentów i orkiestracja",
+      "title": "Role agentów i orkiestracja",
+      "weight": 4,
+      "status": "IMPLEMENTED",
+      "acceptance": [
+        "Role mają niezależne prompty, ograniczenia i bezpieczne rejestry narzędzi.",
+        "Sekwencyjna i równoległa orkiestracja preflightuje role oraz zachowuje kolejność wyników."
+      ],
+      "tests": [
+        "tests/test_agents.py",
+        "tests/test_agent_orchestration.py",
+        "tests/test_agent_orchestrator.py"
+      ]
+    },
+    {
+      "id": "C08",
+      "area": "Trwałe uruchomienia, wznowienie i anulowanie",
+      "title": "Trwałe uruchomienia, wznowienie i anulowanie",
+      "weight": 4,
+      "status": "IN_PROGRESS",
+      "acceptance": [
+        "Uruchomienia zapisują checkpointy, wyniki, statusy i fencing tokeny.",
+        "Anulowanie zatrzymuje rzeczywiście działającą pracę, a wznowienie nie powtarza nieidempotentnych efektów."
+      ],
+      "tests": [
+        "tests/test_agent_run_store.py",
+        "tests/test_agent_orchestration.py",
+        "tests/test_task_recovery.py"
+      ]
+    },
+    {
+      "id": "C09",
+      "area": "Izolacja pamięci projektu i sesji",
+      "title": "Izolacja pamięci projektu i sesji",
+      "weight": 3,
+      "status": "VERIFIED",
+      "acceptance": [
+        "Pamięć sesji jest ograniczona i efemeryczna; pamięć trwała jest jawna i przypisana do projektu.",
+        "Wyszukiwanie i usuwanie nie przekracza zakresu projektu."
+      ],
+      "tests": [
+        "tests/test_memory.py"
+      ],
+      "evidence_set": "ci_6858"
+    },
+    {
+      "id": "C10",
+      "area": "Retencja i wyszukiwanie pamięci",
+      "title": "Retencja i wyszukiwanie pamięci",
+      "weight": 2,
+      "status": "IMPLEMENTED",
+      "acceptance": [
+        "TTL jest jawny, walidowany i obsługuje nadpisania per rodzaj wpisu.",
+        "Wyszukiwanie lokalne jest deterministyczne; system nie udaje dostępności embeddings ani semantycznego inference."
+      ],
+      "tests": [
+        "tests/test_memory.py"
+      ]
+    },
+    {
+      "id": "C11",
+      "area": "Rejestr narzędzi, uprawnienia i audyt",
+      "title": "Rejestr narzędzi, uprawnienia i audyt",
+      "weight": 2,
+      "status": "VERIFIED",
+      "acceptance": [
+        "Schematy narzędzi odrzucają nieznane argumenty i niebezpieczne typy.",
+        "Operacje z ryzykiem są autoryzowane i audytowane przed skutkiem ubocznym."
+      ],
+      "tests": [
+        "tests/test_tool_registry.py",
+        "tests/test_tool_audit.py",
+        "tests/test_approval.py"
+      ],
+      "evidence_set": "ci_6858"
+    },
+    {
+      "id": "C12",
+      "area": "Bezpieczeństwo operacji na plikach",
+      "title": "Bezpieczeństwo operacji na plikach",
+      "weight": 3,
+      "status": "VERIFIED",
+      "acceptance": [
+        "Operacje workspace są ograniczone do katalogu i odporne na traversal, symlinki, junctions/reparse points i hardlinki.",
+        "Odczyt/zapis/listing mają limity, a ścieżki Windows są przypinane uchwytami."
+      ],
+      "tests": [
+        "tests/test_tools.py",
+        "tests/test_path_guard.py",
+        "tests/test_store_symlink_rejection.py"
+      ],
+      "evidence_set": "ci_6858"
+    },
+    {
+      "id": "C13",
+      "area": "Zarządzanie procesami",
+      "title": "Zarządzanie procesami",
+      "weight": 2,
+      "status": "IMPLEMENTED",
+      "acceptance": [
+        "Lista procesów nie ujawnia argumentów ani środowiska i jest ograniczona do bieżącego konta.",
+        "Zatrzymanie wymaga jednorazowej zgody i weryfikacji tożsamości; nie ma force-kill fallback."
+      ],
+      "tests": [
+        "tests/test_managed_computer.py"
+      ]
+    },
+    {
+      "id": "C14",
+      "area": "Izolacja wykonania OS sandbox",
+      "title": "Izolacja wykonania OS sandbox",
+      "weight": 4,
+      "status": "IN_PROGRESS",
+      "acceptance": [
+        "Linux sandbox ogranicza filesystem, sieć, zasoby i grupę procesów.",
+        "Windows i macOS mają równoważną izolację OS albo fail-closed bez niesandboxowanego fallbacku."
+      ],
+      "tests": [
+        "tests/test_sandbox.py",
+        "tests/test_managed_executor.py",
+        "tests/test_sandbox_primitives.py"
+      ]
+    },
+    {
+      "id": "C15",
+      "area": "API: uwierzytelnianie, sesje i CSRF",
+      "title": "API: uwierzytelnianie, sesje i CSRF",
+      "weight": 3,
+      "status": "VERIFIED",
+      "acceptance": [
+        "Sesje i tokeny są walidowane, ograniczone czasowo i chronione przed CSRF.",
+        "Limity logowania i rejestracji są niezależne dla konta i źródła."
+      ],
+      "tests": [
+        "tests/test_cloud.py",
+        "tests/test_api.py",
+        "tests/test_public_url.py"
+      ],
+      "evidence_set": "ci_6858"
+    },
+    {
+      "id": "C16",
+      "area": "Izolacja tenantów",
+      "title": "Izolacja tenantów",
+      "weight": 4,
+      "status": "VERIFIED",
+      "acceptance": [
+        "Zapytania, wiadomości i operacje administracyjne są ograniczone do tenant/user.",
+        "Testy negatywne dowodzą, że obcy tenant nie może odczytać ani zmienić danych."
+      ],
+      "tests": [
+        "tests/test_cloud_postgres.py"
+      ],
+      "evidence_set": "ci_6858"
+    },
+    {
+      "id": "C17",
+      "area": "Cloud messaging i synchronizacja",
+      "title": "Cloud messaging i synchronizacja",
+      "weight": 3,
+      "status": "IMPLEMENTED",
+      "acceptance": [
+        "Klient i backend obsługują autoryzowane wiadomości oraz kontrolę dostępu.",
+        "Retry, limity, offline recovery i spójność synchronizacji są potwierdzone end-to-end."
+      ],
+      "tests": [
+        "tests/test_cloud_client.py",
+        "tests/test_cloud.py",
+        "tests/test_cloud_postgres.py"
+      ]
+    },
+    {
+      "id": "C18",
+      "area": "Aplikacja desktopowa",
+      "title": "Aplikacja desktopowa",
+      "weight": 2,
+      "status": "IN_PROGRESS",
+      "acceptance": [
+        "UI udostępnia kontrolę zadań, agentów, bezpieczeństwa i stanu usług.",
+        "Zamykanie aplikacji bezpiecznie kończy workerów i nie blokuje interfejsu."
+      ],
+      "tests": [
+        "tests/test_desktop_app.py",
+        "tests/test_desktop_runtime.py"
+      ]
+    },
+    {
+      "id": "C19",
+      "area": "CLI operatora",
+      "title": "CLI operatora",
+      "weight": 2,
+      "status": "IMPLEMENTED",
+      "acceptance": [
+        "Komendy statusu, agentów, zadań, procesów, finansów i produktów mają walidację wejścia.",
+        "Błędy są czytelne i nie ujawniają danych wrażliwych."
+      ],
+      "tests": [
+        "tests/test_cli_entrypoint.py"
+      ]
+    },
+    {
+      "id": "C20",
+      "area": "Panel i interfejs WWW",
+      "title": "Panel i interfejs WWW",
+      "weight": 2,
+      "status": "IMPLEMENTED",
+      "acceptance": [
+        "Panel klienta i administratora używa autoryzacji, CSRF i bezpiecznego renderowania tekstu.",
+        "Formularze, statusy i zasoby działają w obsługiwanych przepływach."
+      ],
+      "tests": [
+        "tests/test_cloud_panel.py",
+        "tests/test_web_server.py",
+        "tests/test_web_storefront.py"
+      ]
+    },
+    {
+      "id": "C21",
+      "area": "Harmonogram, lease i retry",
+      "title": "Harmonogram, lease i retry",
+      "weight": 3,
+      "status": "IMPLEMENTED",
+      "acceptance": [
+        "Lease, fencing, retry/backoff i dead-letter chronią przed równoległym przejęciem zadania.",
+        "Worker zamyka się przewidywalnie i sanitizuje błędy cyklu."
+      ],
+      "tests": [
+        "tests/test_scheduler_worker.py",
+        "tests/test_scheduler_management.py",
+        "tests/test_scheduler_input_bounds.py"
+      ]
+    },
+    {
+      "id": "C22",
+      "area": "Powiadomienia i dostarczanie zdarzeń",
+      "title": "Powiadomienia i dostarczanie zdarzeń",
+      "weight": 2,
+      "status": "IN_PROGRESS",
+      "acceptance": [
+        "Powiadomienia mają trwały stan, retry i kontrolę duplikatów.",
+        "Awaria odbiorcy nie gubi zdarzeń ani nie ujawnia payloadów."
+      ],
+      "tests": [
+        "tests/test_order_notifications.py",
+        "tests/test_core.py"
+      ]
+    },
+    {
+      "id": "C23",
+      "area": "CRM i workflow klienta",
+      "title": "CRM i workflow klienta",
+      "weight": 3,
+      "status": "VERIFIED",
+      "acceptance": [
+        "Leady, projekty, zadania i oferty mają spójne statusy i historię.",
+        "Decyzje ofertowe i rewizje zakresu są append-only i audytowalne."
+      ],
+      "tests": [
+        "tests/test_projects.py",
+        "tests/test_proposals.py",
+        "tests/test_sales.py",
+        "tests/test_customer_workflow.py"
+      ],
+      "evidence_set": "ci_6858"
+    },
+    {
+      "id": "C24",
+      "area": "Product Factory i paczki statyczne",
+      "title": "Product Factory i paczki statyczne",
+      "weight": 3,
+      "status": "VERIFIED",
+      "acceptance": [
+        "Generator tworzy deterministyczne aplikacje statyczne z bezpiecznym HTML/CSS/URL.",
+        "QA, manifest, ZIP i weryfikacja dostawy odrzucają traversal, kolizje i zmiany źródła."
+      ],
+      "tests": [
+        "tests/test_static_application.py",
+        "tests/test_delivery_package.py",
+        "tests/test_quality.py"
+      ],
+      "evidence_set": "ci_6858"
+    },
+    {
+      "id": "C25",
+      "area": "Dynamiczny backend aplikacji klienta",
+      "title": "Dynamiczny backend aplikacji klienta",
+      "weight": 4,
+      "status": "IN_PROGRESS",
+      "acceptance": [
+        "Produkty wymagające logiki serwerowej mają jawny, ograniczony kontrakt API i autoryzację.",
+        "Brakujące backendy nie są przedstawiane jako działające formularze lub integracje."
+      ],
+      "tests": [
+        "tests/test_integration.py",
+        "tests/test_cloud_panel.py"
+      ]
+    },
+    {
+      "id": "C26",
+      "area": "Finanse i skarbonka",
+      "title": "Finanse i skarbonka",
+      "weight": 2,
+      "status": "VERIFIED",
+      "acceptance": [
+        "Lokalny ledger rozróżnia przychody, koszty, waluty i status rozliczenia.",
+        "Podział środków wymaga jawnego działania operatora i nie inicjuje transferów."
+      ],
+      "tests": [
+        "tests/test_treasury.py",
+        "tests/test_automation_business_budget.py"
+      ],
+      "evidence_set": "ci_6858"
+    },
+    {
+      "id": "C27",
+      "area": "Adaptery płatności sandbox",
+      "title": "Adaptery płatności sandbox",
+      "weight": 3,
+      "status": "IMPLEMENTED",
+      "acceptance": [
+        "Adaptery walidują webhooki, identyfikatory i podpisy oraz obsługują idempotencję.",
+        "Tryby sandbox nie wykonują rzeczywistych transakcji ani nie wymagają automatycznego doładowania."
+      ],
+      "tests": [
+        "tests/test_paypal_gateway.py",
+        "tests/test_stripe_gateway.py",
+        "tests/test_payment_control.py"
+      ]
+    },
+    {
+      "id": "C28",
+      "area": "Rozliczenia i uzgadnianie płatności",
+      "title": "Rozliczenia i uzgadnianie płatności",
+      "weight": 3,
+      "status": "IN_PROGRESS",
+      "acceptance": [
+        "Capture/refund/dispute i lokalny ledger mają spójne przejścia stanów.",
+        "Reconciliation wykrywa rozbieżności bez automatycznych transferów lub refundacji."
+      ],
+      "tests": [
+        "tests/test_payment_control.py",
+        "tests/test_paypal_gateway.py",
+        "tests/test_stripe_gateway.py"
+      ]
+    },
+    {
+      "id": "C29",
+      "area": "Analityka biznesowa",
+      "title": "Analityka biznesowa",
+      "weight": 2,
+      "status": "IMPLEMENTED",
+      "acceptance": [
+        "KPI są agregowane lokalnie i mają historię/trendy.",
+        "Snapshoty nie ujawniają danych osobowych ani sekretów."
+      ],
+      "tests": [
+        "tests/test_analytics_history.py",
+        "tests/test_sales.py"
+      ]
+    },
+    {
+      "id": "C30",
+      "area": "Monitoring i diagnostyka",
+      "title": "Monitoring i diagnostyka",
+      "weight": 3,
+      "status": "IN_PROGRESS",
+      "acceptance": [
+        "Health/metrics/logging mają limity i sanitizację.",
+        "Wykrywanie awarii i alertowanie jest zintegrowane z UI/workerami bez wycieku sekretów."
+      ],
+      "tests": [
+        "tests/test_health_and_logging.py",
+        "tests/test_local_control_plane.py"
+      ]
+    },
+    {
+      "id": "C31",
+      "area": "SQLite integralność i odtwarzanie",
+      "title": "SQLite integralność i odtwarzanie",
+      "weight": 3,
+      "status": "VERIFIED",
+      "acceptance": [
+        "Backup używa online backup API, integralności i atomowej podmiany.",
+        "Restore odrzuca aktywne sidecars, niepoprawne archiwa i niebezpieczne ścieżki."
+      ],
+      "tests": [
+        "tests/test_backup.py",
+        "tests/test_storage_lifecycle.py",
+        "tests/test_audit_integrity.py"
+      ],
+      "evidence_set": "ci_6858"
+    },
+    {
+      "id": "C32",
+      "area": "PostgreSQL backup i restore",
+      "title": "PostgreSQL backup i restore",
+      "weight": 3,
+      "status": "VERIFIED",
+      "acceptance": [
+        "Backup/restore używa checksum i jawnego potwierdzenia docelowej bazy.",
+        "Rzeczywisty roundtrip oraz negatywne przypadki są testowane na izolowanej bazie CI."
+      ],
+      "tests": [
+        "tests/test_cloud_backup_scripts.py",
+        "tests/test_cloud_postgres.py"
+      ],
+      "evidence_set": "ci_6858"
+    },
+    {
+      "id": "C33",
+      "area": "E2E, wydajność i kompatybilność",
+      "title": "E2E, wydajność i kompatybilność",
+      "weight": 4,
+      "status": "IN_PROGRESS",
+      "acceptance": [
+        "Testy obejmują pełne przepływy UI/API, awarie i limity zasobów.",
+        "Wyniki są przypisane do dokładnego SHA i platformy."
+      ],
+      "tests": [
+        "tests/test_integration.py",
+        "tests/test_order_intake.py",
+        "tests/test_cloud_panel.py"
+      ]
+    },
+    {
+      "id": "C34",
+      "area": "Adversarial security",
+      "title": "Adversarial security",
+      "weight": 4,
+      "status": "IN_PROGRESS",
+      "acceptance": [
+        "Testy obejmują traversal, TOCTOU, symlinks, malformed payloads, auth bypass i race conditions.",
+        "Znane ograniczenia OS i granice zaufania są jawnie udokumentowane."
+      ],
+      "tests": [
+        "tests/test_security.py",
+        "tests/test_delivery_package.py",
+        "tests/test_path_guard.py"
+      ]
+    },
+    {
+      "id": "C35",
+      "area": "Dokumentacja i drift",
+      "title": "Dokumentacja i drift",
+      "weight": 2,
+      "status": "IN_PROGRESS",
+      "acceptance": [
+        "Statusy modułów, wymagań i roadmapy są spójne z kodem i CI.",
+        "Automatyczne walidatory wykrywają nieaktualne lub niepoparte statusem COMPLETE."
+      ],
+      "tests": [
+        "tests/test_project_stage_tracker.py",
+        "tests/test_module_catalog.py"
+      ]
+    },
+    {
+      "id": "C36",
+      "area": "Pakowanie i pipeline wydania",
+      "title": "Pakowanie i pipeline wydania",
+      "weight": 2,
+      "status": "VERIFIED",
+      "acceptance": [
+        "Wheel/package smoke, CLI startup i Windows installer build/uninstall przechodzą.",
+        "Workflow działa dla dokładnego SHA na wymaganych platformach."
+      ],
+      "tests": [
+        "tests/test_client_demo.py",
+        "tests/test_windows_installer.py"
+      ],
+      "evidence_set": "ci_6858"
+    }
+  ]
+}

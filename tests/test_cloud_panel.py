@@ -18,10 +18,14 @@ def test_customer_panel_renders_order_details_without_html_injection():
     assert "eval(" not in source
 
 
-def test_admin_panel_keeps_status_selection_in_sync_after_update():
+def test_admin_panel_exposes_only_valid_next_statuses_and_reloads_after_update():
     source = PANEL.read_text(encoding="utf-8")
-    assert "order.status = select.value" in source
-    assert "statusLabels[select.value]" in source
+    assert "const statusTransitions = {" in source
+    assert "const availableStatuses = [order.status, ...(statusTransitions[order.status] || [])]" in source
+    assert "for (const value of availableStatuses)" in source
+    assert "if (availableStatuses.length > 1) item.append(select)" in source
+    assert "select.disabled = true" in source
+    assert "await loadOrders(role)" in source
 
 
 

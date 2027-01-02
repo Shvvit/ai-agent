@@ -34,18 +34,39 @@ def build_demo_product(output_path: str | Path) -> dict[str, Any]:
         )
         pipeline.advance_product(product_id)  # scoped
         pipeline.advance_product(product_id)  # building
-        artifact = pipeline.build_static_site(
+        artifact = pipeline.build_static_application(
             product_id,
-            headline="Twój dom w dobrych rękach.",
-            body=(
-                "Northline Home to fikcyjna marka przygotowana jako demonstracja. "
-                "Przed wykorzystaniem strony dla prawdziwej firmy należy potwierdzić zakres usług, "
-                "obszar działania, dane kontaktowe i wszystkie informacje prawne."
-            ),
-            cta_label="Porozmawiajmy o potrzebach",
-            cta_url="#contact",
-            style="friendly",
-            services=("Naprawy i konserwacja", "Ulepszenia domu", "Konsultacje projektu"),
+            {
+                "schema_version": 1,
+                "language": "pl",
+                "title": "Northline Home",
+                "description": (
+                    "Northline Home to fikcyjna marka przygotowana jako demonstracja. "
+                    "Przed wykorzystaniem strony dla prawdziwej firmy należy potwierdzić zakres usług, "
+                    "obszar działania, dane kontaktowe i wszystkie informacje prawne."
+                ),
+                "theme": "friendly",
+                "pages": [
+                    {
+                        "id": "start",
+                        "title": "Twój dom w dobrych rękach",
+                        "intro": "Poznaj przykładową ofertę opieki nad domem.",
+                        "sections": [
+                            {"heading": "Naprawy i konserwacja", "body": "Przykładowe drobne naprawy i planowe przeglądy.", "bullets": ["Prace konserwacyjne", "Lista usterek"]},
+                            {"heading": "Ulepszenia domu", "body": "Fikcyjne pomysły na wygodniejszą przestrzeń.", "bullets": ["Konsultacje projektu"]},
+                        ],
+                    },
+                    {
+                        "id": "about",
+                        "title": "O Northline Home",
+                        "intro": "To demonstracyjny projekt bez prawdziwych klientów i referencji.",
+                        "sections": [
+                            {"heading": "Przykładowy proces", "body": "Zakres i termin każdej prawdziwej usługi wymagają osobnego potwierdzenia.", "bullets": ["Brief", "Wycena", "Akceptacja zakresu"]},
+                        ],
+                    },
+                ],
+                "cta": {"label": "Porozmawiajmy o potrzebach", "href": "#contact"},
+            },
         )
         pipeline.advance_product(product_id, qa_notes="Wstępny przegląd treści i zakresu zakończony.")
         pipeline.advance_product(product_id, qa_notes="Artefakt przeszedł automatyczną kontrolę statycznego HTML.")
@@ -54,6 +75,8 @@ def build_demo_product(output_path: str | Path) -> dict[str, Any]:
         verification = pipeline.verify_delivery_package_v2(product_id)
         if verification.get("passed") is not True:
             raise RuntimeError("Weryfikacja paczki demo nie zakończyła się sukcesem.")
+        if "assets/application-manifest.json" not in verification.get("entries", []):
+            raise RuntimeError("Paczka demo nie zawiera manifestu wygenerowanej aplikacji.")
         source = workspace / package_relative
         if not source.is_file() or source.is_symlink():
             raise RuntimeError("Pipeline nie utworzył bezpiecznej paczki demo.")

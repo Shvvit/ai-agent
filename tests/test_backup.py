@@ -337,3 +337,212 @@ def test_private_directory_backup_rejects_non_regular_entries(tmp_path):
     os.mkfifo(fifo)
     with pytest.raises(BackupError, match="plik specjalny"):
         create_directory_backup(source, tmp_path / "backup.zip")
+
+
+@pytest.mark.parametrize("entry_name", [
+    "CON", "con.txt", "nested/PRN.css", "AUX.data", "nul.log",
+    "COM1", "com9.txt", "LPT1.csv", "lpt9.bin",
+    "COM¹.txt", "com²", "LPT³.log", "CONIN$", "CONOUT$.txt",
+    "nested/file.txt:alternate-stream", "trailing./file.txt", "space /file.txt",
+    "nested//file.txt", "nested/./file.txt", "nested/../escape.txt",
+    "control\x01name.txt",
+])
+def test_private_directory_restore_rejects_nonportable_windows_paths(tmp_path, entry_name):
+    import zipfile
+    from storage.backup import restore_directory_backup
+
+    archive = tmp_path / "nonportable.zip"
+    with zipfile.ZipFile(archive, "w") as stream:
+        stream.writestr(entry_name, b"unsafe")
+    destination = tmp_path / "uploads"
+    destination.mkdir()
+    (destination / "keep.txt").write_text("keep", encoding="utf-8")
+    with pytest.raises(BackupError, match="niedozwoloną ścieżkę"):
+        restore_directory_backup(archive, destination)
+    assert (destination / "keep.txt").read_text(encoding="utf-8") == "keep"
+
+
+def test_private_directory_restore_rejects_casefolded_path_collisions(tmp_path):
+    import zipfile
+    from storage.backup import restore_directory_backup
+
+    archive = tmp_path / "case-collision.zip"
+    with zipfile.ZipFile(archive, "w") as stream:
+        stream.writestr("Assets/Logo.svg", b"first")
+        stream.writestr("assets/logo.SVG", b"second")
+    destination = tmp_path / "uploads"
+    with pytest.raises(BackupError, match="zduplikowane"):
+        restore_directory_backup(archive, destination)
+    assert not destination.exists()
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Windows does not permit reserved device filenames.")
+@pytest.mark.parametrize("filename", ["CON.txt", "PRN", "AUX.data", "COM1.log", "LPT¹.txt", "file:stream"])
+def test_private_directory_backup_rejects_nonportable_windows_filenames(tmp_path, filename):
+    from storage.backup import create_directory_backup
+
+    source = tmp_path / "uploads"
+    source.mkdir()
+    (source / filename).write_text("unsafe", encoding="utf-8")
+    archive = tmp_path / "unsafe.zip"
+    with pytest.raises(BackupError, match="niebezpieczną ścieżkę"):
+        create_directory_backup(source, archive)
+    assert not archive.exists()
+
+
+
+def test_private_directory_restore_rejects_unicode_normalization_collisions(tmp_path):
+    import unicodedata
+    import zipfile
+    from storage.backup import restore_directory_backup
+
+    composed = "café.txt"
+    decomposed = unicodedata.normalize("NFD", composed)
+    assert composed != decomposed
+    archive = tmp_path / "unicode-collision.zip"
+    with zipfile.ZipFile(archive, "w") as stream:
+        stream.writestr(composed, b"first")
+        stream.writestr(decomposed, b"second")
+
+    destination = tmp_path / "uploads"
+    with pytest.raises(BackupError, match="zduplikowane"):
+        restore_directory_backup(archive, destination)
+    assert not destination.exists()
+
+
+def test_archive_path_validator_rejects_unpaired_unicode_surrogate():
+    from storage.backup import _safe_archive_name
+
+    assert _safe_archive_name("valid/é.txt")
+    assert not _safe_archive_name("invalid/\ud800.txt")
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Windows nie pozwala na równoległe nazwy różniące się wielkością liter.")
+@pytest.mark.parametrize("names", [
+    ("Logo.svg", "logo.SVG"),
+    ("café.txt", "cafe\u0301.txt"),
+])
+def test_private_directory_backup_rejects_normalized_name_collisions(tmp_path, names):
+    from storage.backup import create_directory_backup
+
+    source = tmp_path / "uploads"
+    source.mkdir()
+    first, second = (source / name for name in names)
+    first.write_text("first", encoding="utf-8")
+    second.write_text("second", encoding="utf-8")
+    if len(list(source.iterdir())) != 2:
+        pytest.skip("System plików scala równoważne nazwy.")
+
+    archive = tmp_path / "collision.zip"
+    with pytest.raises(BackupError, match="kolizję nazw"):
+        create_directory_backup(source, archive)
+    assert not archive.exists()
+
+
+
+def test_directory_restore_rejects_fifo_archive_without_blocking(tmp_path):
+    import os
+    import subprocess
+    import sys
+
+    if not hasattr(os, "mkfifo"):
+        pytest.skip("Named pipes are unavailable on this platform.")
+    archive = tmp_path / "archive.fifo"
+    os.mkfifo(archive)
+    destination = tmp_path / "uploads"
+    code = (
+        "from storage.backup import restore_directory_backup; "
+        "from pathlib import Path; import sys; "
+        "restore_directory_backup(Path(sys.argv[1]), Path(sys.argv[2]))"
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", code, str(archive), str(destination)],
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+    assert result.returncode != 0
+    assert "zwykłym plikiem" in result.stderr
+    assert not destination.exists()
+
+
+def test_directory_restore_enforces_archive_size_before_opening_zip(tmp_path):
+    import zipfile
+    from storage.backup import restore_directory_backup
+
+    archive = tmp_path / "large-container.zip"
+    with zipfile.ZipFile(archive, "w") as stream:
+        stream.writestr("file.txt", b"small payload")
+    destination = tmp_path / "uploads"
+    destination.mkdir()
+    (destination / "keep.txt").write_text("keep", encoding="utf-8")
+
+    with pytest.raises(BackupError, match="limit rozmiaru"):
+        restore_directory_backup(archive, destination, max_archive_bytes=archive.stat().st_size - 1)
+    assert (destination / "keep.txt").read_text(encoding="utf-8") == "keep"
+
+
+def test_directory_restore_rejects_archive_inside_replaced_target(tmp_path):
+    import zipfile
+    from storage.backup import restore_directory_backup
+
+    destination = tmp_path / "uploads"
+    destination.mkdir()
+    archive = destination / "backup.zip"
+    with zipfile.ZipFile(archive, "w") as stream:
+        stream.writestr("restored.txt", b"restored")
+    (destination / "keep.txt").write_text("keep", encoding="utf-8")
+
+    with pytest.raises(BackupError, match="wewnątrz przywracanego katalogu"):
+        restore_directory_backup(archive, destination)
+    assert archive.is_file()
+    assert (destination / "keep.txt").read_text(encoding="utf-8") == "keep"
+
+
+def test_full_local_restore_rehearsal_preserves_proposal_decisions_and_scope_revisions(tmp_path):
+    from business.pipeline import BusinessPipeline
+    from business.proposals import ProposalManager
+    from storage.backup import create_directory_backup, restore_directory_backup
+
+    database = tmp_path / "source" / "astra.db"
+    workspace = tmp_path / "source" / "workspace"
+    database.parent.mkdir(parents=True)
+    business = BusinessPipeline(database, workspace=workspace)
+    lead_id = business.add_lead("Restore rehearsal", "Static application")
+    proposals = ProposalManager(database, workspace=workspace)
+    original_id, original_artifact = proposals.create(
+        lead_id, title="Offer v1", scope="Approved scope v1",
+        deliverables="Static application v1", price_minor=25000,
+    )
+    proposals.update_status(original_id, "approved", confirmation="APPROVE")
+    revision_id, revision_artifact = proposals.create_revision(
+        original_id, change_summary="Rehearsal: one additional page",
+        title="Offer v2", scope="Approved scope v2",
+        deliverables="Static application v2", price_minor=30000,
+    )
+
+    database_backup = create_backup(database, tmp_path / "backup" / "astra.db")
+    workspace_backup = create_directory_backup(workspace, tmp_path / "backup" / "workspace.zip")
+    restored_database = tmp_path / "restored" / "astra.db"
+    restored_workspace = tmp_path / "restored" / "workspace"
+    restore_backup(database_backup, restored_database)
+    restore_directory_backup(workspace_backup, restored_workspace)
+
+    restored = ProposalManager(restored_database, workspace=restored_workspace)
+    assert restored.verify_decision(original_id) is True
+    assert restored.get(original_id)["scope"] == "Approved scope v1"
+    assert restored.get(original_id)["status"] == "approved"
+    assert restored.get(revision_id)["scope"] == "Approved scope v2"
+    assert restored.get(revision_id)["status"] == "draft"
+    revisions = restored.list_revisions(original_id)
+    assert len(revisions) == 1
+    assert revisions[0]["new_proposal_id"] == revision_id
+    assert (restored_workspace / original_artifact).is_file()
+    assert (restored_workspace / revision_artifact).is_file()
+
+    with closing(sqlite3.connect(restored_database)) as db:
+        assert db.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+        assert db.execute(
+            "SELECT COUNT(*) FROM lead_events WHERE lead_id=? AND event_type='proposal.approved'",
+            (lead_id,),
+        ).fetchone()[0] == 1

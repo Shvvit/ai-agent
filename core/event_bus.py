@@ -102,6 +102,7 @@ class EventBus:
         existed = path.exists() if path is not None else True
         try:
             connection = sqlite3.connect(raw_path, timeout=1.0, isolation_level="IMMEDIATE", check_same_thread=False)
+            self._journal = connection
             connection.execute("PRAGMA busy_timeout = 1000")
             connection.execute("PRAGMA synchronous = FULL")
             connection.execute(
@@ -121,11 +122,20 @@ class EventBus:
             columns = {row[1] for row in connection.execute("PRAGMA table_info(event_journal)")}
             required = {"sequence", "event_id", "name", "occurred_at", "correlation_id", "payload_json"}
             if not required.issubset(columns):
-                connection.close()
                 raise RuntimeError("Schemat dziennika zdarzeń jest niezgodny.")
+            # Check the byte length inside SQLite before materializing persisted
+            # payload strings in Python. A tampered database must not be able to
+            # force an unbounded allocation during journal recovery.
+            oversized = connection.execute(
+                "SELECT 1 FROM ("
+                "SELECT payload_json FROM event_journal ORDER BY sequence DESC LIMIT ?"
+                ") WHERE length(CAST(payload_json AS BLOB)) > ? LIMIT 1",
+                (history_limit, self.max_payload_bytes),
+            ).fetchone()
+            if oversized is not None:
+                raise ValueError("Payload w dzienniku przekracza skonfigurowany limit rozmiaru.")
             if path is not None and not existed and os.name == "posix":
                 os.chmod(path, 0o600)
-            self._journal = connection
             rows = connection.execute(
                 "SELECT event_id, name, occurred_at, correlation_id, payload_json "
                 "FROM event_journal ORDER BY sequence DESC LIMIT ?",
@@ -145,7 +155,7 @@ class EventBus:
                     payload=_freeze(payload),
                 ))
             self._history.extend(restored)
-        except (OSError, sqlite3.Error, ValueError, TypeError) as exc:
+        except (OSError, sqlite3.Error, ValueError, TypeError, RecursionError, RuntimeError) as exc:
             if self._journal is not None:
                 self._journal.close()
                 self._journal = None

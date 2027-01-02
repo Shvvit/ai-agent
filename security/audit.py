@@ -68,7 +68,10 @@ class AuditLog:
     """Append-only, hash-chained local audit log. Detects edits/deletions; not a remote trust anchor."""
 
     def __init__(self, path: str | Path = "data/astra.db") -> None:
-        self.path = Path(path).expanduser().resolve()
+        requested_path = Path(path).expanduser()
+        if requested_path.is_symlink():
+            raise ValueError("Ścieżka bazy audytu nie może być dowiązaniem symbolicznym.")
+        self.path = requested_path.resolve()
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self._lock = threading.RLock()
         with self._connection() as db:
@@ -100,9 +103,9 @@ class AuditLog:
     @contextmanager
     def _connection(self):
         db = sqlite3.connect(self.path, timeout=10, isolation_level=None)
-        db.execute("PRAGMA busy_timeout=10000")
-        db.execute("BEGIN IMMEDIATE")
         try:
+            db.execute("PRAGMA busy_timeout=10000")
+            db.execute("BEGIN IMMEDIATE")
             yield db
             db.commit()
         except Exception:

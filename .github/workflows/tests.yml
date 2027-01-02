@@ -43,6 +43,10 @@ jobs:
           python -m pip install -e ".[dev,cloud]"
       - name: Compile all Python modules
         run: python -m compileall -q agents api apps automation business config core memory models sandbox security storage tools
+      - name: Validate the 18-stage project tracker
+        run: python scripts/check_project_stages.py
+      - name: Validate weighted code requirements
+        run: python scripts/check_code_requirements.py
       - name: Validate installer scripts
         shell: bash
         if: runner.os != 'Windows'
@@ -71,8 +75,10 @@ jobs:
         run: |
           node --check apps/web/app.js
           node --check web/panel.js
+      - name: Run Astra Cloud desktop messaging client tests
+        run: python -m pytest -q -W error::ResourceWarning -W error::_pytest.warning_types.PytestUnraisableExceptionWarning tests/test_cloud_client.py
       - name: Run test suite
-        run: python -m pytest -q
+        run: python -m pytest -q -W error::ResourceWarning -W error::_pytest.warning_types.PytestUnraisableExceptionWarning
       - name: Build and smoke-test installable packages
         run: |
           python -m pip install build
@@ -119,8 +125,14 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -e ".[dev,cloud]"
+      - name: Test PostgreSQL Cloud message thread isolation and bounded history
+        run: python -m pytest -q -W error::ResourceWarning -W error::_pytest.warning_types.PytestUnraisableExceptionWarning tests/test_cloud_postgres.py -k message
       - name: Test PostgreSQL tenancy, sessions and admin controls
-        run: python -m pytest -q tests/test_cloud_postgres.py
+        run: python -m pytest -q -W error::ResourceWarning -W error::_pytest.warning_types.PytestUnraisableExceptionWarning tests/test_cloud_postgres.py
+      - name: Exercise cloud backup and restore against a disposable database
+        env:
+          ASTRA_RUN_CLOUD_RESTORE_INTEGRATION: "1"
+        run: python -m pytest -q -W error::ResourceWarning -W error::_pytest.warning_types.PytestUnraisableExceptionWarning tests/test_cloud_backup_scripts.py -k isolated_postgres_database
 
 
   demo-product:

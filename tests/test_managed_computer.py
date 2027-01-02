@@ -227,3 +227,183 @@ def test_process_termination_rejects_astra_own_pid(monkeypatch):
     with pytest.raises(PermissionError, match="własnego procesu"):
         computer.terminate_process(2222, 1234.5, "ok")
     assert not process.terminated
+
+
+@pytest.mark.parametrize("token", [None, "", "bad\n token", "x" * 257])
+def test_process_termination_rejects_invalid_approval_tokens(token):
+    computer = ManagedComputer(approval_check=lambda token, action: True)
+    with pytest.raises(PermissionError, match="token"):
+        computer.terminate_process(2222, 1234.5, token)
+
+
+def test_process_termination_fails_closed_when_approval_callback_raises(monkeypatch):
+    process = FakeProcess()
+    monkeypatch.setattr("tools.managed_computer.psutil.Process", lambda pid: process)
+
+    def broken_approval(token, action):
+        raise RuntimeError("sensitive callback details")
+
+    computer = ManagedComputer(approval_check=broken_approval)
+    with pytest.raises(PermissionError, match="zablokowana") as error:
+        computer.terminate_process(2222, 1234.5, "ok")
+    assert "sensitive callback details" not in str(error.value)
+    assert not process.terminated
+
+
+def test_process_termination_rechecks_owner_after_approval(monkeypatch):
+    original = FakeProcess()
+    replacement = FakeProcess(username="another-user")
+    calls = iter((original, replacement))
+    monkeypatch.setattr("tools.managed_computer._current_username", lambda: "current-user")
+    monkeypatch.setattr("tools.managed_computer.psutil.Process", lambda pid: next(calls))
+    computer = ManagedComputer(approval_check=lambda token, action: True)
+
+    with pytest.raises(PermissionError, match="Właściciel procesu zmienił się"):
+        computer.terminate_process(2222, 1234.5, "ok")
+    assert not original.terminated
+    assert not replacement.terminated
+
+
+def test_process_termination_rechecks_protected_name_after_approval(monkeypatch):
+    original = FakeProcess()
+    replacement = FakeProcess(name="services.exe")
+    calls = iter((original, replacement))
+    monkeypatch.setattr("tools.managed_computer._current_username", lambda: "current-user")
+    monkeypatch.setattr("tools.managed_computer.psutil.Process", lambda pid: next(calls))
+    computer = ManagedComputer(approval_check=lambda token, action: True)
+
+    with pytest.raises(PermissionError, match="procesem systemowym podczas potwierdzania"):
+        computer.terminate_process(2222, 1234.5, "ok")
+    assert not original.terminated
+    assert not replacement.terminated
+
+
+def test_windows_process_termination_requests_graceful_close_after_approval(monkeypatch):
+    monkeypatch.setattr(managed_computer.os, "name", "nt", raising=False)
+    monkeypatch.setattr(managed_computer, "_current_username", lambda: "current-user")
+    process = FakeProcess()
+    monkeypatch.setattr(managed_computer.psutil, "Process", lambda pid: process)
+    requests = []
+    monkeypatch.setattr(
+        managed_computer, "_request_windows_process_close",
+        lambda pid, created, timeout_ms: requests.append((pid, created, timeout_ms)) or True,
+    )
+    approvals = []
+    computer = ManagedComputer(
+        approval_check=lambda token, action: approvals.append((token, action)) or True
+    )
+
+    result = computer.terminate_process(2222, 1234.5, "ok")
+
+    assert result.terminated is True
+    assert process.terminated is False  # WM_CLOSE, never psutil.TerminateProcess
+    assert requests == [(2222, 1234.5, 1000)]
+    assert approvals == [("ok", "terminate_process:2222:1234.500000")]
+
+
+def test_windows_process_termination_without_verified_window_fails_safely(monkeypatch):
+    monkeypatch.setattr(managed_computer.os, "name", "nt", raising=False)
+    monkeypatch.setattr(managed_computer, "_current_username", lambda: "current-user")
+    process = FakeProcess()
+    monkeypatch.setattr(managed_computer.psutil, "Process", lambda pid: process)
+    monkeypatch.setattr(managed_computer, "_request_windows_process_close", lambda *args, **kwargs: False)
+    computer = ManagedComputer(approval_check=lambda token, action: True)
+
+    result = computer.terminate_process(2222, 1234.5, "ok")
+
+    assert result.terminated is False
+    assert "nie ma zweryfikowanego okna" in result.message
+    assert process.terminated is False
+
+
+def test_windows_process_termination_blocks_unverified_window_identity(monkeypatch):
+    monkeypatch.setattr(managed_computer.os, "name", "nt", raising=False)
+    monkeypatch.setattr(managed_computer, "_current_username", lambda: "current-user")
+    process = FakeProcess()
+    monkeypatch.setattr(managed_computer.psutil, "Process", lambda pid: process)
+    monkeypatch.setattr(
+        managed_computer, "_request_windows_process_close",
+        lambda *args, **kwargs: (_ for _ in ()).throw(OSError("sensitive API detail")),
+    )
+    computer = ManagedComputer(approval_check=lambda token, action: True)
+
+    with pytest.raises(PermissionError, match="operacja zablokowana") as error:
+        computer.terminate_process(2222, 1234.5, "ok")
+    assert "sensitive API detail" not in str(error.value)
+    assert process.terminated is False
+
+
+
+def test_windows_native_close_bounds_window_enumeration_and_rechecks_owner(monkeypatch):
+    import ctypes
+
+    monkeypatch.setattr(ctypes, "WINFUNCTYPE", ctypes.CFUNCTYPE, raising=False)
+    sent = []
+    owner_checks = []
+    opened = []
+
+    class NativeFunction:
+        def __init__(self, function):
+            self.function = function
+            self.argtypes = None
+            self.restype = None
+
+        def __call__(self, *args):
+            return self.function(*args)
+
+    def open_process(access, inherit, pid):
+        opened.append(pid)
+        return 100 + len(opened)
+
+    def get_process_times(handle, created, exited, kernel, user):
+        ticks = int((1234.5 + 11_644_473_600) * 10_000_000)
+        created._obj.dwLowDateTime = ticks & 0xFFFFFFFF
+        created._obj.dwHighDateTime = ticks >> 32
+        return 1
+
+    def wait_for_single_object(handle, timeout):
+        return 0x00000102
+
+    def close_handle(handle):
+        return 1
+
+    kernel32 = SimpleNamespace(
+        OpenProcess=NativeFunction(open_process),
+        GetProcessTimes=NativeFunction(get_process_times),
+        WaitForSingleObject=NativeFunction(wait_for_single_object),
+        CloseHandle=NativeFunction(close_handle),
+    )
+
+    owner_counts = {}
+
+    def get_window_owner(hwnd, owner_pid):
+        owner_checks.append(hwnd)
+        owner_counts[hwnd] = owner_counts.get(hwnd, 0) + 1
+        # Simulate HWND reuse after the initial owner lookup but before dispatch.
+        owner_pid._obj.value = 3333 if hwnd is None and owner_counts[hwnd] == 2 else 2222
+        return 1
+
+    def send_close(hwnd, message, wparam, lparam, flags, timeout, result):
+        sent.append((hwnd, timeout))
+        return 1
+
+    def enum_windows(callback, parameter):
+        for hwnd in range(100):
+            if not callback(hwnd, parameter):
+                return 0
+        return 1
+
+    user32 = SimpleNamespace(
+        GetWindowThreadProcessId=NativeFunction(get_window_owner),
+        SendMessageTimeoutW=NativeFunction(send_close),
+        EnumWindows=NativeFunction(enum_windows),
+    )
+    monkeypatch.setattr(ctypes, "WinDLL", lambda name, use_last_error=True: kernel32 if name == "kernel32" else user32, raising=False)
+    monkeypatch.setattr(managed_computer.os, "name", "nt", raising=False)
+
+    assert managed_computer._request_windows_process_close(2222, 1234.5, timeout_ms=1000) is True
+    assert len(sent) == 15
+    assert None not in [hwnd for hwnd, _ in sent]
+    assert len(owner_checks) == 33  # includes the final over-limit window's first owner lookup
+    assert all(1 <= timeout <= 1000 for _, timeout in sent)
+    assert opened == [2222] * 17

@@ -17,7 +17,10 @@ class OutreachManager:
 
     def __init__(self, database: str | Path = "data/astra.db", *,
                  workspace: str | Path = "workspace") -> None:
-        self.database = Path(database).expanduser().resolve()
+        requested_path = Path(database).expanduser()
+        if requested_path.is_symlink():
+            raise ValueError("Ścieżka bazy outreach nie może być dowiązaniem symbolicznym.")
+        self.database = requested_path.resolve()
         self.database.parent.mkdir(parents=True, exist_ok=True)
         self.workspace = Path(workspace).expanduser().resolve()
         self.workspace.mkdir(parents=True, exist_ok=True)
@@ -32,11 +35,11 @@ class OutreachManager:
     @contextmanager
     def _connection(self):
         db = sqlite3.connect(self.database, timeout=10, isolation_level=None)
-        db.row_factory = sqlite3.Row
-        db.execute("PRAGMA busy_timeout=10000")
-        db.execute("PRAGMA foreign_keys=ON")
-        db.execute("BEGIN IMMEDIATE")
         try:
+            db.row_factory = sqlite3.Row
+            db.execute("PRAGMA busy_timeout=10000")
+            db.execute("PRAGMA foreign_keys=ON")
+            db.execute("BEGIN IMMEDIATE")
             yield db
             db.commit()
         except Exception:

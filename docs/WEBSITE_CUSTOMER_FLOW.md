@@ -9,9 +9,9 @@
 ## Customer request flow
 - Visitors can submit the configurator without an account. The browser sends the JSON brief same-origin to `/api/cloud/public-leads`; the server validates it, rate-limits submissions and stores it in PostgreSQL. No mail application opens and no message is sent from the visitor's device. The optional local reference image remains a preview and is not uploaded.
 - Authenticated customers submit the request to the cloud API. The server validates and stores the order in PostgreSQL, estimates a range, and queues deterministic intake review.
-- Existing customers can sign in to view order status. Admins can review orders, update status, prepare proposals and create a Stripe Checkout link only when Stripe test configuration is separately completed and authorized.
+- Existing customers can sign in to view order status. Admins can review orders, update status, prepare proposals and create a PayPal Sandbox checkout link when the private Sandbox credentials are configured.
 - Public account registration remains disabled. The portal no longer advertises a registration action that the API rejects. Do not enable signup until an adult responsible operator has approved and published privacy, retention and legal/business arrangements.
-- Stripe Live remains disabled; this change does not enable real payment collection.
+- PayPal Live remains disabled; a verified webhook is required before an order is marked paid.
 
 ## Operations and boundaries
 - Cloud backend remains on Render Free in Frankfurt, with manual deploys and a temporary free PostgreSQL database. Do not store sensitive or production customer data until durable backups, retention and restore procedures are in place.

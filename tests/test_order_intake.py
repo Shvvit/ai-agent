@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+from contextlib import closing
+
 import io
+import os
 import json
 
 import pytest
@@ -57,7 +60,7 @@ def test_valid_order_is_persisted_and_returns_reference(app, tmp_path):
     assert body["status"] == "received"
     assert body["estimate"] == {"min_pln": 200, "max_pln": 400, "currency": "PLN"}
     import sqlite3
-    with sqlite3.connect(tmp_path / "orders.db") as db:
+    with closing(sqlite3.connect(tmp_path / "orders.db")) as db, db:
         row = db.execute("SELECT name,email,service,detail,style,status,estimate_min_minor,estimate_max_minor FROM order_requests").fetchone()
     assert row == ("Jan Kowalski", "jan@example.com", "website", "landing", "modern", "new", 20000, 40000)
     recent = app.store.list_recent()
@@ -228,6 +231,38 @@ def _valid_png():
     )
 
 
+
+def _valid_jpeg(width=1, height=1):
+    sof = (
+        b"\xff\xc0" + (11).to_bytes(2, "big") + b"\x08"
+        + height.to_bytes(2, "big") + width.to_bytes(2, "big")
+        + b"\x01\x01\x11\x00"
+    )
+    return b"\xff\xd8" + sof + b"\xff\xd9"
+
+
+def _webp_container(chunk_type, data):
+    chunk = chunk_type + len(data).to_bytes(4, "little") + data
+    if len(data) & 1:
+        chunk += b"\x00"
+    body = b"WEBP" + chunk
+    return b"RIFF" + len(body).to_bytes(4, "little") + body
+
+
+def _valid_webp(width=1, height=1):
+    data = bytes(4) + (width - 1).to_bytes(3, "little") + (height - 1).to_bytes(3, "little")
+    return _webp_container(b"VP8X", data)
+
+
+def _valid_webp_vp8(width=1, height=1):
+    data = bytes(3) + bytes.fromhex("9d012a") + width.to_bytes(2, "little") + height.to_bytes(2, "little")
+    return _webp_container(b"VP8 ", data)
+
+
+def _valid_webp_vp8l(width=1, height=1):
+    bits = (width - 1) | ((height - 1) << 14)
+    return _webp_container(b"VP8L", b"\x2f" + bits.to_bytes(4, "little"))
+
 def test_reference_image_is_stored_privately_and_linked_to_order(app, tmp_path):
     response, body = request(app, valid_payload())
     assert response["status"] == "201 Created"
@@ -307,7 +342,7 @@ def test_order_and_reference_upload_have_separate_rate_limit_buckets(app):
 def test_order_store_migrates_existing_stage_one_database(tmp_path):
     import sqlite3
     path = tmp_path / "legacy-orders.db"
-    with sqlite3.connect(path) as db:
+    with closing(sqlite3.connect(path)) as db, db:
         db.execute("""CREATE TABLE order_requests (
             id TEXT PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL,
             service TEXT NOT NULL, detail TEXT NOT NULL, style TEXT NOT NULL,
@@ -315,7 +350,7 @@ def test_order_store_migrates_existing_stage_one_database(tmp_path):
             created_at TEXT NOT NULL
         )""")
     store = OrderStore(path)
-    with sqlite3.connect(path) as db:
+    with closing(sqlite3.connect(path)) as db, db:
         columns = {row[1] for row in db.execute("PRAGMA table_info(order_requests)")}
     assert {"lead_id", "complexity", "requirements", "estimate_min_minor",
             "estimate_max_minor", "attachment_path", "attachment_mime",
@@ -392,3 +427,73 @@ def test_order_rate_limiter_fails_closed_when_clock_is_invalid(app):
         limit=5, window_seconds=900, clock=lambda: float("nan"),
     )
     assert app._check_rate_limit({"REMOTE_ADDR": "198.51.100.1"}) is False
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX permission bits are not portable.")
+def test_order_store_rejects_symlink_upload_directory_without_changing_external_permissions(tmp_path):
+    import stat
+
+    data_dir = tmp_path / "data"
+    data_dir.mkdir()
+    external_dir = tmp_path / "external-uploads"
+    external_dir.mkdir()
+    external_dir.chmod(0o755)
+    upload_link = data_dir / "order_uploads"
+    try:
+        upload_link.symlink_to(external_dir, target_is_directory=True)
+    except (OSError, NotImplementedError):
+        pytest.skip("Directory symlinks are unavailable for this account/platform.")
+
+    before_mode = stat.S_IMODE(external_dir.stat().st_mode)
+    with pytest.raises(ValueError, match="nie może być dowiązaniem symbolicznym"):
+        OrderStore(data_dir / "orders.db")
+
+    assert stat.S_IMODE(external_dir.stat().st_mode) == before_mode
+    assert not (external_dir / "reference.png").exists()
+    assert not (data_dir / "orders.db").exists()
+
+
+@pytest.mark.parametrize(("mime", "raw"), [
+    ("image/jpeg", _valid_jpeg()),
+    ("image/webp", _valid_webp()),
+    ("image/webp", _valid_webp_vp8()),
+    ("image/webp", _valid_webp_vp8l()),
+])
+def test_reference_upload_accepts_jpeg_and_webp_headers_with_bounded_dimensions(app, mime, raw):
+    response, body = request(app, valid_payload())
+    assert response["status"] == "201 Created"
+    uploaded, metadata = request(
+        app, method="POST", path=f"/api/orders/{body['id']}/reference",
+        content_type=mime, raw=raw,
+    )
+    assert uploaded["status"] == "201 Created"
+    assert metadata["attachment"]["mime"] == mime
+
+
+@pytest.mark.parametrize(("mime", "raw"), [
+    ("image/jpeg", _valid_jpeg(5000, 5000)),
+    ("image/webp", _valid_webp(5000, 5000)),
+    ("image/webp", _valid_webp_vp8(5000, 5000)),
+    ("image/webp", _valid_webp_vp8l(5000, 5000)),
+])
+def test_reference_upload_rejects_jpeg_and_webp_excessive_dimensions(app, mime, raw):
+    response, body = request(app, valid_payload())
+    assert response["status"] == "201 Created"
+    uploaded, _ = request(
+        app, method="POST", path=f"/api/orders/{body['id']}/reference",
+        content_type=mime, raw=raw,
+    )
+    assert uploaded["status"] == "400 Bad Request"
+    assert list(app.store.upload_dir.glob("*.jpg")) == []
+    assert list(app.store.upload_dir.glob("*.webp")) == []
+
+
+
+def test_order_store_has_composite_index_for_notification_cursor(tmp_path):
+    store = OrderStore(tmp_path / "orders.db")
+    with store._connection() as db:
+        indexes = {
+            row["name"]: [column["name"] for column in db.execute(f"PRAGMA index_info({row['name']})")]
+            for row in db.execute("PRAGMA index_list(order_requests)")
+        }
+    assert indexes["idx_order_requests_created_id"] == ["created_at", "id"]

@@ -6,6 +6,7 @@ from agents.base import BaseAgent, UnconfiguredModel
 from agents.errors import AgentUnavailableError
 from agents.manager import AgentManager
 from agents.orchestrator import AgentOrchestrationError, AgentOrchestrator
+from agents.run_store import AgentRunStore
 
 
 class FakeModel:
@@ -122,3 +123,95 @@ def test_enabled_specialist_descriptions_reflect_implemented_scope():
         assert info.status == "ready"
         assert "planowana" not in info.description
         assert info.description
+
+
+def test_orchestrator_persists_run_with_current_lease_token(tmp_path):
+    manager = AgentManager(BaseAgent(model=UnconfiguredModel()), include_planned_roles=False)
+    manager.register("analyst", "Analityk", lambda task: "analysis")
+    store = AgentRunStore(tmp_path / "astra.db")
+
+    result = AgentOrchestrator(manager, store).run("task", ("analyst",))
+
+    assert result.run_id is not None
+    assert store.get_run(result.run_id)["status"] == "succeeded"
+
+
+def test_orchestrator_resume_uses_rotated_lease_token_and_preserves_checkpoint(tmp_path):
+    calls = []
+    manager = AgentManager(BaseAgent(model=UnconfiguredModel()), include_planned_roles=False)
+    manager.register("analyst", "Analityk", lambda task: calls.append("analyst") or "unexpected")
+    manager.register("reviewer", "Recenzent", lambda task: calls.append("reviewer") or "reviewed")
+    store = AgentRunStore(tmp_path / "astra.db")
+    run_id = store.start_run(
+        "task", ("analyst", "reviewer"), "sequential", ("Analityk", "Recenzent")
+    )
+    old_token = store.get_lease_token(run_id)
+    store.start_step(run_id, "analyst", lease_token=old_token)
+    store.finish_step(run_id, "analyst", "checkpointed", lease_token=old_token)
+    store.fail_run(run_id, "simulated_interruption", lease_token=old_token)
+
+    result = AgentOrchestrator(manager, store).resume(run_id)
+
+    assert calls == ["reviewer"]
+    assert [step.output for step in result.steps] == ["checkpointed", "reviewed"]
+    assert store.get_run(run_id)["status"] == "succeeded"
+
+
+
+def test_parallel_orchestration_runs_independent_tool_free_specialists_concurrently():
+    import threading
+
+    barrier = threading.Barrier(2)
+
+    class ParallelModel:
+        def generate(self, messages):
+            barrier.wait(timeout=3)
+            return "parallel specialist result"
+
+    manager = AgentManager(BaseAgent(model=ParallelModel()))
+    manager.enable("analyst")
+    manager.enable("reviewer")
+    result = AgentOrchestrator(manager).run_parallel("Review this task", ("analyst", "reviewer"))
+
+    assert [step.agent_key for step in result.steps] == ["analyst", "reviewer"]
+    assert all(step.output == "parallel specialist result" for step in result.steps)
+
+
+def test_parallel_orchestration_rejects_general_agent_before_execution():
+    manager = AgentManager(BaseAgent(model=FakeModel()))
+    manager.enable("analyst")
+    with pytest.raises(AgentOrchestrationError) as error:
+        AgentOrchestrator(manager).run_parallel("task", ("general", "analyst"))
+    assert error.value.code == "agent_parallel_failed"
+
+
+
+def test_parallel_failure_waits_for_sibling_and_releases_manager_lock():
+    import threading
+    import time
+
+    sibling_finished = threading.Event()
+
+    class FailingModel:
+        def generate(self, messages):
+            raise RuntimeError("synthetic specialist failure")
+
+    class SlowModel:
+        def generate(self, messages):
+            time.sleep(0.05)
+            sibling_finished.set()
+            return "sibling finished"
+
+    manager = AgentManager(BaseAgent(model=FakeModel()))
+    manager.enable("analyst")
+    manager.enable("reviewer")
+    manager._records["analyst"].runner.model = FailingModel()
+    manager._records["reviewer"].runner.model = SlowModel()
+
+    with pytest.raises(AgentOrchestrationError) as error:
+        AgentOrchestrator(manager).run_parallel("bounded test", ("analyst", "reviewer"))
+
+    assert error.value.code == "agent_parallel_failed"
+    assert sibling_finished.is_set()
+    # The manager remains usable; no orphaned worker can overlap the next run.
+    assert manager.run_parallel(("reviewer",), "retry") == ("sibling finished",)

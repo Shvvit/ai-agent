@@ -110,5 +110,6 @@ def test_stage2_order_intake_resource_smoke_for_many_distinct_clients(tmp_path):
         tracemalloc.stop()
 
     assert len(store.list_recent(limit=100)) == 100
-    assert elapsed < 20.0
+    # Keep a generous cross-platform CI ceiling; this is a smoke regression guard, not a microbenchmark.
+    assert elapsed < 45.0
     assert peak_bytes < 64 * 1024 * 1024

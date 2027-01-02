@@ -74,6 +74,26 @@ def test_stripe_checkout_uses_test_key_and_idempotency(monkeypatch):
     assert captured["headers"]["Idempotency-key"] == "astra-payment-" + REQUEST_ID
 
 
+@pytest.mark.parametrize("checkout_url", [
+    "https://checkout.stripe.com:444/c/pay/cs_test_123",
+    "https://user@checkout.stripe.com/c/pay/cs_test_123",
+    "https://checkout.stripe.com:bad/c/pay/cs_test_123",
+    "http://checkout.stripe.com/c/pay/cs_test_123",
+    "https://evil.example/c/pay/cs_test_123",
+])
+def test_stripe_checkout_rejects_untrusted_provider_return_urls(checkout_url):
+    class Response:
+        def read(self, size):
+            return json.dumps({"id": "cs_test_123", "url": checkout_url}).encode()
+    with pytest.raises(StripeGatewayError, match="invalid checkout session"):
+        create_checkout_session(
+            payment_request_id=REQUEST_ID, order_id=ORDER_ID, amount_minor=12500,
+            currency="PLN", customer_email="client@example.test", product_name="Astra",
+            success_url="https://astra.example/success", cancel_url="https://astra.example/cancel",
+            secret_key="sk_test_unit_test_key", opener=lambda *args, **kwargs: Response(),
+        )
+
+
 def test_stripe_live_mode_is_disabled_by_default(monkeypatch):
     monkeypatch.delenv("ASTRA_STRIPE_LIVE_ENABLED", raising=False)
     with pytest.raises(StripeGatewayError):
@@ -165,7 +185,7 @@ def test_cloud_stripe_webhook_rejects_invalid_signature(monkeypatch):
 
 def test_cloud_checkout_endpoint_requires_admin_csrf_and_https(monkeypatch):
     from api.cloud import CloudApp, token_hash
-    import api.stripe_gateway as gateway
+    import api.paypal_gateway as gateway
     order_id = ORDER_ID
     payment_request_id = REQUEST_ID
     class FakeStore:
@@ -177,12 +197,13 @@ def test_cloud_checkout_endpoint_requires_admin_csrf_and_https(monkeypatch):
             assert oid == order_id and amount == 12500
             return {"id": payment_request_id, "order_id": order_id, "amount_minor": amount,
                     "email": "client@example.test", "service": "website"}
-        def attach_checkout_session(self, pid, sid, url):
-            self.attached = (pid, sid, url)
+        def attach_paypal_order(self, pid, order_ref, url):
+            self.attached = (pid, order_ref, url)
     store = FakeStore()
     monkeypatch.setenv("ASTRA_PUBLIC_BASE_URL", "https://astra.example")
-    monkeypatch.setattr(gateway, "create_checkout_session", lambda **kwargs: {
-        "id": "cs_test_123", "url": "https://checkout.stripe.com/c/pay/cs_test_123"
+    monkeypatch.setattr(gateway, "create_order", lambda **kwargs: {
+        "id": "5O190127TN364715T",
+        "url": "https://www.sandbox.paypal.com/checkoutnow?token=5O190127TN364715T"
     })
     app = CloudApp(store, allowed_origin=None, secure_cookie=True)
     raw = json.dumps({"amount_minor": 12500}).encode()
@@ -198,5 +219,74 @@ def test_cloud_checkout_endpoint_requires_admin_csrf_and_https(monkeypatch):
     body = app(env, start)[0]
     result = json.loads(body)
     assert status["value"].startswith("201")
-    assert result["checkout_url"].startswith("https://checkout.stripe.com/")
+    assert result["checkout_url"].startswith("https://www.sandbox.paypal.com/")
+    assert result["provider"] == "paypal"
     assert store.attached[0] == payment_request_id
+
+
+@pytest.mark.parametrize("bad_url", [
+    "http://astra.example/success", "https://localhost/success",
+    "https://localhost.localdomain/success", "https://127.0.0.1/success",
+    "https://10.0.0.8/success", "https://169.254.169.254/success",
+    "https://[::1]/success", "https://astra.example:8443/success",
+    "https://user@astra.example/success", "https://astra.example../success",
+    "https://bad_label.astra.example/success", "https://astra.example.123/success",
+    "https://astra.example/success#fragment",
+])
+def test_stripe_checkout_rejects_untrusted_return_urls_before_network(bad_url):
+    with pytest.raises(StripeGatewayError):
+        create_checkout_session(
+            payment_request_id=REQUEST_ID, order_id=ORDER_ID, amount_minor=12500,
+            currency="PLN", customer_email="client@example.test", product_name="Astra",
+            success_url=bad_url, cancel_url="https://astra.example/cancel",
+            secret_key="sk_test_unit_test_key",
+            opener=lambda *args, **kwargs: pytest.fail("network must not be called"),
+        )
+
+
+def test_stripe_checkout_rejects_untrusted_final_response_url():
+    class RedirectedResponse:
+        def read(self, size):
+            return b'{"id":"cs_test_123","url":"https://checkout.stripe.com/c/pay/cs_test_123"}'
+        def geturl(self):
+            return "https://attacker.example/collect"
+    with pytest.raises(StripeGatewayError, match="unexpected destination"):
+        create_checkout_session(
+            payment_request_id=REQUEST_ID, order_id=ORDER_ID, amount_minor=12500,
+            currency="PLN", customer_email="client@example.test", product_name="Astra",
+            success_url="https://astra.example/success", cancel_url="https://astra.example/cancel",
+            secret_key="sk_test_unit_test_key",
+            opener=lambda *args, **kwargs: RedirectedResponse(),
+        )
+
+
+@pytest.mark.parametrize("bad_url", [
+    "http://astra.example/success", "https://localhost/success",
+    "https://localhost.localdomain/success", "https://127.0.0.1/success",
+    "https://10.0.0.8/success", "https://169.254.169.254/success",
+    "https://[::1]/success", "https://astra.example:8443/success",
+    "https://user@astra.example/success", "https://astra.example../success",
+    "https://bad_label.astra.example/success", "https://astra.example.123/success",
+    "https://astra.example/success#fragment",
+])
+def test_stripe_checkout_rejects_untrusted_return_urls_before_network(bad_url):
+    with pytest.raises(StripeGatewayError):
+        create_checkout_session(
+            payment_request_id=REQUEST_ID, order_id=ORDER_ID, amount_minor=12500,
+            currency="PLN", customer_email="client@example.test", product_name="Astra",
+            success_url=bad_url, cancel_url="https://astra.example/cancel",
+            secret_key="sk_test_unit_test_key",
+            opener=lambda *args, **kwargs: pytest.fail("network must not be called"),
+        )
+
+
+
+def test_stripe_environment_secret_rejects_control_characters(monkeypatch):
+    monkeypatch.setenv("STRIPE_SECRET_KEY", "sk_test_valid\nforged")
+    with pytest.raises(StripeGatewayError, match="not configured"):
+        create_checkout_session(
+            payment_request_id=REQUEST_ID, order_id=ORDER_ID, amount_minor=12500,
+            currency="PLN", customer_email="client@example.test", product_name="Astra",
+            success_url="https://astra.example/ok", cancel_url="https://astra.example/cancel",
+            opener=lambda *args, **kwargs: pytest.fail("invalid credentials must not reach network"),
+        )

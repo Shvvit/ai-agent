@@ -30,32 +30,34 @@ Adapter zdalnego modelu i kontrola budżetu; połączenia AI pozostają domyśln
 ### 3. Pamięć i wiedza — `memory` — PARTIAL
 Jawna pamięć sesji w RAM i pamięć projektowa w lokalnym SQLite z deterministycznym wyszukiwaniem.
 
-- Działa: ograniczona pamięć sesji, pamięć projektowa, deterministyczny ranking tekstowy, jawne usuwanie i walidacja rozmiarów.
-- Braki: brak automatycznego zapisu rozmów; brak centralnej polityki retencji danych klientów; embeddingi i inference wyłączone.
+- Działa: ograniczona pamięć sesji, pamięć projektowa, deterministyczny ranking tekstowy, jawne usuwanie i walidacja rozmiarów, konfigurowalna polityka TTL domyślnego i per rodzaj wpisu.
+- Braki: brak automatycznego zapisu rozmów; brak cyklicznego workera sprzątającego wygasłe wpisy i jawnej konfiguracji retencji przez operatora; embeddingi i inference wyłączone.
 
 ### 4. Agenci i narzędzia — `agents` — PARTIAL
 Rejestr AgentManager, BaseAgent i Planner; siedem ról specjalistycznych można aktywować po konfiguracji AI Gateway.
 
-- Działa: rejestr agentów ze stanami ready/disabled/planned; jawne włączanie/wyłączanie; sekwencyjna orkiestracja; równoległa orkiestracja do trzech niezależnych specjalistów bez narzędzi workspace; wspólny rejestr pięciu narzędzi.
-- Braki: brak trwałego rejestru stanu agentów i delegowanych zadań; brak niezależnych konfiguracji modeli i budżetów per rola.
+- Działa: rejestr agentów ze stanami ready/disabled/planned; jawne włączanie/wyłączanie; sekwencyjna i ograniczona równoległa orkiestracja do trzech niezależnych specjalistów bez narzędzi workspace; lokalna historia SQLite z checkpointami każdego ukończonego kroku, heartbeat lease i bezpiecznym wznowieniem wyłącznie niedokończonych ról; wspólny rejestr pięciu narzędzi.
+- Braki: definicje i aktywacja agentów pozostają procesowe; brak automatycznej idempotencji skutków zewnętrznych; brak niezależnych konfiguracji modeli i budżetów per rola.
 
 ### 5. Fabryka produktów — `product_factory` — PARTIAL
-Lokalny pipeline produktów wspiera głównie statyczne strony i paczki przekazania.
+Lokalny pipeline produktów generuje deterministyczne statyczne aplikacje wielosekcyjne z walidowanego manifestu oraz paczki przekazania.
 
-- Działa: cykl produktu, generowanie statycznego HTML, deterministyczne QA, wersjonowanie artefaktów, ZIP v1/v2, manifest, weryfikacja integralności i ograniczony podgląd assets.
-- Braki: brak kompletnego generatora aplikacji i sklepów; brak automatycznego testowania pełnych aplikacji; wdrożenie wymaga ręcznego zatwierdzenia.
+- Działa: cykl produktu, generowanie statycznego HTML, deterministyczne QA, wersjonowanie artefaktów, ZIP v1/v2, manifest, weryfikacja integralności i ograniczony podgląd assets; POSIX descriptor-relative traversal; Windows handle-pinned file reads i enumeracja katalogów przez GetFileInformationByHandleEx; odrzucanie symlinków, junctions, reparse points, plików specjalnych i wielokrotnych hardlinków.
+- Braki: brak dynamicznego backendu, bazy danych aplikacji i sklepów; brak integracji i płatności sklepowych; brak automatycznego browser E2E i ręcznego odbioru responsywności; wdrożenie wymaga ręcznego zatwierdzenia.
 
 ### 6. CRM — `crm` — PARTIAL
-Lokalny CRM obejmuje leady, aktywności, zadania i szkice ofert.
+Lokalny CRM obejmuje leady, aktywności, szkice ofert i append-only rejestr decyzji oraz rewizji zakresu.
 
-- Działa: rejestr leadów, historia aktywności, ocena kompletności, zadania sprzedażowe i szkice propozycji.
-- Braki: brak pełnego obiegu umów i podpisów; brak automatycznej komunikacji; brak zewnętrznej synchronizacji CRM.
+- Działa: rejestr leadów, historia aktywności, ocena kompletności, zadania sprzedażowe i szkice propozycji; jawne potwierdzenie decyzji APPROVE/REJECT; migawki SHA-256 zakresu i oferty; append-only rejestr rewizji, który nie nadpisuje wcześniej zatwierdzonego zakresu.
+- Braki: brak umów i podpisów elektronicznych klienta; brak dowodu zewnętrznej akceptacji klienta; brak automatycznej komunikacji i zewnętrznej synchronizacji CRM.
+
+Rejestr jest lokalnym potwierdzeniem decyzji właściciela, a nie podpisem klienta ani poradą prawną. Wysłanie oferty i uzyskanie zgody klienta nadal wymaga osobnego, ręcznego procesu.
 
 ### 7. Centrum finansowe — `finance` — PARTIAL
 Lokalny rejestr i plan podziału zysku; nie jest rachunkiem bankowym ani portfelem płatniczym.
 
-- Działa: ręcznie potwierdzana księga przychodów/kosztów, podgląd podziału środków, kod Stripe Checkout i weryfikacja webhooków.
-- Braki: brak aktywnego konta i płatności live; brak pełnego uzgadniania opłat/zwrotów/sporów/wypłat; brak automatycznych transferów.
+- Działa: ręcznie potwierdzana księga przychodów/kosztów, podgląd podziału środków, PayPal Sandbox OAuth i idempotentne tworzenie zamówień, oficjalna weryfikacja webhooków i idempotentne rozliczenie capture w PostgreSQL.
+- Braki: brak skonfigurowanego konta i zewnętrznego testu PayPal Sandbox; brak aktywnych płatności live; brak pełnego uzgadniania opłat/zwrotów/sporów/wypłat; brak automatycznych transferów.
 
 ### 8. Infrastruktura — `infrastructure` — PARTIAL
 Istnieją narzędzia lokalne i konfiguracje usług, ale brak potwierdzonego kompletnego środowiska produkcyjnego.
@@ -96,7 +98,7 @@ Istnieją CLI, aplikacja desktopowa i instalatory; odbiór na fizycznym komputer
 ### 14. Knowledge i Developer Experience — `devex` — PARTIAL
 Repozytorium ma testy, CI i dokumentację, ale roadmapa i część modułów szkieletowych wymagają uporządkowania.
 
-- Działa: GitHub Actions dla testów/kompatybilności, dokumentacja architektury/instalacji/bezpieczeństwa, rejestr stanu i changelog.
+- Działa: GitHub Actions dla testów/kompatybilności, dokumentacja architektury/instalacji/bezpieczeństwa, rejestr stanu i changelog; testy statyczne demo sprawdzają lokalne cele plików i kotwic bez wychodzenia poza katalog `web/`.
 - Braki: brak automatycznego raportu pokrycia i macierzy gotowości; część historycznych wpisów wymaga porządkowania; brak automatycznego audytu driftu dokumentacji względem kodu.
 
 ---
@@ -110,7 +112,7 @@ Status modułu należy oceniać razem z całym cyklem produktu, a nie samą obec
 - QA: tworzenie wymaga zatwierdzonego stanu produktu i ponownej kontroli artefaktu;
 - kompatybilność: v1 pozostaje osobną ścieżką i nie jest automatycznie migrowane.
 
-Ograniczenia: brak automatycznego wysyłania, hostingu, publikacji i wdrożenia. Testy listowania i ZIP v2 przeszły pełne CI dla commita `3a518b6`; ręczna akceptacja procesu dostarczenia pozostaje wymagana.
+Ograniczenia: brak automatycznego wysyłania, hostingu, publikacji i wdrożenia. Skanowanie drzewa assets odrzuca symlinki i pliki specjalne oraz ogranicza liczbę katalogów do 512, wpisów katalogowych do 640 i głębokość do 16. Testy listowania i ZIP v2 przeszły pełne CI dla commita `3a518b6`; ręczna akceptacja procesu dostarczenia pozostaje wymagana.
 
 
 ### Reguła nazwy manifestu ZIP v2
@@ -139,3 +141,40 @@ Automatyczny collector ZIP v2 i podgląd assets sprawdzają unikalność ścież
 ## Agenci i narzędzia — równoległa orkiestracja
 
 Siedem ról specjalistycznych może być aktywowanych po konfiguracji AI Gateway. Sekwencyjna komenda `/orchestrate` pozostaje bez zmian; `/orchestrate-parallel` uruchamia maksymalnie trzy niezależne instancje specjalistów bez narzędzi workspace. Wyniki są ograniczone i zwracane w kolejności ról. Trwały rejestr delegacji i niezależne konfiguracje modeli per rola pozostają poza zakresem tej poprawki.
+
+
+### Cloud authentication throttling — 2026-12-26
+Cloud login/registration now has independent bounded process-local limits per normalized account (10/15 min) and source IP (30/15 min). Each has a 4,096-key cap and fails closed for new keys at capacity. Regression tests cover rotating account names and source IPs. This strengthens the module but does not change `cloud` from PARTIAL: distributed rate limiting, full browser E2E and deployment/legal acceptance remain outstanding.
+
+
+## Automatyczna kontrola spójności
+
+Uruchom `python scripts/check_module_catalog.py`, aby porównać klucze modułów, statusy i podsumowanie z `core/module_catalog.py`. Test regresyjny sprawdza zarówno poprawny katalog, jak i wykrywanie rozbieżności.
+
+
+## Stan potwierdzony — 2026-12-26
+
+- Automatyczny audyt driftu dokumentacji katalogu modułów jest zaimplementowany w `scripts/check_module_catalog.py`; lokalny test na źródle SHA `57f9832` zakończył się komunikatem `Module catalog OK: 14 modules and summary match code.`
+- POSIX Product Factory asset traversal ma descriptor-relative hardening i testy wyścigów. Windows używa teraz natywnych uchwytów CreateFileW dla workspace, katalogu produktu i plików; odrzuca final/parent reparse points oraz sprawdza final path i identity przed/po odczycie. Pełne handle-relative directory enumeration pozostaje otwarte.
+- PayPal Sandbox adapter, OAuth, Orders v2, capture, weryfikacja webhooków i idempotentne rozliczenie PostgreSQL są zaimplementowane. Zewnętrzny Sandbox E2E i płatności Live pozostają wyłączone.
+
+
+## Product Factory — Windows handle hardening, SHA 342f279
+
+- Windows file reads pin the trusted workspace and product directory handles, reject reparse points, verify the final path remains inside the product root, and compare file identity/size/mtime before and after the read.
+- Windows tests cover final file symlinks, parent directory symlinks, product-root reparse points, directory reparse points and regular file reads.
+- Windows asset enumeration uses GetFileInformationByHandleEx FileIdBothDirectoryInfo on pinned directory handles, validates nested directory final paths and rejects reparse-point/device entries. The junction path guard also rejects junction components before resolving the confined path.
+
+
+## Uzupełnienie bezpieczeństwa — 2026-12-26
+
+- POSIX i Windows Product Factory file readers odrzucają pliki z wieloma hardlinkami; Windows korzysta z nNumberOfLinks zwracanego przez GetFileInformationByHandle.
+- Orkiestracja agentów zapisuje checkpoint każdego ukończonego kroku, odnawia lease i wznawia wyłącznie role bez wyniku; automatyczna idempotencja zewnętrznych skutków nadal wymaga osobnego kontraktu.
+
+
+## Generator statycznych aplikacji — 2026-12-26
+
+Product Factory udostępnia `BusinessPipeline.build_static_application(product_id, specification)`. Kontrakt `business/static_application.py` przyjmuje manifest schema v1: język PL/EN, jeden z czterech lokalnych motywów, 1–8 widoków z identyfikatorami kotwic, ograniczone sekcje i listy punktowane oraz bezpieczne CTA (istniejąca kotwica lub HTTPS). Generator renderuje deterministyczny pojedynczy dokument HTML bez JavaScript, formularzy i zewnętrznych zasobów. `assets/application-manifest.json` wiąże specyfikację i HTML przez SHA-256 i trafia do paczki ZIP v2. To statyczna aplikacja bez backendu, kont użytkowników, zapisu danych ani sklepowych płatności; te zakresy pozostają jawnie nieobsługiwane.
+
+
+Treasury regression tests use the current UTC month to match the UTC timestamps assigned by the finance ledger; this is a test-fixture correction, not a change to runtime accounting.

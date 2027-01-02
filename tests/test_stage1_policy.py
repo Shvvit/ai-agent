@@ -26,7 +26,10 @@ def test_browser_policy_requires_exact_or_subdomain_allowlist():
 @pytest.mark.parametrize("url", [
     "http://example.com", "https://user:pass@example.com",
     "https://127.0.0.1/", "https://[::1]/", "https://localhost/",
-    "https://example.com:8443/", "https://example.com/?q=x",
+    "https://example.com:8443/", "https://example.com:bad/", "https://example.com:99999/",
+    "https://[invalid-ipv6]/", "https://bad_label.example.com/",
+    "https://-bad.example.com/", "https://bad-.example.com/",
+    "https://example..com/", "https://example.com../", "https://example.com/?q=x",
 ])
 def test_browser_policy_rejects_unsafe_urls(url):
     browser = BrowserPolicy(network_enabled=True, allowed_domains=("example.com",))
@@ -36,7 +39,12 @@ def test_browser_policy_rejects_unsafe_urls(url):
 
 def test_security_policy_rejects_non_public_hosts_and_non_https():
     policy = SecurityPolicy(".", network_enabled=True, allowed_domains=("example.com",))
-    for url in ("http://example.com", "https://192.168.1.1", "https://127.0.0.1", "https://localhost"):
+    for url in (
+        "http://example.com", "https://192.168.1.1", "https://127.0.0.1", "https://localhost",
+        "https://example.com\\\\@evil.com", "https://example.com/a b",
+        "https://example.com/\x7f", "https://example.com../path",
+        "https://example.com.123/path",
+    ):
         with pytest.raises((PermissionError, ValueError)):
             policy.validate_url(url)
 
@@ -67,3 +75,32 @@ def test_resource_limits_validate_types_and_bounds():
 
 def test_process_manager_uses_managed_computer_contract():
     assert issubclass(ProcessManager, __import__("tools.managed_computer", fromlist=["ManagedComputer"]).ManagedComputer)
+
+
+@pytest.mark.parametrize("domain", [
+    "example.com..", "bad_label.example", "-bad.example",
+    "bad-.example", "example.123", "example..com",
+])
+def test_security_policy_rejects_malformed_allowlist_domains(domain):
+    with pytest.raises(ValueError):
+        SecurityPolicy(".", network_enabled=True, allowed_domains=(domain,))
+
+
+@pytest.mark.parametrize("domain", [
+    "localhost", "localhost.localdomain", "db.localdomain",
+    "printer.local", "service.internal", "nas.lan", "router.home.arpa",
+])
+def test_security_policy_rejects_local_domain_allowlists(domain):
+    with pytest.raises(ValueError):
+        SecurityPolicy(".", network_enabled=True, allowed_domains=(domain,))
+
+
+@pytest.mark.parametrize("url", [
+    "https://db.localdomain/", "https://printer.local/",
+    "https://service.internal/", "https://nas.lan/",
+    "https://router.home.arpa/",
+])
+def test_security_policy_rejects_local_domain_targets(url):
+    policy = SecurityPolicy(".", network_enabled=True, allowed_domains=("example.com",))
+    with pytest.raises(PermissionError):
+        policy.validate_url(url)
