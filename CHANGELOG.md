@@ -1011,3 +1011,9 @@
 ## 2027-01-02 — Memory retention policy
 - Fixed the distinction between an omitted `ttl_seconds` argument (use configured policy) and explicit `ttl_seconds=None` (keep this entry indefinitely).
 - Added regression coverage for default, per-kind and explicit per-entry retention behavior. Final verification is deferred to the consolidated test phase.
+
+
+## 2027-01-02 — Memory and budget hardening
+- Memory retention now distinguishes an omitted TTL (use configured policy) from explicit `None` (keep the entry indefinitely).
+- Budget settlement rejects actual costs outside the supported ledger range before mutating reservations, preventing unrepresentable SQLite integer values.
+- Added regression tests; full verification is deferred to the consolidated final test phase.
