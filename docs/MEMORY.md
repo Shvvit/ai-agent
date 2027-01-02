@@ -19,7 +19,7 @@ Astra udostępnia dwa jawne zakresy pamięci:
 - Wpis projektu: domyślnie maks. 32 KiB UTF-8.
 - Metadane: poprawny JSON, maks. 8 KiB; NaN/Infinity i obiekty nie-JSON są odrzucane.
 - Zapytanie: maks. 256 znaków; wyniki: maks. 100.
-- Opcjonalny TTL wpisu projektu: 1 sekunda–10 lat; domyślnie brak TTL. `MemoryRetentionPolicy` może ustawić domyślny TTL i wartości per `kind`; jawny `ttl_seconds` przekazany przy zapisie ma pierwszeństwo. Wyszukiwanie usuwa wygasłe wpisy danego projektu; `MemoryManager.purge_expired_memory()` uruchamia jawne sprzątanie wpisów wygasłych.
+- Opcjonalny TTL wpisu projektu: 1 sekunda–10 lat; domyślnie brak TTL. `MemoryRetentionPolicy` może ustawić domyślny TTL i wartości per `kind`; pominięcie argumentu `ttl_seconds` używa polityki, jawne `ttl_seconds=None` wymusza brak TTL, a liczba całkowita jawnie nadpisuje politykę. Wyszukiwanie usuwa wygasłe wpisy danego projektu; `MemoryManager.purge_expired_memory()` uruchamia jawne sprzątanie wpisów wygasłych.
 - Dane wejściowe są parametryzowane w SQLite; projekt nie jest tworzony automatycznie podczas zapisu pamięci.
 
 ## Konfigurowalna retencja
@@ -40,7 +40,7 @@ policy = MemoryRetentionPolicy(
 memory = MemoryManager(retention_policy=policy)
 ```
 
-Wartość per rodzaj wpisu ma pierwszeństwo przed wartością domyślną; `None` oznacza brak TTL. Jawny `ttl_seconds` podany podczas zapisu nadpisuje politykę. Sprzątanie fizyczne można uruchomić przez `memory.purge_expired_memory()`; metoda zwraca liczbę usuniętych wpisów. Samo skonfigurowanie polityki nie uruchamia okresowego workera ani nie zmienia danych istniejących wcześniej. Harmonogram sprzątania i zatwierdzenie okresów retencji pozostają decyzją operatora.
+Wartość per rodzaj wpisu ma pierwszeństwo przed wartością domyślną; `None` oznacza brak TTL. Gdy `ttl_seconds` zostanie pominięty, używana jest polityka; jawne `ttl_seconds=None` wyłącza TTL dla pojedynczego wpisu, a jawna liczba zastępuje politykę. Sprzątanie fizyczne można uruchomić przez `memory.purge_expired_memory()`; metoda zwraca liczbę usuniętych wpisów. Samo skonfigurowanie polityki nie uruchamia okresowego workera ani nie zmienia danych istniejących wcześniej. Harmonogram sprzątania i zatwierdzenie okresów retencji pozostają decyzją operatora.
 ## Przykład użycia
 
 ```python
