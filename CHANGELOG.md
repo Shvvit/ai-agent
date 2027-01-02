@@ -1,3 +1,8 @@
+## 2027-01-02 — Ograniczony skan dziennika zdarzeń
+- Kontrola rozmiaru uszkodzonych payloadów obejmuje wyłącznie ostatnie rekordy, które EventBus faktycznie odtwarza zgodnie z `history_limit`.
+- Zapobiega to niepotrzebnemu skanowaniu całej starej bazy i odrzucaniu uruchomienia z powodu danych poza zachowywaną historią; nadal odrzucane są oversized rekordy z aktywnego okna odtwarzania.
+- Dodano regresję dla starego oversized rekordu poza zachowywaną historią.
+
 ## 2027-01-02 — Izolowany PostgreSQL backup/restore roundtrip w CI
 - Dodano integracyjny test uruchamiający rzeczywiste `cloud-backup.sh` i `cloud-restore.sh` na tymczasowej bazie PostgreSQL CI.
 - Test weryfikuje dump custom-format, checksum SHA-256, jawne potwierdzenie nazwy bazy i odtworzenie rekordu po kontrolowanej zmianie.

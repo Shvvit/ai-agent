@@ -127,9 +127,10 @@ class EventBus:
             # payload strings in Python. A tampered database must not be able to
             # force an unbounded allocation during journal recovery.
             oversized = connection.execute(
-                "SELECT 1 FROM event_journal "
-                "WHERE length(CAST(payload_json AS BLOB)) > ? LIMIT 1",
-                (self.max_payload_bytes,),
+                "SELECT 1 FROM ("
+                "SELECT payload_json FROM event_journal ORDER BY sequence DESC LIMIT ?"
+                ") WHERE length(CAST(payload_json AS BLOB)) > ? LIMIT 1",
+                (history_limit, self.max_payload_bytes),
             ).fetchone()
             if oversized is not None:
                 raise ValueError("Payload w dzienniku przekracza skonfigurowany limit rozmiaru.")

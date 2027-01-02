@@ -1504,3 +1504,9 @@
 - Dodano pełny backup → modyfikacja danych → restore → weryfikacja roundtrip dla rzeczywistych skryptów PostgreSQL, uruchamiany wyłącznie w izolowanym jobie CI z tymczasową bazą.
 - Test sprawdza checksum, jawne potwierdzenie celu i przywrócenie zawartości. Tymczasowa baza jest usuwana po teście.
 - Status: IMPLEMENTED; wymaga exact-SHA CI. Nie zastępuje restore rehearsal na środowisku właściciela ani pomiarów RPO/RTO.
+
+
+## 2027-01-02 — Event journal recovery scan bounded to retained window
+- Ograniczono kontrolę rozmiaru do ostatnich `history_limit` rekordów, które zostaną odtworzone. Starsze rekordy poza oknem historii nie są ładowane ani skanowane w Pythonie.
+- Dodano regresję potwierdzającą, że stary oversized rekord poza retained history nie blokuje odtworzenia najnowszego poprawnego zdarzenia; oversized rekord w aktywnym oknie nadal fail-closed.
+- Status: IMPLEMENTED; wymaga exact-SHA CI.

@@ -579,3 +579,33 @@ def test_sqlite_event_journal_rejects_oversized_persisted_payload_before_loading
 
     with pytest.raises(RuntimeError, match="dziennika zdarzeń"):
         EventBus(journal_path=path, max_payload_bytes=128)
+
+
+def test_sqlite_event_journal_ignores_oversized_rows_outside_retained_history(tmp_path):
+    import sqlite3
+
+    path = tmp_path / "bounded-events.sqlite3"
+    with closing(sqlite3.connect(path)) as db, db:
+        db.execute(
+            """CREATE TABLE event_journal (
+                sequence INTEGER PRIMARY KEY AUTOINCREMENT,
+                event_id TEXT NOT NULL UNIQUE,
+                name TEXT NOT NULL,
+                occurred_at TEXT NOT NULL,
+                correlation_id TEXT,
+                payload_json TEXT NOT NULL
+            )"""
+        )
+        db.executemany(
+            "INSERT INTO event_journal(event_id,name,occurred_at,correlation_id,payload_json) VALUES(?,?,?,?,?)",
+            [
+                ("old-oversized", "event.old", "2027-01-02T00:00:00+00:00", None,
+                 '{"value":"' + ("x" * 4096) + '"}'),
+                ("new-valid", "event.new", "2027-01-02T00:00:01+00:00", None, '{"value":"retained"}'),
+            ],
+        )
+
+    bus = EventBus(journal_path=path, history_limit=1, max_payload_bytes=128)
+    assert len(bus.history()) == 1
+    assert bus.history()[0].payload["value"] == "retained"
+    bus.close()
