@@ -166,3 +166,7 @@ The active autonomous completion and verification protocol is documented in [doc
 ## Autonomous code completion protocol
 
 The active code-only completion and verification protocol is [MASTER_CODE_COMPLETION_PROMPT.md](docs/MASTER_CODE_COMPLETION_PROMPT.md). It separates independently executable code work from owner-gated acceptance and production actions; it does not authorize merges, deployments, payments or live customer communication.
+
+## Autonomous Goal Completion (implementation in progress)
+
+The design and acceptance gates for Astra's persistent goal → plan → execute → verify → repair → resume loop are tracked in [docs/AUTONOMOUS_GOAL_MODE.md](docs/AUTONOMOUS_GOAL_MODE.md). This is not yet a shipped runtime feature; the implementation branch is `feature/autonomous-goal-completion`.
