@@ -196,5 +196,5 @@ def test_cli_memory_mutations_are_audited_without_memory_content(tmp_path):
     project_id = memory.list_projects()[0].id
     _handle_memory_command(f"/memory-add {project_id} | note | none | secret customer detail", memory, audit)
 
-    assert [event for event, _ in audit.events] == ["memory.project.created", "memory.project_entry.created"]
+    assert [event for event, _ in audit.events] == ["memory.project.create_requested", "memory.project_entry.create_requested"]
     assert "secret customer detail" not in repr(audit.events)
