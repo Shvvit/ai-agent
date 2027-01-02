@@ -1022,3 +1022,8 @@
 ## 2027-01-02 — Model budget overrun visibility
 - `/budget` now exposes `over_budget_pln` when actual provider settlement exceeds the configured monthly local limit.
 - Added regression coverage; this is observability, not a provider-side billing cap.
+
+
+## 2027-01-02 — Event journal corruption handling
+- Event journal startup now fails closed and closes its SQLite handle when persisted JSON is excessively nested and raises `RecursionError`.
+- Added regression coverage for corrupted/deeply nested journal payloads.
