@@ -1,3 +1,8 @@
+## 2027-01-02 — CI: ResourceWarning jako błąd regresyjny
+- Główna macierz Astra, testy Cloud messaging, macOS i Windows installer uruchamiają pytest z `-W error::ResourceWarning`.
+- Otwarty zasób (np. niezamknięte połączenie SQLite lub plik) powoduje teraz błąd CI zamiast pozostać niezauważonym ostrzeżeniem.
+- Zmiana workflow oczekuje na dokładne CI dla nowego SHA.
+
 ## 2027-01-02 — Ochrona odtwarzania dziennika zdarzeń przed oversized payload
 - EventBus sprawdza długość bajtową payloadów w SQLite przed pobraniem ich do pamięci Pythona.
 - Zbyt duży lub zmodyfikowany rekord powoduje fail-closed podczas startu; dodano regresję dla rekordu przekraczającego limit skonfigurowany w EventBus.

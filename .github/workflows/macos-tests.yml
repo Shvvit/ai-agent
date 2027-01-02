@@ -50,7 +50,7 @@ jobs:
       - name: Validate storefront JavaScript syntax
         run: node --check apps/web/app.js
       - name: Run test suite
-        run: python -m pytest -q
+        run: python -m pytest -q -W error::ResourceWarning
       - name: Build and smoke-test installable packages
         run: |
           python -m pip install build

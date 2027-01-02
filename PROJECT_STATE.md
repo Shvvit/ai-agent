@@ -1492,3 +1492,9 @@
 ## 2027-01-02 — Event journal bounded recovery
 - Dodano kontrolę rozmiaru payload_json wykonywaną po stronie SQLite przed materializacją danych w Pythonie. Uszkodzony lub ręcznie zmodyfikowany rekord przekraczający max_payload_bytes blokuje start EventBus w trybie fail-closed.
 - Dodano regresję w tests/test_core.py dla payloadu większego niż limit. Zmiana oczekuje na testy i CI dla dokładnego SHA; do czasu PASS status IMPLEMENTED, nie VERIFIED.
+
+
+## 2027-01-02 — CI ResourceWarning enforcement
+- Włączono `-W error::ResourceWarning` dla pełnych testów na Ubuntu, Windows i macOS oraz dla osobnego zestawu Cloud messaging.
+- Celem jest wykrywanie regresji cyklu życia uchwytów plików/SQLite w każdej wspieranej platformie. Poprzedni lokalny wynik z takim filtrem nie zastępuje nowego CI.
+- Status: IMPLEMENTED; wymaga exact-SHA CI na nowym HEAD.
