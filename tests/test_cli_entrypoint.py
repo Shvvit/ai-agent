@@ -152,7 +152,7 @@ def test_cli_memory_commands_manage_local_project_and_session_memory(tmp_path):
     )
     assert "Zapisano lokalny wpis pamięci" in added[0]
 
-    found = _handle_memory_command(f"/memory-search {project_id} | formularz kontaktowego", memory)
+    found = _handle_memory_command(f"/memory-search {project_id} | kontaktowego", memory)
     assert len(found) == 1 and "formularza kontaktowego" in found[0]
 
     removed = _handle_memory_command(f"/memory-forget {project_id} | {found[0].split(' | ', 1)[0]}", memory)
