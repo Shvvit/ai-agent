@@ -507,3 +507,28 @@ def test_agent_engine_execution_gate_blocks_before_creating_a_task(tmp_path):
         engine.run("should not be admitted")
     assert error.value.code == "execution_paused"
     assert store.list_tasks(limit=10) == []
+
+
+def test_sqlite_event_journal_rejects_excessive_json_nesting_and_closes(tmp_path):
+    import sqlite3
+
+    path = tmp_path / "deep-events.sqlite3"
+    with sqlite3.connect(path) as db:
+        db.execute(
+            """CREATE TABLE event_journal (
+                sequence INTEGER PRIMARY KEY AUTOINCREMENT,
+                event_id TEXT NOT NULL UNIQUE,
+                name TEXT NOT NULL,
+                occurred_at TEXT NOT NULL,
+                correlation_id TEXT,
+                payload_json TEXT NOT NULL
+            )"""
+        )
+        deeply_nested = "[" * 1500 + "0" + "]" * 1500
+        db.execute(
+            "INSERT INTO event_journal(event_id,name,occurred_at,correlation_id,payload_json) VALUES(?,?,?,?,?)",
+            ("deep-event", "event.deep", "2027-01-02T00:00:00+00:00", None, deeply_nested),
+        )
+
+    with pytest.raises(RuntimeError, match="dziennika zdarzeń"):
+        EventBus(journal_path=path)
