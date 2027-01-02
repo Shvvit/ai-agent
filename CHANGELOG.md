@@ -1038,3 +1038,8 @@
 - Moved SQLite PRAGMA and transaction startup into guarded cleanup scopes across audit, CRM, treasury, scheduler, finance, payment-control, analytics and workspace stores.
 - Notification store now closes its connection when transaction startup fails.
 - Added cross-store regression coverage for setup/lock failures and documented the storage contract.
+
+
+## 2027-01-02 — Complete SQLite setup cleanup sweep
+- Extended guarded SQLite setup/cleanup to the project store, local order-intake store and execution gate.
+- Expanded cross-store failure-injection regression coverage to 15 storage paths.
