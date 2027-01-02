@@ -131,3 +131,47 @@ def test_cli_error_formatter_hides_exception_details():
 
     assert message == "RuntimeError: Wewnętrzny błąd Astra."
     assert secret_detail not in message
+
+
+
+def test_cli_memory_commands_manage_local_project_and_session_memory(tmp_path):
+    from memory.manager import MemoryManager
+    from apps.cli.main import _handle_memory_command
+
+    memory = MemoryManager(tmp_path / "astra.db")
+    root = tmp_path / "workspace"
+    root.mkdir()
+
+    created = _handle_memory_command(f"/memory-project-create Demo | {root}", memory)
+    project_id = memory.list_projects()[0].id
+    assert project_id in created[0]
+
+    added = _handle_memory_command(
+        f"/memory-add {project_id} | requirement | 3600 | Klient wymaga formularza kontaktowego",
+        memory,
+    )
+    assert "Zapisano lokalny wpis pamięci" in added[0]
+
+    found = _handle_memory_command(f"/memory-search {project_id} | formularz kontaktowego", memory)
+    assert len(found) == 1 and "formularza kontaktowego" in found[0]
+
+    removed = _handle_memory_command(f"/memory-forget {project_id} | {found[0].split(' | ', 1)[0]}", memory)
+    assert removed == ["Usunięto wpis pamięci."]
+    assert _handle_memory_command("/memory-projects", memory)[0].startswith(project_id)
+
+    _handle_memory_command("/memory-session-add session-1 | user | prywatny kontekst", memory)
+    shown = _handle_memory_command("/memory-session-show session-1", memory)
+    assert shown == ["user | prywatny kontekst"]
+    assert _handle_memory_command("/memory-session-clear session-1", memory) == ["Wyczyszczono pamięć sesji."]
+
+
+def test_cli_memory_commands_reject_malformed_input_and_keep_memory_local(tmp_path):
+    import pytest
+    from memory.manager import MemoryManager
+    from apps.cli.main import _handle_memory_command
+
+    memory = MemoryManager(tmp_path / "astra.db")
+    with pytest.raises(ValueError, match="Użycie"):
+        _handle_memory_command("/memory-add bad", memory)
+    with pytest.raises(ValueError, match="Nieznana"):
+        _handle_memory_command("/memory-unknown", memory)

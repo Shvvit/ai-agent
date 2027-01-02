@@ -240,3 +240,14 @@ def test_memory_retention_policy_rejects_invalid_values():
         MemoryRetentionPolicy(ttl_by_kind={" ": 60})
     with pytest.raises(MemoryValidationError):
         MemoryRetentionPolicy(ttl_by_kind={"note": float("inf")})
+
+
+
+def test_memory_manager_lists_projects(tmp_path):
+    memory = MemoryManager(tmp_path / "memory.db")
+    root = tmp_path / "project"
+    root.mkdir()
+    project = memory.create_project("CLI project", root)
+
+    projects = memory.list_projects()
+    assert [item.id for item in projects] == [project.id]

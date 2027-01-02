@@ -44,6 +44,9 @@ class MemoryManager:
     def create_project(self, name: str, root: str | Path) -> Project:
         return self.workspace.create_project(name, root)
 
+    def list_projects(self, *, limit: int = 100) -> list[Project]:
+        return self.workspace.list_projects(limit=limit)
+
     def remember_project(self, project_id: str, content: str, *, kind: str = "note",
                          metadata: dict[str, object] | None = None,
                          ttl_seconds: int | None | _UseRetentionPolicy = _USE_RETENTION_POLICY) -> MemoryItem:

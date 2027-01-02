@@ -11,6 +11,7 @@ from agents.run_store import AgentRunStore
 from config.model_config import ModelConfig
 from core.engine import AgentEngine
 from core.error_handler import ErrorHandler
+from memory.manager import MemoryManager
 from core.paths import get_data_dir, get_workspace_dir, get_order_db_path
 from storage.task_store import TaskStore
 from core.health import collect_health
@@ -44,6 +45,60 @@ def _safe_cli_error(error: BaseException) -> str:
     """Return a stable public error summary without raw paths or secret-bearing details."""
     info = ErrorHandler.classify(error)
     return f"{info.exception_type}: {info.message}"
+
+
+def _handle_memory_command(task: str, memory: MemoryManager) -> list[str]:
+    """Handle explicit local memory operations; never inject memory into model prompts."""
+    if task == "/memory-projects":
+        projects = memory.list_projects(limit=100)
+        return [f"{item.id} | {item.name} | {item.root}" for item in projects] or ["Brak projektów pamięci."]
+    if task.startswith("/memory-project-create "):
+        parts = task[len("/memory-project-create "):].split("|", 1)
+        if len(parts) != 2 or not all(part.strip() for part in parts):
+            raise ValueError("Użycie: /memory-project-create nazwa | istniejący-katalog")
+        project = memory.create_project(parts[0].strip(), parts[1].strip())
+        return [f"Utworzono lokalny projekt pamięci: {project.id} | {project.name}"]
+    if task.startswith("/memory-add "):
+        parts = task[len("/memory-add "):].split("|", 3)
+        if len(parts) != 4 or not all(part.strip() for part in parts):
+            raise ValueError("Użycie: /memory-add project_id | kind | ttl_seconds/none | treść")
+        ttl_text = parts[2].strip().lower()
+        ttl = None if ttl_text in {"none", "bezterminowo"} else int(ttl_text)
+        item = memory.remember_project(parts[0].strip(), parts[3].strip(), kind=parts[1].strip(), ttl_seconds=ttl)
+        return [f"Zapisano lokalny wpis pamięci: {item.id} | {item.kind}"]
+    if task.startswith("/memory-search "):
+        parts = task[len("/memory-search "):].split("|", 1)
+        if len(parts) != 2 or not all(part.strip() for part in parts):
+            raise ValueError("Użycie: /memory-search project_id | zapytanie")
+        items = memory.search_project(parts[0].strip(), parts[1].strip(), limit=20)
+        return [f"{item.id} | {item.kind} | {item.content}" for item in items] or ["Brak dopasowań."]
+    if task.startswith("/memory-forget "):
+        parts = task[len("/memory-forget "):].split("|", 1)
+        if len(parts) != 2 or not all(part.strip() for part in parts):
+            raise ValueError("Użycie: /memory-forget project_id | memory_id")
+        removed = memory.forget_project(parts[0].strip(), parts[1].strip())
+        return ["Usunięto wpis pamięci." if removed else "Nie znaleziono wpisu w tym projekcie."]
+    if task == "/memory-purge":
+        return [f"Usunięto wygasłe wpisy pamięci: {memory.purge_expired_memory()}."]
+    if task.startswith("/memory-session-add "):
+        parts = task[len("/memory-session-add "):].split("|", 2)
+        if len(parts) != 3 or not all(part.strip() for part in parts):
+            raise ValueError("Użycie: /memory-session-add session_id | user/assistant/system | treść")
+        memory.add_session_message(parts[0].strip(), parts[1].strip(), parts[2].strip())
+        return ["Dodano wiadomość do efemerycznej pamięci sesji."]
+    if task.startswith("/memory-session-show "):
+        session_id = task[len("/memory-session-show "):].strip()
+        if not session_id:
+            raise ValueError("Użycie: /memory-session-show session_id")
+        items = memory.get_session_messages(session_id, limit=100)
+        return [f"{item.role} | {item.content}" for item in items] or ["Brak wiadomości w sesji."]
+    if task.startswith("/memory-session-clear "):
+        session_id = task[len("/memory-session-clear "):].strip()
+        if not session_id:
+            raise ValueError("Użycie: /memory-session-clear session_id")
+        cleared = memory.clear_session(session_id)
+        return ["Wyczyszczono pamięć sesji." if cleared else "Sesja nie istnieje."]
+    raise ValueError("Nieznana komenda pamięci.")
 
 def _print_status() -> None:
     config = ModelConfig.from_env()
@@ -109,6 +164,7 @@ def main() -> None:
     audit = AuditLog(database)
     engine = AgentEngine(agent=BaseAgent(tools=ToolExecutor(FileManager(workspace))), task_store=TaskStore(database), audit=audit)
     agent_manager = AgentManager(engine.agent)
+    memory = MemoryManager(database)
     agent_run_store = AgentRunStore(database)
     scheduler = PersistentScheduler(database)
     business = BusinessPipeline(database, workspace=workspace)
@@ -239,6 +295,12 @@ def main() -> None:
             print(f"CPU {h.cpu_percent:.1f}% | RAM {h.memory_percent:.1f}% | dysk {h.disk_percent:.1f}%")
         elif command == "/modules":
             _print_modules()
+        elif command.startswith("/memory"):
+            try:
+                for message in _handle_memory_command(task, memory):
+                    print(message)
+            except (ValueError, TypeError, PermissionError, KeyError) as exc:
+                print(f"Operacja pamięci nie powiodła się: {_safe_cli_error(exc)}")
         elif command == "/processes":
             try:
                 for proc in managed_computer.list_processes(limit=50):
