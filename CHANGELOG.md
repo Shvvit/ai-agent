@@ -1017,3 +1017,8 @@
 - Memory retention now distinguishes an omitted TTL (use configured policy) from explicit `None` (keep the entry indefinitely).
 - Budget settlement rejects actual costs outside the supported ledger range before mutating reservations, preventing unrepresentable SQLite integer values.
 - Added regression tests; full verification is deferred to the consolidated final test phase.
+
+
+## 2027-01-02 — Model budget overrun visibility
+- `/budget` now exposes `over_budget_pln` when actual provider settlement exceeds the configured monthly local limit.
+- Added regression coverage; this is observability, not a provider-side billing cap.
