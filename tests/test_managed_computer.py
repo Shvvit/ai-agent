@@ -374,9 +374,13 @@ def test_windows_native_close_bounds_window_enumeration_and_rechecks_owner(monke
         CloseHandle=NativeFunction(close_handle),
     )
 
+    owner_counts = {}
+
     def get_window_owner(hwnd, owner_pid):
         owner_checks.append(hwnd)
-        owner_pid._obj.value = 2222
+        owner_counts[hwnd] = owner_counts.get(hwnd, 0) + 1
+        # Simulate HWND reuse after the initial owner lookup but before dispatch.
+        owner_pid._obj.value = 3333 if hwnd is None and owner_counts[hwnd] == 2 else 2222
         return 1
 
     def send_close(hwnd, message, wparam, lparam, flags, timeout, result):
