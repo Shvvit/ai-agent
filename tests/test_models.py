@@ -136,3 +136,15 @@ def test_remote_model_client_rejects_budget_exhaustion_before_network(monkeypatc
         client.generate([{"role": "user", "content": "hello"}])
 
     assert ledger.status()["committed_pln"] == "0"
+
+
+def test_budget_ledger_rejects_unrepresentable_settlement_without_losing_reservation(tmp_path):
+    ledger = BudgetLedger(tmp_path / "settlement-bound.db", monthly_limit_pln="5")
+    reservation = ledger.reserve(Decimal("1.00"))
+
+    with pytest.raises(ValueError, match="0–1 000 000 000 PLN"):
+        ledger.settle(reservation, Decimal("1000000000.01"))
+
+    # Validation happens before mutation: the reservation can still be settled.
+    ledger.settle(reservation, Decimal("1.25"))
+    assert ledger.status()["committed_pln"] == "1.25"
