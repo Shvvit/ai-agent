@@ -40,10 +40,14 @@ class OrderNotificationStore:
 
     def _connect(self):
         db = sqlite3.connect(self.path, timeout=5, isolation_level=None)
-        db.row_factory = sqlite3.Row
-        db.execute("PRAGMA busy_timeout=5000")
-        db.execute("BEGIN IMMEDIATE")
-        return db
+        try:
+            db.row_factory = sqlite3.Row
+            db.execute("PRAGMA busy_timeout=5000")
+            db.execute("BEGIN IMMEDIATE")
+            return db
+        except Exception:
+            db.close()
+            raise
 
     def poll(self, order_store: Any, *, limit: int = 500) -> list[dict[str, Any]]:
         """Return each new order once. First poll seeds history without alerting old orders."""
