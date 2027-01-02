@@ -159,3 +159,30 @@ def test_budget_status_exposes_provider_cost_overrun(tmp_path):
     assert status["committed_pln"] == "6.25"
     assert status["remaining_pln"] == "0"
     assert status["over_budget_pln"] == "1.25"
+
+
+def test_budget_ledger_closes_connection_when_transaction_begin_fails(monkeypatch, tmp_path):
+    import sqlite3
+    import models.budget as budget_module
+
+    ledger = BudgetLedger(tmp_path / "begin-failure.db")
+    class FailingConnection:
+        closed = False
+
+        def execute(self, statement, *_args):
+            if statement == "BEGIN IMMEDIATE":
+                raise sqlite3.OperationalError("database is locked")
+            return self
+
+        def rollback(self):
+            return None
+
+        def close(self):
+            self.closed = True
+
+    connection = FailingConnection()
+    monkeypatch.setattr(budget_module.sqlite3, "connect", lambda *_args, **_kwargs: connection)
+
+    with pytest.raises(sqlite3.OperationalError, match="locked"):
+        ledger.status()
+    assert connection.closed is True
