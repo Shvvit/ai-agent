@@ -19,6 +19,7 @@ from security.audit import AuditLog
 from security.execution_gate import ExecutionGate
 from storage.finance_store import FinanceStore
 from storage.workspace_store import WorkspaceStore
+from storage.task_store import TaskStore
 
 
 class _FailingConnection:
@@ -51,6 +52,7 @@ class _FailingConnection:
         (BusinessPipeline, "_connection", "path", "PRAGMA foreign_keys=ON"),
         (AnalyticsHistoryStore, "_connect", "database_path", "PRAGMA busy_timeout=10000"),
         (WorkspaceStore, "_connection", "path", "PRAGMA foreign_keys=ON"),
+        (TaskStore, "_connection", "database_path", "PRAGMA foreign_keys = ON"),
         (OrderNotificationStore, "_connect", "path", "PRAGMA busy_timeout=5000"),
         (ProjectStore, "_connection", "database_path", "PRAGMA busy_timeout=5000"),
         (OrderStore, "_connection", "path", "PRAGMA busy_timeout=5000"),
