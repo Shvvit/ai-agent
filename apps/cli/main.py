@@ -322,7 +322,7 @@ def main() -> None:
             try:
                 for message in _handle_memory_command(task, memory, audit):
                     print(message)
-            except (ValueError, TypeError, PermissionError, KeyError) as exc:
+            except Exception as exc:
                 print(f"Operacja pamięci nie powiodła się: {_safe_cli_error(exc)}")
         elif command == "/processes":
             try:
