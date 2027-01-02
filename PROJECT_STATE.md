@@ -1428,3 +1428,9 @@
 - Commity kodowe/testowe w tej partii: `a2045f2`, `03b81b4`, `2e02ad5`, `d845a4a`, `fca751b`, `816e7f9`, `5e2bb33`; pozostałe commity dokumentują stan i kontrakty.
 - Zgodnie z aktualną kolejnością pełna runda testów pozostaje odłożona do zakończenia implementacji. Nie przedstawiać żadnego z nowych testów jako uruchomionego ani zaliczonego. Wcześniejsze CI dla `a2045f2` nie obejmuje późniejszych commitów.
 - Nadal otwarte są duże zakresy z 18-etapowego trackera, w szczególności równoważny sandbox Windows/macOS, pełne E2E/adversarial/performance, trwałe checkpointy i anulowanie orkiestracji, powiadomienia zewnętrzne, pełne uzgadnianie płatności i Cloud, dynamiczny backend Product Factory oraz automatyzacja driftu dokumentacji. Nie jest to 100% projektu.
+
+
+## 2027-01-02 — Event journal corruption/depth hardening (IMPLEMENTED; final verification pending)
+- `EventBus` journal startup now treats `RecursionError` from deeply nested persisted JSON as a corrupted journal, closes the opened SQLite connection and raises the existing sanitized `RuntimeError` instead of leaking an unexpected recursion exception or leaving a partially initialized handle.
+- Added a regression using a deliberately over-nested persisted payload and documented fail-closed startup behavior. Tests remain deferred to the consolidated final phase.
+- Code/test commits: `57948f8`, `31161a4`; documentation commit: `eb93b00`.
