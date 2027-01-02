@@ -148,3 +148,14 @@ def test_budget_ledger_rejects_unrepresentable_settlement_without_losing_reserva
     # Validation happens before mutation: the reservation can still be settled.
     ledger.settle(reservation, Decimal("1.25"))
     assert ledger.status()["committed_pln"] == "1.25"
+
+
+def test_budget_status_exposes_provider_cost_overrun(tmp_path):
+    ledger = BudgetLedger(tmp_path / "overrun.db", monthly_limit_pln="5")
+    reservation = ledger.reserve(Decimal("1.00"))
+    ledger.settle(reservation, Decimal("6.25"))
+
+    status = ledger.status()
+    assert status["committed_pln"] == "6.25"
+    assert status["remaining_pln"] == "0"
+    assert status["over_budget_pln"] == "1.25"
