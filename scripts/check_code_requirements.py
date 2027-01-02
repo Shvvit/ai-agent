@@ -19,9 +19,11 @@ def validate_code_requirements(data: Any, *, root: Path = ROOT) -> list[str]:
     if not isinstance(data, dict):
         return ["registry must be a JSON object"]
     errors: list[str] = []
-    if data.get("schema_version") != 1:
+    schema_version = data.get("schema_version")
+    if isinstance(schema_version, bool) or schema_version != 1:
         errors.append("schema_version must equal 1")
-    if data.get("weight_total") != 100:
+    weight_total_declared = data.get("weight_total")
+    if isinstance(weight_total_declared, bool) or weight_total_declared != 100:
         errors.append("weight_total must equal 100")
     requirements = data.get("requirements")
     if not isinstance(requirements, list):
@@ -68,7 +70,7 @@ def validate_code_requirements(data: Any, *, root: Path = ROOT) -> list[str]:
                     errors.append(f"{requirement_id}: test file does not exist: {test_path}")
 
         status = item.get("status")
-        if status not in _ALLOWED:
+        if not isinstance(status, str) or status not in _ALLOWED:
             errors.append(f"{requirement_id}: invalid status")
             continue
         if status == "VERIFIED":
@@ -93,8 +95,9 @@ def validate_code_requirements(data: Any, *, root: Path = ROOT) -> list[str]:
                     errors.append(f"{requirement_id}: CI run_id must be a positive integer")
                 if run.get("conclusion") != "success":
                     errors.append(f"{requirement_id}: every VERIFIED CI run must conclude success")
-                if run.get("event") in {"push", "pull_request"}:
-                    events.add(run["event"])
+                event = run.get("event")
+                if isinstance(event, str) and event in {"push", "pull_request"}:
+                    events.add(event)
                 else:
                     errors.append(f"{requirement_id}: CI event must be push or pull_request")
                 if not isinstance(run.get("workflow"), str) or not run["workflow"].strip():

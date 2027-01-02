@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import copy
 import json
 from pathlib import Path
 
@@ -71,3 +70,13 @@ def test_invalid_status_is_rejected():
     data["requirements"][0]["status"] = "DONE"
     errors = validate_code_requirements(data, root=ROOT)
     assert any("invalid status" in error for error in errors)
+
+
+
+def test_code_requirements_rejects_malformed_unhashable_status_and_event():
+    data = _registry()
+    data["requirements"][0]["status"] = ["VERIFIED"]
+    data["evidence_sets"]["ci_6858"]["ci_runs"][0]["event"] = ["push"]
+    errors = validate_code_requirements(data, root=ROOT)
+    assert any("invalid status" in error for error in errors)
+    assert any("CI event must be push or pull_request" in error for error in errors)
