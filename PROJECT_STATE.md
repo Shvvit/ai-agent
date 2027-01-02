@@ -1434,3 +1434,10 @@
 - `EventBus` journal startup now treats `RecursionError` from deeply nested persisted JSON as a corrupted journal, closes the opened SQLite connection and raises the existing sanitized `RuntimeError` instead of leaking an unexpected recursion exception or leaving a partially initialized handle.
 - Added a regression using a deliberately over-nested persisted payload and documented fail-closed startup behavior. Tests remain deferred to the consolidated final phase.
 - Code/test commits: `57948f8`, `31161a4`; documentation commit: `eb93b00`.
+
+
+## 2027-01-02 — Budget SQLite transaction startup cleanup (IMPLEMENTED; final verification pending)
+- `BudgetLedger._connection()` previously executed `BEGIN IMMEDIATE` before entering its `try/finally`, so a lock/SQLite error during transaction startup could bypass `close()`.
+- Moved connection setup and transaction begin inside the guarded lifecycle; rollback remains best-effort through the existing exception path and the connection is always closed in `finally`.
+- Added a regression using a failing connection stub to prove `close()` runs when `BEGIN IMMEDIATE` raises. Tests remain deferred.
+- Code/test commits: `36b3539`, `7ffed4d`.
