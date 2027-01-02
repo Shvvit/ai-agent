@@ -1412,3 +1412,9 @@
 - Fixed `MemoryManager.remember_project()` so an omitted `ttl_seconds` argument uses the configured retention policy while explicit `ttl_seconds=None` means permanent retention. Added a regression test covering default, per-kind and explicit override behavior. Updated `docs/MEMORY.md`.
 - Bounded `BudgetLedger.settle()` actual costs to the supported 0–1,000,000,000 PLN ledger range. Oversized values now fail validation before any reservation state changes, avoiding SQLite integer overflow and preserving the reservation for a valid settlement. Added a regression test and updated `docs/MODELS.md`.
 - Code commits: `03b81b4`, `2e02ad5`, `d845a4a`, `fca751b`; documentation commits include `42f4302`, `250fbf0` and this state entry. These changes are IMPLEMENTED only; tests are deferred to the consolidated final phase per current execution order.
+
+
+## 2027-01-02 — Model budget overrun visibility (IMPLEMENTED; final verification pending)
+- `BudgetLedger.status()` now exposes `over_budget_pln` alongside committed and remaining amounts. This makes provider usage that exceeds a conservative pre-request reservation visible instead of showing only a zero-clamped remaining balance.
+- Added regression coverage for a provider settlement above the configured monthly limit and documented the `/budget` output. This does not claim a provider-side hard spending cap; independent provider controls remain required.
+- Implementation/test commits: `816e7f9`, `5e2bb33`; documentation commit: `3b848de`. Final tests are deferred to the consolidated verification phase.
