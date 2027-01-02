@@ -56,9 +56,9 @@ def _handle_memory_command(task: str, memory: MemoryManager, audit: AuditLog | N
         parts = task[len("/memory-project-create "):].split("|", 1)
         if len(parts) != 2 or not all(part.strip() for part in parts):
             raise ValueError("Użycie: /memory-project-create nazwa | istniejący-katalog")
-        project = memory.create_project(parts[0].strip(), parts[1].strip())
         if audit is not None:
-            audit.append("memory.project.created", details={"project_id": project.id})
+            audit.append("memory.project.create_requested", details={})
+        project = memory.create_project(parts[0].strip(), parts[1].strip())
         return [f"Utworzono lokalny projekt pamięci: {project.id} | {project.name}"]
     if task.startswith("/memory-add "):
         parts = task[len("/memory-add "):].split("|", 3)
@@ -66,42 +66,46 @@ def _handle_memory_command(task: str, memory: MemoryManager, audit: AuditLog | N
             raise ValueError("Użycie: /memory-add project_id | kind | ttl_seconds/none | treść")
         ttl_text = parts[2].strip().lower()
         ttl = None if ttl_text in {"none", "bezterminowo"} else int(ttl_text)
-        item = memory.remember_project(parts[0].strip(), parts[3].strip(), kind=parts[1].strip(), ttl_seconds=ttl)
         if audit is not None:
-            audit.append("memory.project_entry.created", details={
-                "project_id": item.project_id, "memory_id": item.id, "kind": item.kind,
+            audit.append("memory.project_entry.create_requested", details={
+                "project_id": parts[0].strip(), "kind": parts[1].strip(), "ttl_seconds": ttl,
             })
+        item = memory.remember_project(parts[0].strip(), parts[3].strip(), kind=parts[1].strip(), ttl_seconds=ttl)
         return [f"Zapisano lokalny wpis pamięci: {item.id} | {item.kind}"]
     if task.startswith("/memory-search "):
         parts = task[len("/memory-search "):].split("|", 1)
         if len(parts) != 2 or not all(part.strip() for part in parts):
             raise ValueError("Użycie: /memory-search project_id | zapytanie")
-        items = memory.search_project(parts[0].strip(), parts[1].strip(), limit=20)
         if audit is not None:
-            audit.append("memory.project_searched", details={"project_id": parts[0].strip(), "result_count": len(items)})
+            audit.append("memory.project.search_requested", details={
+                "project_id": parts[0].strip(), "query_length": len(parts[1].strip()),
+            })
+        items = memory.search_project(parts[0].strip(), parts[1].strip(), limit=20)
         return [f"{item.id} | {item.kind} | {item.content}" for item in items] or ["Brak dopasowań."]
     if task.startswith("/memory-forget "):
         parts = task[len("/memory-forget "):].split("|", 1)
         if len(parts) != 2 or not all(part.strip() for part in parts):
             raise ValueError("Użycie: /memory-forget project_id | memory_id")
-        removed = memory.forget_project(parts[0].strip(), parts[1].strip())
         if audit is not None:
-            audit.append("memory.project_entry.deleted", details={
-                "project_id": parts[0].strip(), "memory_id": parts[1].strip(), "deleted": removed,
+            audit.append("memory.project_entry.delete_requested", details={
+                "project_id": parts[0].strip(), "memory_id": parts[1].strip(),
             })
+        removed = memory.forget_project(parts[0].strip(), parts[1].strip())
         return ["Usunięto wpis pamięci." if removed else "Nie znaleziono wpisu w tym projekcie."]
     if task == "/memory-purge":
-        purged = memory.purge_expired_memory()
         if audit is not None:
-            audit.append("memory.expired_purged", details={"count": purged})
+            audit.append("memory.expired_purge_requested", details={})
+        purged = memory.purge_expired_memory()
         return [f"Usunięto wygasłe wpisy pamięci: {purged}."]
     if task.startswith("/memory-session-add "):
         parts = task[len("/memory-session-add "):].split("|", 2)
         if len(parts) != 3 or not all(part.strip() for part in parts):
             raise ValueError("Użycie: /memory-session-add session_id | user/assistant/system | treść")
-        memory.add_session_message(parts[0].strip(), parts[1].strip(), parts[2].strip())
         if audit is not None:
-            audit.append("memory.session_message.added", details={"role": parts[1].strip()})
+            audit.append("memory.session_message.add_requested", details={
+                "role": parts[1].strip(), "content_length": len(parts[2].strip()),
+            })
+        memory.add_session_message(parts[0].strip(), parts[1].strip(), parts[2].strip())
         return ["Dodano wiadomość do efemerycznej pamięci sesji."]
     if task.startswith("/memory-session-show "):
         session_id = task[len("/memory-session-show "):].strip()
@@ -113,9 +117,9 @@ def _handle_memory_command(task: str, memory: MemoryManager, audit: AuditLog | N
         session_id = task[len("/memory-session-clear "):].strip()
         if not session_id:
             raise ValueError("Użycie: /memory-session-clear session_id")
-        cleared = memory.clear_session(session_id)
         if audit is not None:
-            audit.append("memory.session.cleared", details={"cleared": cleared})
+            audit.append("memory.session.clear_requested", details={})
+        cleared = memory.clear_session(session_id)
         return ["Wyczyszczono pamięć sesji." if cleared else "Sesja nie istnieje."]
     raise ValueError("Nieznana komenda pamięci.")
 
