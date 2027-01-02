@@ -1129,3 +1129,5 @@
 ## 2027-01-02
 - Naprawiono możliwość gubienia powiadomień, gdy liczba nowych zamówień między pollami przekraczała limit 500. Dodano trwały kursor keyset i test dużego burstu.
 - Poprawiono arytmetykę opisu rejestru wymagań: 41 VERIFIED / 59 pozostałych punktów.
+
+- Dodano indeks SQLite `(created_at, id)` dla keyset pagination powiadomień oraz test trwałości kursora po restarcie.

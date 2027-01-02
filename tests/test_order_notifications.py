@@ -102,3 +102,20 @@ def test_notification_store_rejects_order_store_without_cursor_support(tmp_path)
     import pytest
     with pytest.raises(TypeError):
         notifications.poll(LegacyStore())
+
+
+
+def test_notification_cursor_survives_store_restart(tmp_path):
+    orders = OrderStore(tmp_path / "orders.db")
+    database = tmp_path / "astra.db"
+    notifications = OrderNotificationStore(database)
+    notifications.poll(orders, limit=1)
+
+    expected = [orders.create(payload(f"Klient {index}")) for index in range(3)]
+    first_batch = notifications.poll(orders, limit=2)
+    assert [item["id"] for item in first_batch] == expected[:2]
+
+    restarted = OrderNotificationStore(database)
+    second_batch = restarted.poll(orders, limit=2)
+    assert [item["id"] for item in second_batch] == expected[2:]
+    assert restarted.poll(orders, limit=2) == []

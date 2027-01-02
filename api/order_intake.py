@@ -193,6 +193,7 @@ class OrderStore:
             if "attachment_bytes" not in columns:
                 db.execute("ALTER TABLE order_requests ADD COLUMN attachment_bytes INTEGER NOT NULL DEFAULT 0")
             db.execute("CREATE INDEX IF NOT EXISTS idx_order_requests_created ON order_requests(created_at)")
+            db.execute("CREATE INDEX IF NOT EXISTS idx_order_requests_created_id ON order_requests(created_at,id)")
             db.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_order_requests_lead ON order_requests(lead_id) WHERE lead_id IS NOT NULL")
         if os.name == "posix":
             try:

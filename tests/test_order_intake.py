@@ -486,3 +486,14 @@ def test_reference_upload_rejects_jpeg_and_webp_excessive_dimensions(app, mime, 
     assert uploaded["status"] == "400 Bad Request"
     assert list(app.store.upload_dir.glob("*.jpg")) == []
     assert list(app.store.upload_dir.glob("*.webp")) == []
+
+
+
+def test_order_store_has_composite_index_for_notification_cursor(tmp_path):
+    store = OrderStore(tmp_path / "orders.db")
+    with store._connection() as db:
+        indexes = {
+            row["name"]: [column["name"] for column in db.execute(f"PRAGMA index_info({row['name']})")]
+            for row in db.execute("PRAGMA index_list(order_requests)")
+        }
+    assert indexes["idx_order_requests_created_id"] == ["created_at", "id"]

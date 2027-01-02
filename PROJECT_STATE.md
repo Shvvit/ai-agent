@@ -1574,3 +1574,5 @@
 - Initial poll seeds existing history without notifications; deduplication and cursor advance commit atomically.
 - Added regression coverage for 505 queued orders, equal timestamp tie-breaking and invalid adapter contracts.
 - Current branch head before this change: `65e2feb03b8cbe4d91f111914bbcaf9387fd490e`. Exact-SHA CI pending for this change.
+
+- Follow-up: composite SQLite index `(created_at, id)` and restart-resume regression added; exact-SHA CI pending.
