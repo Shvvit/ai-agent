@@ -9,6 +9,13 @@ from memory.short_term_memory import SessionMessage, ShortTermMemory
 from storage.workspace_store import MemoryItem, Project, WorkspaceStore
 
 
+class _UseRetentionPolicy:
+    __slots__ = ()
+
+
+_USE_RETENTION_POLICY = _UseRetentionPolicy()
+
+
 class MemoryManager:
     """Explicit facade for ephemeral sessions and persistent project memory.
 
@@ -39,10 +46,11 @@ class MemoryManager:
 
     def remember_project(self, project_id: str, content: str, *, kind: str = "note",
                          metadata: dict[str, object] | None = None,
-                         ttl_seconds: int | None = None) -> MemoryItem:
-        effective_ttl = ttl_seconds
-        if effective_ttl is None and self.retention_policy is not None:
-            effective_ttl = self.retention_policy.ttl_for(kind)
+                         ttl_seconds: int | None | _UseRetentionPolicy = _USE_RETENTION_POLICY) -> MemoryItem:
+        if ttl_seconds is _USE_RETENTION_POLICY:
+            effective_ttl = self.retention_policy.ttl_for(kind) if self.retention_policy is not None else None
+        else:
+            effective_ttl = ttl_seconds
         return self.project.remember(project_id, content, kind=kind, metadata=metadata, ttl_seconds=effective_ttl)
 
     def search_project(self, project_id: str, query: str, *, limit: int = 20) -> list[MemoryItem]:
