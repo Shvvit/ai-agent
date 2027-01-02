@@ -86,9 +86,12 @@ class BudgetLedger:
         if not isinstance(reservation_id, str) or not reservation_id or len(reservation_id) > 64:
             raise ValueError("Nieprawidłowy identyfikator rezerwacji.")
         if actual_cost_pln is not None and (
-            not isinstance(actual_cost_pln, Decimal) or not actual_cost_pln.is_finite() or actual_cost_pln < 0
+            not isinstance(actual_cost_pln, Decimal) or not actual_cost_pln.is_finite()
+            or actual_cost_pln < 0 or actual_cost_pln > Decimal("1000000000")
         ):
-            raise ValueError("Rzeczywisty koszt musi być skończoną, nieujemną wartością Decimal.")
+            raise ValueError(
+                "Rzeczywisty koszt musi być skończoną wartością Decimal z zakresu 0–1 000 000 000 PLN."
+            )
         with self._lock, self._connection() as db:
             row = db.execute("SELECT amount_micro_pln,state FROM model_budget WHERE id=?", (reservation_id,)).fetchone()
             if row is None:
