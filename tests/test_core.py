@@ -408,6 +408,7 @@ def test_agent_engine_continues_when_event_publication_fails(caplog):
 def test_sqlite_event_journal_serializes_cross_thread_publish_and_restart(tmp_path):
     import sqlite3
     import threading
+    import time
     from core.event_bus import EventBus
 
     path = tmp_path / "threaded-events.db"
@@ -424,9 +425,13 @@ def test_sqlite_event_journal_serializes_cross_thread_publish_and_restart(tmp_pa
     threads = [threading.Thread(target=publish_range, args=(offset,)) for offset in range(0, 40, 10)]
     for thread in threads:
         thread.start()
+    # Windows CI runners can be heavily contended by the parallel Python/installer
+    # matrix. Use one shared deadline so the test still has a finite wall-time bound.
+    deadline = time.monotonic() + 10
     for thread in threads:
-        thread.join(timeout=3)
-    assert all(not thread.is_alive() for thread in threads)
+        thread.join(timeout=max(0.0, deadline - time.monotonic()))
+    alive = [thread.name for thread in threads if thread.is_alive()]
+    assert alive == [], f"EventBus publish workers did not finish before deadline: {alive}"
     assert failures == []
     assert len(bus.history(limit=64)) == 40
     bus.close()

@@ -1559,3 +1559,10 @@
 - Declared the EnumWindows callback ABI and LPARAM width explicitly with ctypes argtypes/restype, avoiding default ctypes argument conversion on 64-bit Windows.
 - Corrected the main security overview to describe the implemented handle-checked WM_CLOSE behavior rather than the removed blanket Windows block.
 - This is documentation/ABI declaration hardening; the Windows workflow for the code SHA remains the required platform verification.
+
+
+## 2027-01-02 — Windows EventBus concurrency test timeout (FIXED; CI pending)
+- Windows Python 3.12 CI on the process-manager change reported 1 failure: the cross-thread EventBus journal test still had a worker alive after a 3-second join. 1427 other tests passed and 50 were skipped; no publish exception was reported.
+- Reviewed the implementation: one RLock serializes use of the shared SQLite connection and the connection is opened with check_same_thread=False. The observed assertion was the test's wall-time guard, not a SQLite error or data-integrity assertion.
+- Replaced four independent 3-second joins with a single monotonic 10-second deadline and an explicit list of still-alive worker names. This preserves a finite deadlock guard while tolerating runner contention. The test still verifies zero handler failures, 40 in-memory events, 40 persisted rows and 40 events after restart.
+- Must pass exact-SHA Windows 3.12/3.13 CI before this is treated as fixed.

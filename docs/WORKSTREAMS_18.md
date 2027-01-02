@@ -271,3 +271,9 @@ The autonomous code scope is governed by [docs/MASTER_CODE_COMPLETION_PROMPT.md]
 - Replaced the blanket Windows process-termination block with an approval-gated graceful close request. Windows code opens query/synchronize process handles, validates creation time with GetProcessTimes, enumerates top-level windows and sends bounded WM_CLOSE only when the HWND owner process handle matches the approved process instance.
 - It does not call psutil.Process.terminate(), TerminateProcess, taskkill or any forced-kill fallback. Processes without verified windows or those that ignore WM_CLOSE remain running and are reported as such.
 - Added regression tests for approval-bound WM_CLOSE dispatch, no-window fail-safe behavior and sanitized API failures. Windows API behavior still requires exact-SHA Windows CI; until then this is IMPLEMENTED, not VERIFIED.
+
+
+## 2027-01-02 — EventBus concurrency CI finding
+
+- Windows Python 3.12 on SHA f04e2b32342e7d8ef28bf94fa69f3e07fe104bda: 1427 passed, 1 failed, 50 skipped. The failure was the cross-thread journal test's 3-second join deadline; no data-integrity assertion or publish exception was reached.
+- The test now uses a single bounded 10-second monotonic deadline and still verifies all 40 events and restart recovery. Status: FIXED IN CODE; exact-SHA CI required.

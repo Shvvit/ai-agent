@@ -1,3 +1,6 @@
+## 2027-01-02 — Stabilize EventBus concurrency test deadline
+- Windows CI exposed a 3-second thread-join timeout under concurrent workflow load (1427 passed, 1 failed, 50 skipped). Kept all assertions and changed the test to a single 10-second monotonic deadline with an explicit stuck-thread diagnostic.
+
 ## 2027-01-02 — Windows process-close ABI and security documentation
 - Explicitly declared EnumWindows callback and LPARAM types for 64-bit-safe ctypes dispatch.
 - Removed the stale security overview that said Windows process termination was entirely blocked; it now documents graceful WM_CLOSE and no-force-kill limitations.
