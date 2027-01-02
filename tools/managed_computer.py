@@ -3,6 +3,7 @@ from __future__ import annotations
 import heapq
 import math
 import os
+import time
 from dataclasses import dataclass
 
 import psutil
@@ -110,7 +111,12 @@ def _request_windows_process_close(pid: int, expected_create_time: float, *, tim
         if kernel32.WaitForSingleObject(target, 0) != wait_timeout:
             raise OSError("Proces zakończył się przed WM_CLOSE.")
 
-        state = {"sent": False, "error": None}
+        # Bound both the number of target windows and total time spent in native
+        # callbacks. A process can own many windows and each synchronous close
+        # request may consume its full timeout.
+        max_target_windows = 16
+        deadline = time.monotonic() + 5.0
+        state = {"sent": False, "error": None, "visited": 0, "bounded": False}
 
         @callback_type
         def visit_window(hwnd, _):
@@ -120,6 +126,10 @@ def _request_windows_process_close(pid: int, expected_create_time: float, *, tim
                     return True
                 if int(owner_pid.value) != pid:
                     return True
+                state["visited"] += 1
+                if state["visited"] > max_target_windows or time.monotonic() >= deadline:
+                    state["bounded"] = True
+                    return False
                 # A PID can be reused between enumeration and delivery. Verify the
                 # HWND owner's creation time through a fresh process handle.
                 owner = kernel32.OpenProcess(access, False, int(owner_pid.value))
@@ -132,10 +142,22 @@ def _request_windows_process_close(pid: int, expected_create_time: float, *, tim
                         return True
                     if kernel32.WaitForSingleObject(target, 0) != wait_timeout:
                         return False
+                    # Re-read the HWND owner immediately before dispatch. Windows
+                    # does not expose an atomic HWND-owner-check + message operation,
+                    # so this narrows (but cannot eliminate) the HWND reuse race.
+                    current_owner_pid = wintypes.DWORD()
+                    if not user32.GetWindowThreadProcessId(hwnd, ctypes.byref(current_owner_pid)):
+                        return True
+                    if int(current_owner_pid.value) != pid:
+                        return True
+                    remaining_ms = int((deadline - time.monotonic()) * 1000)
+                    if remaining_ms <= 0:
+                        state["bounded"] = True
+                        return False
                     message_result = ctypes.c_size_t()
                     delivered = user32.SendMessageTimeoutW(
                         hwnd, wm_close, 0, 0,
-                        smto_block | smto_abortifhung, timeout_ms,
+                        smto_block | smto_abortifhung, min(timeout_ms, remaining_ms),
                         ctypes.byref(message_result),
                     )
                     if delivered:
@@ -150,7 +172,8 @@ def _request_windows_process_close(pid: int, expected_create_time: float, *, tim
         if not user32.EnumWindows(visit_window, 0):
             if state["error"]:
                 raise OSError("Nie udało się bezpiecznie zweryfikować okien procesu.")
-            raise OSError(ctypes.get_last_error(), "EnumWindows nie powiodło się.")
+            if not state["bounded"]:
+                raise OSError(ctypes.get_last_error(), "EnumWindows nie powiodło się.")
         if state["error"]:
             raise OSError("Nie udało się bezpiecznie zweryfikować okien procesu.")
         return bool(state["sent"])

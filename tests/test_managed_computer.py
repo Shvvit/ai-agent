@@ -331,3 +331,74 @@ def test_windows_process_termination_blocks_unverified_window_identity(monkeypat
         computer.terminate_process(2222, 1234.5, "ok")
     assert "sensitive API detail" not in str(error.value)
     assert process.terminated is False
+
+
+
+def test_windows_native_close_bounds_window_enumeration_and_rechecks_owner(monkeypatch):
+    import ctypes
+
+    monkeypatch.setattr(ctypes, "WINFUNCTYPE", ctypes.CFUNCTYPE, raising=False)
+    sent = []
+    owner_checks = []
+    opened = []
+
+    class NativeFunction:
+        def __init__(self, function):
+            self.function = function
+            self.argtypes = None
+            self.restype = None
+
+        def __call__(self, *args):
+            return self.function(*args)
+
+    def open_process(access, inherit, pid):
+        opened.append(pid)
+        return 100 + len(opened)
+
+    def get_process_times(handle, created, exited, kernel, user):
+        ticks = int((1234.5 + 11_644_473_600) * 10_000_000)
+        created._obj.dwLowDateTime = ticks & 0xFFFFFFFF
+        created._obj.dwHighDateTime = ticks >> 32
+        return 1
+
+    def wait_for_single_object(handle, timeout):
+        return 0x00000102
+
+    def close_handle(handle):
+        return 1
+
+    kernel32 = SimpleNamespace(
+        OpenProcess=NativeFunction(open_process),
+        GetProcessTimes=NativeFunction(get_process_times),
+        WaitForSingleObject=NativeFunction(wait_for_single_object),
+        CloseHandle=NativeFunction(close_handle),
+    )
+
+    def get_window_owner(hwnd, owner_pid):
+        owner_checks.append(hwnd)
+        owner_pid._obj.value = 2222
+        return 1
+
+    def send_close(hwnd, message, wparam, lparam, flags, timeout, result):
+        sent.append((hwnd, timeout))
+        return 1
+
+    def enum_windows(callback, parameter):
+        for hwnd in range(100):
+            if not callback(hwnd, parameter):
+                return 0
+        return 1
+
+    user32 = SimpleNamespace(
+        GetWindowThreadProcessId=NativeFunction(get_window_owner),
+        SendMessageTimeoutW=NativeFunction(send_close),
+        EnumWindows=NativeFunction(enum_windows),
+    )
+    monkeypatch.setattr(ctypes, "WinDLL", lambda name, use_last_error=True: kernel32 if name == "kernel32" else user32, raising=False)
+    monkeypatch.setattr(managed_computer.os, "name", "nt", raising=False)
+
+    assert managed_computer._request_windows_process_close(2222, 1234.5, timeout_ms=1000) is True
+    assert len(sent) == 16
+    assert len(owner_checks) == 32
+    assert all(1 <= timeout <= 1000 for _, timeout in sent)
+    assert opened == [2222] * 17
