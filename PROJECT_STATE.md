@@ -1441,3 +1441,11 @@
 - Moved connection setup and transaction begin inside the guarded lifecycle; rollback remains best-effort through the existing exception path and the connection is always closed in `finally`.
 - Added a regression using a failing connection stub to prove `close()` runs when `BEGIN IMMEDIATE` raises. Tests remain deferred.
 - Code/test commits: `36b3539`, `7ffed4d`.
+
+
+## 2027-01-02 — Repository-wide SQLite setup failure cleanup (IMPLEMENTED; final verification pending)
+- The initial BudgetLedger audit exposed the same connection leak pattern in multiple stores: PRAGMA setup and/or `BEGIN IMMEDIATE` ran before the context manager's `try/finally`, so SQLite lock/setup errors could bypass connection close.
+- Moved all setup statements inside guarded `try/finally` blocks in `security/audit.py`, `business/outreach.py`, `business/treasury.py`, `business/proposals.py`, `automation/scheduler.py`, `storage/finance_store.py`, `business/payment_control.py`, `business/pipeline.py`, `business/analytics_history.py`, and `storage/workspace_store.py`.
+- Hardened `business/order_notifications.py` to close the connection if its explicit transaction setup fails.
+- Added `tests/test_storage_lifecycle.py`, parameterized across 12 storage components, to simulate setup/lock failures and assert the SQLite handle is closed. Existing BudgetLedger begin-failure test remains.
+- Updated `docs/SECURITY.md` with the connection lifecycle contract. Tests are intentionally deferred to the final consolidated test phase.
