@@ -1,3 +1,8 @@
+## 2027-01-02 — Pełne wykrywanie niezamkniętych zasobów we wszystkich platformach CI
+- MacOS potwierdził poprawkę testu SQLite bez ostrzeżeń przy filtrze `PytestUnraisableExceptionWarning`.
+- Rozszerzono ten sam filtr na Ubuntu, Windows, Cloud integration i Windows installer, aby wyjątki podczas finalizacji obiektów/połączeń nie pozostały jedynie ostrzeżeniem.
+- Zmiana oczekuje na exact-SHA CI.
+
 ## 2027-01-02 — Dopasowanie klienta PostgreSQL w restore drill
 - Pierwszy test wykazał, że najnowszy klient pg_restore emitował `SET transaction_timeout`, którego nie obsługuje serwer PostgreSQL 16 używany w CI.
 - Zmieniono test na uruchamianie `pg_dump` i `pg_restore` z obrazu `postgres:16`, tego samego major version co serwer. Katalog `/tmp` jest współdzielony, a kontener działa z UID/GID runnera, aby zachować prawa plików backupu.

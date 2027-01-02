@@ -1521,3 +1521,9 @@
 - Naprawiono niezgodność pg_restore 17 → PostgreSQL 16 przez uruchamianie klienta z obrazu `postgres:16` używanego także przez usługę CI.
 - Wrappery są tworzone wyłącznie w tymczasowym katalogu testu, używają hostowego UID/GID i współdzielonego `/tmp`; nie zmieniają globalnego środowiska ani instalacji produkcyjnej.
 - Status: IMPLEMENTED; poprzedni test wykrył wersję klienta, a nowy exact-SHA CI musi potwierdzić pełny roundtrip.
+
+
+## 2027-01-02 — Unraisable resource warnings enforced across CI
+- Po usunięciu niezamkniętego połączenia SQLite w teście EventBus, filtr `PytestUnraisableExceptionWarning` rozszerzono na pełne testy Ubuntu/Windows, Cloud integration i Windows installer.
+- MacOS Python 3.12: 1439 passed, 37 skipped; test przeszedł z filtrem ResourceWarning + PytestUnraisableExceptionWarning.
+- Status rozszerzenia filtra na Ubuntu/Windows: IMPLEMENTED; wymaga exact-SHA CI.
