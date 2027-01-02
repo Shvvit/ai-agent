@@ -109,5 +109,10 @@ class BudgetLedger:
         with self._lock, self._connection() as db:
             row = db.execute("SELECT COALESCE(SUM(amount_micro_pln),0) FROM model_budget WHERE month=?", (month,)).fetchone()
         committed = Decimal(int(row[0])) / _MICRO_PLN
-        return {"month": month, "limit_pln": str(self.limit), "committed_pln": str(committed),
-                "remaining_pln": str(max(Decimal(0), self.limit - committed))}
+        return {
+            "month": month,
+            "limit_pln": str(self.limit),
+            "committed_pln": str(committed),
+            "remaining_pln": str(max(Decimal(0), self.limit - committed)),
+            "over_budget_pln": str(max(Decimal(0), committed - self.limit)),
+        }
