@@ -19,6 +19,7 @@ from security.audit import AuditLog
 from core.engine import AgentEngine
 from core.event_bus import EventBus
 from security.execution_gate import ExecutionGateError
+from storage.workspace_store import WorkspaceStore
 
 
 class SchedulerWorker:
@@ -46,6 +47,11 @@ class SchedulerWorker:
         self.logger = logger or logging.getLogger("astra.worker")
         self.csv_automation = csv_automation or CsvReportAutomation()
         self.event_bus = event_bus
+        self._memory_store = (
+            WorkspaceStore(self.scheduler.path)
+            if isinstance(self.scheduler, PersistentScheduler) else None
+        )
+        self._next_memory_purge_at = 0.0
         self.handlers: dict[str, Callable[[dict[str, Any]], None]] = {
             "agent_task": self._run_agent_task,
             "csv_report": self._run_csv_report,
@@ -66,7 +72,26 @@ class SchedulerWorker:
     def _run_csv_report(self, payload: dict[str, Any]) -> None:
         self.csv_automation.run(payload)
 
+    def _purge_expired_memory_if_due(self) -> None:
+        """Purge expired local project memories at startup and at most daily."""
+        if self._memory_store is None:
+            return
+        now = time.monotonic()
+        if now < self._next_memory_purge_at:
+            return
+        try:
+            purged = self._memory_store.purge_expired_memory()
+        except Exception as exc:
+            # Cleanup is best-effort and must not stop unrelated scheduled jobs.
+            self._next_memory_purge_at = now + min(300.0, max(30.0, self.poll_seconds * 10))
+            self.logger.warning("Expired-memory cleanup failed (%s)", type(exc).__name__)
+            return
+        self._next_memory_purge_at = now + 86_400.0
+        if purged:
+            self._publish_lifecycle("automation.memory.expired_purged", {"count": purged})
+
     def run_once(self) -> int:
+        self._purge_expired_memory_if_due()
         return self.scheduler.run_due(self.handlers, limit=self.batch_size)
 
     def _publish_lifecycle(self, name: str, payload: dict[str, Any]) -> None:

@@ -297,3 +297,44 @@ def test_worker_poll_failure_logs_only_sanitized_exception_type(tmp_path, caplog
     assert "RuntimeError" in caplog.text
     assert "private database URL" not in caplog.text
     assert "customer payload" not in caplog.text
+
+
+
+def test_worker_purges_expired_project_memory_on_startup(tmp_path):
+    import time
+    from memory.manager import MemoryManager
+
+    database = tmp_path / "memory-cleanup.db"
+    scheduler = PersistentScheduler(database)
+    memory = MemoryManager(database)
+    root = tmp_path / "project"
+    root.mkdir()
+    project = memory.create_project("Cleanup", root)
+    expired = memory.remember_project(project.id, "temporary client context", ttl_seconds=1)
+    time.sleep(1.1)
+
+    worker = SchedulerWorker(scheduler)
+    assert worker.run_once() == 0
+    with closing(sqlite3.connect(database)) as db:
+        remaining = db.execute(
+            "SELECT COUNT(*) FROM project_memory WHERE id = ?", (expired.id,)
+        ).fetchone()[0]
+    assert remaining == 0
+
+
+def test_worker_retries_failed_memory_cleanup_without_leaking_details(tmp_path, caplog):
+    import logging
+
+    scheduler = PersistentScheduler(tmp_path / "memory-cleanup-retry.db")
+    worker = SchedulerWorker(scheduler, poll_seconds=0.2)
+    assert worker._memory_store is not None
+
+    def fail_cleanup():
+        raise OSError("private database path and customer data")
+
+    worker._memory_store.purge_expired_memory = fail_cleanup
+    caplog.set_level(logging.WARNING, logger="astra.worker")
+    assert worker.run_once() == 0
+    assert "OSError" in caplog.text
+    assert "private database path" not in caplog.text
+    assert worker._next_memory_purge_at > time.monotonic()
