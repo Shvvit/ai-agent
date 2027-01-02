@@ -1027,3 +1027,8 @@
 ## 2027-01-02 — Event journal corruption handling
 - Event journal startup now fails closed and closes its SQLite handle when persisted JSON is excessively nested and raises `RecursionError`.
 - Added regression coverage for corrupted/deeply nested journal payloads.
+
+
+## 2027-01-02 — Budget database connection cleanup
+- Ensured SQLite connections close even when busy-timeout setup or `BEGIN IMMEDIATE` fails during transaction startup.
+- Added regression coverage for connection cleanup after a simulated database-lock error.
