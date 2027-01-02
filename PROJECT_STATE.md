@@ -1461,3 +1461,9 @@
 - The final `sqlite3.connect` search identified `storage/task_store.py` as one remaining context manager that configured row factory/PRAGMAs before entering `try/finally`. Those setup calls now run inside the guarded lifecycle.
 - Added `TaskStore` to `tests/test_storage_lifecycle.py` and updated the documented storage coverage. The regression matrix now covers 16 storage paths plus the dedicated transaction-begin failure test.
 - Code/test commits: `f841b46`, `d97ad20`; documentation commit: `cf317cf`. Tests remain deferred.
+
+
+## 2027-01-02 — EventBus journal setup handle ownership (IMPLEMENTED; final verification pending)
+- The EventBus opened SQLite and performed PRAGMA/schema setup before assigning the connection to `self._journal`; an initialization error before assignment could leak the handle. The handle is now owned by the bus immediately after open, and the existing failure path closes it.
+- Schema incompatibility is now normalized through the same sanitized startup failure path. Added regression coverage for a simulated SQLite lock during journal initialization; the deep-JSON regression remains.
+- Code/test commits: `3cfc966`, `9a88989`; documentation commit: `05613e7`. Tests remain deferred.
