@@ -1001,3 +1001,8 @@
 - Initial Windows CI found ERROR_INVALID_PARAMETER (87) for the relative-name/non-NULL-RootDirectory form.
 - Changed the handle-based rename to use RootDirectory=NULL and an absolute extended destination path while all parent directory handles remain pinned without delete-sharing.
 - The rename still operates on the open temporary file handle and replaces the target entry rather than following a target symlink. Exact-SHA CI is required to verify the corrected call.
+
+
+## 2027-01-02 — POSIX test isolation correction
+- Removed accidental WindowsWorkspaceAccess construction from the POSIX symlink-leaf regression; Windows-specific reparse/hard-link coverage remains in Windows-only tests.
+- Exact-SHA cross-platform CI for commit `a2045f235549abff4b518207682f62acd3ea62b3` is pending; no verification claim is made until all required workflows pass.
