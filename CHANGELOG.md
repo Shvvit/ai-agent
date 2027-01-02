@@ -1043,3 +1043,8 @@
 ## 2027-01-02 — Complete SQLite setup cleanup sweep
 - Extended guarded SQLite setup/cleanup to the project store, local order-intake store and execution gate.
 - Expanded cross-store failure-injection regression coverage to 15 storage paths.
+
+
+## 2027-01-02 — TaskStore SQLite cleanup
+- Guarded TaskStore row-factory and PRAGMA setup so transaction initialization failures still close the SQLite connection.
+- Added TaskStore to the cross-store failure-injection regression matrix.
