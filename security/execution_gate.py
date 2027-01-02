@@ -59,8 +59,8 @@ class ExecutionGate:
     @contextmanager
     def _connection(self):
         db = sqlite3.connect(self.database_path, timeout=2, isolation_level="IMMEDIATE")
-        db.execute("PRAGMA busy_timeout=2000")
         try:
+            db.execute("PRAGMA busy_timeout=2000")
             yield db
             db.commit()
         except Exception:
