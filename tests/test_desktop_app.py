@@ -309,3 +309,24 @@ def test_desktop_close_keeps_window_open_when_runtime_shutdown_is_uncertain(monk
     monkeypatch.setattr(desktop_module.messagebox, "showwarning", lambda *a, **k: None)
     app.close()
     assert calls == ["server", "runtime", "refresh"]
+
+
+
+def test_desktop_background_task_error_hides_private_exception_details():
+    from queue import Queue
+    from apps.desktop.main import AstraDesktop
+
+    class BrokenEngine:
+        def run(self, task):
+            raise RuntimeError("postgres://private-user:private-password@internal-host/private-db")
+
+    app = AstraDesktop.__new__(AstraDesktop)
+    app.engine = BrokenEngine()
+    app.results = Queue()
+    app._run_task("safe task")
+
+    kind, (exception_type, message) = app.results.get_nowait()
+    assert kind == "error"
+    assert exception_type == "RuntimeError"
+    assert message == "Wewnętrzny błąd Astra."
+    assert "private-password" not in message

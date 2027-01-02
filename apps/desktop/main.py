@@ -23,6 +23,7 @@ from automation.scheduler import PersistentScheduler
 from automation.recipes import CsvReportAutomation
 from automation.worker import SchedulerWorker
 from core.engine import AgentEngine
+from core.error_handler import ErrorHandler
 from core.paths import get_data_dir, get_workspace_dir, get_order_db_path
 from core.health import collect_health
 from tools.path_security import resolve_workspace_path
@@ -387,7 +388,7 @@ class AstraDesktop:
             result = self.engine.run(task)
             self.results.put(("success", result))
         except Exception as exc:
-            self.results.put(("error", (type(exc).__name__, str(exc))))
+            self.results.put(("error", (type(exc).__name__, ErrorHandler.classify(exc).message))
 
     def _drain_results(self) -> None:
         self._drain_tool_approvals()
@@ -977,7 +978,7 @@ class AstraDesktop:
             self.cloud_status.configure(text="Sesja chmurowa wymaga ponownego logowania.")
             messagebox.showerror("Astra Cloud", str(exc))
         except Exception as exc:
-            messagebox.showerror("Astra Cloud", f"Nie udało się pobrać zapytań: {type(exc).__name__}: {exc}")
+            messagebox.showerror("Astra Cloud", f"Nie udało się pobrać zapytań: {ErrorHandler.classify(exc).message}")
 
     def cloud_refresh_messages(self) -> None:
         if self.cloud_client is None:
