@@ -1,3 +1,7 @@
+## 2027-01-02 — Stabilizacja cross-platform performance smoke testu
+- Zwiększono limit czasu dla 100 izolowanych zgłoszeń order-intake z 20 do 45 sekund. Windows CI pod obciążeniem równoległych workflow zmierzył 24,56 s, więc poprzedni próg był zbyt ciasny i niestabilny.
+- Test nadal ogranicza pamięć szczytową do 64 MiB i zachowuje limit czasu 45 s jako szeroki regresyjny smoke gate, nie benchmark.
+
 ## 2027-01-02 — Pełne wykrywanie niezamkniętych zasobów we wszystkich platformach CI
 - MacOS potwierdził poprawkę testu SQLite bez ostrzeżeń przy filtrze `PytestUnraisableExceptionWarning`.
 - Rozszerzono ten sam filtr na Ubuntu, Windows, Cloud integration i Windows installer, aby wyjątki podczas finalizacji obiektów/połączeń nie pozostały jedynie ostrzeżeniem.

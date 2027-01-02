@@ -1527,3 +1527,8 @@
 - Po usunięciu niezamkniętego połączenia SQLite w teście EventBus, filtr `PytestUnraisableExceptionWarning` rozszerzono na pełne testy Ubuntu/Windows, Cloud integration i Windows installer.
 - MacOS Python 3.12: 1439 passed, 37 skipped; test przeszedł z filtrem ResourceWarning + PytestUnraisableExceptionWarning.
 - Status rozszerzenia filtra na Ubuntu/Windows: IMPLEMENTED; wymaga exact-SHA CI.
+
+
+## 2027-01-02 — Cross-platform performance smoke threshold
+- Windows CI ujawnił flakiness limitu 20 s dla 100 zapisów SQLite (24,56 s na runnerze). Podniesiono limit do 45 s, pozostawiając kontrolę pamięci <64 MiB.
+- Status: IMPLEMENTED; wymaga exact-SHA rerun na Windows/macOS/Linux.
