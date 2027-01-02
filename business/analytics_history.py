@@ -70,9 +70,9 @@ class AnalyticsHistoryStore:
     @contextmanager
     def _connect(self):
         db = sqlite3.connect(self.database_path, timeout=10, isolation_level=None)
-        db.row_factory = sqlite3.Row
-        db.execute("PRAGMA busy_timeout=10000")
         try:
+            db.row_factory = sqlite3.Row
+            db.execute("PRAGMA busy_timeout=10000")
             yield db
         finally:
             db.close()
