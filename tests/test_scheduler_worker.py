@@ -333,8 +333,10 @@ def test_worker_retries_failed_memory_cleanup_without_leaking_details(tmp_path, 
     import time
 
     scheduler = PersistentScheduler(tmp_path / "memory-cleanup-retry.db")
+    from storage.workspace_store import WorkspaceStore
+
     worker = SchedulerWorker(scheduler, poll_seconds=0.2)
-    assert worker._memory_store is not None
+    worker._memory_store = WorkspaceStore(scheduler.path)
 
     def fail_cleanup():
         raise OSError("private database path and customer data")

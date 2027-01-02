@@ -47,10 +47,7 @@ class SchedulerWorker:
         self.logger = logger or logging.getLogger("astra.worker")
         self.csv_automation = csv_automation or CsvReportAutomation()
         self.event_bus = event_bus
-        self._memory_store = (
-            WorkspaceStore(self.scheduler.path)
-            if isinstance(self.scheduler, PersistentScheduler) else None
-        )
+        self._memory_store: WorkspaceStore | None = None
         self._next_memory_purge_at = 0.0
         self.handlers: dict[str, Callable[[dict[str, Any]], None]] = {
             "agent_task": self._run_agent_task,
@@ -74,12 +71,14 @@ class SchedulerWorker:
 
     def _purge_expired_memory_if_due(self) -> None:
         """Purge expired local project memories at startup and at most daily."""
-        if self._memory_store is None:
+        if not isinstance(self.scheduler, PersistentScheduler):
             return
         now = time.monotonic()
         if now < self._next_memory_purge_at:
             return
         try:
+            if self._memory_store is None:
+                self._memory_store = WorkspaceStore(self.scheduler.path)
             purged = self._memory_store.purge_expired_memory()
         except Exception as exc:
             # Cleanup is best-effort and must not stop unrelated scheduled jobs.
