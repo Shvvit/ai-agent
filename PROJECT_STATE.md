@@ -1406,3 +1406,9 @@
 - Added a private sentinel for the omitted-argument case. Omitted `ttl_seconds` uses the configured per-kind/default policy; explicit `None` means no expiry; an explicit integer remains a per-entry override.
 - Added regression coverage for default policy, per-kind policy and explicit permanent override in `tests/test_memory.py`.
 - Updated `docs/MEMORY.md`. Implementation and regression are committed; tests are intentionally deferred to the requested final verification phase. Do not mark VERIFIED until final suite/CI on exact SHA passes.
+
+
+## 2027-01-02 — Memory TTL and model-ledger input hardening (IMPLEMENTED; final verification pending)
+- Fixed `MemoryManager.remember_project()` so an omitted `ttl_seconds` argument uses the configured retention policy while explicit `ttl_seconds=None` means permanent retention. Added a regression test covering default, per-kind and explicit override behavior. Updated `docs/MEMORY.md`.
+- Bounded `BudgetLedger.settle()` actual costs to the supported 0–1,000,000,000 PLN ledger range. Oversized values now fail validation before any reservation state changes, avoiding SQLite integer overflow and preserving the reservation for a valid settlement. Added a regression test and updated `docs/MODELS.md`.
+- Code commits: `03b81b4`, `2e02ad5`, `d845a4a`, `fca751b`; documentation commits include `42f4302`, `250fbf0` and this state entry. These changes are IMPLEMENTED only; tests are deferred to the consolidated final phase per current execution order.
