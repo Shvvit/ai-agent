@@ -111,7 +111,7 @@ def _handle_memory_command(task: str, memory: MemoryManager, audit: AuditLog | N
         session_id = task[len("/memory-session-show "):].strip()
         if not session_id:
             raise ValueError("Użycie: /memory-session-show session_id")
-        items = memory.get_session_messages(session_id, limit=100)
+        items = memory.get_session_messages(session_id, limit=50)
         return [f"{item.role} | {item.content}" for item in items] or ["Brak wiadomości w sesji."]
     if task.startswith("/memory-session-clear "):
         session_id = task[len("/memory-session-clear "):].strip()
