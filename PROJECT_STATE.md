@@ -1399,3 +1399,10 @@
 - Usunięto wyłącznie błędne wywołania Windows z testu POSIX. Weryfikacja symlinków Windows pozostaje w osobnych testach oznaczonych `skipif(os.name != 'nt')`; implementacja bezpieczeństwa nie została osłabiona.
 - Commit poprawki: `a2045f235549abff4b518207682f62acd3ea62b3`. Status: IMPLEMENTED; pełne Linux/Windows/macOS CI dla dokładnego SHA oczekuje. Nie oznaczać jako VERIFIED do czasu PASS.
 - Ostatni wynik przed poprawką: Linux 1,419 passed, 31 skipped, 1 failed (Python 3.13); analogiczna jedna porażka na Python 3.12 i macOS; Windows Python 3.12/3.13 PASS; Cloud/PostgreSQL PASS; Windows installer PASS.
+
+
+## 2027-01-02 — Memory retention explicit override correction (IMPLEMENTED; final verification pending)
+- `MemoryManager.remember_project()` previously treated an explicitly supplied `ttl_seconds=None` as if the argument had been omitted, so a configured `MemoryRetentionPolicy` could not be overridden to keep one item indefinitely. This contradicted `docs/MEMORY.md`.
+- Added a private sentinel for the omitted-argument case. Omitted `ttl_seconds` uses the configured per-kind/default policy; explicit `None` means no expiry; an explicit integer remains a per-entry override.
+- Added regression coverage for default policy, per-kind policy and explicit permanent override in `tests/test_memory.py`.
+- Updated `docs/MEMORY.md`. Implementation and regression are committed; tests are intentionally deferred to the requested final verification phase. Do not mark VERIFIED until final suite/CI on exact SHA passes.
