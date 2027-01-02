@@ -41,6 +41,119 @@ def _current_username() -> str:
     return username
 
 
+
+def _request_windows_process_close(pid: int, expected_create_time: float, *, timeout_ms: int = 1000) -> bool:
+    """Send WM_CLOSE only to top-level windows owned by the verified process instance.
+
+    Both the target and each HWND owner are checked through process handles and
+    GetProcessTimes. No TerminateProcess/psutil.terminate fallback is permitted.
+    """
+    if os.name != "nt":
+        raise OSError("Windows API niedostępne na tym systemie.")
+    if isinstance(timeout_ms, bool) or not isinstance(timeout_ms, int) or not 100 <= timeout_ms <= 5000:
+        raise ValueError("Nieprawidłowy limit czasu WM_CLOSE.")
+
+    import ctypes
+    from ctypes import wintypes
+
+    class FILETIME(ctypes.Structure):
+        _fields_ = [("dwLowDateTime", wintypes.DWORD), ("dwHighDateTime", wintypes.DWORD)]
+
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    kernel32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+    kernel32.OpenProcess.restype = wintypes.HANDLE
+    kernel32.GetProcessTimes.argtypes = [
+        wintypes.HANDLE, ctypes.POINTER(FILETIME), ctypes.POINTER(FILETIME),
+        ctypes.POINTER(FILETIME), ctypes.POINTER(FILETIME),
+    ]
+    kernel32.GetProcessTimes.restype = wintypes.BOOL
+    kernel32.WaitForSingleObject.argtypes = [wintypes.HANDLE, wintypes.DWORD]
+    kernel32.WaitForSingleObject.restype = wintypes.DWORD
+    kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+    kernel32.CloseHandle.restype = wintypes.BOOL
+    user32.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+    user32.GetWindowThreadProcessId.restype = wintypes.DWORD
+    user32.SendMessageTimeoutW.argtypes = [
+        wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM,
+        wintypes.UINT, wintypes.UINT, ctypes.POINTER(ctypes.c_size_t),
+    ]
+    user32.SendMessageTimeoutW.restype = ctypes.c_size_t
+
+    process_query_limited_information = 0x1000
+    synchronize = 0x00100000
+    wait_timeout = 0x00000102
+    wm_close = 0x0010
+    smto_block = 0x0001
+    smto_abortifhung = 0x0002
+
+    def creation_time(handle) -> float:
+        created, exited, kernel, user = FILETIME(), FILETIME(), FILETIME(), FILETIME()
+        if not kernel32.GetProcessTimes(
+            handle, ctypes.byref(created), ctypes.byref(exited),
+            ctypes.byref(kernel), ctypes.byref(user),
+        ):
+            raise OSError(ctypes.get_last_error(), "Nie można zweryfikować tożsamości procesu.")
+        ticks = (int(created.dwHighDateTime) << 32) | int(created.dwLowDateTime)
+        return ticks / 10_000_000 - 11_644_473_600
+
+    access = process_query_limited_information | synchronize
+    target = kernel32.OpenProcess(access, False, pid)
+    if not target:
+        raise OSError(ctypes.get_last_error(), "Nie można otworzyć uchwytu procesu.")
+    try:
+        if abs(creation_time(target) - expected_create_time) > 0.02:
+            raise OSError("Tożsamość procesu zmieniła się przed WM_CLOSE.")
+        if kernel32.WaitForSingleObject(target, 0) != wait_timeout:
+            raise OSError("Proces zakończył się przed WM_CLOSE.")
+
+        state = {"sent": False, "error": None}
+
+        @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+        def visit_window(hwnd, _):
+            try:
+                owner_pid = wintypes.DWORD()
+                if not user32.GetWindowThreadProcessId(hwnd, ctypes.byref(owner_pid)):
+                    return True
+                if int(owner_pid.value) != pid:
+                    return True
+                # A PID can be reused between enumeration and delivery. Verify the
+                # HWND owner's creation time through a fresh process handle.
+                owner = kernel32.OpenProcess(access, False, int(owner_pid.value))
+                if not owner:
+                    return True
+                try:
+                    if abs(creation_time(owner) - expected_create_time) > 0.02:
+                        return True
+                    if kernel32.WaitForSingleObject(owner, 0) != wait_timeout:
+                        return True
+                    if kernel32.WaitForSingleObject(target, 0) != wait_timeout:
+                        return False
+                    message_result = ctypes.c_size_t()
+                    delivered = user32.SendMessageTimeoutW(
+                        hwnd, wm_close, 0, 0,
+                        smto_block | smto_abortifhung, timeout_ms,
+                        ctypes.byref(message_result),
+                    )
+                    if delivered:
+                        state["sent"] = True
+                    return True
+                finally:
+                    kernel32.CloseHandle(owner)
+            except Exception:
+                state["error"] = True
+                return False
+
+        if not user32.EnumWindows(visit_window, 0):
+            if state["error"]:
+                raise OSError("Nie udało się bezpiecznie zweryfikować okien procesu.")
+            raise OSError(ctypes.get_last_error(), "EnumWindows nie powiodło się.")
+        if state["error"]:
+            raise OSError("Nie udało się bezpiecznie zweryfikować okien procesu.")
+        return bool(state["sent"])
+    finally:
+        kernel32.CloseHandle(target)
+
 def _same_user(process_username: str, current_username: str) -> bool:
     # Preserve Windows domain/realm: DOMAIN_A\\user must not match DOMAIN_B\\user.
     return process_username.strip().casefold() == current_username.strip().casefold()
@@ -128,15 +241,6 @@ class ManagedComputer:
         expected = float(expected_create_time)
         if not math.isfinite(expected) or expected <= 0:
             raise ValueError("Nieprawidłowy znacznik czasu procesu.")
-        # psutil maps Process.terminate() to TerminateProcess on Windows, which
-        # forcibly kills the target rather than requesting a graceful shutdown.
-        # This manager promises never to force-kill, so fail closed until a
-        # handle-bound WM_CLOSE implementation with platform tests is available.
-        if getattr(os, "name", None) == "nt":
-            raise PermissionError(
-                "Kończenie procesów w Windows jest tymczasowo zablokowane: "
-                "psutil używa wymuszonego zakończenia procesu."
-            )
         try:
             current_username = _current_username()
             process = psutil.Process(pid)
@@ -175,7 +279,19 @@ class ManagedComputer:
                 raise PermissionError("Proces stał się procesem systemowym podczas potwierdzania; operacja zablokowana.")
             if not isinstance(current_owner, str) or not current_owner or not _same_user(current_owner, current_username):
                 raise PermissionError("Właściciel procesu zmienił się podczas potwierdzania; operacja zablokowana.")
-            process.terminate()
+            if getattr(os, "name", None) == "nt":
+                try:
+                    requested = _request_windows_process_close(pid, expected, timeout_ms=1000)
+                except OSError:
+                    raise PermissionError(
+                        "Nie można bezpiecznie wysłać WM_CLOSE do zweryfikowanego procesu; operacja zablokowana."
+                    ) from None
+                if not requested:
+                    return ProcessStopResult(
+                        pid, False, "Proces nie ma zweryfikowanego okna aplikacji; nie wymuszono zakończenia."
+                    )
+            else:
+                process.terminate()
             try:
                 process.wait(timeout=self.wait_seconds)
                 return ProcessStopResult(pid, True, "Proces zakończono.")

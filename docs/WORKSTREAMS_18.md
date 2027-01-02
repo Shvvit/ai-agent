@@ -264,3 +264,10 @@ The autonomous code scope is governed by [docs/MASTER_CODE_COMPLETION_PROMPT.md]
 - Cloud PostgreSQL: 3 message tests, 19 tenancy/admin tests i 1 backup/restore roundtrip PASS. Wrong target/checksum są odrzucane bez zmiany bazy.
 - EventBus bounded journal recovery VERIFIED; Windows FileManager VERIFIED na wcześniejszym exact SHA i nadal objęty bieżącą macierzą.
 - Status całego projektu pozostaje poniżej COMPLETE: Windows/macOS OS sandbox, browser E2E/adversarial, pełna automatyzacja i powiadomienia, restore owner/RPO/RTO oraz odbiór właścicielski są odrębnymi otwartymi wymaganiami.
+
+
+## 2027-01-02 — Windows graceful process-close support (IMPLEMENTED; exact-SHA CI pending)
+
+- Replaced the blanket Windows process-termination block with an approval-gated graceful close request. Windows code opens query/synchronize process handles, validates creation time with GetProcessTimes, enumerates top-level windows and sends bounded WM_CLOSE only when the HWND owner process handle matches the approved process instance.
+- It does not call psutil.Process.terminate(), TerminateProcess, taskkill or any forced-kill fallback. Processes without verified windows or those that ignore WM_CLOSE remain running and are reported as such.
+- Added regression tests for approval-bound WM_CLOSE dispatch, no-window fail-safe behavior and sanitized API failures. Windows API behavior still requires exact-SHA Windows CI; until then this is IMPLEMENTED, not VERIFIED.

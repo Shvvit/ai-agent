@@ -1,3 +1,7 @@
+## 2027-01-02 — Windows graceful process-close support
+- Added a Windows WM_CLOSE path bound to process-handle creation-time checks and a bounded SendMessageTimeoutW. The feature remains fail-closed for processes without verified top-level windows and never escalates to forced termination.
+- Added regressions for approval, safe no-window behavior and native API error sanitization. Awaiting exact-SHA Windows/macOS/Linux CI.
+
 ## 2027-01-02 — Exact-SHA checkpoint: EventBus, restore drill and cross-platform CI
 
 - Zweryfikowany HEAD: c593b29afe93fa196160a5baa945ee5a3dbade19 na work/pc-first-no-model; PR #4 otwarty i niescalony.

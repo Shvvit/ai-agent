@@ -458,9 +458,10 @@ The exact source artifact for commit `fcb4508c474c188ef50ee5a96cf4298bfe3ab515` 
 
 
 ## Windows process termination safety boundary
-- `psutil.Process.terminate()` maps to the Windows `TerminateProcess` API and is a forced termination, not a graceful close request.
-- Astra therefore blocks process termination on Windows rather than violating the no-force-kill guarantee. Process listing and inspection remain available.
-- Re-enabling this capability requires a handle-bound implementation that verifies process creation identity and requests `WM_CLOSE` only for windows owned by the verified process, plus Windows CI and adversarial tests. Do not substitute `TerminateProcess`, `kill`, or a PID-only fallback.
+- Windows termination never calls `psutil.Process.terminate()` or `TerminateProcess`. After action-bound one-use approval, Astra opens a process handle with query/synchronize rights and verifies the creation timestamp using `GetProcessTimes`.
+- Astra enumerates top-level windows and sends `WM_CLOSE` only when the HWND owner PID and a second process-handle creation-time check match the approved process instance. `SendMessageTimeoutW` is bounded; process handles are always closed.
+- Processes without a verifiable top-level window are not terminated. A process that ignores the graceful close request is reported as still running; Astra never escalates to a force kill. This may not close console-only or headless processes.
+- PID reuse is checked through process handles before delivery, but Windows does not provide an atomic transaction spanning HWND enumeration and message delivery. Treat this as a safer graceful-close request, not a kernel-level process isolation boundary. Windows CI and adversarial tests remain required for this implementation.
 
 
 ## General workspace FileManager — Windows pinned-handle I/O (2027-01-02)

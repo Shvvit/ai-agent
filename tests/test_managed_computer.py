@@ -278,18 +278,56 @@ def test_process_termination_rechecks_protected_name_after_approval(monkeypatch)
     assert not replacement.terminated
 
 
-def test_process_termination_blocks_windows_forced_termination(monkeypatch):
+def test_windows_process_termination_requests_graceful_close_after_approval(monkeypatch):
     monkeypatch.setattr(managed_computer.os, "name", "nt", raising=False)
-
-    def unexpected_process_lookup(pid):
-        raise AssertionError("Windows termination must be blocked before process lookup")
-
-    monkeypatch.setattr(managed_computer.psutil, "Process", unexpected_process_lookup)
+    monkeypatch.setattr(managed_computer, "_current_username", lambda: "current-user")
+    process = FakeProcess()
+    monkeypatch.setattr(managed_computer.psutil, "Process", lambda pid: process)
+    requests = []
+    monkeypatch.setattr(
+        managed_computer, "_request_windows_process_close",
+        lambda pid, created, timeout_ms: requests.append((pid, created, timeout_ms)) or True,
+    )
+    approvals = []
     computer = ManagedComputer(
-        approval_check=lambda token, action: (_ for _ in ()).throw(
-            AssertionError("approval must not be requested for an unsupported operation")
-        )
+        approval_check=lambda token, action: approvals.append((token, action)) or True
     )
 
-    with pytest.raises(PermissionError, match="wymuszonego zakończenia"):
+    result = computer.terminate_process(2222, 1234.5, "ok")
+
+    assert result.terminated is True
+    assert process.terminated is False  # WM_CLOSE, never psutil.TerminateProcess
+    assert requests == [(2222, 1234.5, 1000)]
+    assert approvals == [("ok", "terminate_process:2222:1234.500000")]
+
+
+def test_windows_process_termination_without_verified_window_fails_safely(monkeypatch):
+    monkeypatch.setattr(managed_computer.os, "name", "nt", raising=False)
+    monkeypatch.setattr(managed_computer, "_current_username", lambda: "current-user")
+    process = FakeProcess()
+    monkeypatch.setattr(managed_computer.psutil, "Process", lambda pid: process)
+    monkeypatch.setattr(managed_computer, "_request_windows_process_close", lambda *args, **kwargs: False)
+    computer = ManagedComputer(approval_check=lambda token, action: True)
+
+    result = computer.terminate_process(2222, 1234.5, "ok")
+
+    assert result.terminated is False
+    assert "nie ma zweryfikowanego okna" in result.message
+    assert process.terminated is False
+
+
+def test_windows_process_termination_blocks_unverified_window_identity(monkeypatch):
+    monkeypatch.setattr(managed_computer.os, "name", "nt", raising=False)
+    monkeypatch.setattr(managed_computer, "_current_username", lambda: "current-user")
+    process = FakeProcess()
+    monkeypatch.setattr(managed_computer.psutil, "Process", lambda pid: process)
+    monkeypatch.setattr(
+        managed_computer, "_request_windows_process_close",
+        lambda *args, **kwargs: (_ for _ in ()).throw(OSError("sensitive API detail")),
+    )
+    computer = ManagedComputer(approval_check=lambda token, action: True)
+
+    with pytest.raises(PermissionError, match="operacja zablokowana") as error:
         computer.terminate_process(2222, 1234.5, "ok")
+    assert "sensitive API detail" not in str(error.value)
+    assert process.terminated is False

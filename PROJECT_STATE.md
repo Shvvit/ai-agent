@@ -1547,3 +1547,9 @@
 - Ten checkpoint nie oznacza 100% całego projektu. Nierozwiązane pozostają m.in. równoważny sandbox OS Windows/macOS, pełne browser E2E/adversarial, trwała dostawa zdarzeń, pełny workflow/notifications, per-role budgets/idempotency, owner restore rehearsal/RPO/RTO, legal/privacy i odbiór na PC właściciela.
 - Nie wykonano merge, deploy, release, transakcji, aktywacji płatnych usług ani kontaktu z klientami.
 
+
+
+## 2027-01-02 — Windows graceful process-close support (IMPLEMENTED; CI pending)
+- Added handle-identity-checked WM_CLOSE delivery to top-level windows after action-bound approval. The HWND owner PID is re-opened and its creation time checked through GetProcessTimes; SendMessageTimeoutW is bounded.
+- No TerminateProcess/psutil.terminate/taskkill fallback exists. No verified window means no termination; ignored close requests are not escalated.
+- Added three regressions for successful graceful request, no-window fail-safe and sanitized native API errors. Exact-SHA Windows CI is pending; do not mark VERIFIED until it passes.
