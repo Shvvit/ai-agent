@@ -61,10 +61,10 @@ class TaskStore:
         connection = sqlite3.connect(
             self.database_path, timeout=10, isolation_level="IMMEDIATE"
         )
-        connection.row_factory = sqlite3.Row
-        connection.execute("PRAGMA foreign_keys = ON")
-        connection.execute("PRAGMA busy_timeout = 10000")
         try:
+            connection.row_factory = sqlite3.Row
+            connection.execute("PRAGMA foreign_keys = ON")
+            connection.execute("PRAGMA busy_timeout = 10000")
             yield connection
             connection.commit()
         except Exception:
