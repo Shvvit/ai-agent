@@ -119,3 +119,43 @@ def test_notification_cursor_survives_store_restart(tmp_path):
     second_batch = restarted.poll(orders, limit=2)
     assert [item["id"] for item in second_batch] == expected[2:]
     assert restarted.poll(orders, limit=2) == []
+
+
+
+def test_notification_store_migrates_legacy_initialized_state_without_realerting_history(tmp_path):
+    orders = OrderStore(tmp_path / "orders.db")
+    old_ids = [orders.create(payload(f"History {index}")) for index in range(3)]
+    database = tmp_path / "astra.db"
+    legacy = OrderNotificationStore(database)
+    # Recreate the pre-cursor schema state: initialized marker and IDs, but no cursor metadata.
+    with legacy._connect() as db:
+        db.execute("DELETE FROM order_notification_meta WHERE key!='initialized'")
+        db.execute("DELETE FROM order_notification_state")
+        db.executemany(
+            "INSERT INTO order_notification_state(order_id,notified_at) VALUES (?,?)",
+            [(item, "2027-01-01T00:00:00+00:00") for item in old_ids],
+        )
+        db.commit()
+
+    upgraded = OrderNotificationStore(database)
+    assert upgraded.poll(orders) == []
+    new_id = orders.create(payload("After upgrade"))
+    found = upgraded.poll(orders)
+    assert [item["id"] for item in found] == [new_id]
+
+
+def test_notification_store_migrates_empty_legacy_database_and_delivers_future_orders(tmp_path):
+    orders = OrderStore(tmp_path / "orders.db")
+    database = tmp_path / "astra.db"
+    legacy = OrderNotificationStore(database)
+    with legacy._connect() as db:
+        db.execute(
+            "INSERT OR IGNORE INTO order_notification_meta(key,value) VALUES ('initialized','legacy')"
+        )
+        db.execute("DELETE FROM order_notification_meta WHERE key='cursor_version'")
+        db.commit()
+
+    upgraded = OrderNotificationStore(database)
+    assert upgraded.poll(orders) == []
+    new_id = orders.create(payload("First after empty migration"))
+    assert [item["id"] for item in upgraded.poll(orders)] == [new_id]

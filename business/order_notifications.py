@@ -64,6 +64,30 @@ class OrderNotificationStore:
                 initialized = db.execute(
                     "SELECT 1 FROM order_notification_meta WHERE key='initialized'"
                 ).fetchone()
+                cursor_version = db.execute(
+                    "SELECT value FROM order_notification_meta WHERE key='cursor_version'"
+                ).fetchone()
+                if initialized is not None and cursor_version is None:
+                    # Upgrade databases created by the previous bounded-list implementation.
+                    # Existing IDs are history, not fresh notifications.
+                    legacy_orders = order_store.list_recent(limit=limit)
+                    db.executemany(
+                        "INSERT OR IGNORE INTO order_notification_state(order_id,notified_at) VALUES (?,?)",
+                        [(str(item["id"]), now) for item in legacy_orders],
+                    )
+                    if legacy_orders:
+                        newest = max(legacy_orders, key=lambda item: (item["created_at"], item["id"]))
+                        db.executemany(
+                            "INSERT INTO order_notification_meta(key,value) VALUES (?,?) "
+                            "ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                            [("last_created_at", str(newest["created_at"])),
+                             ("last_order_id", str(newest["id"]))],
+                        )
+                    db.execute(
+                        "INSERT INTO order_notification_meta(key,value) VALUES ('cursor_version','1')"
+                    )
+                    db.commit()
+                    return []
                 if initialized is None:
                     # Seed only the current tail so historical orders do not alert on first start.
                     orders = order_store.list_recent(limit=limit)
@@ -81,6 +105,9 @@ class OrderNotificationStore:
                     db.execute(
                         "INSERT INTO order_notification_meta(key,value) VALUES ('initialized',?)",
                         (now,),
+                    )
+                    db.execute(
+                        "INSERT INTO order_notification_meta(key,value) VALUES ('cursor_version','1')"
                     )
                     db.commit()
                     return []

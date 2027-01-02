@@ -1131,3 +1131,5 @@
 - Poprawiono arytmetykę opisu rejestru wymagań: 41 VERIFIED / 59 pozostałych punktów.
 
 - Dodano indeks SQLite `(created_at, id)` dla keyset pagination powiadomień oraz test trwałości kursora po restarcie.
+
+- Dodano bezpieczną migrację istniejących baz powiadomień bez kursora: historyczne zamówienia są seedowane bez ponownego alertowania, a nowe pozostają dostarczalne.
