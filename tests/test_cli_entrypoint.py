@@ -175,3 +175,26 @@ def test_cli_memory_commands_reject_malformed_input_and_keep_memory_local(tmp_pa
         _handle_memory_command("/memory-add bad", memory)
     with pytest.raises(ValueError, match="Nieznana"):
         _handle_memory_command("/memory-unknown", memory)
+
+
+
+def test_cli_memory_mutations_are_audited_without_memory_content(tmp_path):
+    from memory.manager import MemoryManager
+    from apps.cli.main import _handle_memory_command
+
+    class Audit:
+        def __init__(self):
+            self.events = []
+        def append(self, event_type, *, details):
+            self.events.append((event_type, details))
+
+    memory = MemoryManager(tmp_path / "astra.db")
+    audit = Audit()
+    root = tmp_path / "workspace"
+    root.mkdir()
+    _handle_memory_command(f"/memory-project-create Private | {root}", memory, audit)
+    project_id = memory.list_projects()[0].id
+    _handle_memory_command(f"/memory-add {project_id} | note | none | secret customer detail", memory, audit)
+
+    assert [event for event, _ in audit.events] == ["memory.project.created", "memory.project_entry.created"]
+    assert "secret customer detail" not in repr(audit.events)
