@@ -1455,3 +1455,9 @@
 - A repository-wide search found three additional wrappers with setup statements outside `try/finally`: `business/projects.py`, `api/order_intake.py`, and `security/execution_gate.py`. Their setup statements are now guarded as well.
 - Expanded `tests/test_storage_lifecycle.py` to cover these three stores. The regression matrix now covers 15 SQLite store/connection paths plus the dedicated BudgetLedger transaction-begin regression.
 - Updated `docs/SECURITY.md`. Tests remain deferred until implementation is complete.
+
+
+## 2027-01-02 — TaskStore connection setup cleanup (IMPLEMENTED; final verification pending)
+- The final `sqlite3.connect` search identified `storage/task_store.py` as one remaining context manager that configured row factory/PRAGMAs before entering `try/finally`. Those setup calls now run inside the guarded lifecycle.
+- Added `TaskStore` to `tests/test_storage_lifecycle.py` and updated the documented storage coverage. The regression matrix now covers 16 storage paths plus the dedicated transaction-begin failure test.
+- Code/test commits: `f841b46`, `d97ad20`; documentation commit: `cf317cf`. Tests remain deferred.
