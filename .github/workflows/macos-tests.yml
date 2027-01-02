@@ -50,7 +50,9 @@ jobs:
       - name: Validate storefront JavaScript syntax
         run: node --check apps/web/app.js
       - name: Run test suite
-        run: python -m pytest -q -W error::ResourceWarning
+        env:
+          PYTHONTRACEMALLOC: "25"
+        run: python -m pytest -q -W error::ResourceWarning -W error::_pytest.unraisableexception.PytestUnraisableExceptionWarning
       - name: Build and smoke-test installable packages
         run: |
           python -m pip install build
