@@ -479,5 +479,5 @@ The write path uses FileRenameInfo with RootDirectory=NULL and an absolute exten
 
 ## SQLite connection lifecycle and lock failures
 - Every SQLite store connection wrapper must enter its `try/finally` immediately after `sqlite3.connect()`. PRAGMA setup and `BEGIN IMMEDIATE` belong inside the guarded block so a lock/setup failure cannot bypass `close()`.
-- Transaction wrappers roll back on failure and always close the connection; the local order-notification connector, which returns an active transaction, closes before re-raising setup failures.
+- Transaction wrappers roll back on failure and always close the connection; the local order-notification connector, which returns an active transaction, closes before re-raising setup failures. The EventBus journal records its newly opened handle immediately so PRAGMA/schema/history initialization failures also close it and return a sanitized startup error.
 - Regression coverage is centralized in `tests/test_storage_lifecycle.py` across the scheduler, audit, CRM, project store, order intake, execution gate, task store, treasury, payment-control, analytics, workspace and finance stores. This is resource-lifecycle hardening, not a replacement for transaction/locking tests.
