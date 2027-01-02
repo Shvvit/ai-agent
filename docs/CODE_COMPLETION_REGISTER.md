@@ -64,11 +64,18 @@ Nie włączaj tych czynności do autonomicznego procentu kodu. Nie oznaczaj ich 
 
 - New implementation scope: Windows workspace directory pinning, reparse-point rejection, bounded no-follow reads, hard-link rejection, handle-anchored atomic writes and bounded listing.
 - Source files: tools/windows_file_manager.py, tools/file_manager.py; regression coverage: tests/test_tools.py.
-- Status: IMPLEMENTED; test and CI evidence is pending for the resulting exact SHA. Do not count this requirement as VERIFIED yet.
+- Status: VERIFIED dla dokładnego SHA `67e1ff8559c606a726c4ecaae7d4306f8323e901`; Windows CI (push run `53229378365`, PR run `53229381956`) przeszedł, w tym pełny zestaw regresji FileManager.
 - Remaining distinct gaps: Linux-only managed execution sandbox, no equivalent Windows/macOS OS isolation, and incomplete adversarial/E2E/performance coverage.
 
 
 ## 2027-01-02 — Windows atomic rename compatibility
 - The first exact-SHA Windows test run found 19 failures from FileRenameInfo returning ERROR_INVALID_PARAMETER (87).
-- The implementation now uses RootDirectory=NULL plus an absolute extended target path, while retaining the pinned parent directory handle chain. This is a compatibility correction, not a verified result.
-- Status remains IMPLEMENTED pending the next exact-SHA CI.
+- The implementation uses RootDirectory=NULL plus an absolute extended target path, while retaining the pinned parent directory handle chain. Exact-SHA Windows CI passed after this correction.
+- Status: VERIFIED dla SHA `67e1ff8559c606a726c4ecaae7d4306f8323e901`; 19 earlier FileRenameInfo failures were resolved and the new exact-SHA Windows CI passed.
+
+
+## 2027-01-02 — Exact-SHA Windows FileManager verification
+
+- Requirement VERIFIED at `67e1ff8559c606a726c4ecaae7d4306f8323e901` based on Windows installer workflow push `53229378365` and PR `53229381956`, both successful.
+- The full Astra tests matrix also passed on push `53229378258` and PR `53229382100`; macOS compatibility passed on push `53229378360` and PR `53229382076`.
+- This verifies the implemented Windows workspace file operations and regression tests on the CI Windows runners. It does not verify equivalent OS sandbox isolation on Windows/macOS or complete adversarial, browser E2E and performance coverage.

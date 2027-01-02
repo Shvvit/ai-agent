@@ -1,3 +1,12 @@
+## 2027-01-02 — Weryfikacja Windows FileManager na dokładnym SHA
+
+- Aktualny checkpoint: `67e1ff8559c606a726c4ecaae7d4306f8323e901` na `work/pc-first-no-model`.
+- GitHub Actions dla dokładnego SHA: Astra tests push `53229378258` i PR `53229382100`; Windows installer push `53229378365` i PR `53229381956`; macOS compatibility push `53229378360` i PR `53229382076`. Wszystkie 6 workflow zakończyły się PASS.
+- Astra tests potwierdziły macierz Ubuntu/Windows Python 3.12/3.13, integrację PostgreSQL/Cloud, smoke test paczki demo oraz audyt zależności. Windows installer potwierdził build i smoke test instalatora, uruchomienia i bezpiecznej deinstalacji. macOS potwierdził testy Python 3.12/3.13.
+- Windows FileManager: testy regresyjne przypiętych katalogów, reparse points, hardlinków i atomowego rename są teraz potwierdzone przez dokładny Windows CI. Status tego konkretnego wymagania podniesiono z IMPLEMENTED do VERIFIED dla SHA powyżej.
+- Ten wynik nie potwierdza pełnej izolacji niezaufanego kodu na Windows/macOS, pełnych testów adversarial/E2E/performance ani gotowości produkcyjnej.
+- Nie wykonano merge, deploy, release, aktywacji płatności ani kontaktu z klientami. PR #4 pozostaje otwarty i niescalony; `master` bez zmian.
+
 ## 2027-01-01 — Naprawa testów skarbca po zmianie miesiąca UTC
 - CI dla HEAD `7b03de2d4b41b7e4205102894bc537a1fe3a0f5e` wykazało 5 błędów w `tests/test_treasury.py` na Linux, Windows i macOS: testy dodawały wpisy z bieżącym `occurred_at`, ale odczytywały sztywno miesiąc `2026-12`. Po przejściu na styczeń 2027 księga prawidłowo zwracała 0 dla grudnia; błędne były fixture testowe.
 - Zmieniono testy, aby używały bieżącego miesiąca UTC (`_CURRENT_MONTH`), zgodnego z timestampem generowanym przez `FinanceStore.add_entry()`. Produkcyjny kod księgi i skarbca nie został zmieniony.

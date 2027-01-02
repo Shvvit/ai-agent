@@ -17,14 +17,14 @@ Nie wolno podnosić statusu przez samą zmianę dokumentacji, ponowne liczenie a
 
 - Repozytorium: `Shvvit/ai-agent`
 - Gałąź: `work/pc-first-no-model`
-- Aktualny HEAD przy ostatniej weryfikacji: `dc78404195f5302304a2616a7cdc932741cefe45` (2027-01-02).
+- Aktualny HEAD przy ostatniej weryfikacji: `67e1ff8559c606a726c4ecaae7d4306f8323e901` (2027-01-02).
 - PR #4: otwarty i niescalony; `master`: bez zmian.
 - Kodowy checkpoint bazowy: `6f868ff838cc517c64d8625411f549e17784d09a`. Dalsza seria obejmuje testy fallbacku FileManager oraz walidację UUID w mutacjach schedulera.
 - FileManager: wcześniejszy fallback path-based został zastąpiony WindowsWorkspaceAccess: przypięte uchwyty katalogów, odrzucanie reparse points/hardlinków, bounded no-follow reads i atomowy zapis przez SetFileInformationByHandle. Dodano regresje Windows dla rename, parent/leaf reparse points i hardlinków. Wymagany jest exact-SHA Windows CI; przed jego PASS zmiana pozostaje IMPLEMENTED, nie VERIFIED.
 - Scheduler: `0010d42` dodaje walidację kanonicznego UUID w `set_enabled()` i `retry_job()`; `316fc8f` i `0502023` dodają regresje dla błędnych i nieistniejących ID. Lokalnie: scheduler 48 passed; automatyzacja/budżet/backup 104 passed; orkiestracja/narzędzia/path guard 86 passed, 1 skipped. `compileall` i oba walidatory projektu — PASS.
 - Pełna lokalna suite: 1,439 testów zebranych; uruchomienie z `-W error::ResourceWarning` przekroczyło 300 s przy około 70% postępu. To nie jest pełny PASS.
 - CI Astra tests dla SHA `5b225cf`: Ubuntu/Windows Python 3.12/3.13, Cloud integration i demo package — PASS (run PR `52721337993`). Nie ma podstaw, by przypisać ten wynik nowszemu HEAD. Dla aktualnego HEAD `dc784041` wszystkie trzy push i trzy PR workflow zakończyły się PASS (Astra tests: 53207674558/53207677174; Windows installer: 53207674530/53207677075; macOS: 53207674613/53207677184).
-- Windows FileManager ma teraz implementację opartą na przypiętych uchwytach i atomowym rename względnym do uchwytu rodzica; jej akceptacja wymaga pełnego Windows CI. Brak równoważnej izolacji OS Windows/macOS nadal blokuje bezpieczne wykonywanie niezaufanego kodu.
+- Windows FileManager ma implementację opartą na przypiętych uchwytach i atomowym rename; dokładny Windows CI dla SHA `67e1ff8559c606a726c4ecaae7d4306f8323e901` przeszedł (push `53229378365`, PR `53229381956`). Brak równoważnej izolacji OS Windows/macOS nadal blokuje bezpieczne wykonywanie niezaufanego kodu.
 - Publiczne przyjmowanie danych klientów pozostaje **NOT READY**. Nie wykonano merge, deploy, release ani aktywacji płatności.
 - Nie podajemy procentu zbiorczego: nadal brak ważonego rejestru wymagań z dowodami na dokładnych SHA.
 
@@ -234,7 +234,7 @@ The autonomous code scope is governed by [docs/MASTER_CODE_COMPLETION_PROMPT.md]
 ## 2027-01-02 — Dokładny checkpoint CI i ponowny audyt bezpieczeństwa
 
 - HEAD `dc78404195f5302304a2616a7cdc932741cefe45`: 3/3 workflow push i 3/3 workflow PR zakończone sukcesem; szczegółowe run IDs znajdują się w `PROJECT_STATE.md`.
-- Wyniki CI bazowego SHA nie weryfikują jeszcze nowej implementacji Windows FileManager. Etapy 6, 7 i 17 pozostają IN PROGRESS do czasu dokładnego CI z nowymi testami Windows oraz uzupełnienia adversarial/E2E i pomiarów wydajności.
+- Dokładny CI dla SHA `67e1ff8559c606a726c4ecaae7d4306f8323e901` potwierdził Windows FileManager: Astra tests, Windows installer i macOS compatibility przeszły zarówno push, jak i PR (łącznie 6/6). Wymaganie Windows FileManager jest VERIFIED; etapy 6, 7 i 17 pozostają IN PROGRESS z powodu niezależnych braków izolacji OS, adversarial/E2E i pomiarów wydajności.
 - Etap 18 pozostaje BLOCKED przez odbiór właścicielski, próby restore/RPO/RTO, legal/privacy oraz decyzje uruchomieniowe.
 - Następny krok: uruchomić i przeanalizować pełną macierz CI dla nowej implementacji Windows FileManager; naprawić ewentualne regresje, a dopiero po PASS uznać ochronę za VERIFIED. Do tego czasu nie traktować jej jako potwierdzonej granicy bezpieczeństwa.
 
@@ -245,5 +245,13 @@ The autonomous code scope is governed by [docs/MASTER_CODE_COMPLETION_PROMPT.md]
 - Katalogi są otwierane przez CreateFileW z OPEN_REPARSE_POINT i bez FILE_SHARE_DELETE; łańcuch katalogów jest przypięty na czas operacji, a final path każdego komponentu musi odpowiadać oczekiwanemu katalogowi potomnemu.
 - Odczyt odrzuca reparse points, urządzenia, katalogi i pliki z wieloma hardlinkami; ma limit rozmiaru oraz kontrolę identity/size/last-write przed i po odczycie.
 - Zapis używa unikalnego pliku tymczasowego, fsync i SetFileInformationByHandle(FileRenameInfo) z RootDirectory=NULL i absolutną ścieżką docelową przy przypiętym łańcuchu katalogów, zamiast path-based os.replace.
-- Dodano Windows-only regresje dla blokady rename przypiętego katalogu, reparse-point parent/leaf i hardlinków. Pełne testy nie były jeszcze uruchamiane; zmiana wymaga końcowego CI na Windows 3.12/3.13 oraz macOS/Linux.
-- Nie oznaczać implementacji jako VERIFIED przed przejściem dokładnego CI.
+- Dodano Windows-only regresje dla blokady rename przypiętego katalogu, reparse-point parent/leaf i hardlinków. Dokładne CI na SHA `67e1ff8559c606a726c4ecaae7d4306f8323e901` przeszło: Windows Python 3.12/3.13 w Astra tests oraz Windows installer; macOS Python 3.12/3.13 i Linux Python 3.12/3.13 również PASS.
+- Wymaganie Windows FileManager: VERIFIED na SHA `67e1ff8559c606a726c4ecaae7d4306f8323e901` po PASS dokładnego Windows CI.
+
+
+## 2027-01-02 — Exact-SHA CI checkpoint
+
+- HEAD `67e1ff8559c606a726c4ecaae7d4306f8323e901`: 3/3 workflow PASS dla push i 3/3 dla pull_request.
+- Astra tests: push `53229378258`, PR `53229382100`; Windows installer: push `53229378365`, PR `53229381956`; macOS compatibility: push `53229378360`, PR `53229382076`.
+- Windows FileManager jest zweryfikowany przez dokładne testy Windows. Nadal otwarte są: równoważny sandbox OS na Windows/macOS, adversarial/E2E/performance, pełne workflow/powiadomienia, restore/RPO/RTO i owner acceptance.
+- Nie podano procentu zbiorczego: rejestr wymagań nadal wymaga dekompozycji i ważenia. 100% CI nie oznacza 100% projektu.

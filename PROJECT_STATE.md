@@ -1476,3 +1476,14 @@
 - Updated `docs/MEMORY.md`, `docs/MODELS.md`, `docs/EVENT_BUS.md`, `docs/SECURITY.md`, `PROJECT_STATE.md`, and `CHANGELOG.md`.
 - Full unit/integration/E2E/security/performance tests have intentionally NOT been run in this implementation phase, per the requested order. Do not mark new changes VERIFIED. The next verification phase must run the full suite, platform matrix and exact-SHA CI, fix failures, and repeat affected tests.
 - Whole-project completion remains below 100% and is not yet quantifiable: major known code gaps remain in OS-level sandbox parity, subprocess/hard cancellation, durable event delivery/module state, Cloud/UI E2E, workflow/notification integrations, payment reconciliation, dynamic Product Factory backend, analytics UI and automated documentation drift. Owner-only production/PC/legal gates remain separately blocked.
+
+
+## 2027-01-02 — Weryfikacja Windows FileManager na dokładnym SHA
+
+- Aktualny checkpoint: `67e1ff8559c606a726c4ecaae7d4306f8323e901` na `work/pc-first-no-model`.
+- GitHub Actions dla dokładnego SHA: Astra tests push `53229378258` i PR `53229382100`; Windows installer push `53229378365` i PR `53229381956`; macOS compatibility push `53229378360` i PR `53229382076`. Wszystkie 6 workflow zakończyły się PASS.
+- Astra tests potwierdziły macierz Ubuntu/Windows Python 3.12/3.13, integrację PostgreSQL/Cloud, smoke test paczki demo oraz audyt zależności. Windows installer potwierdził build i smoke test instalatora, uruchomienia i bezpiecznej deinstalacji. macOS potwierdził testy Python 3.12/3.13.
+- Windows FileManager: testy regresyjne przypiętych katalogów, reparse points, hardlinków i atomowego rename są teraz potwierdzone przez dokładny Windows CI. Status tego konkretnego wymagania podniesiono z IMPLEMENTED do VERIFIED dla SHA powyżej.
+- Ten wynik nie potwierdza pełnej izolacji niezaufanego kodu na Windows/macOS, pełnych testów adversarial/E2E/performance ani gotowości produkcyjnej.
+- Nie wykonano merge, deploy, release, aktywacji płatności ani kontaktu z klientami. PR #4 pozostaje otwarty i niescalony; `master` bez zmian.
+
