@@ -486,3 +486,10 @@ The write path uses FileRenameInfo with RootDirectory=NULL and an absolute exten
 ## Bounded event-journal recovery
 - Before loading persisted event payloads into Python, EventBus checks their UTF-8 byte length in SQLite against the configured per-event payload limit. An oversized or tampered row fails closed during startup instead of being materialized as an unbounded Python string.
 - This bounds individual persisted payloads; the configured history count remains independently bounded by EventBus constructor limits.
+
+
+## SQLite event journal recovery hardening (2027-01-02)
+- Persisted payload_json byte length is checked inside SQLite before rows are materialized in Python. Oversized payloads in the active retained history fail closed.
+- The check is restricted to the newest history_limit rows, matching the actual recovery window; older rows are not loaded or scanned.
+- Exact-SHA regressions cover oversized active payload and oversized historical row outside the retained window. Verified on c593b29afe93fa196160a5baa945ee5a3dbade19.
+- CI treats both ResourceWarning and PytestUnraisableExceptionWarning as errors across Ubuntu, Windows and macOS. This caught and helped remove an unclosed SQLite test connection.

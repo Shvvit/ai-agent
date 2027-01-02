@@ -17,7 +17,7 @@ Nie wolno podnosić statusu przez samą zmianę dokumentacji, ponowne liczenie a
 
 - Repozytorium: `Shvvit/ai-agent`
 - Gałąź: `work/pc-first-no-model`
-- Aktualny HEAD przy ostatniej weryfikacji: `67e1ff8559c606a726c4ecaae7d4306f8323e901` (2027-01-02).
+- Aktualny HEAD przy ostatniej weryfikacji: `c593b29afe93fa196160a5baa945ee5a3dbade19` (2027-01-02).
 - PR #4: otwarty i niescalony; `master`: bez zmian.
 - Kodowy checkpoint bazowy: `6f868ff838cc517c64d8625411f549e17784d09a`. Dalsza seria obejmuje testy fallbacku FileManager oraz walidację UUID w mutacjach schedulera.
 - FileManager: wcześniejszy fallback path-based został zastąpiony WindowsWorkspaceAccess: przypięte uchwyty katalogów, odrzucanie reparse points/hardlinków, bounded no-follow reads i atomowy zapis przez SetFileInformationByHandle. Dodano regresje Windows dla rename, parent/leaf reparse points i hardlinków. Wymagany jest exact-SHA Windows CI; przed jego PASS zmiana pozostaje IMPLEMENTED, nie VERIFIED.
@@ -255,3 +255,12 @@ The autonomous code scope is governed by [docs/MASTER_CODE_COMPLETION_PROMPT.md]
 - Astra tests: push `53229378258`, PR `53229382100`; Windows installer: push `53229378365`, PR `53229381956`; macOS compatibility: push `53229378360`, PR `53229382076`.
 - Windows FileManager jest zweryfikowany przez dokładne testy Windows. Nadal otwarte są: równoważny sandbox OS na Windows/macOS, adversarial/E2E/performance, pełne workflow/powiadomienia, restore/RPO/RTO i owner acceptance.
 - Nie podano procentu zbiorczego: rejestr wymagań nadal wymaga dekompozycji i ważenia. 100% CI nie oznacza 100% projektu.
+
+
+## 2027-01-02 — Exact-SHA CI checkpoint
+
+- HEAD c593b29afe93fa196160a5baa945ee5a3dbade19: Astra tests, macOS compatibility i Windows installer przeszły push oraz PR — 6/6 workflow PASS.
+- Ubuntu 3.12/3.13: 1444 passed, 32 skipped; Windows 3.12/3.13: 1426 passed, 50 skipped; macOS 3.12/3.13: 1439 passed, 37 skipped.
+- Cloud PostgreSQL: 3 message tests, 19 tenancy/admin tests i 1 backup/restore roundtrip PASS. Wrong target/checksum są odrzucane bez zmiany bazy.
+- EventBus bounded journal recovery VERIFIED; Windows FileManager VERIFIED na wcześniejszym exact SHA i nadal objęty bieżącą macierzą.
+- Status całego projektu pozostaje poniżej COMPLETE: Windows/macOS OS sandbox, browser E2E/adversarial, pełna automatyzacja i powiadomienia, restore owner/RPO/RTO oraz odbiór właścicielski są odrębnymi otwartymi wymaganiami.

@@ -1532,3 +1532,18 @@
 ## 2027-01-02 — Cross-platform performance smoke threshold
 - Windows CI ujawnił flakiness limitu 20 s dla 100 zapisów SQLite (24,56 s na runnerze). Podniesiono limit do 45 s, pozostawiając kontrolę pamięci <64 MiB.
 - Status: IMPLEMENTED; wymaga exact-SHA rerun na Windows/macOS/Linux.
+
+
+## 2027-01-02 — Exact-SHA checkpoint: EventBus, restore drill and cross-platform CI
+
+- Zweryfikowany HEAD: c593b29afe93fa196160a5baa945ee5a3dbade19 na work/pc-first-no-model; PR #4 otwarty i niescalony.
+- Dokładny CI dla tego SHA: Astra tests push 53288876429 PASS i PR 53288880115 PASS; macOS compatibility push 53288876417 PASS i PR 53288880106 PASS; Windows installer push 53288876409 PASS i PR 53288880070 PASS. Łącznie 6/6 workflow PASS.
+- Astra tests: Ubuntu Python 3.12/3.13 — po 1444 passed, 32 skipped; Windows Python 3.12/3.13 — po 1426 passed, 50 skipped. macOS Python 3.12/3.13 — po 1439 passed, 37 skipped. Brak błędów; filtry ResourceWarning i PytestUnraisableExceptionWarning aktywne.
+- Cloud integration: PostgreSQL messaging 3 passed; tenancy/admin 19 passed; rzeczywisty backup → zmiana rekordu → restore 1 passed. Test odrzuca złą nazwę bazy i podrobiony checksum bez modyfikacji celu; poprawny restore przywraca oryginalny rekord. Używa klienta PostgreSQL 16 zgodnego z serwerem i wyłącznie tymczasowej bazy CI.
+- EventBus: SQLite sprawdza długość payloadu po stronie bazy przed materializacją; kontrola obejmuje tylko ostatnie history_limit rekordów. Regresje dla oversized payloadu i starego rekordu poza retained history przeszły na dokładnym SHA. Wymaganie jest VERIFIED.
+- Zlikwidowano niezamknięte połączenie SQLite w teście EventBus; ścisłe ostrzeżenia nie wykryły dalszych wycieków na Ubuntu, Windows ani macOS.
+- Cross-platform order-intake smoke test: limit czasu 45 s (poprzedni 20 s był niestabilny na Windows CI; zmierzono 24,56 s), limit pamięci nadal <64 MiB.
+- Package smoke tests: wheel install, CLI startup, worker entry point i uninstall PASS; customer-ready demo package PASS; dependency audit: brak znanych podatności. Windows installer build PASS.
+- Ten checkpoint nie oznacza 100% całego projektu. Nierozwiązane pozostają m.in. równoważny sandbox OS Windows/macOS, pełne browser E2E/adversarial, trwała dostawa zdarzeń, pełny workflow/notifications, per-role budgets/idempotency, owner restore rehearsal/RPO/RTO, legal/privacy i odbiór na PC właściciela.
+- Nie wykonano merge, deploy, release, transakcji, aktywacji płatnych usług ani kontaktu z klientami.
+

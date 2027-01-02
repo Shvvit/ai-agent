@@ -79,3 +79,18 @@ Nie włączaj tych czynności do autonomicznego procentu kodu. Nie oznaczaj ich 
 - Requirement VERIFIED at `67e1ff8559c606a726c4ecaae7d4306f8323e901` based on Windows installer workflow push `53229378365` and PR `53229381956`, both successful.
 - The full Astra tests matrix also passed on push `53229378258` and PR `53229382100`; macOS compatibility passed on push `53229378360` and PR `53229382076`.
 - This verifies the implemented Windows workspace file operations and regression tests on the CI Windows runners. It does not verify equivalent OS sandbox isolation on Windows/macOS or complete adversarial, browser E2E and performance coverage.
+
+
+## 2027-01-02 — Zweryfikowane wymagania na exact SHA
+
+| Wymaganie | Status | Dowód |
+|---|---|---|
+| EventBus: limit bajtowy payloadu przed materializacją z SQLite | VERIFIED | core/event_bus.py, regresja oversized payload; CI SHA c593b29afe93fa196160a5baa945ee5a3dbade19 |
+| EventBus: bounded recovery scan do ostatnich history_limit rekordów | VERIFIED | regresja starego oversized rekordu poza retained history; dokładny CI SHA powyżej |
+| PostgreSQL cloud backup/restore script roundtrip w izolowanej bazie | VERIFIED | backup, checksum, zmiana danych, restore i weryfikacja rekordu; cloud integration push 53288876429, PR 53288880115 |
+| Restore: wrong database confirmation i tampered checksum fail-closed | VERIFIED | negatywne integracyjne próby bez zmiany rekordu docelowego; te same exact-SHA cloud runs |
+| Zamykanie SQLite connection w teście EventBus | VERIFIED | closing(sqlite3.connect(...)); macOS/Windows/Ubuntu z ResourceWarning i PytestUnraisableExceptionWarning |
+| Order intake performance smoke | VERIFIED | 100 zgłoszeń, limit 45 s i pamięć <64 MiB; macOS/Windows/Ubuntu exact-SHA CI |
+
+- 6/6 workflow push/PR PASS dla SHA c593b29afe93fa196160a5baa945ee5a3dbade19.
+- Powyższe VERIFIED dotyczy wyłącznie wymienionych wymagań, nie całych modułów ani całego produktu.

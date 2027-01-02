@@ -174,3 +174,10 @@ The production PostgreSQL CloudStore applies atomic fixed-window budgets shared 
 ## Automated PostgreSQL restore rehearsal
 
 The GitHub Actions Cloud integration job creates a disposable PostgreSQL database, runs the actual `cloud-backup.sh` script, changes a test row, restores the custom-format dump using the explicit database-name confirmation and verifies the original row. The temporary database is dropped in a `finally` block. This verifies the script roundtrip in an isolated CI service; it is not a restore rehearsal for an owner's hosted database and does not establish production RPO/RTO.
+
+
+## Backup/restore verification in CI (2027-01-02)
+- The Cloud integration workflow now runs the real backup and restore scripts against a disposable PostgreSQL 16 database using matching PostgreSQL 16 client tools.
+- It verifies the SHA-256 sidecar, rejects a mismatched database-name confirmation, rejects a tampered checksum without changing target data, then restores the valid dump and verifies the original row.
+- Exact-SHA CI on c593b29afe93fa196160a5baa945ee5a3dbade19: push run 53288876429 and PR run 53288880115 PASS.
+- This validates the scripts in CI only. It does not replace an owner-operated production restore rehearsal, backup retention policy validation or measured RPO/RTO.
