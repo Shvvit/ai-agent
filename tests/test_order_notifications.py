@@ -67,7 +67,11 @@ def test_notification_cursor_drains_more_than_one_batch_without_skipping(tmp_pat
     notifications = OrderNotificationStore(tmp_path / "astra.db")
     assert notifications.poll(orders, limit=1) == []
 
-    expected = [orders.create(payload(f"Klient {index}")) for index in range(505)]
+    [orders.create(payload(f"Klient {index}")) for index in range(505)]
+    with orders._connection() as db:
+        expected = [row["id"] for row in db.execute(
+            "SELECT id FROM order_requests ORDER BY created_at ASC,id ASC"
+        )]
     received = []
     for _ in range(510):
         batch = notifications.poll(orders, limit=50)
