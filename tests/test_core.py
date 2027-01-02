@@ -532,3 +532,25 @@ def test_sqlite_event_journal_rejects_excessive_json_nesting_and_closes(tmp_path
 
     with pytest.raises(RuntimeError, match="dziennika zdarzeń"):
         EventBus(journal_path=path)
+
+
+def test_sqlite_event_journal_closes_connection_when_setup_fails(monkeypatch, tmp_path):
+    import sqlite3
+
+    class FailingConnection:
+        closed = False
+
+        def execute(self, statement, *_args):
+            if statement == "PRAGMA busy_timeout = 1000":
+                raise sqlite3.OperationalError("database is locked")
+            return self
+
+        def close(self):
+            self.closed = True
+
+    connection = FailingConnection()
+    monkeypatch.setattr(sqlite3, "connect", lambda *_args, **_kwargs: connection)
+
+    with pytest.raises(RuntimeError, match="Nie można bezpiecznie otworzyć"):
+        EventBus(journal_path=tmp_path / "events.sqlite3")
+    assert connection.closed is True
