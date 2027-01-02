@@ -513,7 +513,7 @@ def test_sqlite_event_journal_rejects_excessive_json_nesting_and_closes(tmp_path
     import sqlite3
 
     path = tmp_path / "deep-events.sqlite3"
-    with sqlite3.connect(path) as db:
+    with closing(sqlite3.connect(path)) as db, db:
         db.execute(
             """CREATE TABLE event_journal (
                 sequence INTEGER PRIMARY KEY AUTOINCREMENT,
