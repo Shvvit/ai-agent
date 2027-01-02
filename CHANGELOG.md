@@ -1032,3 +1032,9 @@
 ## 2027-01-02 — Budget database connection cleanup
 - Ensured SQLite connections close even when busy-timeout setup or `BEGIN IMMEDIATE` fails during transaction startup.
 - Added regression coverage for connection cleanup after a simulated database-lock error.
+
+
+## 2027-01-02 — SQLite connection lifecycle hardening
+- Moved SQLite PRAGMA and transaction startup into guarded cleanup scopes across audit, CRM, treasury, scheduler, finance, payment-control, analytics and workspace stores.
+- Notification store now closes its connection when transaction startup fails.
+- Added cross-store regression coverage for setup/lock failures and documented the storage contract.
