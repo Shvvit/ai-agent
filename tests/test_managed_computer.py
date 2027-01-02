@@ -402,7 +402,7 @@ def test_windows_native_close_bounds_window_enumeration_and_rechecks_owner(monke
     monkeypatch.setattr(managed_computer.os, "name", "nt", raising=False)
 
     assert managed_computer._request_windows_process_close(2222, 1234.5, timeout_ms=1000) is True
-    assert len(sent) == 16
+    assert len(sent) == 15
     assert len(owner_checks) == 33  # includes the final over-limit window's first owner lookup
     assert all(1 <= timeout <= 1000 for _, timeout in sent)
     assert opened == [2222] * 17

@@ -330,6 +330,7 @@ def test_worker_purges_expired_project_memory_on_startup(tmp_path):
 
 def test_worker_retries_failed_memory_cleanup_without_leaking_details(tmp_path, caplog):
     import logging
+    import time
 
     scheduler = PersistentScheduler(tmp_path / "memory-cleanup-retry.db")
     worker = SchedulerWorker(scheduler, poll_seconds=0.2)
