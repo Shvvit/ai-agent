@@ -78,10 +78,10 @@ def test_cloud_backup_restore_roundtrip_on_isolated_postgres_database(tmp_path, 
         for executable in ("pg_dump", "pg_restore"):
             wrapper = pg_client_dir / executable
             wrapper.write_text(
-                "#!/usr/bin/env bash\\n"
-                "set -Eeuo pipefail\\n"
+                "#!/usr/bin/env bash\n"
+                "set -Eeuo pipefail\n"
                 f'exec docker run --rm --network host --user "$(id -u):$(id -g)" '
-                f'-v /tmp:/tmp postgres:16 {executable} "$@"\\n',
+                f'-v /tmp:/tmp postgres:16 {executable} "$@"\n',
                 encoding="utf-8",
             )
             wrapper.chmod(0o700)
