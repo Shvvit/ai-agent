@@ -1006,3 +1006,8 @@
 ## 2027-01-02 — POSIX test isolation correction
 - Removed accidental WindowsWorkspaceAccess construction from the POSIX symlink-leaf regression; Windows-specific reparse/hard-link coverage remains in Windows-only tests.
 - Exact-SHA cross-platform CI for commit `a2045f235549abff4b518207682f62acd3ea62b3` is pending; no verification claim is made until all required workflows pass.
+
+
+## 2027-01-02 — Memory retention policy
+- Fixed the distinction between an omitted `ttl_seconds` argument (use configured policy) and explicit `ttl_seconds=None` (keep this entry indefinitely).
+- Added regression coverage for default, per-kind and explicit per-entry retention behavior. Final verification is deferred to the consolidated test phase.
