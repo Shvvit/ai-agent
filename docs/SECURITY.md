@@ -475,3 +475,9 @@ The exact source artifact for commit `fcb4508c474c188ef50ee5a96cf4298bfe3ab515` 
 
 ### Windows FileRenameInfo compatibility note
 The write path uses FileRenameInfo with RootDirectory=NULL and an absolute extended destination path. The destination parent remains protected by the complete chain of open directory handles that deny FILE_SHARE_DELETE. This avoids the ERROR_INVALID_PARAMETER behavior observed for a relative FileName plus non-NULL RootDirectory on the Windows CI runner while preserving the parent-path race boundary.
+
+
+## SQLite connection lifecycle and lock failures
+- Every SQLite store connection wrapper must enter its `try/finally` immediately after `sqlite3.connect()`. PRAGMA setup and `BEGIN IMMEDIATE` belong inside the guarded block so a lock/setup failure cannot bypass `close()`.
+- Transaction wrappers roll back on failure and always close the connection; the local order-notification connector, which returns an active transaction, closes before re-raising setup failures.
+- Regression coverage is centralized in `tests/test_storage_lifecycle.py` across the scheduler, audit, CRM, treasury, payment-control, analytics, workspace and finance stores. This is resource-lifecycle hardening, not a replacement for transaction/locking tests.
